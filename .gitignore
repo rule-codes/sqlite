@@ -1,0 +1,12 @@
+.DS_Store
+Package.resolved
+/.build
+/Packages
+xcuserdata/
+DerivedData/
+.swiftpm
+.netrc
+*.orig
+*.sqlite
+*.xcresult
+/.source
