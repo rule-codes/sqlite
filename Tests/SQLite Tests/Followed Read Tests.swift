@@ -242,7 +242,7 @@ private actor Listener {
     @Test @MainActor func `listeners on one actor handle a write in the order they registered`() async throws {
         let database = try await counters(file: true)
         let seen = Seen()
-        var listening: [Task<Void, any Error>] = []
+        var listening: [Task<Void, any Swift.Error>] = []
         let labels = Array(1...10)
         for label in labels {
             let answers = try await database.observe { connection throws(ISO.`9075`.Error) in try value(connection) }
