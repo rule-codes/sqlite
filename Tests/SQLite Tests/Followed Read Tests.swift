@@ -24,8 +24,30 @@ private func set(_ database: SQLite.Database, to value: Int) async throws {
 /// What a listener has handled, on the actor that listens.
 @MainActor
 private final class Seen {
-    var values: [Int] = []
+    private(set) var values: [Int] = []
+    private let appended: AsyncStream<Void>
+    private let signal: AsyncStream<Void>.Continuation
+
+    init() {
+        (appended, signal) = AsyncStream.makeStream()
+    }
+
     var last: Int { values.last ?? -1 }
+
+    func append(_ value: Int) {
+        values.append(value)
+        signal.yield()
+    }
+
+    func clear() {
+        values = []
+    }
+
+    /// Returns once what was handled meets `condition`.
+    func wait(until condition: ([Int]) -> Bool) async {
+        if condition(values) { return }
+        for await _ in appended where condition(values) { return }
+    }
 }
 
 /// A listener on an actor of its own.
@@ -59,10 +81,10 @@ private actor Listener {
         let seen = Seen()
         let answers = try await database.observe { connection throws(ISO.`9075`.Error) in try value(connection) }
         let listening = Task { @MainActor in
-            for try await answer in answers { seen.values.append(answer) }
+            for try await answer in answers { seen.append(answer) }
         }
         // The listener reads its first answer before the first write: a listener that is behind gets only the latest.
-        while seen.values.isEmpty { await Task.yield() }
+        await seen.wait { !$0.isEmpty }
         let written = Array(1...500)
         for number in written {
             try await set(database, to: number)
@@ -97,10 +119,10 @@ private actor Listener {
         let seen = Seen()
         let answers = try await database.observe { connection throws(ISO.`9075`.Error) in try value(connection) }
         let listening = Task { @MainActor in
-            for try await answer in answers { seen.values.append(answer) }
+            for try await answer in answers { seen.append(answer) }
         }
         // The listener reads its first answer before the first write: a listener that is behind gets only the latest.
-        while seen.values.isEmpty { await Task.yield() }
+        await seen.wait { !$0.isEmpty }
         try await set(database, to: 1)
         try await set(database, to: 1)
         try await database.write { connection throws(ISO.`9075`.Error) in try connection.execute(sql: "INSERT INTO other DEFAULT VALUES") }
@@ -114,10 +136,10 @@ private actor Listener {
         let seen = Seen()
         let answers = try await database.observe { connection throws(ISO.`9075`.Error) in try value(connection) }
         let listening = Task { @MainActor in
-            for try await answer in answers { seen.values.append(answer) }
+            for try await answer in answers { seen.append(answer) }
         }
         // The listener reads its first answer before the first write: a listener that is behind gets only the latest.
-        while seen.values.isEmpty { await Task.yield() }
+        await seen.wait { !$0.isEmpty }
         try await set(database, to: 1)
         _ = try await database.withRollback { connection throws(ISO.`9075`.Error) in
             try connection.execute(sql: "UPDATE counter SET value = 99 WHERE id = 1")
@@ -134,17 +156,19 @@ private actor Listener {
         let answers = try await database.observe { connection throws(ISO.`9075`.Error) in try value(connection) }
         let listening = Task { @MainActor in
             for try await answer in answers {
-                seen.values.append(answer)
+                seen.append(answer)
                 // Busy after the first answer: the body suspends until the gate opens.
                 if answer == 0 { for await _ in gate { break } }
             }
         }
-        while seen.values.isEmpty { await Task.yield() }
+        await seen.wait { !$0.isEmpty }
         let writing = Task { @MainActor in
             try await set(database, to: 1)
             try await set(database, to: 2)
             return seen.last
         }
+        // swift-linter:disable:next task sleep
+        // REASON: nothing is awaited here; the yields give a write that does not wait for the listener the chance to return.
         for _ in 0..<200 { await Task.yield() }
         // The first write has not returned: its listener has not read again.
         #expect(seen.values == [0])
@@ -163,19 +187,20 @@ private actor Listener {
         let reacting = [
             Task { @MainActor in
                 for try await answer in one {
-                    first.values.append(answer)
+                    first.append(answer)
                     if answer < 20 { try await set(database, to: answer + 1) }
                 }
             },
             Task { @MainActor in
                 for try await answer in two {
-                    second.values.append(answer)
+                    second.append(answer)
                     if answer < 20 { try await set(database, to: answer + 1) }
                 }
             },
         ]
         // The two listeners drive the counter up between them. Nothing stops.
-        while first.last < 20 || second.last < 20 { await Task.yield() }
+        await first.wait { ($0.last ?? -1) >= 20 }
+        await second.wait { ($0.last ?? -1) >= 20 }
         for task in reacting { task.cancel() }
         #expect(first.values == first.values.sorted())
         #expect(second.values == second.values.sorted())
@@ -188,13 +213,15 @@ private actor Listener {
         let entered = Seen()
         let listening = Task { @MainActor in
             for try await answer in answers {
-                entered.values.append(answer)
+                entered.append(answer)
                 // Stays in its body until it is cancelled.
                 for await _ in gate {}
             }
         }
-        while entered.values.isEmpty { await Task.yield() }
+        await entered.wait { !$0.isEmpty }
         let writing = Task { @MainActor in try await set(database, to: 1) }
+        // swift-linter:disable:next task sleep
+        // REASON: nothing is awaited here; the yields let the write reach the listener before the listener is cancelled.
         for _ in 0..<100 { await Task.yield() }
         listening.cancel()
         try await writing.value
@@ -247,12 +274,12 @@ private actor Listener {
         for label in labels {
             let answers = try await database.observe { connection throws(ISO.`9075`.Error) in try value(connection) }
             // Runs at once, up to the listener's wait for its second answer.
-            listening.append(Task.immediate { @MainActor in for try await _ in answers { seen.values.append(label) } })
+            listening.append(Task.immediate { @MainActor in for try await _ in answers { seen.append(label) } })
         }
         #expect(seen.values == labels)
         var jumbled = 0
         for number in 1...200 {
-            seen.values = []
+            seen.clear()
             try await set(database, to: number)
             if seen.values != labels { jumbled += 1 }
         }
@@ -270,14 +297,14 @@ private actor Listener {
         let listening = [
             Task.immediate { @MainActor in
                 for try await answer in one {
-                    first.values.append(answer)
+                    first.append(answer)
                     // Busy after 1, until the later listener has handled 2.
                     if answer == 1 { for await _ in gate { break } }
                 }
             },
             Task.immediate { @MainActor in
                 for try await answer in two {
-                    second.values.append(answer)
+                    second.append(answer)
                     if answer == 2 { open.yield() }
                 }
             },

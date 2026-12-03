@@ -261,7 +261,8 @@ extension `Driver Tests`.Threads {
     @Test func `a cancelled task's write is refused as an interrupt, and commits nothing`() async throws {
         let database = try await items(in: SQLite.Database(path: Scratch.path()))
         let task = Task {
-            try await Task.sleep(for: .seconds(60))
+            await untilCancelled()
+            try Task.checkCancellation()
             try await database.write { connection throws(ISO.`9075`.Error) in
                 try connection.execute(sql: "INSERT INTO item (name) VALUES ('never')")
             }
@@ -271,10 +272,7 @@ extension `Driver Tests`.Threads {
         #expect(throws: CancellationError.self) { try outcome.get() }
 
         let cancelled = Task {
-            await withTaskCancellationHandler {
-                while !Task.isCancelled { await Task.yield() }
-            } onCancel: {
-            }
+            await untilCancelled()
             try await database.write { connection throws(ISO.`9075`.Error) in
                 try connection.execute(sql: "INSERT INTO item (name) VALUES ('never')")
             }
@@ -667,5 +665,15 @@ extension `Driver Tests`.Copies {
         let database = try SQLite.Database()
         let error = await #expect(throws: SQLite.Error.self) { try await database.backup(to: database) }
         #expect(error?.code == .misuse)
+    }
+}
+
+/// Returns once the current task is cancelled.
+private func untilCancelled() async {
+    let (cancellation, cancel) = AsyncStream<Void>.makeStream()
+    await withTaskCancellationHandler {
+        for await _ in cancellation {}
+    } onCancel: {
+        cancel.finish()
     }
 }
