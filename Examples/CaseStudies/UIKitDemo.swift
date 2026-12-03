@@ -84,11 +84,10 @@ final class UIKitCaseStudyViewController: UICollectionViewController, UIKitCaseS
         }
 
         viewDidLoadTask = Task { [weak self] in
-            guard let self else { return }
-
             var number = 0
             while true {
                 try await Task.sleep(for: .seconds(1))
+                guard let self else { return }
                 number += 1
                 guard let url = URL(string: "http://numberapi.com/\(number)") else { continue }
                 let fact = try? await String(

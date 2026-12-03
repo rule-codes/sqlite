@@ -6,7 +6,8 @@
         package final class MockCloudDatabase: CloudDatabase {
             package let state = Mutex(State())
             package let databaseScope: CKDatabase.Scope
-            let _container = IsolatedWeakVar<MockCloudContainer>()
+            /// The container this database belongs to, held weakly because the container owns the database.
+            private let _container = Mutex(Owner())
             let dataManager: any DataManager
 
             package struct State {
@@ -23,6 +24,10 @@
                     lastRecordChangeTag += 1
                     return lastRecordChangeTag
                 }
+            }
+
+            struct Owner {
+                weak var container: MockCloudContainer?
             }
 
             struct AssetID: Hashable {
@@ -44,11 +49,14 @@
             }
 
             package func set(container: MockCloudContainer) {
-                _container.set(container)
+                _container.withLock { owner in
+                    precondition(owner.container == nil)
+                    owner.container = container
+                }
             }
 
             package var container: MockCloudContainer {
-                guard let container = _container.value
+                guard let container = _container.withLock({ $0.container })
                 else { fatalError("MockCloudDatabase has no container; call set(container:) first.") }
                 return container
             }

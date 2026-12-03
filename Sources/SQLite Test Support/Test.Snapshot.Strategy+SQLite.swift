@@ -89,10 +89,9 @@ extension Test::Test.Snapshot.Strategy where Format == Swift.String {
 }
 
 /// Rows on their way out of a read's body.
-///
-/// The compiler does not see that an array of a pack of values, decoded in the body, is made there and shares nothing
-/// with the connection. It is: each row is decoded from the statement into new values, and the caller is the only one
-/// that reads them.
+// swift-linter:disable:next unconditional unchecked sendable
+// REASON: the compiler does not see that the rows a read's body decodes are made there and share nothing with the
+// connection, because `fetch.all` does not return them as `sending`. Each row is new, and only the caller reads them.
 private struct Carried<Row>: @unchecked Sendable {
     let rows: [Row]
 
