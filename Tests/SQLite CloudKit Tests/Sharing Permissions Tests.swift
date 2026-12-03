@@ -56,7 +56,7 @@
                         error = thrown as? ISO.`9075`.Error
                     }
                     #expect(error != nil)
-                    #expect(error.map { SQLite.Error($0) }?.message == SyncEngine.writePermissionError)
+                    #expect(error.map { SQLite.Error($0) }?.message == SQLite.SyncEngine.writePermissionError)
                     try #expect(Reminder.all.fetch.count(db) == 0)
                 }
                 await snapshot(as: .state) {
@@ -157,7 +157,7 @@
                         error = thrown as? ISO.`9075`.Error
                     }
                     #expect(error != nil)
-                    #expect(error.map { SQLite.Error($0) }?.message == SyncEngine.writePermissionError)
+                    #expect(error.map { SQLite.Error($0) }?.message == SQLite.SyncEngine.writePermissionError)
                     try #expect(Reminder.count().fetch.one(db) == 1)
                 }
                 await snapshot(as: .state) {
@@ -269,7 +269,7 @@
                         error = thrown as? ISO.`9075`.Error
                     }
                     #expect(error != nil)
-                    #expect(error.map { SQLite.Error($0) }?.message == SyncEngine.writePermissionError)
+                    #expect(error.map { SQLite.Error($0) }?.message == SQLite.SyncEngine.writePermissionError)
                     try #expect(Reminder.where(\.isCompleted).fetch.count(db) == 0)
                 }
                 await snapshot(as: .state) {

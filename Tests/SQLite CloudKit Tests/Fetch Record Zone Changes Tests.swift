@@ -10,7 +10,7 @@
 
     extension CloudKitTestBase {
         @MainActor
-        final class `Fetch record zone changes`: CloudKitTestBase, @unchecked Sendable {
+        final class `SQLite.Fetch record zone changes`: CloudKitTestBase, @unchecked Sendable {
             @Test func `saves extra fields to the sync metadata`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
@@ -28,7 +28,7 @@
 
                 do {
                     let lastKnownServerRecords = try await syncEngine.metadatabase.read { db in
-                        try SyncMetadata
+                        try SQLite.SyncMetadata
                             .order(by: \.recordName)
                             .select(\._lastKnownServerRecordAllFields)
                             .fetch.all(db)
@@ -73,7 +73,7 @@
 
                     do {
                         let lastKnownServerRecords = try await syncEngine.metadatabase.read { db in
-                            try SyncMetadata
+                            try SQLite.SyncMetadata
                                 .order(by: \.recordName)
                                 .select(\._lastKnownServerRecordAllFields)
                                 .fetch.all(db)
@@ -158,7 +158,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.order(by: \.recordName).select { ($0.recordName, $0.parentRecordName) }
+                    SQLite.SyncMetadata.order(by: \.recordName).select { ($0.recordName, $0.parentRecordName) }
                 } matches: {
                     """
                     ┌────────────────────┬────────────────────┐
@@ -245,7 +245,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.order(by: \.recordName).select(\.recordName)
+                    SQLite.SyncMetadata.order(by: \.recordName).select(\.recordName)
                 } matches: {
                     """
                     ┌────────────────────┐
@@ -438,7 +438,7 @@
                 try await syncEngine.processPendingRecordZoneChanges(scope: .private)
 
                 await snapshot(as: .rows(writing: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    SyncMetadata.select(\.recordName)
+                    SQLite.SyncMetadata.select(\.recordName)
                 } matches: {
                     """
                     ┌────────────────────┐
@@ -531,7 +531,7 @@
                     """
                 }
                 await snapshot(as: .rows(writing: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    SyncMetadata.all
+                    SQLite.SyncMetadata.all
                 } matches: {
                     """
                     ┌────────────────────────────────────────────────────────────┐
@@ -618,7 +618,7 @@
                     """
                 }
                 await snapshot(as: .rows(writing: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    SyncMetadata.all
+                    SQLite.SyncMetadata.all
                 } matches: {
                     """
                     ┌────────────────────────────────────────────────────────────┐
@@ -693,7 +693,7 @@
                     """
                 }
                 await snapshot(as: .rows(writing: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    SyncMetadata.all
+                    SQLite.SyncMetadata.all
                 } matches: {
                     """
                     ┌────────────────────────────────────────────────────────────────┐
@@ -758,7 +758,7 @@
                         try Tag.insert { Tag(title: "_tag") }.execute(db)
                     }
                 }
-                #expect(error.map { SQLite.Error($0) }?.message == SyncEngine.invalidRecordNameError)
+                #expect(error.map { SQLite.Error($0) }?.message == SQLite.SyncEngine.invalidRecordNameError)
             }
 
             @Test func `syncing an invalid record ID`() async throws {

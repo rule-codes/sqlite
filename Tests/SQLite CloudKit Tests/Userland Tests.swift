@@ -13,7 +13,7 @@
                 containerIdentifier: "tests",
                 attachMetadatabase: false
             )
-            let syncEngine = try await SyncEngine(
+            let syncEngine = try await SQLite.SyncEngine(
                 for: database,
                 tables: ModelA.self,
                 ModelB.self,
@@ -30,7 +30,7 @@
                         ModelA.Draft(id: 1)
                     }
                 }
-                @FetchAll(database: database) var modelAs: [ModelA]
+                @SQLite.FetchAll(database: database) var modelAs: [ModelA]
                 #expect(modelAs == [ModelA(id: 1, isEven: true)])
             }
         }

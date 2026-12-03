@@ -6,17 +6,17 @@ internal import SQLite_Shims
 extension SQLite.Connection {
     /// Adds `collation` to this connection. Call it from ``SQLite/Configuration/prepareDatabase(_:)`` to have it on
     /// every connection.
-    public func add(collation: some SQLite_SQL::DatabaseCollation) {
+    public func add(collation: some SQLite_SQL::SQLite.DatabaseCollation) {
         core.add(collation: collation)
     }
 
-    public func remove(collation: some SQLite_SQL::DatabaseCollation) {
+    public func remove(collation: some SQLite_SQL::SQLite.DatabaseCollation) {
         core.remove(collation: collation)
     }
 }
 
 extension SQLite.Connection.Core {
-    func add(collation: some SQLite_SQL::DatabaseCollation) {
+    func add(collation: some SQLite_SQL::SQLite.DatabaseCollation) {
         unsafe sqlite3_create_collation_v2(
             pointer,
             collation.name,
@@ -44,7 +44,7 @@ extension SQLite.Connection.Core {
             }
         )
     }
-    func remove(collation: some SQLite_SQL::DatabaseCollation) {
+    func remove(collation: some SQLite_SQL::SQLite.DatabaseCollation) {
         unsafe sqlite3_create_collation_v2(
             pointer,
             collation.name,
@@ -56,29 +56,31 @@ extension SQLite.Connection.Core {
     }
 }
 
-extension Collation where Self == CanonicalCollation {
+extension Collation where Self == SQLite.CanonicalCollation {
     public static var canonical: Self { Self() }
 }
-public nonisolated struct CanonicalCollation: SQLite_SQL::DatabaseCollation, Sendable {
-    public var name: String { "canonical" }
-    public init() {}
-    public func compare(
-        _ lhs: UnsafeRawBufferPointer,
-        _ rhs: UnsafeRawBufferPointer
-    ) -> Order.Comparison {
-        do {
-            let lhsSpan = unsafe try UTF8Span(validating: lhs.assumingMemoryBound(to: UInt8.self).span)
-            let rhsSpan = unsafe try UTF8Span(validating: rhs.assumingMemoryBound(to: UInt8.self).span)
-            return lhsSpan.isCanonicallyLessThan(rhsSpan) ? .less : rhsSpan.isCanonicallyLessThan(lhsSpan) ? .greater : .equal
-        } catch {
-            return unsafe lhs.elementsEqual(rhs) ? .equal : lhs.lexicographicallyPrecedes(rhs) ? .less : .greater
+extension SQLite {
+    public nonisolated struct CanonicalCollation: SQLite_SQL::SQLite.DatabaseCollation, Sendable {
+        public var name: String { "canonical" }
+        public init() {}
+        public func compare(
+            _ lhs: UnsafeRawBufferPointer,
+            _ rhs: UnsafeRawBufferPointer
+        ) -> Order.Comparison {
+            do {
+                let lhsSpan = unsafe try UTF8Span(validating: lhs.assumingMemoryBound(to: UInt8.self).span)
+                let rhsSpan = unsafe try UTF8Span(validating: rhs.assumingMemoryBound(to: UInt8.self).span)
+                return lhsSpan.isCanonicallyLessThan(rhsSpan) ? .less : rhsSpan.isCanonicallyLessThan(lhsSpan) ? .greater : .equal
+            } catch {
+                return unsafe lhs.elementsEqual(rhs) ? .equal : lhs.lexicographicallyPrecedes(rhs) ? .less : .greater
+            }
         }
     }
 }
 
 private final class DatabaseCollationDefinition {
-    let collation: any SQLite_SQL::DatabaseCollation
-    init(_ collation: some SQLite_SQL::DatabaseCollation) {
+    let collation: any SQLite_SQL::SQLite.DatabaseCollation
+    init(_ collation: some SQLite_SQL::SQLite.DatabaseCollation) {
         self.collation = collation
     }
 }

@@ -334,14 +334,14 @@
                 }
                 try await syncEngine.processPendingRecordZoneChanges(scope: .private)
                 try await syncEngine.metadatabase.read { db in
-                    try #expect(SyncMetadata.all.fetch.count(db) > 0)
+                    try #expect(SQLite.SyncMetadata.all.fetch.count(db) > 0)
                     try #expect(RecordType.all.fetch.count(db) > 0)
                     try #expect(StateSerialization.all.fetch.count(db) == 0)
                 }
 
                 try await syncEngine.tearDownSyncEngine()
                 try await syncEngine.metadatabase.read { db in
-                    try #expect(SyncMetadata.all.fetch.count(db) == 0)
+                    try #expect(SQLite.SyncMetadata.all.fetch.count(db) == 0)
                     try #expect(RecordType.all.fetch.count(db) == 0)
                     try #expect(StateSerialization.all.fetch.count(db) == 0)
                 }
@@ -480,7 +480,7 @@
                 }
 
                 do {
-                    let relaunchedSyncEngine = try await SyncEngine(
+                    let relaunchedSyncEngine = try await SQLite.SyncEngine(
                         container: container,
                         userDatabase: userDatabase,
                         tables: syncEngine.tables,
@@ -511,7 +511,7 @@
                 }
 
                 do {
-                    let relaunchedSyncEngine = try await SyncEngine(
+                    let relaunchedSyncEngine = try await SQLite.SyncEngine(
                         container: container,
                         userDatabase: userDatabase,
                         tables: syncEngine.tables + [SynchronizedTable(for: Foo.self)],

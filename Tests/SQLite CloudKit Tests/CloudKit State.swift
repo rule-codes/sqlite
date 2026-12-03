@@ -93,8 +93,8 @@
         }
     }
 
-    extension InMemoryDataManager {
-        static let registered = Mutex<[InMemoryDataManager]>([])
+    extension SQLite.InMemoryDataManager {
+        static let registered = Mutex<[SQLite.InMemoryDataManager]>([])
 
         func register() {
             Self.registered.withLock { $0.append(self) }
@@ -171,7 +171,7 @@
                     (
                         "dataString",
                         String(
-                            decoding: fileURL.flatMap(InMemoryDataManager.data(at:)) ?? Data(),
+                            decoding: fileURL.flatMap(SQLite.InMemoryDataManager.data(at:)) ?? Data(),
                             as: UTF8.self
                         )
                     ),

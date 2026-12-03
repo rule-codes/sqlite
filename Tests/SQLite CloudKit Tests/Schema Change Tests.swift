@@ -122,7 +122,7 @@
                 try await syncEngine.processPendingRecordZoneChanges(scope: .private)
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.all
+                    SQLite.SyncMetadata.all
                 } matches: {
                     """
                     ┌────────────────────────────────────────────────────────────────────┐
@@ -416,7 +416,7 @@
                 }
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.all
+                    SQLite.SyncMetadata.all
                 } matches: {
                     """
                     ┌────────────────────────────────────────────────────────────────────┐
@@ -519,7 +519,7 @@
                 }
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.all
+                    SQLite.SyncMetadata.all
                 } matches: {
                     """
                     ┌────────────────────────────────────────────────────────────────────┐
@@ -564,7 +564,7 @@
                 try await newSyncEngine.processPendingRecordZoneChanges(scope: .private)
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.all
+                    SQLite.SyncMetadata.all
                 } matches: {
                     """
                     ┌────────────────────────────────────────────────────────────────────┐
@@ -841,12 +841,12 @@
                     recordType: "customRecord",
                     recordID: CKRecord.ID(
                         recordName: "customRecord",
-                        zoneID: SyncEngine.defaultTestZone.zoneID
+                        zoneID: SQLite.SyncEngine.defaultTestZone.zoneID
                     )
                 )
                 try await syncEngine.modifyRecords(scope: .private, saving: [customRecord]).notify()
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.all
+                    SQLite.SyncMetadata.all
                 } matches: {
                     """
                     (No results)
@@ -859,12 +859,12 @@
                     recordType: "customRecord",
                     recordID: CKRecord.ID(
                         recordName: "1:customRecord",
-                        zoneID: SyncEngine.defaultTestZone.zoneID
+                        zoneID: SQLite.SyncEngine.defaultTestZone.zoneID
                     )
                 )
                 try await syncEngine.modifyRecords(scope: .private, saving: [customRecord]).notify()
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.all
+                    SQLite.SyncMetadata.all
                 } matches: {
                     """
                     (No results)
@@ -872,8 +872,8 @@
                 }
             }
 
-            private func relaunchSyncEngine(tables: [any SynchronizableTable]) async throws -> SyncEngine {
-                try await SyncEngine(
+            private func relaunchSyncEngine(tables: [any SynchronizableTable]) async throws -> SQLite.SyncEngine {
+                try await SQLite.SyncEngine(
                     container: container,
                     userDatabase: userDatabase,
                     tables: tables,

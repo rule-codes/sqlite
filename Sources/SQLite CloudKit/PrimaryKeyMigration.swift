@@ -7,16 +7,16 @@
         public import SQL
         import SQL_Macros
 
-        extension SyncEngine {
+        extension SQLite.SyncEngine {
             public static func migratePrimaryKeys<each T: PrimaryKeyedTable>(
                 _ db: borrowing SQLite.Connection,
                 tables: repeat (each T).Type,
                 dropUniqueConstraints: Bool = false,
-                uuid uuidFunction: (any ScalarDatabaseFunction<(), IETF.RFC.`4122`.UUID>)? = nil,
+                uuid uuidFunction: (any SQLite.ScalarDatabaseFunction<(), IETF.RFC.`4122`.UUID>)? = nil,
                 randomUUID: () -> IETF.RFC.`4122`.UUID = systemRandomUUID
             ) throws
             where
-                repeat (each T).PrimaryKey.QueryOutput: IdentifierStringConvertible,
+                repeat (each T).PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible,
                 repeat (each T).TableColumns.PrimaryColumn: TableColumnExpression
             {
                 let salt = String(
@@ -91,7 +91,7 @@
             fileprivate static func migratePrimaryKeyToUUID(
                 db: borrowing SQLite.Connection,
                 dropUniqueConstraints: Bool,
-                uuidFunction: (any ScalarDatabaseFunction<(), IETF.RFC.`4122`.UUID>)? = nil,
+                uuidFunction: (any SQLite.ScalarDatabaseFunction<(), IETF.RFC.`4122`.UUID>)? = nil,
                 migratedTableNames: [String],
                 salt: String
             ) throws {

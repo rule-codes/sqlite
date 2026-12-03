@@ -23,7 +23,7 @@
             }
 
             @Test func `an in-memory user database attaches the metadatabase`() async throws {
-                let syncEngine = try await SyncEngine(
+                let syncEngine = try await SQLite.SyncEngine(
                     container: MockCloudContainer(
                         containerIdentifier: "test",
                         privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
@@ -44,8 +44,8 @@
             }
 
             @Test func `in-memory user databases do not share a metadatabase`() async throws {
-                func syncEngine() async throws -> SyncEngine {
-                    try await SyncEngine(
+                func syncEngine() async throws -> SQLite.SyncEngine {
+                    try await SQLite.SyncEngine(
                         container: MockCloudContainer(
                             containerIdentifier: "test",
                             privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
@@ -82,7 +82,7 @@
 
             @Test func `an in-memory user database is rejected in the live context`() async throws {
                 let error = await #expect(throws: (any Swift.Error).self) {
-                    try await SyncEngine(
+                    try await SQLite.SyncEngine(
                         container: MockCloudContainer(
                             containerIdentifier: "test",
                             privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
@@ -103,7 +103,7 @@
             }
 
             @Test func `a metadatabase attached for another container is a schema error`() async throws {
-                let error = await #expect(throws: SyncEngine.SchemaError.self) {
+                let error = await #expect(throws: SQLite.SyncEngine.SchemaError.self) {
                     var configuration = SQLite.Configuration()
                     configuration.prepareDatabase { (db: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in
                         try db.attachMetadatabase(containerIdentifier: "iCloud.org.swiftinstitute")
@@ -113,7 +113,7 @@
                         path: try Path::Path(validating: path),
                         configuration: configuration
                     )
-                    _ = try await SyncEngine(
+                    _ = try await SQLite.SyncEngine(
                         container: MockCloudContainer(
                             containerIdentifier: "iCloud.org.swift-institute",
                             privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
@@ -140,7 +140,7 @@
                     ) {
                         _ = Reminder.createTemporaryTrigger(
                             after: .insert { new in
-                                Select(SyncEngine.isSynchronizing)
+                                Select(SQLite.SyncEngine.isSynchronizing)
                             }
                         )
                     }
@@ -154,7 +154,7 @@
                     )
                     _ = Reminder.createTemporaryTrigger(
                         after: .insert { new in
-                            Select(SyncEngine.$isSynchronizing)
+                            Select(SQLite.SyncEngine.$isSynchronizing)
                         }
                     )
                 }
@@ -163,7 +163,7 @@
     }
 
     @Test func `a sync engine for a temporary database in the test context`() async throws {
-        _ = try await SyncEngine(
+        _ = try await SQLite.SyncEngine(
             for: SQLite.Database(
                 path: Path::Path(
                     validating: URL.temporaryDirectory
@@ -176,6 +176,6 @@
     }
 
     @Test func `a sync engine for an in-memory database in the preview context`() async throws {
-        _ = try await SyncEngine(for: SQLite.Database(), context: .preview)
+        _ = try await SQLite.SyncEngine(for: SQLite.Database(), context: .preview)
     }
 #endif

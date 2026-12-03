@@ -25,7 +25,7 @@
                     try await Task.sleep(for: .seconds(1))
 
                     await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                        SyncMetadata.all
+                        SQLite.SyncMetadata.all
                     } matches: {
                         """
                         ┌──────────────────────────────────────────────────────────────────────────────────────────────┐
@@ -280,7 +280,7 @@
 
                     try await Task.sleep(for: .seconds(1))
                     await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                        SyncMetadata.all
+                        SQLite.SyncMetadata.all
                     } matches: {
                         """
                         ┌──────────────────────────────────────────────────────────────────────────────────────────────┐
@@ -586,7 +586,7 @@
                     try await Task.sleep(for: .seconds(1))
 
                     await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                        SyncMetadata.all
+                        SQLite.SyncMetadata.all
                     } matches: {
                         """
                         ┌──────────────────────────────────────────────────────────────────────────────────────────────┐
@@ -647,7 +647,7 @@
                     try await syncEngine.processPendingRecordZoneChanges(scope: .private)
 
                     await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                        SyncMetadata.all
+                        SQLite.SyncMetadata.all
                     } matches: {
                         """
                         ┌──────────────────────────────────────────────────────────────────────────────────────────────┐

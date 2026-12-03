@@ -27,6 +27,6 @@ extension IETF.RFC.`4122`.UUID.UppercasedRepresentation: QueryDecodable {
     }
 }
 
-extension IETF.RFC.`4122`.UUID.UppercasedRepresentation: SQLiteType {
-    public static var typeAffinity: SQLiteTypeAffinity { String.typeAffinity }
+extension IETF.RFC.`4122`.UUID.UppercasedRepresentation: SQLite.ColumnType {
+    public static var typeAffinity: SQLite.TypeAffinity { String.typeAffinity }
 }

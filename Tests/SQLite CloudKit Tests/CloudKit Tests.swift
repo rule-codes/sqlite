@@ -340,7 +340,7 @@
                 try await syncEngine.processPendingRecordZoneChanges(scope: .private)
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.select(\.recordName)
+                    SQLite.SyncMetadata.select(\.recordName)
                 } matches: {
                     """
                     ┌────────────────────┐
@@ -535,7 +535,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.select(\.userModificationTime)
+                    SQLite.SyncMetadata.select(\.userModificationTime)
                 } matches: {
                     """
                     ┌─────────────┐
@@ -670,7 +670,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.select(\.userModificationTime)
+                    SQLite.SyncMetadata.select(\.userModificationTime)
                 } matches: {
                     """
                     ┌───┐
@@ -727,7 +727,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.all
+                    SQLite.SyncMetadata.all
                 } matches: {
                     """
                     (No results)

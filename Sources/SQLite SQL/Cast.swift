@@ -3,7 +3,7 @@ public import ISO_9075_Foundation
 public import SQL
 
 extension QueryExpression where QueryValue: QueryBindable {
-    public func cast<Other: SQLiteType>(
+    public func cast<Other: SQLite.ColumnType>(
         as _: Other.Type = Other.self
     ) -> some QueryExpression<Other> {
         Cast(base: self)
@@ -11,10 +11,10 @@ extension QueryExpression where QueryValue: QueryBindable {
 }
 
 extension QueryExpression where QueryValue: QueryBindable & _OptionalProtocol {
-    public func cast<Other: _OptionalPromotable & SQLiteType>(
+    public func cast<Other: _OptionalPromotable & SQLite.ColumnType>(
         as _: Other.Type = Other.self
     ) -> some QueryExpression<Other._Optionalized>
-    where Other._Optionalized: SQLiteType {
+    where Other._Optionalized: SQLite.ColumnType {
         Cast(base: self)
     }
 
@@ -23,14 +23,14 @@ extension QueryExpression where QueryValue: QueryBindable & _OptionalProtocol {
         deprecated,
         message: "Cast optional to non-optional produces invalid query expression"
     )
-    public func cast<Other: SQLiteType>(
+    public func cast<Other: SQLite.ColumnType>(
         as _: Other.Type = Other.self
     ) -> some QueryExpression<Other> {
         Cast(base: self)
     }
 }
 
-extension QueryExpression where QueryValue: SQLiteType {
+extension QueryExpression where QueryValue: SQLite.ColumnType {
     @available(*, deprecated, message: "Cast to same query value type always succeeds")
     public func cast(
         as _: QueryValue.Type = QueryValue.self
@@ -39,74 +39,78 @@ extension QueryExpression where QueryValue: SQLiteType {
     }
 }
 
-public protocol SQLiteType: QueryBindable {
-    static var typeAffinity: SQLiteTypeAffinity { get }
-}
-
-public struct SQLiteTypeAffinity: RawRepresentable, Sendable {
-    public static let blob = Self(rawValue: "BLOB")
-    public static let integer = Self(rawValue: "INTEGER")
-    public static let numeric = Self(rawValue: "NUMERIC")
-    public static let real = Self(rawValue: "REAL")
-    public static let text = Self(rawValue: "TEXT")
-
-    public let rawValue: ISO.`9075`.Fragment
-
-    public init(rawValue: ISO.`9075`.Fragment) {
-        self.rawValue = rawValue
+extension SQLite {
+    public protocol ColumnType: QueryBindable {
+        static var typeAffinity: SQLite.TypeAffinity { get }
     }
 }
 
-extension SQLiteType where Self: BinaryInteger {
-    public static var typeAffinity: SQLiteTypeAffinity { .integer }
+extension SQLite {
+    public struct TypeAffinity: RawRepresentable, Sendable {
+        public static let blob = Self(rawValue: "BLOB")
+        public static let integer = Self(rawValue: "INTEGER")
+        public static let numeric = Self(rawValue: "NUMERIC")
+        public static let real = Self(rawValue: "REAL")
+        public static let text = Self(rawValue: "TEXT")
+
+        public let rawValue: ISO.`9075`.Fragment
+
+        public init(rawValue: ISO.`9075`.Fragment) {
+            self.rawValue = rawValue
+        }
+    }
 }
 
-extension Int: SQLiteType {}
-extension Int8: SQLiteType {}
-extension Int16: SQLiteType {}
-extension Int32: SQLiteType {}
-extension Int64: SQLiteType {}
-
-extension UInt8: SQLiteType {}
-extension UInt16: SQLiteType {}
-extension UInt32: SQLiteType {}
-
-extension SQLiteType where Self: FloatingPoint {
-    public static var typeAffinity: SQLiteTypeAffinity { .real }
+extension SQLite.ColumnType where Self: BinaryInteger {
+    public static var typeAffinity: SQLite.TypeAffinity { .integer }
 }
 
-extension Double: SQLiteType {}
-extension Float: SQLiteType {}
+extension Int: SQLite.ColumnType {}
+extension Int8: SQLite.ColumnType {}
+extension Int16: SQLite.ColumnType {}
+extension Int32: SQLite.ColumnType {}
+extension Int64: SQLite.ColumnType {}
 
-extension Bool: SQLiteType {
-    public static var typeAffinity: SQLiteTypeAffinity { Int.typeAffinity }
+extension UInt8: SQLite.ColumnType {}
+extension UInt16: SQLite.ColumnType {}
+extension UInt32: SQLite.ColumnType {}
+
+extension SQLite.ColumnType where Self: FloatingPoint {
+    public static var typeAffinity: SQLite.TypeAffinity { .real }
 }
 
-extension String: SQLiteType {
-    public static var typeAffinity: SQLiteTypeAffinity { .text }
+extension Double: SQLite.ColumnType {}
+extension Float: SQLite.ColumnType {}
+
+extension Bool: SQLite.ColumnType {
+    public static var typeAffinity: SQLite.TypeAffinity { Int.typeAffinity }
 }
 
-extension [Byte]: SQLiteType {
-    public static var typeAffinity: SQLiteTypeAffinity { .blob }
+extension String: SQLite.ColumnType {
+    public static var typeAffinity: SQLite.TypeAffinity { .text }
 }
 
-extension Optional: SQLiteType where Wrapped: SQLiteType {
-    public static var typeAffinity: SQLiteTypeAffinity { Wrapped.typeAffinity }
+extension [Byte]: SQLite.ColumnType {
+    public static var typeAffinity: SQLite.TypeAffinity { .blob }
 }
 
-private struct Cast<QueryValue: SQLiteType, Base: QueryExpression>: QueryExpression {
+extension Optional: SQLite.ColumnType where Wrapped: SQLite.ColumnType {
+    public static var typeAffinity: SQLite.TypeAffinity { Wrapped.typeAffinity }
+}
+
+private struct Cast<QueryValue: SQLite.ColumnType, Base: QueryExpression>: QueryExpression {
     let base: Base
     var queryFragment: ISO.`9075`.Fragment {
         "CAST(\(base.queryFragment) AS \(QueryValue.typeAffinity.rawValue))"
     }
 }
 
-extension RawRepresentable where RawValue: SQLiteType {
-    public static var typeAffinity: SQLiteTypeAffinity { RawValue.typeAffinity }
+extension RawRepresentable where RawValue: SQLite.ColumnType {
+    public static var typeAffinity: SQLite.TypeAffinity { RawValue.typeAffinity }
 }
 
-extension JSONRepresentation: SQLiteType {
-    public static var typeAffinity: SQLiteTypeAffinity {
+extension SQLite.JSONRepresentation: SQLite.ColumnType {
+    public static var typeAffinity: SQLite.TypeAffinity {
         .text
     }
 }
@@ -114,8 +118,8 @@ extension JSONRepresentation: SQLiteType {
 #if Tagged
     public import Tagged
 
-    extension Tagged: SQLiteType where Tag: ~Copyable & ~Escapable, Underlying: SQLiteType {
-        public static var typeAffinity: SQLiteTypeAffinity {
+    extension Tagged: SQLite.ColumnType where Tag: ~Copyable & ~Escapable, Underlying: SQLite.ColumnType {
+        public static var typeAffinity: SQLite.TypeAffinity {
             Underlying.typeAffinity
         }
     }

@@ -8,21 +8,21 @@ internal import SQLite_Shims
 extension SQLite.Connection {
     /// Adds `function` to this connection, for every statement it executes after. Call it from
     /// ``SQLite/Configuration/prepareDatabase(_:)`` to have it on every connection.
-    public func add(function: some SQLite_SQL::ScalarDatabaseFunction) {
+    public func add(function: some SQLite_SQL::SQLite.ScalarDatabaseFunction) {
         core.add(function: function)
     }
 
-    public func add(function: some SQLite_SQL::AggregateDatabaseFunction) {
+    public func add(function: some SQLite_SQL::SQLite.AggregateDatabaseFunction) {
         core.add(function: function)
     }
 
-    public func remove(function: some SQLite_SQL::DatabaseFunction) {
+    public func remove(function: some SQLite_SQL::SQLite.DatabaseFunction) {
         core.remove(function: function)
     }
 }
 
 extension SQLite.Connection.Core {
-    func add(function: some SQLite_SQL::ScalarDatabaseFunction) {
+    func add(function: some SQLite_SQL::SQLite.ScalarDatabaseFunction) {
         unsafe sqlite3_create_function_v2(
             pointer,
             function.name,
@@ -51,7 +51,7 @@ extension SQLite.Connection.Core {
         )
     }
 
-    func add(function: some SQLite_SQL::AggregateDatabaseFunction) {
+    func add(function: some SQLite_SQL::SQLite.AggregateDatabaseFunction) {
         let body = unsafe Unmanaged.passRetained(AggregateDatabaseFunctionDefinition(function)).toOpaque()
         unsafe sqlite3_create_function_v2(
             pointer,
@@ -89,7 +89,7 @@ extension SQLite.Connection.Core {
         )
     }
 
-    func remove(function: some SQLite_SQL::DatabaseFunction) {
+    func remove(function: some SQLite_SQL::SQLite.DatabaseFunction) {
         unsafe sqlite3_create_function_v2(
             pointer,
             function.name,
@@ -104,7 +104,7 @@ extension SQLite.Connection.Core {
     }
 }
 
-extension SQLite_SQL::DatabaseFunction {
+extension SQLite_SQL::SQLite.DatabaseFunction {
     fileprivate var argumentCount: Int32 {
         Int32(argumentCount ?? -1)
     }
@@ -115,17 +115,17 @@ extension SQLite_SQL::DatabaseFunction {
 }
 
 private final class ScalarDatabaseFunctionDefinition {
-    let function: any SQLite_SQL::ScalarDatabaseFunction
+    let function: any SQLite_SQL::SQLite.ScalarDatabaseFunction
     var decoder: SQLiteFunctionDecoder
-    init(_ function: some SQLite_SQL::ScalarDatabaseFunction) {
+    init(_ function: some SQLite_SQL::SQLite.ScalarDatabaseFunction) {
         self.function = function
         self.decoder = SQLiteFunctionDecoder(name: function.name)
     }
 }
 
 private final class AggregateDatabaseFunctionDefinition {
-    let function: any SQLite_SQL::AggregateDatabaseFunction
-    init(_ function: some SQLite_SQL::AggregateDatabaseFunction) {
+    let function: any SQLite_SQL::SQLite.AggregateDatabaseFunction
+    init(_ function: some SQLite_SQL::SQLite.AggregateDatabaseFunction) {
         self.function = function
     }
 }
@@ -152,14 +152,14 @@ private final class AggregateDatabaseFunctionContext {
     }
     let iterator: any AggregateDatabaseFunctionIteratorProtocol
     var decoder: SQLiteFunctionDecoder
-    init(_ body: some SQLite_SQL::AggregateDatabaseFunction) {
+    init(_ body: some SQLite_SQL::SQLite.AggregateDatabaseFunction) {
         self.iterator = AggregateDatabaseFunctionIterator(body)
         self.decoder = SQLiteFunctionDecoder(name: body.name)
     }
 }
 
 private protocol AggregateDatabaseFunctionIteratorProtocol<Body> {
-    associatedtype Body: SQLite_SQL::AggregateDatabaseFunction
+    associatedtype Body: SQLite_SQL::SQLite.AggregateDatabaseFunction
 
     var body: Body { get }
     func step(_ decoder: inout some QueryDecoder) throws
@@ -167,7 +167,7 @@ private protocol AggregateDatabaseFunctionIteratorProtocol<Body> {
 }
 
 private final class AggregateDatabaseFunctionIterator<
-    Body: SQLite_SQL::AggregateDatabaseFunction
+    Body: SQLite_SQL::SQLite.AggregateDatabaseFunction
 >: AggregateDatabaseFunctionIteratorProtocol {
     let body: Body
     var elements: [Body.Element] = []

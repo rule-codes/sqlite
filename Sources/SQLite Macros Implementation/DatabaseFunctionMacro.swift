@@ -215,7 +215,7 @@ extension DatabaseFunctionMacro: PeerMacro {
             decls.append(
                 """
                 \(attributes)\(access)\(nonisolated)struct \(functionTypeName): \
-                SQLite_SQL::ScalarDatabaseFunction, \
+                SQLite_SQL::SQLite.ScalarDatabaseFunction, \
                 SQL::QueryExpression {
                 public typealias Input = ()
                 public typealias Output = \(raw: representableOutputType)
@@ -866,7 +866,7 @@ extension DatabaseFunctionMacro: PeerMacro {
         decls.append(
             """
             \(attributes)\(access)\(nonisolated)struct \(functionTypeName): \
-            SQLite_SQL::\(raw: isAggregate ? "Aggregate" : "Scalar")DatabaseFunction {
+            SQLite_SQL::SQLite.\(raw: isAggregate ? "Aggregate" : "Scalar")DatabaseFunction {
             public typealias Input = \(raw: representableInputType)
             public typealias Output = \(representableOutputType)
             public var name: Swift.String {

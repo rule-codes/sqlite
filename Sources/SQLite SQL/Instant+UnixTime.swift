@@ -30,6 +30,6 @@ extension Time.Instant.UnixTimeRepresentation: QueryDecodable {
     }
 }
 
-extension Time.Instant.UnixTimeRepresentation: SQLiteType {
-    public static var typeAffinity: SQLiteTypeAffinity { Int.typeAffinity }
+extension Time.Instant.UnixTimeRepresentation: SQLite.ColumnType {
+    public static var typeAffinity: SQLite.TypeAffinity { Int.typeAffinity }
 }

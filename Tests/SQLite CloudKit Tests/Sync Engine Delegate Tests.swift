@@ -38,7 +38,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.all
+                    SQLite.SyncMetadata.all
                 } matches: {
                     """
                     ┌────────────────────────────────────────────────────────────────────┐
@@ -115,7 +115,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.all
+                    SQLite.SyncMetadata.all
                 } matches: {
                     """
                     ┌────────────────────────────────────────────────────────────────────┐
@@ -204,7 +204,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.all
+                    SQLite.SyncMetadata.all
                 } matches: {
                     """
                     (No results)
@@ -239,10 +239,10 @@
         }
     }
 
-    private final class AccountChangeRecordingDelegate: SyncEngineDelegate {
+    private final class AccountChangeRecordingDelegate: SQLite.SyncEngineDelegate {
         let wasCalled = Mutex(false)
         func syncEngine(
-            _ syncEngine: SyncEngine,
+            _ syncEngine: SQLite.SyncEngine,
             accountChanged changeType: CKSyncEngine.Event.AccountChange.ChangeType
         ) async {
             wasCalled.withLock { $0 = true }
@@ -256,5 +256,5 @@
         }
     }
 
-    private final class DefaultImplementationDelegate: SyncEngineDelegate {}
+    private final class DefaultImplementationDelegate: SQLite.SyncEngineDelegate {}
 #endif

@@ -17,7 +17,7 @@
         func defaultMetadatabase(
             logger: Logger,
             url: URL,
-            context: SyncEngine.Context
+            context: SQLite.SyncEngine.Context
         ) throws -> UserDatabase {
             logger.debug(
                 """

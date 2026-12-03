@@ -9,7 +9,7 @@
             @Column(primaryKey: true)
             package let tableName: String
             package let schema: String
-            @Column(as: JSONRepresentation<Set<TableInfo>>.self)
+            @Column(as: SQLite.JSONRepresentation<Set<TableInfo>>.self)
             package let tableInfo: Set<TableInfo>
 
             package static func == (lhs: Self, rhs: Self) -> Bool {

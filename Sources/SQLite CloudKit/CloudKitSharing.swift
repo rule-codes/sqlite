@@ -1,6 +1,6 @@
 #if CloudKit
     #if canImport(CloudKit)
-        import SQLite
+        public import SQLite
         public import CloudKit
         import Synchronization
         public import SQL
@@ -11,23 +11,25 @@
             public import UIKit
         #endif
 
-        public struct SharedRecord: Hashable, Identifiable, Sendable {
-            let container: any CloudContainer
-            public let share: CKShare
+        extension SQLite {
+            public struct SharedRecord: Hashable, Identifiable, Sendable {
+                let container: any CloudContainer
+                public let share: CKShare
 
-            public var id: CKRecord.ID { share.recordID }
+                public var id: CKRecord.ID { share.recordID }
 
-            public static func == (lhs: Self, rhs: Self) -> Bool {
-                lhs.container === rhs.container && lhs.share == rhs.share
-            }
+                public static func == (lhs: Self, rhs: Self) -> Bool {
+                    lhs.container === rhs.container && lhs.share == rhs.share
+                }
 
-            public func hash(into hasher: inout Hasher) {
-                hasher.combine(ObjectIdentifier(container))
-                hasher.combine(share)
+                public func hash(into hasher: inout Hasher) {
+                    hasher.combine(ObjectIdentifier(container))
+                    hasher.combine(share)
+                }
             }
         }
 
-        extension SyncEngine {
+        extension SQLite.SyncEngine {
             private struct SharingError: LocalizedError {
                 enum Reason {
                     case shareCouldNotBeCreated
@@ -52,8 +54,8 @@
             public func share<T: PrimaryKeyedTable>(
                 record: T,
                 configure: @Sendable (CKShare) -> Void
-            ) async throws -> SharedRecord
-            where T.TableColumns.PrimaryKey.QueryOutput: IdentifierStringConvertible {
+            ) async throws -> SQLite.SharedRecord
+            where T.TableColumns.PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible {
                 guard isRunning
                 else {
                     throw SharingError(
@@ -102,7 +104,7 @@
                 let lastKnownServerRecord = try await { [rawIdentifier = record.primaryKey.rawIdentifier] in
                     let lastKnownServerRecord =
                         try await metadatabase.read { db in
-                            try SyncMetadata
+                            try SQLite.SyncMetadata
                                 .where { $0.recordName.eq(recordName) }
                                 .select(\._lastKnownServerRecordAllFields)
                                 .fetch.one(db)
@@ -127,7 +129,7 @@
                 var existingShare: CKShare? {
                     get async throws {
                         let share = try await metadatabase.read { db in
-                            try SyncMetadata
+                            try SQLite.SyncMetadata
                                 .find(lastKnownServerRecord.recordID)
                                 .select(\.share)
                                 .fetch.one(db) ?? nil
@@ -183,7 +185,7 @@
                     )
                 }
                 try await userDatabase.write { db in
-                    try SyncMetadata
+                    try SQLite.SyncMetadata
                         .where { $0.recordName.eq(recordName) }
                         .update {
                             $0.setLastKnownServerRecord(savedRootRecord)
@@ -192,13 +194,13 @@
                         .execute(db)
                 }
 
-                return SharedRecord(container: container, share: savedShare)
+                return SQLite.SharedRecord(container: container, share: savedShare)
             }
 
             public func unshare<T: PrimaryKeyedTable>(record: T) async throws
-            where T.TableColumns.PrimaryKey.QueryOutput: IdentifierStringConvertible {
+            where T.TableColumns.PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible {
                 let share = try await metadatabase.read { [recordName = record.recordName] db in
-                    try SyncMetadata
+                    try SQLite.SyncMetadata
                         .where { $0.recordName.eq(recordName) }
                         .select(\.share)
                         .fetch.one(db)
@@ -233,116 +235,118 @@
         }
 
         #if canImport(SwiftUI) && canImport(UIKit) && !os(tvOS) && !os(watchOS)
-            public struct CloudSharingView: View {
-                let sharedRecord: SharedRecord
-                let availablePermissions: UICloudSharingController.PermissionOptions
-                let didFinish: (Result<Void, SyncEngine.Error>) -> Void
-                let didStopSharing: () -> Void
-                let syncEngine: SyncEngine
-                @Environment(\.dismiss) var dismiss
-                public init(
-                    syncEngine: SyncEngine,
-                    sharedRecord: SharedRecord,
-                    availablePermissions: UICloudSharingController.PermissionOptions = [],
-                    didFinish: @escaping (Result<Void, SyncEngine.Error>) -> Void = { _ in },
-                    didStopSharing: @escaping () -> Void = {}
-                ) {
-                    self.sharedRecord = sharedRecord
-                    self.didFinish = didFinish
-                    self.didStopSharing = didStopSharing
-                    self.availablePermissions = availablePermissions
-                    self.syncEngine = syncEngine
-                }
-                public var body: some View {
-                    if syncEngine.context == .live {
-                        CloudSharingViewRepresentable(
-                            syncEngine: syncEngine,
-                            sharedRecord: sharedRecord,
-                            availablePermissions: availablePermissions,
-                            didFinish: didFinish,
-                            didStopSharing: didStopSharing
-                        )
-                    } else {
-                        NavigationStack {
-                            Form {
-                                VStack(alignment: .center, spacing: 10) {
-                                    Group {
-                                        if let data = sharedRecord.share[CKShare.SystemFieldKey.thumbnailImageData]
-                                            as? Data,
-                                            let uiImage = UIImage(data: data)
-                                        {
-                                            Image(uiImage: uiImage)
-                                        } else {
-                                            Text("☁️")
+            extension SQLite {
+                public struct CloudSharingView: View {
+                    let sharedRecord: SQLite.SharedRecord
+                    let availablePermissions: UICloudSharingController.PermissionOptions
+                    let didFinish: (Result<Void, SQLite.SyncEngine.Error>) -> Void
+                    let didStopSharing: () -> Void
+                    let syncEngine: SQLite.SyncEngine
+                    @Environment(\.dismiss) var dismiss
+                    public init(
+                        syncEngine: SQLite.SyncEngine,
+                        sharedRecord: SQLite.SharedRecord,
+                        availablePermissions: UICloudSharingController.PermissionOptions = [],
+                        didFinish: @escaping (Result<Void, SQLite.SyncEngine.Error>) -> Void = { _ in },
+                        didStopSharing: @escaping () -> Void = {}
+                    ) {
+                        self.sharedRecord = sharedRecord
+                        self.didFinish = didFinish
+                        self.didStopSharing = didStopSharing
+                        self.availablePermissions = availablePermissions
+                        self.syncEngine = syncEngine
+                    }
+                    public var body: some View {
+                        if syncEngine.context == .live {
+                            CloudSharingViewRepresentable(
+                                syncEngine: syncEngine,
+                                sharedRecord: sharedRecord,
+                                availablePermissions: availablePermissions,
+                                didFinish: didFinish,
+                                didStopSharing: didStopSharing
+                            )
+                        } else {
+                            NavigationStack {
+                                Form {
+                                    VStack(alignment: .center, spacing: 10) {
+                                        Group {
+                                            if let data = sharedRecord.share[CKShare.SystemFieldKey.thumbnailImageData]
+                                                as? Data,
+                                                let uiImage = UIImage(data: data)
+                                            {
+                                                Image(uiImage: uiImage)
+                                            } else {
+                                                Text("☁️")
+                                            }
+                                        }
+                                        .font(.system(size: 96))
+                                        Text(
+                                            sharedRecord.share[CKShare.SystemFieldKey.title] as? String
+                                                ?? "Share"
+                                        )
+                                        .font(.title.weight(.semibold))
+                                    }
+                                    .frame(maxWidth: .infinity)
+                                    .listRowBackground(Color.clear)
+
+                                    Section {
+                                        HStack {
+                                            Image(systemName: "person.crop.circle.fill")
+                                                .imageScale(.large)
+                                                .font(.title)
+                                                .foregroundStyle(
+                                                    Gradient(colors: [
+                                                        Color(red: 0.7, green: 0.75, blue: 0.9),
+                                                        Color(red: 0.4, green: 0.45, blue: 0.6),
+                                                    ])
+                                                )
+                                            NavigationLink("(Owner)", value: Bool?.none)
                                         }
                                     }
-                                    .font(.system(size: 96))
-                                    Text(
-                                        sharedRecord.share[CKShare.SystemFieldKey.title] as? String
-                                            ?? "Share"
-                                    )
-                                    .font(.title.weight(.semibold))
-                                }
-                                .frame(maxWidth: .infinity)
-                                .listRowBackground(Color.clear)
 
-                                Section {
-                                    HStack {
-                                        Image(systemName: "person.crop.circle.fill")
-                                            .imageScale(.large)
-                                            .font(.title)
-                                            .foregroundStyle(
-                                                Gradient(colors: [
-                                                    Color(red: 0.7, green: 0.75, blue: 0.9),
-                                                    Color(red: 0.4, green: 0.45, blue: 0.6),
-                                                ])
+                                    Section {
+                                        VStack(alignment: .leading) {
+                                            Text("\(Image(systemName: "eye.fill")) Share Preview")
+                                                .font(.headline)
+                                            Text(
+                                                """
+                                                This is a mock screen used only in previews. You are not interacting with iCloud.
+                                                """
                                             )
-                                        NavigationLink("(Owner)", value: Bool?.none)
+                                            .font(.callout)
+                                            .foregroundStyle(.gray)
+                                        }
                                     }
-                                }
 
-                                Section {
-                                    VStack(alignment: .leading) {
-                                        Text("\(Image(systemName: "eye.fill")) Share Preview")
-                                            .font(.headline)
-                                        Text(
-                                            """
-                                            This is a mock screen used only in previews. You are not interacting with iCloud.
-                                            """
-                                        )
-                                        .font(.callout)
-                                        .foregroundStyle(.gray)
+                                    Button("Stop Sharing", role: .destructive) {
+                                        _ = Task {
+                                            try await syncEngine.unshare(share: sharedRecord.share)
+                                            try await syncEngine.fetchChanges()
+                                            dismiss()
+                                        }
                                     }
+                                    .frame(maxWidth: .infinity)
                                 }
-
-                                Button("Stop Sharing", role: .destructive) {
-                                    _ = Task {
-                                        try await syncEngine.unshare(share: sharedRecord.share)
-                                        try await syncEngine.fetchChanges()
-                                        dismiss()
-                                    }
-                                }
-                                .frame(maxWidth: .infinity)
-                            }
-                            .toolbar {
-                                ToolbarItem(placement: .topBarTrailing) {
-                                    Button {
-                                        dismiss()
-                                    } label: {
-                                        Image(systemName: "checkmark")
-                                            .font(.headline)
-                                            .foregroundStyle(.white)
-                                            .padding(6)
-                                            .background(Circle().fill(.blue))
+                                .toolbar {
+                                    ToolbarItem(placement: .topBarTrailing) {
+                                        Button {
+                                            dismiss()
+                                        } label: {
+                                            Image(systemName: "checkmark")
+                                                .font(.headline)
+                                                .foregroundStyle(.white)
+                                                .padding(6)
+                                                .background(Circle().fill(.blue))
+                                        }
                                     }
                                 }
                             }
-                        }
-                        .task {
-                            do {
-                                try await syncEngine.fetchChanges()
-                            } catch {
-                                syncEngine.surface(SyncEngine.Error(error))
+                            .task {
+                                do {
+                                    try await syncEngine.fetchChanges()
+                                } catch {
+                                    syncEngine.surface(SQLite.SyncEngine.Error(error))
+                                }
                             }
                         }
                     }
@@ -350,16 +354,16 @@
             }
 
             private struct CloudSharingViewRepresentable: UIViewControllerRepresentable {
-                let sharedRecord: SharedRecord
+                let sharedRecord: SQLite.SharedRecord
                 let availablePermissions: UICloudSharingController.PermissionOptions
-                let didFinish: (Result<Void, SyncEngine.Error>) -> Void
+                let didFinish: (Result<Void, SQLite.SyncEngine.Error>) -> Void
                 let didStopSharing: () -> Void
-                let syncEngine: SyncEngine
+                let syncEngine: SQLite.SyncEngine
                 public init(
-                    syncEngine: SyncEngine,
-                    sharedRecord: SharedRecord,
+                    syncEngine: SQLite.SyncEngine,
+                    sharedRecord: SQLite.SharedRecord,
                     availablePermissions: UICloudSharingController.PermissionOptions = [],
-                    didFinish: @escaping (Result<Void, SyncEngine.Error>) -> Void = { _ in },
+                    didFinish: @escaping (Result<Void, SQLite.SyncEngine.Error>) -> Void = { _ in },
                     didStopSharing: @escaping () -> Void = {}
                 ) {
                     self.sharedRecord = sharedRecord
@@ -397,14 +401,14 @@
 
             public final class _CloudSharingDelegate: NSObject, UICloudSharingControllerDelegate {
                 let share: CKShare
-                let didFinish: (Result<Void, SyncEngine.Error>) -> Void
+                let didFinish: (Result<Void, SQLite.SyncEngine.Error>) -> Void
                 let didStopSharing: () -> Void
-                let syncEngine: SyncEngine
+                let syncEngine: SQLite.SyncEngine
                 init(
                     share: CKShare,
-                    didFinish: @escaping (Result<Void, SyncEngine.Error>) -> Void,
+                    didFinish: @escaping (Result<Void, SQLite.SyncEngine.Error>) -> Void,
                     didStopSharing: @escaping () -> Void,
-                    syncEngine: SyncEngine
+                    syncEngine: SQLite.SyncEngine
                 ) {
                     self.share = share
                     self.didFinish = didFinish
@@ -429,7 +433,7 @@
                         do {
                             try await syncEngine.deleteShare(shareRecordID: share.recordID)
                         } catch {
-                            syncEngine.surface(SyncEngine.Error(error))
+                            syncEngine.surface(SQLite.SyncEngine.Error(error))
                         }
                     }
                     didStopSharing()
@@ -439,7 +443,7 @@
                     _ csc: UICloudSharingController,
                     failedToSaveShareWithError error: any Swift.Error
                 ) {
-                    didFinish(.failure(SyncEngine.Error(error)))
+                    didFinish(.failure(SQLite.SyncEngine.Error(error)))
                 }
             }
         #endif

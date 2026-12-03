@@ -32,7 +32,7 @@
                 }
 
                 try await syncEngine.metadatabase.read { db in
-                    try #expect(SyncMetadata.count().fetch.one(db) == 0)
+                    try #expect(SQLite.SyncMetadata.count().fetch.one(db) == 0)
                 }
             }
 
@@ -53,7 +53,7 @@
                 }
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.all
+                    SQLite.SyncMetadata.all
                 } matches: {
                     """
                     ┌──────────────────────────────────────────────────────────────────────────────────────────────┐
@@ -134,7 +134,7 @@
                 try await syncEngine.processPendingRecordZoneChanges(scope: .private)
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.all
+                    SQLite.SyncMetadata.all
                 } matches: {
                     """
                     ┌──────────────────────────────────────────────────────────────────────────────────────────────┐
@@ -289,7 +289,7 @@
                 }
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.all
+                    SQLite.SyncMetadata.all
                 } matches: {
                     """
                     ┌──────────────────────────────────────────────────────────────────────────────────────────────┐
@@ -387,7 +387,7 @@
                 try await syncEngine.processPendingRecordZoneChanges(scope: .shared)
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.all
+                    SQLite.SyncMetadata.all
                 } matches: {
                     """
                     ┌──────────────────────────────────────────────────────────────────────────────────────────────┐
@@ -535,7 +535,7 @@
                     try #expect(UnsyncedModel.count().fetch.one(db) == 1)
                 }
                 try await syncEngine.metadatabase.read { db in
-                    try #expect(SyncMetadata.count().fetch.one(db) == 3)
+                    try #expect(SQLite.SyncMetadata.count().fetch.one(db) == 3)
                 }
                 await snapshot(as: .state) {
                     container
@@ -626,7 +626,7 @@
 
             @Test func `existing data is not uploaded to CloudKit while signed out`() {
                 snapshot(as: .rows(writing: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    SyncMetadata.all
+                    SQLite.SyncMetadata.all
                 } matches: {
                     """
                     (No results)

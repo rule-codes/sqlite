@@ -1,9 +1,11 @@
 import ISO_9075_Foundation
 public import SQL
 
-public protocol FTS5: Table {}
+extension SQLite {
+    public protocol FTS5: Table {}
+}
 
-extension TableDefinition where QueryValue: FTS5 {
+extension TableDefinition where QueryValue: SQLite.FTS5 {
     public func bm25(
         _ rankings: KeyValuePairs<PartialKeyPath<QueryValue>, Double> = [:]
     ) -> some QueryExpression<Double> {
@@ -55,7 +57,7 @@ extension TableDefinition where QueryValue: FTS5 {
 
 extension TableColumnExpression
 where
-    Root: FTS5,
+    Root: SQLite.FTS5,
     Value.QueryOutput: _OptionalPromotable,
     Value.QueryOutput._Optionalized.Wrapped: StringProtocol
 {
@@ -111,6 +113,6 @@ extension TableColumnExpression {
     }
 }
 
-extension Optional: FTS5 where Wrapped: FTS5 {}
+extension Optional: SQLite.FTS5 where Wrapped: SQLite.FTS5 {}
 
-extension TableAlias: FTS5 where Base: FTS5 {}
+extension TableAlias: SQLite.FTS5 where Base: SQLite.FTS5 {}

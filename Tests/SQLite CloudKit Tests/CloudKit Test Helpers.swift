@@ -7,19 +7,19 @@
     import SQLite_CloudKit
     import Testing
 
-    extension PrimaryKeyedTable where PrimaryKey.QueryOutput: IdentifierStringConvertible {
+    extension PrimaryKeyedTable where PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible {
         static func recordID(
             for id: PrimaryKey.QueryOutput,
             zoneID: CKRecordZone.ID? = nil
         ) -> CKRecord.ID {
             CKRecord.ID(
                 recordName: recordName(for: id),
-                zoneID: zoneID ?? SyncEngine.defaultTestZone.zoneID
+                zoneID: zoneID ?? SQLite.SyncEngine.defaultTestZone.zoneID
             )
         }
     }
 
-    extension SyncEngine {
+    extension SQLite.SyncEngine {
         struct ModifyRecordsCallback {
             fileprivate let operation: @Sendable () async -> Void
 

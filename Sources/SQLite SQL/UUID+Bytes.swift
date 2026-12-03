@@ -39,6 +39,6 @@ extension IETF.RFC.`4122`.UUID.BytesRepresentation: QueryDecodable {
     }
 }
 
-extension IETF.RFC.`4122`.UUID.BytesRepresentation: SQLiteType {
-    public static var typeAffinity: SQLiteTypeAffinity { [Byte].typeAffinity }
+extension IETF.RFC.`4122`.UUID.BytesRepresentation: SQLite.ColumnType {
+    public static var typeAffinity: SQLite.TypeAffinity { [Byte].typeAffinity }
 }

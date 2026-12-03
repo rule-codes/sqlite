@@ -2,13 +2,14 @@
     #if canImport(CloudKit)
         package import CloudKit
         package import Synchronization
+        package import SQLite_SQL
 
         package final class MockCloudDatabase: CloudDatabase {
             package let state = Mutex(State())
             package let databaseScope: CKDatabase.Scope
             /// The container this database belongs to, held weakly because the container owns the database.
             private let _container = Mutex(Owner())
-            let dataManager: any DataManager
+            let dataManager: any SQLite.DataManager
 
             package struct State {
                 private var lastRecordChangeTag = 0
@@ -26,6 +27,7 @@
                 }
             }
 
+            /// The database's container, held weakly because the container owns the database.
             struct Owner {
                 weak var container: MockCloudContainer?
             }
@@ -42,7 +44,7 @@
 
             package init(
                 databaseScope: CKDatabase.Scope,
-                dataManager: some DataManager = InMemoryDataManager()
+                dataManager: some SQLite.DataManager = SQLite.InMemoryDataManager()
             ) {
                 self.databaseScope = databaseScope
                 self.dataManager = dataManager

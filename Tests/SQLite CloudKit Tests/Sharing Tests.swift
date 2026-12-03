@@ -481,7 +481,7 @@
                 }
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.order(by: \.recordName)
+                    SQLite.SyncMetadata.order(by: \.recordName)
                 } matches: {
                     """
                     ┌──────────────────────────────────────────────────────────────────────────────────┐
@@ -565,7 +565,7 @@
 
                 try await syncEngine.processPendingRecordZoneChanges(scope: .shared)
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.all
+                    SQLite.SyncMetadata.all
                 } matches: {
                     """
                     ┌───────────────────────────────────────────────────────────────────────────────────────┐
@@ -822,7 +822,7 @@
                 let _ = try await syncEngine.share(record: remindersList, configure: { _ in })
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.select { ($0.share, $0.userModificationTime) }
+                    SQLite.SyncMetadata.select { ($0.share, $0.userModificationTime) }
                 } matches: {
                     """
                     ┌────────────────────────────────────────────────────────────────────────┬───┐
@@ -888,7 +888,7 @@
                 let _ = try await syncEngine.share(record: remindersList, configure: { _ in })
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.select { ($0.share, $0.userModificationTime) }
+                    SQLite.SyncMetadata.select { ($0.share, $0.userModificationTime) }
                 } matches: {
                     """
                     ┌────────────────────────────────────────────────────────────────────────┬───┐
@@ -974,7 +974,7 @@
                 )
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.select(\.share)
+                    SQLite.SyncMetadata.select(\.share)
                 } matches: {
                     """
                     ┌────────────────────────────────────────────────────────────────────────┐
@@ -1174,7 +1174,7 @@
                     )
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.select(\.share)
+                    SQLite.SyncMetadata.select(\.share)
                 } matches: {
                     """
                     ┌───────────────────────────────────────────────────────────────────────────────┐
@@ -1265,7 +1265,7 @@
                 try await syncEngine.processPendingRecordZoneChanges(scope: .shared)
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.all
+                    SQLite.SyncMetadata.all
                 } matches: {
                     """
                     ┌──────────────────────────────────────────────────────────────────────────────────────────────┐
@@ -1595,7 +1595,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.all
+                    SQLite.SyncMetadata.all
                 } matches: {
                     """
                     (No results)
@@ -1719,7 +1719,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.all
+                    SQLite.SyncMetadata.all
                 } matches: {
                     """
                     (No results)
@@ -1836,7 +1836,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.all
+                    SQLite.SyncMetadata.all
                 } matches: {
                     """
                     (No results)
@@ -1942,7 +1942,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.order { ($0.recordType, $0.recordName) }
+                    SQLite.SyncMetadata.order { ($0.recordType, $0.recordName) }
                 } matches: {
                     """
                     ┌───────────────────────────────────────────────────────────────────────────────────────┐
@@ -2251,7 +2251,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.order { ($0.recordType, $0.recordName) }
+                    SQLite.SyncMetadata.order { ($0.recordType, $0.recordName) }
                 } matches: {
                     """
                     ┌───────────────────────────────────────────────────────────────────────────────────────┐
@@ -2560,7 +2560,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.order { ($0.recordType, $0.recordName) }
+                    SQLite.SyncMetadata.order { ($0.recordType, $0.recordName) }
                 } matches: {
                     """
                     ┌───────────────────────────────────────────────────────────────────────────────────────┐
@@ -2847,7 +2847,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.order { ($0.recordType, $0.recordName) }
+                    SQLite.SyncMetadata.order { ($0.recordType, $0.recordName) }
                 } matches: {
                     """
                     ┌───────────────────────────────────────────────────────────────────────────────────────┐
@@ -3094,7 +3094,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.order { ($0.recordType, $0.recordName) }
+                    SQLite.SyncMetadata.order { ($0.recordType, $0.recordName) }
                 } matches: {
                     """
                     ┌───────────────────────────────────────────────────────────────────────────────────────┐
@@ -3313,7 +3313,7 @@
                     .notify()
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.select(\.share)
+                    SQLite.SyncMetadata.select(\.share)
                 } matches: {
                     """
                     ┌─────┐

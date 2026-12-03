@@ -50,7 +50,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.select { ($0.recordName, $0.parentRecordName) }
+                    SQLite.SyncMetadata.select { ($0.recordName, $0.parentRecordName) }
                 } matches: {
                     """
                     ┌────────────────────┬────────────────────┐
@@ -173,7 +173,7 @@
                 }
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.order(by: \.recordName).select { ($0.recordName, $0.parentRecordName) }
+                    SQLite.SyncMetadata.order(by: \.recordName).select { ($0.recordName, $0.parentRecordName) }
                 } matches: {
                     """
                     ┌────────────────────┬────────────────────┐
@@ -205,7 +205,7 @@
                 try await syncEngine.processPendingRecordZoneChanges(scope: .private)
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SyncMetadata.order(by: \.recordName)
+                    SQLite.SyncMetadata.order(by: \.recordName)
                 } matches: {
                     """
                     ┌──────────────────────────────────────────────────────────────────────────────────────────────┐
@@ -524,7 +524,7 @@
                 try await syncEngine.processPendingRecordZoneChanges(scope: .private)
 
                 await snapshot(as: .rows(writing: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    RemindersList.join(SyncMetadata.all) { $0.syncMetadataID.eq($1.id) }
+                    RemindersList.join(SQLite.SyncMetadata.all) { $0.syncMetadataID.eq($1.id) }
                 } matches: {
                     """
                     ┌─────────────────────┬────────────────────────────────────────────────────────────────────┐
@@ -602,8 +602,8 @@
                 }
                 try await syncEngine.processPendingRecordZoneChanges(scope: .private)
 
-                @FetchAll(
-                    SyncMetadata
+                @SQLite.FetchAll(
+                    SQLite.SyncMetadata
                         .select {
                             RecordNameAndIsShared.Columns(
                                 recordName: $0.recordName,
@@ -628,8 +628,8 @@
                 }
                 try await syncEngine.processPendingRecordZoneChanges(scope: .private)
 
-                @FetchAll(
-                    SyncMetadata
+                @SQLite.FetchAll(
+                    SQLite.SyncMetadata
                         .select {
                             RecordNameAndIsShared.Columns(
                                 recordName: $0.recordName,

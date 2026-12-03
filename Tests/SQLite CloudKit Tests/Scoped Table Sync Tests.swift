@@ -72,7 +72,7 @@
                 try await syncEngine.processPendingRecordZoneChanges(scope: .private)
 
                 await syncEngine.handleEvent(
-                    SyncEngine.Event.fetchedDatabaseChanges(
+                    SQLite.SyncEngine.Event.fetchedDatabaseChanges(
                         modifications: [],
                         deletions: [(syncEngine.defaultZone.zoneID, .encryptedDataReset)]
                     ),
@@ -123,7 +123,7 @@
                 serverRecord["title"] = "from-server"
                 serverRecord["isDeleted"] = 1
                 await syncEngine.handleEvent(
-                    SyncEngine.Event.fetchedRecordZoneChanges(
+                    SQLite.SyncEngine.Event.fetchedRecordZoneChanges(
                         modifications: [serverRecord],
                         deletions: []
                     ),

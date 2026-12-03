@@ -36,8 +36,8 @@ extension Time.Instant.JulianDayRepresentation: QueryDecodable {
     }
 }
 
-extension Time.Instant.JulianDayRepresentation: SQLiteType {
-    public static var typeAffinity: SQLiteTypeAffinity { Double.typeAffinity }
+extension Time.Instant.JulianDayRepresentation: SQLite.ColumnType {
+    public static var typeAffinity: SQLite.TypeAffinity { Double.typeAffinity }
 }
 
 extension Time.Instant {

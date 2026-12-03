@@ -3,17 +3,18 @@
         package import CloudKit
         package import OrderedCollections
         package import Synchronization
+        package import SQLite_SQL
 
         package final class MockSyncEngine: SyncEngineProtocol {
             package let database: MockCloudDatabase
-            package let parentSyncEngine: SyncEngine
+            package let parentSyncEngine: SQLite.SyncEngine
             package let state: MockSyncEngineState
             package let _fetchChangesScopes = Mutex<[CKSyncEngine.FetchChangesOptions.Scope]>([])
             package let _acceptedShareMetadata = Mutex<Set<ShareMetadata>>([])
 
             package init(
                 database: MockCloudDatabase,
-                parentSyncEngine: SyncEngine,
+                parentSyncEngine: SQLite.SyncEngine,
                 state: MockSyncEngineState
             ) {
                 self.database = database
@@ -207,7 +208,7 @@
             }
         }
 
-        extension SyncEngine {
+        extension SQLite.SyncEngine {
             package struct SendRecordsCallback {
                 fileprivate let operation: @Sendable () async -> Void
                 package func receive() async {

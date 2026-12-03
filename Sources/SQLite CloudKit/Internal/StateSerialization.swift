@@ -9,7 +9,7 @@
         package struct StateSerialization {
             @Column(as: CKDatabase.Scope.RawValueRepresentation.self, primaryKey: true)
             package var scope: CKDatabase.Scope
-            @Column(as: JSONRepresentation<CKSyncEngine.State.Serialization>.self)
+            @Column(as: SQLite.JSONRepresentation<CKSyncEngine.State.Serialization>.self)
             package var data: CKSyncEngine.State.Serialization
         }
     #endif

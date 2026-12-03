@@ -1,8 +1,9 @@
 #if CloudKit
     #if canImport(CloudKit)
         package import CloudKit
+        package import SQLite_SQL
 
-        extension SyncEngine {
+        extension SQLite.SyncEngine {
             package enum Event: CustomStringConvertible, Sendable {
                 case stateUpdate(stateSerialization: CKSyncEngine.State.Serialization)
                 case accountChange(changeType: CKSyncEngine.Event.AccountChange.ChangeType)

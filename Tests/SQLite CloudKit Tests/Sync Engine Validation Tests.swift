@@ -40,7 +40,7 @@
             let error = try #require(
                 await #expect(throws: (any Swift.Error).self) {
                     let database = try SQLite.Database()
-                    _ = try await SyncEngine(
+                    _ = try await SQLite.SyncEngine(
                         container: MockCloudContainer(
                             containerIdentifier: "deadbeef",
                             privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
@@ -93,7 +93,7 @@
                         )
                         .execute(db)
                     }
-                    _ = try await SyncEngine(
+                    _ = try await SQLite.SyncEngine(
                         container: MockCloudContainer(
                             containerIdentifier: "deadbeef",
                             privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
@@ -154,7 +154,7 @@
                         )
                         .execute(db)
                     }
-                    _ = try await SyncEngine(
+                    _ = try await SQLite.SyncEngine(
                         container: MockCloudContainer(
                             containerIdentifier: "deadbeef",
                             privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
@@ -215,7 +215,7 @@
                         )
                         .execute(db)
                     }
-                    _ = try await SyncEngine(
+                    _ = try await SQLite.SyncEngine(
                         container: MockCloudContainer(
                             containerIdentifier: "deadbeef",
                             privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
@@ -291,7 +291,7 @@
                 )
                 .execute(db)
             }
-            _ = try await SyncEngine(
+            _ = try await SQLite.SyncEngine(
                 container: MockCloudContainer(
                     containerIdentifier: "deadbeef",
                     privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
@@ -318,7 +318,7 @@
                         )
                         .execute(db)
                     }
-                    _ = try await SyncEngine(
+                    _ = try await SQLite.SyncEngine(
                         container: MockCloudContainer(
                             containerIdentifier: "deadbeef",
                             privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
@@ -363,7 +363,7 @@
                         )
                         .execute(db)
                     }
-                    _ = try await SyncEngine(
+                    _ = try await SQLite.SyncEngine(
                         container: MockCloudContainer(
                             containerIdentifier: "deadbeef",
                             privateCloudDatabase: MockCloudDatabase(databaseScope: .private),

@@ -25,7 +25,7 @@
     @Suite(.timeLimit(.minutes(5))) struct `A sectioned fetch` {
         @Test func `rows are grouped under their section, in section order`() async throws {
             let database = try await chores()
-            @FetchAll(sectionBy: { $0.list }, database: database) var all: [Chore]
+            @SQLite.FetchAll(sectionBy: { $0.list }, database: database) var all: [Chore]
             #expect(_all.sections.sectionNames == [nil, "Home", "Work"])
             #expect(_all.sections[sectionName: "Home"].map { $0.map(\.title) } == ["Milk", "Bread"])
             #expect(all.count == 4)
@@ -33,14 +33,14 @@
 
         @Test func `an unsectioned fetch is one unnamed section`() async throws {
             let database = try await chores()
-            @FetchAll(Chore.order(by: \.id), database: database) var all: [Chore]
+            @SQLite.FetchAll(Chore.order(by: \.id), database: database) var all: [Chore]
             #expect(_all.sections.sectionNames == [nil])
             #expect(all.map(\.title) == ["Milk", "Report", "Bread", "Idea"])
         }
 
         @Test func `a statement can be sectioned by an ordering term`() async throws {
             let database = try await chores()
-            @FetchAll(Chore.select(\.title), sectionBy: { $0.list.desc() }, database: database) var titles: [String]
+            @SQLite.FetchAll(Chore.select(\.title), sectionBy: { $0.list.desc() }, database: database) var titles: [String]
             #expect(_titles.sections.sectionNames == ["Work", "Home", nil])
         }
     }

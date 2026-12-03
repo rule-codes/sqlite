@@ -36,7 +36,7 @@ private func assertCollationMacro(
 }
 
 @Suite(.timeLimit(.minutes(5)))
-struct `DatabaseCollation macro` {
+struct `SQLite.DatabaseCollation macro` {
     @Test func `a String collation marks its raw buffer decoding unsafe`() {
         assertCollationMacro {
             """
@@ -66,7 +66,7 @@ struct `DatabaseCollation macro` {
               localized(arg0, arg1)
             }
 
-            private nonisolated struct __macro_local_9localizedfMu_: SQLite_SQL::DatabaseCollation {
+            private nonisolated struct __macro_local_9localizedfMu_: SQLite_SQL::SQLite.DatabaseCollation {
               public var name: Swift.String {
                 "localized"
               }
@@ -111,7 +111,7 @@ struct `DatabaseCollation macro` {
               unsafe bytes(arg0, arg1)
             }
 
-            nonisolated struct __macro_local_5bytesfMu_: SQLite_SQL::DatabaseCollation {
+            nonisolated struct __macro_local_5bytesfMu_: SQLite_SQL::SQLite.DatabaseCollation {
               public var name: Swift.String {
                 "bytes"
               }
@@ -161,7 +161,7 @@ struct `DatabaseCollation macro` {
               text(arg0, arg1)
             }
 
-            nonisolated struct __macro_local_4textfMu_: SQLite_SQL::DatabaseCollation {
+            nonisolated struct __macro_local_4textfMu_: SQLite_SQL::SQLite.DatabaseCollation {
               public var name: Swift.String {
                 "text"
               }
@@ -219,7 +219,7 @@ struct `DatabaseCollation macro` {
               spans(arg0, arg1)
             }
 
-            nonisolated struct __macro_local_5spansfMu_: SQLite_SQL::DatabaseCollation {
+            nonisolated struct __macro_local_5spansfMu_: SQLite_SQL::SQLite.DatabaseCollation {
               public var name: Swift.String {
                 "spans"
               }

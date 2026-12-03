@@ -2,7 +2,7 @@ public import SQLite_SQL
 
 #if Observation
     extension SQLite {
-        /// How an observed fetch (``FetchAll``, ``FetchOne``, ``Fetch``, ``FetchStore``) takes each value a later write
+        /// How an observed fetch (``SQLite/FetchAll``, ``SQLite/FetchOne``, ``SQLite/Fetch``, ``SQLite/FetchStore``) takes each value a later write
         /// changes. The first value is taken as it is.
         ///
         /// A value is taken on the main actor, with no suspension, in the listener's loop: so when a write returns, the

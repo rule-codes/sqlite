@@ -47,7 +47,7 @@
             }
 
             @Test func `deleting in a preview`() async throws {
-                @FetchAll(database: userDatabase.sqliteDatabase) var remindersLists: [RemindersList]
+                @SQLite.FetchAll(database: userDatabase.sqliteDatabase) var remindersLists: [RemindersList]
 
                 try await userDatabase.userWrite { db in
                     try db.seed {

@@ -1,23 +1,27 @@
 public import ISO_9075_Foundation
 public import SQL
 
-public protocol DatabaseFunction<Input, Output> {
-    associatedtype Input
+extension SQLite {
+    public protocol DatabaseFunction<Input, Output> {
+        associatedtype Input
 
-    associatedtype Output
+        associatedtype Output
 
-    var name: String { get }
+        var name: String { get }
 
-    var argumentCount: Int? { get }
+        var argumentCount: Int? { get }
 
-    var isDeterministic: Bool { get }
+        var isDeterministic: Bool { get }
+    }
 }
 
-public protocol ScalarDatabaseFunction<Input, Output>: DatabaseFunction {
-    func invoke(_ decoder: inout some QueryDecoder) throws -> ISO.`9075`.Value
+extension SQLite {
+    public protocol ScalarDatabaseFunction<Input, Output>: SQLite.DatabaseFunction {
+        func invoke(_ decoder: inout some QueryDecoder) throws -> ISO.`9075`.Value
+    }
 }
 
-extension ScalarDatabaseFunction {
+extension SQLite.ScalarDatabaseFunction {
     @_disfavoredOverload
     public func callAsFunction<each T: QueryExpression>(
         _ input: repeat each T
@@ -31,15 +35,17 @@ extension ScalarDatabaseFunction {
     }
 }
 
-public protocol AggregateDatabaseFunction<Input, Output>: DatabaseFunction {
-    associatedtype Element = Input
+extension SQLite {
+    public protocol AggregateDatabaseFunction<Input, Output>: SQLite.DatabaseFunction {
+        associatedtype Element = Input
 
-    func step(_ decoder: inout some QueryDecoder) throws -> Element
+        func step(_ decoder: inout some QueryDecoder) throws -> Element
 
-    func invoke(_ arguments: some Swift.Sequence<Element>) throws -> ISO.`9075`.Value
+        func invoke(_ arguments: some Swift.Sequence<Element>) throws -> ISO.`9075`.Value
+    }
 }
 
-extension AggregateDatabaseFunction {
+extension SQLite.AggregateDatabaseFunction {
     @_disfavoredOverload
     public func callAsFunction(
         _ input: some QueryExpression<Input>,

@@ -90,9 +90,9 @@
             #expect(count == 2)
         }
 
-        @Test func `observes with FetchAll`() async throws {
+        @Test func `observes with SQLite.FetchAll`() async throws {
             let database = try await Item.database()
-            @FetchAll(Item.order(by: \.id), database: database) var items: [Item]
+            @SQLite.FetchAll(Item.order(by: \.id), database: database) var items: [Item]
             #expect(items.map(\.id) == ["a", "b"])
             try await database.write { connection in
                 try Item.insert { Item(id: "c") }.execute(connection)
@@ -102,9 +102,9 @@
 
         #if CloudKit && canImport(CloudKit)
             @Test func `starts a sync engine and sends what it writes`() async throws {
-                let mock = SyncEngine.Mock()
+                let mock = SQLite.SyncEngine.Mock()
                 let database = try await Item.database()
-                let engine = try await SyncEngine(for: database, tables: Item.self, mock: mock)
+                let engine = try await SQLite.SyncEngine(for: database, tables: Item.self, mock: mock)
                 try await engine.start()
                 await engine.receive(.signIn(currentUser: CKRecord.ID(recordName: "_user")))
                 try await database.write { connection in

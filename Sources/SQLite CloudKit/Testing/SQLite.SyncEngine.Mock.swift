@@ -7,14 +7,14 @@
         public import SQLite
         import Synchronization
 
-        extension SyncEngine {
+        extension SQLite.SyncEngine {
             /// One mock CloudKit container that several sync engines share, as the devices signed in to one iCloud
             /// account share a container. Not upstream: sqlite-data's tests give each engine a container of its own, so
             /// they cannot show two devices converging. For tests only.
             @_spi(Testing)
             public final class Mock: Sendable {
                 package let container: MockCloudContainer
-                package let dataManager = InMemoryDataManager()
+                package let dataManager = SQLite.InMemoryDataManager()
 
                 /// - Parameter identifier: The container's identifier; a new one of its own when nil.
                 public init(identifier: String? = nil) {
@@ -32,7 +32,7 @@
             }
         }
 
-        extension SyncEngine.Mock {
+        extension SQLite.SyncEngine.Mock {
             /// The account's status as every engine on this cloud sees it.
             public var account: CKAccountStatus {
                 get { container._accountStatus.withLock { $0 } }
@@ -48,13 +48,13 @@
 
             /// Removes a zone of the private database and every record in it, as deleting an app's data in iCloud
             /// settings or resetting the development environment does. Engines learn of it through
-            /// ``SyncEngine/receive(deletion:reason:)``.
+            /// ``SQLite/SyncEngine/receive(deletion:reason:)``.
             public func delete(zone: CKRecordZone.ID) {
                 container.privateCloudDatabase.state.withLock { $0.storage[zone] = nil }
             }
         }
 
-        extension SyncEngine {
+        extension SQLite.SyncEngine {
             /// A sync engine on a shared ``Mock``. It starts stopped; call ``start()`` and then ``receive(_:)`` with
             /// `.signIn`, as CloudKit does on a first launch.
             @_spi(Testing)
@@ -67,13 +67,13 @@
                 privateTables: repeat (each T2).Type,
                 mock: Mock,
                 defaultZone: CKRecordZone = CKRecordZone(zoneName: "org.swift-institute.SQLite.defaultZone"),
-                delegate: (any SyncEngineDelegate)? = nil,
+                delegate: (any SQLite.SyncEngineDelegate)? = nil,
                 now: @escaping @Sendable () -> Date = Date.init
             ) async throws
             where
-                repeat (each T1).PrimaryKey.QueryOutput: IdentifierStringConvertible,
+                repeat (each T1).PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible,
                 repeat (each T1).TableColumns.PrimaryColumn: WritableTableColumnExpression,
-                repeat (each T2).PrimaryKey.QueryOutput: IdentifierStringConvertible,
+                repeat (each T2).PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible,
                 repeat (each T2).TableColumns.PrimaryColumn: WritableTableColumnExpression
             {
                 var allTables: [any SynchronizableTable] = []

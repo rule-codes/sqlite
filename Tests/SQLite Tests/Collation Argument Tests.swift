@@ -41,7 +41,7 @@ private enum Collations {
     }
 }
 
-private func ordered(by collation: some SQLite_SQL::DatabaseCollation & Sendable) async throws -> [String] {
+private func ordered(by collation: some SQLite_SQL::SQLite.DatabaseCollation & Sendable) async throws -> [String] {
     let database = try SQLite.Database()
     try await database.write { connection throws(ISO.`9075`.Error) in
         try #sql(#"CREATE TABLE "word" ("text" TEXT NOT NULL)"#).execute(connection)

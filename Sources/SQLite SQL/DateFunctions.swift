@@ -14,7 +14,7 @@ extension CoalesceFunction: _DateTimeModifiable where QueryValue: _SQLiteDateRep
 extension _ModifiedDate: _DateTimeModifiable {}
 
 extension _DateTimeModifiable {
-    public func callAsFunction(_ modifier: DateTimeModifier) -> _ModifiedDate<QueryValue> {
+    public func callAsFunction(_ modifier: SQLite.DateTimeModifier) -> _ModifiedDate<QueryValue> {
         _ModifiedDate(base: timeValueArguments, modifier: modifier)
     }
 }
@@ -46,7 +46,7 @@ extension QueryExpression where QueryValue: _SQLiteDateRepresentation {
         (self as? any TimeValue)?.timeValueArguments
             ?? [queryFragment] + QueryValue._timeValueModifiers
     }
-    private func component<T: Numeric & SQLiteType>(
+    private func component<T: Numeric & SQLite.ColumnType>(
         _ format: ISO.`9075`.Fragment
     ) -> SQLQueryExpression<T> {
         SQLQueryExpression(
@@ -70,12 +70,14 @@ extension QueryExpression where Self == _ModifiedDate<Time.Instant.JulianDayRepr
     public static var now: Self { Self() }
 }
 
-@dynamicMemberLookup
-public struct DateTimeModifier: Sendable {
-    var fragments: [ISO.`9075`.Fragment] = []
+extension SQLite {
+    @dynamicMemberLookup
+    public struct DateTimeModifier: Sendable {
+        var fragments: [ISO.`9075`.Fragment] = []
+    }
 }
 
-extension DateTimeModifier {
+extension SQLite.DateTimeModifier {
     public enum Overflow: Sendable {
         case ceiling
 
@@ -83,7 +85,7 @@ extension DateTimeModifier {
     }
 }
 
-extension DateTimeModifier.Overflow {
+extension SQLite.DateTimeModifier.Overflow {
     fileprivate var fragment: ISO.`9075`.Fragment {
         switch self {
         case .ceiling: "'ceiling'"
@@ -92,7 +94,7 @@ extension DateTimeModifier.Overflow {
     }
 }
 
-extension DateTimeModifier {
+extension SQLite.DateTimeModifier {
     public static func years(_ count: Int) -> Self { Self().years(count) }
 
     public static func years(_ count: Int, _ overflow: Overflow) -> Self {
@@ -180,7 +182,7 @@ private protocol TimeValue {
 
 public struct _ModifiedDate<QueryValue: _SQLiteDateRepresentation>: QueryExpression, TimeValue {
     fileprivate var base: [ISO.`9075`.Fragment] = ["'now'"]
-    fileprivate var modifier = DateTimeModifier()
+    fileprivate var modifier = SQLite.DateTimeModifier()
 }
 
 extension _ModifiedDate {

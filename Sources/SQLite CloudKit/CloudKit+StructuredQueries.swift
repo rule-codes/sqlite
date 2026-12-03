@@ -6,6 +6,7 @@
         public import SQL
         import RFC_4122
         import Time
+        package import SQLite_SQL
 
         public struct _SystemFieldsRepresentation<Record: CKRecord>: QueryBindable, QueryRepresentable {
             public let queryOutput: Record
@@ -152,7 +153,7 @@
                 _ newValue: CKAsset,
                 forKey key: CKRecord.FieldKey,
                 at userModificationTime: Int64,
-                dataManager: some DataManager
+                dataManager: some SQLite.DataManager
             ) -> Bool {
                 guard
                     let fileURL = newValue.fileURL,
@@ -175,7 +176,7 @@
                 _ newValue: [Byte],
                 forKey key: CKRecord.FieldKey,
                 at userModificationTime: Int64,
-                dataManager: some DataManager
+                dataManager: some SQLite.DataManager
             ) throws -> Bool {
                 guard encryptedValues[at: key] <= userModificationTime
                 else { return false }
@@ -225,9 +226,9 @@
             func update<T: PrimaryKeyedTable>(
                 with row: T,
                 userModificationTime: Int64,
-                dataManager: some DataManager
+                dataManager: some SQLite.DataManager
             ) throws {
-                var failures: [String: SyncEngine.Error] = [:]
+                var failures: [String: SQLite.SyncEngine.Error] = [:]
                 for column in row.writableBindings {
                     func open(_ column: (name: String, binding: ISO.`9075`.Value)) throws {
                         switch column.binding {
@@ -267,12 +268,12 @@
                     do {
                         try open(column)
                     } catch {
-                        failures[column.name] = SyncEngine.Error(error)
+                        failures[column.name] = SQLite.SyncEngine.Error(error)
                     }
                 }
                 guard failures.isEmpty
                 else {
-                    throw SyncEngine.Error.unencodableColumns(recordName: recordID.recordName, failures)
+                    throw SQLite.SyncEngine.Error.unencodableColumns(recordName: recordID.recordName, failures)
                 }
             }
 
@@ -281,11 +282,11 @@
                 row: T,
                 columnNames: inout [String],
                 parentForeignKey: ForeignKey?,
-                dataManager: some DataManager
+                dataManager: some SQLite.DataManager
             ) throws {
                 typealias EquatableCKRecordValueProtocol = CKRecordValueProtocol & Equatable
 
-                var failures: [String: SyncEngine.Error] = [:]
+                var failures: [String: SQLite.SyncEngine.Error] = [:]
                 self.userModificationTime = other.userModificationTime
                 for column in row.writableBindings {
                     func open(_ column: (name: String, binding: ISO.`9075`.Value)) {
@@ -344,7 +345,7 @@
                 }
                 guard failures.isEmpty
                 else {
-                    throw SyncEngine.Error.unencodableColumns(recordName: recordID.recordName, failures)
+                    throw SQLite.SyncEngine.Error.unencodableColumns(recordName: recordID.recordName, failures)
                 }
             }
 
