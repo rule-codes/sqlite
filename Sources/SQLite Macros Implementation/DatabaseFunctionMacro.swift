@@ -390,9 +390,7 @@ extension DatabaseFunctionMacro: PeerMacro {
             let parameter = signature.parameterClause.parameters.first,
             var someOrAnyParameterType = parameter.type.as(SomeOrAnyTypeSyntax.self),
             someOrAnyParameterType.someOrAnySpecifier.tokenKind == .keyword(.some),
-            let parameterType = someOrAnyParameterType.constraint.as(IdentifierTypeSyntax.self),
-            ["Sequence", "Swift.Sequence"].contains(parameterType.name.text),
-            let genericArgumentClause = parameterType.genericArgumentClause,
+            let genericArgumentClause = someOrAnyParameterType.constraint.sequenceArguments,
             genericArgumentClause.arguments.count == 1,
             let genericArgument = genericArgumentClause.arguments.first
         {
@@ -427,8 +425,7 @@ extension DatabaseFunctionMacro: PeerMacro {
             let representableInputGeneric = functionRepresentation?
                 .parameters.first?
                 .type.as(SomeOrAnyTypeSyntax.self)?
-                .constraint.as(IdentifierTypeSyntax.self)?
-                .genericArgumentClause?
+                .constraint.sequenceArguments?
                 .arguments.first
             let representableInputGenericArgument = representableInputGeneric?.argument
 
@@ -963,5 +960,20 @@ extension DeclModifierListSyntax {
             }
         }
         return (access, `static`)
+    }
+}
+
+extension TypeSyntax {
+    /// The generic arguments of `Sequence<…>` or `Swift.Sequence<…>`, or nil for any other type.
+    fileprivate var sequenceArguments: GenericArgumentClauseSyntax? {
+        if let type = self.as(IdentifierTypeSyntax.self), type.name.text == "Sequence" {
+            return type.genericArgumentClause
+        }
+        if let type = self.as(MemberTypeSyntax.self), type.name.text == "Sequence",
+            type.baseType.as(IdentifierTypeSyntax.self)?.name.text == "Swift"
+        {
+            return type.genericArgumentClause
+        }
+        return nil
     }
 }
