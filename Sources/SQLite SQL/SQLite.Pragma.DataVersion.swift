@@ -7,7 +7,7 @@ extension SQLite.Pragma {
 
 extension SQLite.Pragma.DataVersion {
     /// A statement that reads the data version as this connection sees it.
-    public static var get: some Statement<Int> {
-        SQLQueryExpression("PRAGMA data_version")
+    public static var get: some SQL.Statement<Int> {
+        SQL.Expression("PRAGMA data_version")
     }
 }

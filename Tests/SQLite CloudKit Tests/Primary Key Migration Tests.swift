@@ -1112,12 +1112,12 @@
             try await migrate(tables: Parent.self, Child.self, Tag.self)
         }
 
-        private func migrate<each T: PrimaryKeyedTable>(
+        private func migrate<each T: SQL.PrimaryKeyedTable>(
             tables: repeat (each T).Type
         ) async throws
         where
             repeat (each T).PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible,
-            repeat (each T).TableColumns.PrimaryColumn: TableColumnExpression
+            repeat (each T).TableColumns.PrimaryColumn: SQL.TableColumnExpression
         {
             // What the migration throws comes out as it was thrown.
             try await database.writeWithoutTransaction { db in

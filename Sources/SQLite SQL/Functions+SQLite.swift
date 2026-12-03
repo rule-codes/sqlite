@@ -2,13 +2,13 @@ public import Byte
 import ISO_9075_Foundation
 public import SQL
 
-extension QueryExpression
+extension SQL.QueryExpression
 where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped == String {
     public func groupConcat(
-        _ separator: (some QueryExpression)? = String?.none,
-        filter: (some QueryExpression<Bool>)? = Bool?.none
-    ) -> some QueryExpression<String?> {
-        AggregateFunctionExpression<String?>(
+        _ separator: (some SQL.QueryExpression)? = String?.none,
+        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
+    ) -> some SQL.QueryExpression<String?> {
+        SQL.AggregateFunctionExpression<String?>(
             "group_concat",
             separator.map { [queryFragment, $0.queryFragment] } ?? [queryFragment],
             filter: filter?.queryFragment
@@ -16,11 +16,11 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped == Strin
     }
 
     public func groupConcat(
-        _ separator: (some QueryExpression)? = String?.none,
-        order: some QueryExpression,
-        filter: (some QueryExpression<Bool>)? = Bool?.none
-    ) -> some QueryExpression<String?> {
-        AggregateFunctionExpression<String?>(
+        _ separator: (some SQL.QueryExpression)? = String?.none,
+        order: some SQL.QueryExpression,
+        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
+    ) -> some SQL.QueryExpression<String?> {
+        SQL.AggregateFunctionExpression<String?>(
             "group_concat",
             separator.map { [queryFragment, $0.queryFragment] } ?? [queryFragment],
             order: order.queryFragment,
@@ -30,9 +30,9 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped == Strin
 
     public func groupConcat(
         distinct isDistinct: Bool,
-        filter: (some QueryExpression<Bool>)? = Bool?.none
-    ) -> some QueryExpression<String?> {
-        AggregateFunctionExpression<String?>(
+        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
+    ) -> some SQL.QueryExpression<String?> {
+        SQL.AggregateFunctionExpression<String?>(
             "group_concat",
             distinct: isDistinct,
             [queryFragment],
@@ -42,10 +42,10 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped == Strin
 
     public func groupConcat(
         distinct isDistinct: Bool,
-        order: some QueryExpression,
-        filter: (some QueryExpression<Bool>)? = Bool?.none
-    ) -> some QueryExpression<String?> {
-        AggregateFunctionExpression<String?>(
+        order: some SQL.QueryExpression,
+        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
+    ) -> some SQL.QueryExpression<String?> {
+        SQL.AggregateFunctionExpression<String?>(
             "group_concat",
             distinct: isDistinct,
             [queryFragment],
@@ -55,13 +55,13 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped == Strin
     }
 }
 
-extension QueryExpression
+extension SQL.QueryExpression
 where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped: Numeric {
     public func total(
         distinct isDistinct: Bool = false,
-        filter: (some QueryExpression<Bool>)? = Bool?.none
-    ) -> some QueryExpression<Double> {
-        AggregateFunctionExpression<Double>(
+        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
+    ) -> some SQL.QueryExpression<Double> {
+        SQL.AggregateFunctionExpression<Double>(
             "total",
             distinct: isDistinct,
             [queryFragment],
@@ -70,38 +70,38 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped: Numeric
     }
 }
 
-extension QueryExpression where QueryValue == String {
-    public func glob(_ pattern: some StringProtocol) -> some QueryExpression<Bool> {
-        BinaryOperator<Bool>(lhs: self, operator: "GLOB", rhs: "\(pattern)")
+extension SQL.QueryExpression where QueryValue == String {
+    public func glob(_ pattern: some StringProtocol) -> some SQL.QueryExpression<Bool> {
+        SQL.BinaryOperator<Bool>(lhs: self, operator: "GLOB", rhs: "\(pattern)")
     }
 
-    public func instr(_ occurrence: some QueryExpression<QueryValue>) -> some QueryExpression<Int> {
-        QueryFunction<Int>("instr", self, occurrence)
+    public func instr(_ occurrence: some SQL.QueryExpression<QueryValue>) -> some SQL.QueryExpression<Int> {
+        SQL.QueryFunction<Int>("instr", self, occurrence)
     }
 }
 
-extension QueryExpression where QueryValue: SQL::_OptionalProtocol {
+extension SQL.QueryExpression where QueryValue: SQL::_OptionalProtocol {
     public func ifnull<W>(
-        _ other: some QueryExpression<W>
-    ) -> some QueryExpression<W> where W == QueryValue.Wrapped {
-        QueryFunction<W>("ifnull", self, other)
+        _ other: some SQL.QueryExpression<W>
+    ) -> some SQL.QueryExpression<W> where W == QueryValue.Wrapped {
+        SQL.QueryFunction<W>("ifnull", self, other)
     }
 
     public func ifnull(
-        _ other: some QueryExpression<QueryValue>
-    ) -> some QueryExpression<QueryValue> {
-        QueryFunction<QueryValue>("ifnull", self, other)
+        _ other: some SQL.QueryExpression<QueryValue>
+    ) -> some SQL.QueryExpression<QueryValue> {
+        SQL.QueryFunction<QueryValue>("ifnull", self, other)
     }
 }
 
-extension QueryExpression where QueryValue: _OptionalPromotable<String?> {
-    public func quote() -> some QueryExpression<QueryValue> {
-        QueryFunction<QueryValue>("quote", self)
+extension SQL.QueryExpression where QueryValue: _OptionalPromotable<String?> {
+    public func quote() -> some SQL.QueryExpression<QueryValue> {
+        SQL.QueryFunction<QueryValue>("quote", self)
     }
 }
 
-extension QueryExpression where QueryValue == [Byte] {
-    public func hex() -> some QueryExpression<String> {
-        QueryFunction<String>("hex", self)
+extension SQL.QueryExpression where QueryValue == [Byte] {
+    public func hex() -> some SQL.QueryExpression<String> {
+        SQL.QueryFunction<String>("hex", self)
     }
 }

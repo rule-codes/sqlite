@@ -2,7 +2,7 @@ public import ISO_9075_Foundation
 public import SQL
 
 extension SQLite {
-    public struct JSONBRepresentation<QueryOutput: Codable>: Codable, QueryRepresentable {
+    public struct JSONBRepresentation<QueryOutput: Codable>: Codable, SQL.QueryRepresentable {
         public var queryOutput: QueryOutput
 
         public init(queryOutput: QueryOutput) {
@@ -19,7 +19,7 @@ extension SQLite.JSONBRepresentation: Equatable where QueryOutput: Equatable {}
 extension SQLite.JSONBRepresentation: Hashable where QueryOutput: Hashable {}
 extension SQLite.JSONBRepresentation: Sendable where QueryOutput: Sendable {}
 
-extension SQLite.JSONBRepresentation: QueryBindable {
+extension SQLite.JSONBRepresentation: SQL.QueryBindable {
     public var queryBinding: ISO.`9075`.Value {
         SQLite.JSONRepresentation(queryOutput: queryOutput).queryBinding
     }
@@ -29,8 +29,8 @@ extension SQLite.JSONBRepresentation: QueryBindable {
     }
 }
 
-extension SQLite.JSONBRepresentation: QueryDecodable {
-    public init(decoder: inout some QueryDecoder & ~Escapable) throws(QueryDecodingError) {
+extension SQLite.JSONBRepresentation: SQL.QueryDecodable {
+    public init(decoder: inout some SQL.QueryDecoder & ~Escapable) throws(SQL.QueryDecodingError) {
         self.init(queryOutput: try SQLite.JSONRepresentation<QueryOutput>(decoder: &decoder).queryOutput)
     }
 }

@@ -43,20 +43,20 @@ nonisolated struct Reminder: Hashable, Identifiable {
     var isCompleted: Bool {
         status != .incomplete
     }
-    enum Priority: Int, QueryBindable {
+    enum Priority: Int, SQL.QueryBindable {
         case low = 1
         case medium
         case high
     }
-    enum Status: Int, QueryBindable {
+    enum Status: Int, SQL.QueryBindable {
         case completed = 1
         case completing = 2
         case incomplete = 0
     }
 }
-extension Updates<Reminder> {
+extension SQL.Updates<Reminder> {
     mutating func toggleStatus() {
-        self.status = Case(self.status)
+        self.status = SQL.Case(self.status)
             .when(#bind(.incomplete), then: #bind(.completing))
             .else(#bind(.incomplete))
     }
@@ -79,18 +79,18 @@ extension Reminder {
 }
 
 nonisolated extension Reminder.TableColumns {
-    var isCompleted: some QueryExpression<Bool> {
+    var isCompleted: some SQL.QueryExpression<Bool> {
         status.neq(Reminder.Status.incomplete)
     }
-    var isPastDue: some QueryExpression<Bool> {
+    var isPastDue: some SQL.QueryExpression<Bool> {
         @Dependency(\.date.now) var now
         return !isCompleted && #sql("coalesce(date(\(dueDate)) < date(\(now)), 0)")
     }
-    var isToday: some QueryExpression<Bool> {
+    var isToday: some SQL.QueryExpression<Bool> {
         @Dependency(\.date.now) var now
         return !isCompleted && #sql("coalesce(date(\(dueDate)) = date(\(now)), 0)")
     }
-    var isScheduled: some QueryExpression<Bool> {
+    var isScheduled: some SQL.QueryExpression<Bool> {
         !isCompleted && dueDate.isNot(nil)
     }
 }
@@ -329,8 +329,8 @@ func appDatabase() throws -> any DatabaseWriter {
         .execute(db)
 
         func updateReminderTextTags(
-            for reminderID: some QueryExpression<Reminder.ID>
-        ) -> UpdateOf<ReminderText> {
+            for reminderID: some SQL.QueryExpression<Reminder.ID>
+        ) -> SQL.UpdateOf<ReminderText> {
             ReminderText
                 .where { $0.rowid.eq(Reminder.find(reminderID).select(\.rowid)) }
                 .update {

@@ -10,7 +10,7 @@ import Time
 // valid only inside SQLite's callback; every callback calls `reset` with its own
 // array before decoding, and the decoder reads it only during that call.
 @safe
-struct SQLiteFunctionDecoder: QueryDecoder {
+struct SQLiteFunctionDecoder: SQL.QueryDecoder {
     let name: String
     var argumentCount: Int32 = 0
     var arguments: UnsafeMutablePointer<OpaquePointer?>?
@@ -39,8 +39,8 @@ struct SQLiteFunctionDecoder: QueryDecoder {
     private mutating func argument<Value>(
         expecting storage: Int32,
         as _: Value.Type,
-        _ read: (OpaquePointer?) throws(QueryDecodingError) -> Value
-    ) throws(QueryDecodingError) -> Value? {
+        _ read: (OpaquePointer?) throws(SQL.QueryDecodingError) -> Value
+    ) throws(SQL.QueryDecodingError) -> Value? {
         guard currentIndex < argumentCount else { throw .missingRequiredColumn }
         defer { currentIndex += 1 }
         let value = unsafe arguments?[Int(currentIndex)]
@@ -58,7 +58,7 @@ struct SQLiteFunctionDecoder: QueryDecoder {
         }
     }
 
-    mutating func decode(_ columnType: [Byte].Type) throws(QueryDecodingError) -> [Byte]? {
+    mutating func decode(_ columnType: [Byte].Type) throws(SQL.QueryDecodingError) -> [Byte]? {
         unsafe try argument(expecting: SQLITE_BLOB, as: [Byte].self) { value in
             guard let blob = unsafe sqlite3_value_blob(value) else { return [] }
             return unsafe [Byte](
@@ -67,22 +67,22 @@ struct SQLiteFunctionDecoder: QueryDecoder {
         }
     }
 
-    mutating func decode(_ columnType: Bool.Type) throws(QueryDecodingError) -> Bool? {
+    mutating func decode(_ columnType: Bool.Type) throws(SQL.QueryDecodingError) -> Bool? {
         try decode(Int64.self).map { $0 != 0 }
     }
 
-    mutating func decode(_ columnType: Double.Type) throws(QueryDecodingError) -> Double? {
+    mutating func decode(_ columnType: Double.Type) throws(SQL.QueryDecodingError) -> Double? {
         switch currentStorage {
         case SQLITE_INTEGER: try decode(Int64.self).map(Double.init)
         default: unsafe try argument(expecting: SQLITE_FLOAT, as: Double.self) { unsafe sqlite3_value_double($0) }
         }
     }
 
-    mutating func decode(_ columnType: Int64.Type) throws(QueryDecodingError) -> Int64? {
+    mutating func decode(_ columnType: Int64.Type) throws(SQL.QueryDecodingError) -> Int64? {
         unsafe try argument(expecting: SQLITE_INTEGER, as: Int64.self) { unsafe sqlite3_value_int64($0) }
     }
 
-    mutating func decode(_ columnType: String.Type) throws(QueryDecodingError) -> String? {
+    mutating func decode(_ columnType: String.Type) throws(SQL.QueryDecodingError) -> String? {
         unsafe try argument(expecting: SQLITE_TEXT, as: String.self) { value in
             unsafe String(
                 decoding: UnsafeBufferPointer(
@@ -94,15 +94,15 @@ struct SQLiteFunctionDecoder: QueryDecoder {
         }
     }
 
-    mutating func decode(_ columnType: UInt64.Type) throws(QueryDecodingError) -> UInt64? {
-        try decode(Int64.self).map { value throws(QueryDecodingError) in
+    mutating func decode(_ columnType: UInt64.Type) throws(SQL.QueryDecodingError) -> UInt64? {
+        try decode(Int64.self).map { value throws(SQL.QueryDecodingError) in
             guard let unsigned = UInt64(exactly: value) else { throw .overflow("\(value) as UInt64") }
             return unsigned
         }
     }
 
-    mutating func decode(_ columnType: Time.Instant.Type) throws(QueryDecodingError) -> Time.Instant? {
-        try decode(String.self).map { string throws(QueryDecodingError) in
+    mutating func decode(_ columnType: Time.Instant.Type) throws(SQL.QueryDecodingError) -> Time.Instant? {
+        try decode(String.self).map { string throws(SQL.QueryDecodingError) in
             do {
                 return try ISO.`9075`.Literal.instant(string)
             } catch {
@@ -111,8 +111,8 @@ struct SQLiteFunctionDecoder: QueryDecoder {
         }
     }
 
-    mutating func decode(_ columnType: IETF.RFC.`4122`.UUID.Type) throws(QueryDecodingError) -> IETF.RFC.`4122`.UUID? {
-        try decode(String.self).map { string throws(QueryDecodingError) in
+    mutating func decode(_ columnType: IETF.RFC.`4122`.UUID.Type) throws(SQL.QueryDecodingError) -> IETF.RFC.`4122`.UUID? {
+        try decode(String.self).map { string throws(SQL.QueryDecodingError) in
             do {
                 return try IETF.RFC.`4122`.UUID(string)
             } catch {

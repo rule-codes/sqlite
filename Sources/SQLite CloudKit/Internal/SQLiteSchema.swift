@@ -11,7 +11,7 @@
             package let tableName: String
             package let sql: String?
 
-            package enum ObjectType: String, QueryBindable {
+            package enum ObjectType: String, SQL.QueryBindable {
                 case table, index, view, trigger
             }
         }

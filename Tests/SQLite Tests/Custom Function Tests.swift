@@ -87,14 +87,14 @@ private func numbers(count: Int) async throws -> SQLite.Database {
         }
         let database = try SQLite.Database(configuration: configuration)
         let instant = try await database.read { connection throws(ISO.`9075`.Error) in
-            try Select($epoch()).fetch.one(connection)
+            try SQL.Select($epoch()).fetch.one(connection)
         }
         #expect(instant == Time.Instant(secondsSinceUnixEpoch: 0))
 
         try await database.write { connection throws(ISO.`9075`.Error) in connection.remove(function: $epoch) }
         await #expect(throws: ISO.`9075`.Error.self) {
             try await database.read { connection throws(ISO.`9075`.Error) in
-                _ = try Select($epoch()).fetch.one(connection)
+                _ = try SQL.Select($epoch()).fetch.one(connection)
             }
         }
     }
@@ -106,7 +106,7 @@ private func numbers(count: Int) async throws -> SQLite.Database {
         }
         let database = try SQLite.Database(configuration: configuration)
         let text = try await database.read { connection throws(ISO.`9075`.Error) in
-            try Select($exclaim("Blob")).fetch.one(connection)
+            try SQL.Select($exclaim("Blob")).fetch.one(connection)
         }
         #expect(text == "Blob!")
     }

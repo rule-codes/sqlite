@@ -8,11 +8,11 @@ extension SQLite {
     }
 }
 
-extension SelectStatement where QueryValue == (), From: SQL::PrimaryKeyedTable, Joins == () {
+extension SQL.SelectStatement where QueryValue == (), From: SQL::SQL.PrimaryKeyedTable, Joins == () {
     /// The row with `primaryKey`; throws ``SQLite/NotFound`` when there is none.
     public func find(
         _ connection: borrowing SQLite.Connection,
-        key primaryKey: some QueryExpression<From.PrimaryKey>
+        key primaryKey: some SQL.QueryExpression<From.PrimaryKey>
     ) throws -> From.QueryOutput {
         guard let record = try asSelect().find(primaryKey).fetch.one(connection) else {
             throw SQLite.NotFound()
@@ -21,11 +21,11 @@ extension SelectStatement where QueryValue == (), From: SQL::PrimaryKeyedTable, 
     }
 }
 
-extension SQL::PrimaryKeyedTable {
+extension SQL::SQL.PrimaryKeyedTable {
     /// The row with `primaryKey`; throws ``SQLite/NotFound`` when there is none.
     public static func find(
         _ connection: borrowing SQLite.Connection,
-        key primaryKey: some QueryExpression<PrimaryKey>
+        key primaryKey: some SQL.QueryExpression<PrimaryKey>
     ) throws -> QueryOutput {
         try all.find(connection, key: primaryKey)
     }

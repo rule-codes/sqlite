@@ -18,7 +18,7 @@ public macro DatabaseFunction(
     )
 
 @attached(peer, names: overloaded, prefixed(`$`))
-public macro DatabaseFunction<each T: QueryRepresentable & QueryExpression, R: QueryBindable>(
+public macro DatabaseFunction<each T: SQL.QueryRepresentable & SQL.QueryExpression, R: SQL.QueryBindable>(
     _ name: String = "",
     as representableFunctionType: ((repeat each T) -> R).Type,
     isDeterministic: Bool = false
@@ -29,7 +29,7 @@ public macro DatabaseFunction<each T: QueryRepresentable & QueryExpression, R: Q
     )
 
 @attached(peer, names: overloaded, prefixed(`$`))
-public macro DatabaseFunction<each T: QueryRepresentable & QueryExpression>(
+public macro DatabaseFunction<each T: SQL.QueryRepresentable & SQL.QueryExpression>(
     _ name: String = "",
     as representableFunctionType: ((repeat each T) -> Void).Type,
     isDeterministic: Bool = false
@@ -40,7 +40,7 @@ public macro DatabaseFunction<each T: QueryRepresentable & QueryExpression>(
     )
 
 @attached(peer, names: overloaded, prefixed(`$`))
-public macro DatabaseFunction<each T: QueryRepresentable & QueryExpression, R: QueryBindable>(
+public macro DatabaseFunction<each T: SQL.QueryRepresentable & SQL.QueryExpression, R: SQL.QueryBindable>(
     _ name: String = "",
     as representableFunctionType: ((any Swift.Sequence<(repeat each T)>) -> R).Type,
     isDeterministic: Bool = false
@@ -51,7 +51,7 @@ public macro DatabaseFunction<each T: QueryRepresentable & QueryExpression, R: Q
     )
 
 @attached(peer, names: overloaded, prefixed(`$`))
-public macro DatabaseFunction<each T: QueryRepresentable & QueryExpression>(
+public macro DatabaseFunction<each T: SQL.QueryRepresentable & SQL.QueryExpression>(
     _ name: String = "",
     as representableFunctionType: ((any Swift.Sequence<(repeat each T)>) -> Void).Type,
     isDeterministic: Bool = false
@@ -62,7 +62,7 @@ public macro DatabaseFunction<each T: QueryRepresentable & QueryExpression>(
     )
 
 @attached(peer, names: overloaded, prefixed(`$`))
-public macro DatabaseFunction<R: QueryBindable>(
+public macro DatabaseFunction<R: SQL.QueryBindable>(
     _ name: String = "",
     as representableType: R.Type,
     isDeterministic: Bool = false

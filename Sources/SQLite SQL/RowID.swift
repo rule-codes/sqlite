@@ -1,8 +1,8 @@
 public import SQL
 
-extension TableDefinition {
-    public var rowid: some QueryExpression<Int> {
-        SQLQueryExpression(
+extension SQL.TableDefinition {
+    public var rowid: some SQL.QueryExpression<Int> {
+        SQL.Expression(
             """
             \(QueryValue.self)."rowid"
             """

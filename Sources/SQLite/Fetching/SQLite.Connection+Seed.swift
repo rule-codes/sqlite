@@ -4,8 +4,8 @@ public import SQLite_SQL
 
 extension SQLite.Connection {
     /// Inserts the rows `build` lists, in order.
-    public borrowing func seed(@SeedsBuilder _ build: () -> [Seed]) throws(ISO.`9075`.Error) {
-        for insert in Seeds(build) {
+    public borrowing func seed(@SQL.SeedsBuilder _ build: () -> [SQL.Seed]) throws(ISO.`9075`.Error) {
+        for insert in SQL.Seeds(build) {
             try insert.execute(self)
         }
     }

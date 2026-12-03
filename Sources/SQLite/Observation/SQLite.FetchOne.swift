@@ -15,9 +15,9 @@ public import SQLite_SQL
                 projectedValue = SQLite.FetchStore(value: wrappedValue)
             }
 
-            public init<QueryValue: QueryRepresentable>(
+            public init<QueryValue: SQL.QueryRepresentable>(
                 wrappedValue: Value,
-                _ statement: some SQL::Statement<QueryValue>,
+                _ statement: some SQL::SQL.Statement<QueryValue>,
                 database: SQLite.Database,
                 scheduling scheduler: SQLite.Scheduler = .immediate
             ) where Value == QueryValue.QueryOutput {
@@ -29,9 +29,9 @@ public import SQLite_SQL
                 )
             }
 
-            public init<Wrapped, QueryValue: QueryRepresentable>(
+            public init<Wrapped, QueryValue: SQL.QueryRepresentable>(
                 wrappedValue: Wrapped? = nil,
-                _ statement: some SQL::Statement<QueryValue>,
+                _ statement: some SQL::SQL.Statement<QueryValue>,
                 database: SQLite.Database,
                 scheduling scheduler: SQLite.Scheduler = .immediate
             ) where Value == Wrapped?, Wrapped == QueryValue.QueryOutput {

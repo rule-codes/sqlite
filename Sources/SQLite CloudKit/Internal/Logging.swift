@@ -18,25 +18,25 @@
                 var tabularDescription: String {
                     var dataFrame: DataFrame = [:]
                     if !actions.isEmpty {
-                        dataFrame.append(column: Column<String>(name: "action", contents: actions))
+                        dataFrame.append(column: SQL.Column<String>(name: "action", contents: actions))
                     }
                     if !recordTypes.isEmpty {
-                        dataFrame.append(column: Column<String>(name: "recordType", contents: recordTypes))
+                        dataFrame.append(column: SQL.Column<String>(name: "recordType", contents: recordTypes))
                     }
                     if !recordNames.isEmpty {
-                        dataFrame.append(column: Column<String>(name: "recordName", contents: recordNames))
+                        dataFrame.append(column: SQL.Column<String>(name: "recordName", contents: recordNames))
                     }
                     if !zoneNames.isEmpty {
-                        dataFrame.append(column: Column<String>(name: "zoneName", contents: zoneNames))
+                        dataFrame.append(column: SQL.Column<String>(name: "zoneName", contents: zoneNames))
                     }
                     if !ownerNames.isEmpty {
-                        dataFrame.append(column: Column<String>(name: "ownerName", contents: ownerNames))
+                        dataFrame.append(column: SQL.Column<String>(name: "ownerName", contents: ownerNames))
                     }
                     if !errors.isEmpty {
-                        dataFrame.append(column: Column<String>(name: "error", contents: errors))
+                        dataFrame.append(column: SQL.Column<String>(name: "error", contents: errors))
                     }
                     if !reasons.isEmpty {
-                        dataFrame.append(column: Column<String>(name: "reason", contents: reasons))
+                        dataFrame.append(column: SQL.Column<String>(name: "reason", contents: reasons))
                     }
                     if !recordTypes.isEmpty {
                         dataFrame.sort(

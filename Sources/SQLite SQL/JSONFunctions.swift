@@ -1,91 +1,91 @@
 public import ISO_9075_Foundation
 public import SQL
 
-extension QueryExpression where QueryValue: _AnyJSONRepresentable {
-    public func jsonExtract<Context, Member: QueryRepresentable>(
+extension SQL.QueryExpression where QueryValue: _AnyJSONRepresentable {
+    public func jsonExtract<Context, Member: SQL.QueryRepresentable>(
         _ path: KeyPath<
             SQLite.JSONPath<_JSONPathRoot, SQLite.JSONRepresentation<QueryValue.QueryOutput>>,
             SQLite.JSONPath<Context, Member>
         >
-    ) -> some QueryExpression<Member> {
+    ) -> some SQL.QueryExpression<Member> {
         _jsonExtract(path)
     }
 
     @_documentation(visibility: private)
     public func jsonExtract<
         Context: _OptionalJSONPathContext,
-        Member: QueryRepresentable
+        Member: SQL.QueryRepresentable
     >(
         _ path: KeyPath<
             SQLite.JSONPath<_JSONPathRoot, SQLite.JSONRepresentation<QueryValue.QueryOutput>>,
             SQLite.JSONPath<Context, Member>
         >
-    ) -> some QueryExpression<Member._Optionalized> {
+    ) -> some SQL.QueryExpression<Member._Optionalized> {
         _jsonExtract(path)
     }
 
     public func jsonGroupArray(
         distinct isDistinct: Bool = false,
-        filter: (some QueryExpression<Bool>)? = Bool?.none
-    ) -> some QueryExpression<SQLite.JSONRepresentation<[QueryValue.QueryOutput]>> {
+        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
+    ) -> some SQL.QueryExpression<SQLite.JSONRepresentation<[QueryValue.QueryOutput]>> {
         _jsonGroupArray(isDistinct: isDistinct, order: Bool?.none, filter: filter)
     }
 
     public func jsonGroupArray(
         distinct isDistinct: Bool = false,
-        order: some QueryExpression,
-        filter: (some QueryExpression<Bool>)? = Bool?.none
-    ) -> some QueryExpression<SQLite.JSONRepresentation<[QueryValue.QueryOutput]>> {
+        order: some SQL.QueryExpression,
+        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
+    ) -> some SQL.QueryExpression<SQLite.JSONRepresentation<[QueryValue.QueryOutput]>> {
         _jsonGroupArray(isDistinct: isDistinct, order: order, filter: filter)
     }
 }
 
-extension QueryExpression where QueryValue: _AnyJSONRepresentable {
-    public func jsonbExtract<Context, Member: QueryRepresentable>(
+extension SQL.QueryExpression where QueryValue: _AnyJSONRepresentable {
+    public func jsonbExtract<Context, Member: SQL.QueryRepresentable>(
         _ path: KeyPath<
             SQLite.JSONPath<_JSONPathRoot, SQLite.JSONBRepresentation<QueryValue.QueryOutput>>,
             SQLite.JSONPath<Context, Member>
         >
-    ) -> some QueryExpression<Member> {
+    ) -> some SQL.QueryExpression<Member> {
         _jsonbExtract(path)
     }
 
     @_documentation(visibility: private)
     public func jsonbExtract<
         Context: _OptionalJSONPathContext,
-        Member: QueryRepresentable
+        Member: SQL.QueryRepresentable
     >(
         _ path: KeyPath<
             SQLite.JSONPath<_JSONPathRoot, SQLite.JSONBRepresentation<QueryValue.QueryOutput>>,
             SQLite.JSONPath<Context, Member>
         >
-    ) -> some QueryExpression<Member._Optionalized> {
+    ) -> some SQL.QueryExpression<Member._Optionalized> {
         _jsonbExtract(path)
     }
 
     public func jsonbGroupArray(
         distinct isDistinct: Bool = false,
-        filter: (some QueryExpression<Bool>)? = Bool?.none
-    ) -> some QueryExpression<SQLite.JSONBRepresentation<[QueryValue.QueryOutput]>> {
+        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
+    ) -> some SQL.QueryExpression<SQLite.JSONBRepresentation<[QueryValue.QueryOutput]>> {
         _jsonbGroupArray(isDistinct: isDistinct, order: Bool?.none, filter: filter)
     }
 
     public func jsonbGroupArray(
         distinct isDistinct: Bool = false,
-        order: some QueryExpression,
-        filter: (some QueryExpression<Bool>)? = Bool?.none
-    ) -> some QueryExpression<SQLite.JSONBRepresentation<[QueryValue.QueryOutput]>> {
+        order: some SQL.QueryExpression,
+        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
+    ) -> some SQL.QueryExpression<SQLite.JSONBRepresentation<[QueryValue.QueryOutput]>> {
         _jsonbGroupArray(isDistinct: isDistinct, order: order, filter: filter)
     }
 }
 
-extension QueryExpression where QueryValue: _AnyJSONRepresentable {
-    public func jsonSet<Context: _RequiredJSONPathContext, Member: QueryBindable>(
+extension SQL.QueryExpression where QueryValue: _AnyJSONRepresentable {
+    public func jsonSet<Context: _RequiredJSONPathContext, Member: SQL.QueryBindable>(
         _ path: KeyPath<
             SQLite.JSONPath<_JSONPathRoot, SQLite.JSONRepresentation<QueryValue.QueryOutput>>,
             SQLite.JSONPath<Context, Member>
         >,
-        _ value: some QueryExpression<Member>
+        _ value: some SQL.QueryExpression<Member>
     ) -> _JSONSetExpression<SQLite.JSONRepresentation<QueryValue.QueryOutput>> {
         _JSONSetExpression(
             function: "json_set",
@@ -95,12 +95,12 @@ extension QueryExpression where QueryValue: _AnyJSONRepresentable {
     }
 
     @_documentation(visibility: private)
-    public func jsonSet<Member: QueryBindable>(
+    public func jsonSet<Member: SQL.QueryBindable>(
         _ path: KeyPath<
             SQLite.JSONPath<_JSONPathRoot, SQLite.JSONRepresentation<QueryValue.QueryOutput>>,
             SQLite.JSONPath<_JSONPathCase, Member>
         >,
-        _ value: some QueryExpression<Member>
+        _ value: some SQL.QueryExpression<Member>
     ) -> _JSONSetExpression<SQLite.JSONRepresentation<QueryValue.QueryOutput>> {
         _JSONSetExpression(
             function: "json_set",
@@ -109,14 +109,14 @@ extension QueryExpression where QueryValue: _AnyJSONRepresentable {
         )
     }
 
-    public func jsonInsert<Member: QueryBindable & SQL::_OptionalProtocol>(
+    public func jsonInsert<Member: SQL.QueryBindable & SQL::_OptionalProtocol>(
         _ path: KeyPath<
             SQLite.JSONPath<_JSONPathRoot, SQLite.JSONRepresentation<QueryValue.QueryOutput>>,
             SQLite.JSONPath<_JSONPathMember, Member>
         >,
-        _ value: some QueryExpression<Member.Wrapped>
+        _ value: some SQL.QueryExpression<Member.Wrapped>
     ) -> _JSONInsertExpression<SQLite.JSONRepresentation<QueryValue.QueryOutput>>
-    where Member.Wrapped: QueryBindable {
+    where Member.Wrapped: SQL.QueryBindable {
         _JSONInsertExpression(
             function: "json_insert",
             base: argumentFragment,
@@ -129,9 +129,9 @@ extension QueryExpression where QueryValue: _AnyJSONRepresentable {
             SQLite.JSONPath<_JSONPathRoot, SQLite.JSONRepresentation<QueryValue.QueryOutput>>,
             SQLite.JSONPath<Context, Member>
         >,
-        _ value: some QueryExpression<Member._Element>
+        _ value: some SQL.QueryExpression<Member._Element>
     ) -> _JSONInsertExpression<SQLite.JSONRepresentation<QueryValue.QueryOutput>>
-    where Member._Element: QueryBindable {
+    where Member._Element: SQL.QueryBindable {
         _JSONInsertExpression(
             function: "json_insert",
             base: argumentFragment,
@@ -145,7 +145,7 @@ extension QueryExpression where QueryValue: _AnyJSONRepresentable {
             SQLite.JSONPath<_JSONPathRoot, SQLite.JSONRepresentation<QueryValue.QueryOutput>>,
             SQLite.JSONPath<Context, Member>
         >,
-        _ value: some QueryExpression<Member._ElementRepresentation>
+        _ value: some SQL.QueryExpression<Member._ElementRepresentation>
     ) -> _JSONInsertExpression<SQLite.JSONRepresentation<QueryValue.QueryOutput>> {
         _JSONInsertExpression(
             function: "json_insert",
@@ -163,9 +163,9 @@ extension QueryExpression where QueryValue: _AnyJSONRepresentable {
             SQLite.JSONPath<_JSONPathRoot, SQLite.JSONRepresentation<QueryValue.QueryOutput>>,
             SQLite.JSONPath<Context, Member>
         >,
-        _ value: some QueryExpression<Member.Wrapped._Element>
+        _ value: some SQL.QueryExpression<Member.Wrapped._Element>
     ) -> _JSONInsertExpression<SQLite.JSONRepresentation<QueryValue.QueryOutput>>
-    where Member.Wrapped: _JSONArrayRepresentation, Member.Wrapped._Element: QueryBindable {
+    where Member.Wrapped: _JSONArrayRepresentation, Member.Wrapped._Element: SQL.QueryBindable {
         _JSONInsertExpression(
             function: "json_insert",
             base: argumentFragment,
@@ -182,7 +182,7 @@ extension QueryExpression where QueryValue: _AnyJSONRepresentable {
             SQLite.JSONPath<_JSONPathRoot, SQLite.JSONRepresentation<QueryValue.QueryOutput>>,
             SQLite.JSONPath<Context, Member>
         >,
-        _ value: some QueryExpression<Member.Wrapped._ElementRepresentation>
+        _ value: some SQL.QueryExpression<Member.Wrapped._ElementRepresentation>
     ) -> _JSONInsertExpression<SQLite.JSONRepresentation<QueryValue.QueryOutput>>
     where Member.Wrapped: _JSONArrayRepresentation {
         _JSONInsertExpression(
@@ -221,14 +221,14 @@ extension QueryExpression where QueryValue: _AnyJSONRepresentable {
         )
     }
 
-    public func jsonReplace<Context: _JSONPathMemberContext, Member: QueryBindable>(
+    public func jsonReplace<Context: _JSONPathMemberContext, Member: SQL.QueryBindable>(
         _ path: KeyPath<
             SQLite.JSONPath<_JSONPathRoot, SQLite.JSONRepresentation<QueryValue.QueryOutput>>,
             SQLite.JSONPath<Context, Member>
         >,
-        _ value: some QueryExpression<Member.Wrapped>
+        _ value: some SQL.QueryExpression<Member.Wrapped>
     ) -> _JSONReplaceExpression<SQLite.JSONRepresentation<QueryValue.QueryOutput>>
-    where Member: SQL::_OptionalProtocol, Member.Wrapped: QueryBindable {
+    where Member: SQL::_OptionalProtocol, Member.Wrapped: SQL.QueryBindable {
         _JSONReplaceExpression(
             function: "json_replace",
             base: argumentFragment,
@@ -236,12 +236,12 @@ extension QueryExpression where QueryValue: _AnyJSONRepresentable {
         )
     }
 
-    public func jsonReplace<Context: _JSONPathElementContext, Member: QueryBindable>(
+    public func jsonReplace<Context: _JSONPathElementContext, Member: SQL.QueryBindable>(
         _ path: KeyPath<
             SQLite.JSONPath<_JSONPathRoot, SQLite.JSONRepresentation<QueryValue.QueryOutput>>,
             SQLite.JSONPath<Context, Member>
         >,
-        _ value: some QueryExpression<Member>
+        _ value: some SQL.QueryExpression<Member>
     ) -> _JSONReplaceExpression<SQLite.JSONRepresentation<QueryValue.QueryOutput>> {
         _JSONReplaceExpression(
             function: "json_replace",
@@ -254,13 +254,13 @@ extension QueryExpression where QueryValue: _AnyJSONRepresentable {
     @_documentation(visibility: private)
     public func jsonReplace<
         Context: _JSONPathMemberContext & _OptionalJSONPathContext,
-        Member: QueryBindable
+        Member: SQL.QueryBindable
     >(
         _ path: KeyPath<
             SQLite.JSONPath<_JSONPathRoot, SQLite.JSONRepresentation<QueryValue.QueryOutput>>,
             SQLite.JSONPath<Context, Member>
         >,
-        _ value: some QueryExpression<Member>
+        _ value: some SQL.QueryExpression<Member>
     ) -> _JSONReplaceExpression<SQLite.JSONRepresentation<QueryValue.QueryOutput>> {
         _JSONReplaceExpression(
             function: "json_replace",
@@ -270,17 +270,17 @@ extension QueryExpression where QueryValue: _AnyJSONRepresentable {
     }
 }
 
-extension QueryExpression
+extension SQL.QueryExpression
 where QueryValue: _AnyJSONRepresentable & _JSONArrayRepresentation {
-    public func jsonArrayLength() -> some QueryExpression<Int> {
-        SQLQueryExpression("json_array_length(\(argumentFragment))")
+    public func jsonArrayLength() -> some SQL.QueryExpression<Int> {
+        SQL.Expression("json_array_length(\(argumentFragment))")
     }
 }
 
-extension QueryExpression where QueryValue: _AnyJSONRepresentable {
+extension SQL.QueryExpression where QueryValue: _AnyJSONRepresentable {
     public func jsonArrayLength<Context, Member: _JSONArrayRepresentation>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<Context, Member>>
-    ) -> some QueryExpression<Int> {
+    ) -> some SQL.QueryExpression<Int> {
         _jsonArrayLength(path)
     }
 
@@ -290,47 +290,47 @@ extension QueryExpression where QueryValue: _AnyJSONRepresentable {
         Member: _JSONArrayRepresentation
     >(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<Context, Member>>
-    ) -> some QueryExpression<Int?> {
+    ) -> some SQL.QueryExpression<Int?> {
         _jsonArrayLength(path)
     }
 
     @_documentation(visibility: private)
     public func jsonArrayLength<Context, Member: SQL::_OptionalProtocol>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<Context, Member>>
-    ) -> some QueryExpression<Int?>
+    ) -> some SQL.QueryExpression<Int?>
     where Member.Wrapped: _JSONArrayRepresentation {
         _jsonArrayLength(path)
     }
 }
 
-extension QueryExpression
+extension SQL.QueryExpression
 where
     QueryValue: _AnyJSONRepresentable,
     QueryValue.QueryOutput: RangeReplaceableCollection,
     QueryValue.QueryOutput.Element: Codable
 {
     public func jsonAppend(
-        _ value: some QueryExpression<QueryValue.QueryOutput.Element>
+        _ value: some SQL.QueryExpression<QueryValue.QueryOutput.Element>
     ) -> _JSONInsertExpression<SQLite.JSONRepresentation<QueryValue.QueryOutput>>
-    where QueryValue.QueryOutput.Element: QueryBindable {
+    where QueryValue.QueryOutput.Element: SQL.QueryBindable {
         jsonAppend(\.self, value)
     }
 
     @_documentation(visibility: private)
     public func jsonAppend(
-        _ value: some QueryExpression<SQLite.JSONRepresentation<QueryValue.QueryOutput.Element>>
+        _ value: some SQL.QueryExpression<SQLite.JSONRepresentation<QueryValue.QueryOutput.Element>>
     ) -> _JSONInsertExpression<SQLite.JSONRepresentation<QueryValue.QueryOutput>> {
         jsonAppend(\.self, value)
     }
 }
 
-extension QueryExpression where QueryValue: _AnyJSONRepresentable {
-    public func jsonArrayInsert<Context: _JSONPathElementContext, Member: QueryBindable>(
+extension SQL.QueryExpression where QueryValue: _AnyJSONRepresentable {
+    public func jsonArrayInsert<Context: _JSONPathElementContext, Member: SQL.QueryBindable>(
         _ path: KeyPath<
             SQLite.JSONPath<_JSONPathRoot, SQLite.JSONRepresentation<QueryValue.QueryOutput>>,
             SQLite.JSONPath<Context, Member>
         >,
-        _ value: some QueryExpression<Member>
+        _ value: some SQL.QueryExpression<Member>
     ) -> _JSONArrayInsertExpression<SQLite.JSONRepresentation<QueryValue.QueryOutput>> {
         _JSONArrayInsertExpression(
             function: "json_array_insert",
@@ -340,13 +340,13 @@ extension QueryExpression where QueryValue: _AnyJSONRepresentable {
     }
 }
 
-extension QueryExpression where QueryValue: _AnyJSONRepresentable {
-    public func jsonbSet<Context: _RequiredJSONPathContext, Member: QueryBindable>(
+extension SQL.QueryExpression where QueryValue: _AnyJSONRepresentable {
+    public func jsonbSet<Context: _RequiredJSONPathContext, Member: SQL.QueryBindable>(
         _ path: KeyPath<
             SQLite.JSONPath<_JSONPathRoot, SQLite.JSONBRepresentation<QueryValue.QueryOutput>>,
             SQLite.JSONPath<Context, Member>
         >,
-        _ value: some QueryExpression<Member>
+        _ value: some SQL.QueryExpression<Member>
     ) -> _JSONSetExpression<SQLite.JSONBRepresentation<QueryValue.QueryOutput>> {
         _JSONSetExpression(
             function: "jsonb_set",
@@ -356,12 +356,12 @@ extension QueryExpression where QueryValue: _AnyJSONRepresentable {
     }
 
     @_documentation(visibility: private)
-    public func jsonbSet<Member: QueryBindable>(
+    public func jsonbSet<Member: SQL.QueryBindable>(
         _ path: KeyPath<
             SQLite.JSONPath<_JSONPathRoot, SQLite.JSONBRepresentation<QueryValue.QueryOutput>>,
             SQLite.JSONPath<_JSONPathCase, Member>
         >,
-        _ value: some QueryExpression<Member>
+        _ value: some SQL.QueryExpression<Member>
     ) -> _JSONSetExpression<SQLite.JSONBRepresentation<QueryValue.QueryOutput>> {
         _JSONSetExpression(
             function: "jsonb_set",
@@ -370,14 +370,14 @@ extension QueryExpression where QueryValue: _AnyJSONRepresentable {
         )
     }
 
-    public func jsonbInsert<Member: QueryBindable & SQL::_OptionalProtocol>(
+    public func jsonbInsert<Member: SQL.QueryBindable & SQL::_OptionalProtocol>(
         _ path: KeyPath<
             SQLite.JSONPath<_JSONPathRoot, SQLite.JSONBRepresentation<QueryValue.QueryOutput>>,
             SQLite.JSONPath<_JSONPathMember, Member>
         >,
-        _ value: some QueryExpression<Member.Wrapped>
+        _ value: some SQL.QueryExpression<Member.Wrapped>
     ) -> _JSONInsertExpression<SQLite.JSONBRepresentation<QueryValue.QueryOutput>>
-    where Member.Wrapped: QueryBindable {
+    where Member.Wrapped: SQL.QueryBindable {
         _JSONInsertExpression(
             function: "jsonb_insert",
             base: argumentFragment,
@@ -390,9 +390,9 @@ extension QueryExpression where QueryValue: _AnyJSONRepresentable {
             SQLite.JSONPath<_JSONPathRoot, SQLite.JSONBRepresentation<QueryValue.QueryOutput>>,
             SQLite.JSONPath<Context, Member>
         >,
-        _ value: some QueryExpression<Member._Element>
+        _ value: some SQL.QueryExpression<Member._Element>
     ) -> _JSONInsertExpression<SQLite.JSONBRepresentation<QueryValue.QueryOutput>>
-    where Member._Element: QueryBindable {
+    where Member._Element: SQL.QueryBindable {
         _JSONInsertExpression(
             function: "jsonb_insert",
             base: argumentFragment,
@@ -406,7 +406,7 @@ extension QueryExpression where QueryValue: _AnyJSONRepresentable {
             SQLite.JSONPath<_JSONPathRoot, SQLite.JSONBRepresentation<QueryValue.QueryOutput>>,
             SQLite.JSONPath<Context, Member>
         >,
-        _ value: some QueryExpression<Member._ElementRepresentation>
+        _ value: some SQL.QueryExpression<Member._ElementRepresentation>
     ) -> _JSONInsertExpression<SQLite.JSONBRepresentation<QueryValue.QueryOutput>> {
         _JSONInsertExpression(
             function: "jsonb_insert",
@@ -424,9 +424,9 @@ extension QueryExpression where QueryValue: _AnyJSONRepresentable {
             SQLite.JSONPath<_JSONPathRoot, SQLite.JSONBRepresentation<QueryValue.QueryOutput>>,
             SQLite.JSONPath<Context, Member>
         >,
-        _ value: some QueryExpression<Member.Wrapped._Element>
+        _ value: some SQL.QueryExpression<Member.Wrapped._Element>
     ) -> _JSONInsertExpression<SQLite.JSONBRepresentation<QueryValue.QueryOutput>>
-    where Member.Wrapped: _JSONArrayRepresentation, Member.Wrapped._Element: QueryBindable {
+    where Member.Wrapped: _JSONArrayRepresentation, Member.Wrapped._Element: SQL.QueryBindable {
         _JSONInsertExpression(
             function: "jsonb_insert",
             base: argumentFragment,
@@ -443,7 +443,7 @@ extension QueryExpression where QueryValue: _AnyJSONRepresentable {
             SQLite.JSONPath<_JSONPathRoot, SQLite.JSONBRepresentation<QueryValue.QueryOutput>>,
             SQLite.JSONPath<Context, Member>
         >,
-        _ value: some QueryExpression<Member.Wrapped._ElementRepresentation>
+        _ value: some SQL.QueryExpression<Member.Wrapped._ElementRepresentation>
     ) -> _JSONInsertExpression<SQLite.JSONBRepresentation<QueryValue.QueryOutput>>
     where Member.Wrapped: _JSONArrayRepresentation {
         _JSONInsertExpression(
@@ -482,14 +482,14 @@ extension QueryExpression where QueryValue: _AnyJSONRepresentable {
         )
     }
 
-    public func jsonbReplace<Context: _JSONPathMemberContext, Member: QueryBindable>(
+    public func jsonbReplace<Context: _JSONPathMemberContext, Member: SQL.QueryBindable>(
         _ path: KeyPath<
             SQLite.JSONPath<_JSONPathRoot, SQLite.JSONBRepresentation<QueryValue.QueryOutput>>,
             SQLite.JSONPath<Context, Member>
         >,
-        _ value: some QueryExpression<Member.Wrapped>
+        _ value: some SQL.QueryExpression<Member.Wrapped>
     ) -> _JSONReplaceExpression<SQLite.JSONBRepresentation<QueryValue.QueryOutput>>
-    where Member: SQL::_OptionalProtocol, Member.Wrapped: QueryBindable {
+    where Member: SQL::_OptionalProtocol, Member.Wrapped: SQL.QueryBindable {
         _JSONReplaceExpression(
             function: "jsonb_replace",
             base: argumentFragment,
@@ -497,12 +497,12 @@ extension QueryExpression where QueryValue: _AnyJSONRepresentable {
         )
     }
 
-    public func jsonbReplace<Context: _JSONPathElementContext, Member: QueryBindable>(
+    public func jsonbReplace<Context: _JSONPathElementContext, Member: SQL.QueryBindable>(
         _ path: KeyPath<
             SQLite.JSONPath<_JSONPathRoot, SQLite.JSONBRepresentation<QueryValue.QueryOutput>>,
             SQLite.JSONPath<Context, Member>
         >,
-        _ value: some QueryExpression<Member>
+        _ value: some SQL.QueryExpression<Member>
     ) -> _JSONReplaceExpression<SQLite.JSONBRepresentation<QueryValue.QueryOutput>> {
         _JSONReplaceExpression(
             function: "jsonb_replace",
@@ -515,13 +515,13 @@ extension QueryExpression where QueryValue: _AnyJSONRepresentable {
     @_documentation(visibility: private)
     public func jsonbReplace<
         Context: _JSONPathMemberContext & _OptionalJSONPathContext,
-        Member: QueryBindable
+        Member: SQL.QueryBindable
     >(
         _ path: KeyPath<
             SQLite.JSONPath<_JSONPathRoot, SQLite.JSONBRepresentation<QueryValue.QueryOutput>>,
             SQLite.JSONPath<Context, Member>
         >,
-        _ value: some QueryExpression<Member>
+        _ value: some SQL.QueryExpression<Member>
     ) -> _JSONReplaceExpression<SQLite.JSONBRepresentation<QueryValue.QueryOutput>> {
         _JSONReplaceExpression(
             function: "jsonb_replace",
@@ -531,34 +531,34 @@ extension QueryExpression where QueryValue: _AnyJSONRepresentable {
     }
 }
 
-extension QueryExpression
+extension SQL.QueryExpression
 where
     QueryValue: _AnyJSONRepresentable,
     QueryValue.QueryOutput: RangeReplaceableCollection,
     QueryValue.QueryOutput.Element: Codable
 {
     public func jsonbAppend(
-        _ value: some QueryExpression<QueryValue.QueryOutput.Element>
+        _ value: some SQL.QueryExpression<QueryValue.QueryOutput.Element>
     ) -> _JSONInsertExpression<SQLite.JSONBRepresentation<QueryValue.QueryOutput>>
-    where QueryValue.QueryOutput.Element: QueryBindable {
+    where QueryValue.QueryOutput.Element: SQL.QueryBindable {
         jsonbAppend(\.self, value)
     }
 
     @_documentation(visibility: private)
     public func jsonbAppend(
-        _ value: some QueryExpression<SQLite.JSONBRepresentation<QueryValue.QueryOutput.Element>>
+        _ value: some SQL.QueryExpression<SQLite.JSONBRepresentation<QueryValue.QueryOutput.Element>>
     ) -> _JSONInsertExpression<SQLite.JSONBRepresentation<QueryValue.QueryOutput>> {
         jsonbAppend(\.self, value)
     }
 }
 
-extension QueryExpression where QueryValue: _AnyJSONRepresentable {
-    public func jsonbArrayInsert<Context: _JSONPathElementContext, Member: QueryBindable>(
+extension SQL.QueryExpression where QueryValue: _AnyJSONRepresentable {
+    public func jsonbArrayInsert<Context: _JSONPathElementContext, Member: SQL.QueryBindable>(
         _ path: KeyPath<
             SQLite.JSONPath<_JSONPathRoot, SQLite.JSONBRepresentation<QueryValue.QueryOutput>>,
             SQLite.JSONPath<Context, Member>
         >,
-        _ value: some QueryExpression<Member>
+        _ value: some SQL.QueryExpression<Member>
     ) -> _JSONArrayInsertExpression<SQLite.JSONBRepresentation<QueryValue.QueryOutput>> {
         _JSONArrayInsertExpression(
             function: "jsonb_array_insert",
@@ -568,66 +568,66 @@ extension QueryExpression where QueryValue: _AnyJSONRepresentable {
     }
 }
 
-extension QueryExpression
+extension SQL.QueryExpression
 where QueryValue: SQL::_OptionalProtocol, QueryValue.Wrapped: _AnyJSONRepresentable {
-    public func jsonExtract<Context, Member: QueryRepresentable>(
+    public func jsonExtract<Context, Member: SQL.QueryRepresentable>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue.Wrapped>, SQLite.JSONPath<Context, Member>>
-    ) -> some QueryExpression<Member._Optionalized> {
+    ) -> some SQL.QueryExpression<Member._Optionalized> {
         _jsonExtract(path)
     }
 
     public func jsonGroupArray(
         distinct isDistinct: Bool = false,
-        filter: (some QueryExpression<Bool>)? = Bool?.none
-    ) -> some QueryExpression<SQLite.JSONRepresentation<[QueryValue.Wrapped.QueryOutput?]>> {
+        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
+    ) -> some SQL.QueryExpression<SQLite.JSONRepresentation<[QueryValue.Wrapped.QueryOutput?]>> {
         _jsonGroupArray(isDistinct: isDistinct, order: Bool?.none, filter: filter)
     }
 
     public func jsonGroupArray(
         distinct isDistinct: Bool = false,
-        order: some QueryExpression,
-        filter: (some QueryExpression<Bool>)? = Bool?.none
-    ) -> some QueryExpression<SQLite.JSONRepresentation<[QueryValue.Wrapped.QueryOutput?]>> {
+        order: some SQL.QueryExpression,
+        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
+    ) -> some SQL.QueryExpression<SQLite.JSONRepresentation<[QueryValue.Wrapped.QueryOutput?]>> {
         _jsonGroupArray(isDistinct: isDistinct, order: order, filter: filter)
     }
 }
 
-extension QueryExpression
+extension SQL.QueryExpression
 where QueryValue: SQL::_OptionalProtocol, QueryValue.Wrapped: _AnyJSONRepresentable {
-    public func jsonbExtract<Context, Member: QueryRepresentable>(
+    public func jsonbExtract<Context, Member: SQL.QueryRepresentable>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue.Wrapped>, SQLite.JSONPath<Context, Member>>
-    ) -> some QueryExpression<Member._Optionalized> {
+    ) -> some SQL.QueryExpression<Member._Optionalized> {
         _jsonbExtract(path)
     }
 
     public func jsonbGroupArray(
         distinct isDistinct: Bool = false,
-        filter: (some QueryExpression<Bool>)? = Bool?.none
-    ) -> some QueryExpression<SQLite.JSONBRepresentation<[QueryValue.Wrapped.QueryOutput?]>> {
+        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
+    ) -> some SQL.QueryExpression<SQLite.JSONBRepresentation<[QueryValue.Wrapped.QueryOutput?]>> {
         _jsonbGroupArray(isDistinct: isDistinct, order: Bool?.none, filter: filter)
     }
 
     public func jsonbGroupArray(
         distinct isDistinct: Bool = false,
-        order: some QueryExpression,
-        filter: (some QueryExpression<Bool>)? = Bool?.none
-    ) -> some QueryExpression<SQLite.JSONBRepresentation<[QueryValue.Wrapped.QueryOutput?]>> {
+        order: some SQL.QueryExpression,
+        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
+    ) -> some SQL.QueryExpression<SQLite.JSONBRepresentation<[QueryValue.Wrapped.QueryOutput?]>> {
         _jsonbGroupArray(isDistinct: isDistinct, order: order, filter: filter)
     }
 }
 
-extension QueryExpression {
+extension SQL.QueryExpression {
     fileprivate var argumentFragment: ISO.`9075`.Fragment {
         $_isSelecting.withValue(false) { queryFragment }
     }
 
-    private func _jsonExtract<Root, Context, Member: QueryRepresentable, Result>(
+    private func _jsonExtract<Root, Context, Member: SQL.QueryRepresentable, Result>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, Root>, SQLite.JSONPath<Context, Member>>
-    ) -> SQLQueryExpression<Result> {
-        SQLQueryExpression(_jsonExtract("json_extract", path))
+    ) -> SQL.Expression<Result> {
+        SQL.Expression(_jsonExtract("json_extract", path))
     }
 
-    private func _jsonbExtract<Root, Context, Member: QueryRepresentable, Result>(
+    private func _jsonbExtract<Root, Context, Member: SQL.QueryRepresentable, Result>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, Root>, SQLite.JSONPath<Context, Member>>
     ) -> JSONFunctionExpression<Result> {
         JSONFunctionExpression(
@@ -638,8 +638,8 @@ extension QueryExpression {
 
     private func _jsonArrayLength<Root, Context, Member, Result>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, Root>, SQLite.JSONPath<Context, Member>>
-    ) -> SQLQueryExpression<Result> {
-        SQLQueryExpression(
+    ) -> SQL.Expression<Result> {
+        SQL.Expression(
             """
             json_array_length(\
             \(argumentFragment), \
@@ -649,7 +649,7 @@ extension QueryExpression {
         )
     }
 
-    private func _jsonExtract<Root, Context, Member: QueryRepresentable>(
+    private func _jsonExtract<Root, Context, Member: SQL.QueryRepresentable>(
         _ function: ISO.`9075`.Fragment,
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, Root>, SQLite.JSONPath<Context, Member>>
     ) -> ISO.`9075`.Fragment {
@@ -665,10 +665,10 @@ extension QueryExpression {
 
     private func _jsonGroupArray<Result>(
         isDistinct: Bool,
-        order: (some QueryExpression)?,
-        filter: (some QueryExpression<Bool>)?
-    ) -> AggregateFunctionExpression<Result> {
-        AggregateFunctionExpression(
+        order: (some SQL.QueryExpression)?,
+        filter: (some SQL.QueryExpression<Bool>)?
+    ) -> SQL.AggregateFunctionExpression<Result> {
+        SQL.AggregateFunctionExpression(
             "json_group_array",
             distinct: isDistinct,
             ["json(\(argumentFragment))"],
@@ -679,10 +679,10 @@ extension QueryExpression {
 
     private func _jsonbGroupArray<Result>(
         isDistinct: Bool,
-        order: (some QueryExpression)?,
-        filter: (some QueryExpression<Bool>)?
-    ) -> AggregateFunctionExpression<Result> {
-        AggregateFunctionExpression(
+        order: (some SQL.QueryExpression)?,
+        filter: (some SQL.QueryExpression<Bool>)?
+    ) -> SQL.AggregateFunctionExpression<Result> {
+        SQL.AggregateFunctionExpression(
             "jsonb_group_array",
             distinct: isDistinct,
             ["jsonb(\(argumentFragment))"],
@@ -692,13 +692,13 @@ extension QueryExpression {
     }
 }
 
-extension QueryExpression where QueryValue: Codable & QueryBindable {
+extension SQL.QueryExpression where QueryValue: Codable & SQL.QueryBindable {
     @_disfavoredOverload
     public func jsonGroupArray(
         distinct isDistinct: Bool = false,
-        filter: (some QueryExpression<Bool>)? = Bool?.none
-    ) -> some QueryExpression<SQLite.JSONRepresentation<[QueryValue]>> {
-        AggregateFunctionExpression(
+        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
+    ) -> some SQL.QueryExpression<SQLite.JSONRepresentation<[QueryValue]>> {
+        SQL.AggregateFunctionExpression(
             "json_group_array",
             distinct: isDistinct,
             [queryFragment],
@@ -708,10 +708,10 @@ extension QueryExpression where QueryValue: Codable & QueryBindable {
 
     public func jsonGroupArray(
         distinct isDistinct: Bool = false,
-        order: some QueryExpression,
-        filter: (some QueryExpression<Bool>)? = Bool?.none
-    ) -> some QueryExpression<SQLite.JSONRepresentation<[QueryValue]>> {
-        AggregateFunctionExpression(
+        order: some SQL.QueryExpression,
+        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
+    ) -> some SQL.QueryExpression<SQLite.JSONRepresentation<[QueryValue]>> {
+        SQL.AggregateFunctionExpression(
             "json_group_array",
             distinct: isDistinct,
             [queryFragment],
@@ -721,13 +721,13 @@ extension QueryExpression where QueryValue: Codable & QueryBindable {
     }
 }
 
-extension QueryExpression where QueryValue: Codable & QueryBindable {
+extension SQL.QueryExpression where QueryValue: Codable & SQL.QueryBindable {
     @_disfavoredOverload
     public func jsonbGroupArray(
         distinct isDistinct: Bool = false,
-        filter: (some QueryExpression<Bool>)? = Bool?.none
-    ) -> some QueryExpression<SQLite.JSONBRepresentation<[QueryValue]>> {
-        AggregateFunctionExpression(
+        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
+    ) -> some SQL.QueryExpression<SQLite.JSONBRepresentation<[QueryValue]>> {
+        SQL.AggregateFunctionExpression(
             "jsonb_group_array",
             distinct: isDistinct,
             [queryFragment],
@@ -737,10 +737,10 @@ extension QueryExpression where QueryValue: Codable & QueryBindable {
 
     public func jsonbGroupArray(
         distinct isDistinct: Bool = false,
-        order: some QueryExpression,
-        filter: (some QueryExpression<Bool>)? = Bool?.none
-    ) -> some QueryExpression<SQLite.JSONBRepresentation<[QueryValue]>> {
-        AggregateFunctionExpression(
+        order: some SQL.QueryExpression,
+        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
+    ) -> some SQL.QueryExpression<SQLite.JSONBRepresentation<[QueryValue]>> {
+        SQL.AggregateFunctionExpression(
             "jsonb_group_array",
             distinct: isDistinct,
             [queryFragment],
@@ -750,13 +750,13 @@ extension QueryExpression where QueryValue: Codable & QueryBindable {
     }
 }
 
-extension TableDefinition where QueryValue: Codable {
+extension SQL.TableDefinition where QueryValue: Codable {
     @_disfavoredOverload
     public func jsonGroupArray(
         distinct isDistinct: Bool = false,
-        filter: (some QueryExpression<Bool>)? = Bool?.none
-    ) -> some QueryExpression<SQLite.JSONRepresentation<[QueryValue]>> {
-        AggregateFunctionExpression(
+        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
+    ) -> some SQL.QueryExpression<SQLite.JSONRepresentation<[QueryValue]>> {
+        SQL.AggregateFunctionExpression(
             "json_group_array",
             distinct: isDistinct,
             [jsonObject().queryFragment],
@@ -767,10 +767,10 @@ extension TableDefinition where QueryValue: Codable {
     @_disfavoredOverload
     public func jsonGroupArray(
         distinct isDistinct: Bool = false,
-        order: some QueryExpression,
-        filter: (some QueryExpression<Bool>)? = Bool?.none
-    ) -> some QueryExpression<SQLite.JSONRepresentation<[QueryValue]>> {
-        AggregateFunctionExpression(
+        order: some SQL.QueryExpression,
+        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
+    ) -> some SQL.QueryExpression<SQLite.JSONRepresentation<[QueryValue]>> {
+        SQL.AggregateFunctionExpression(
             "json_group_array",
             distinct: isDistinct,
             [jsonObject().queryFragment],
@@ -780,13 +780,13 @@ extension TableDefinition where QueryValue: Codable {
     }
 }
 
-extension TableDefinition where QueryValue: Codable {
+extension SQL.TableDefinition where QueryValue: Codable {
     @_disfavoredOverload
     public func jsonbGroupArray(
         distinct isDistinct: Bool = false,
-        filter: (some QueryExpression<Bool>)? = Bool?.none
-    ) -> some QueryExpression<SQLite.JSONBRepresentation<[QueryValue]>> {
-        AggregateFunctionExpression(
+        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
+    ) -> some SQL.QueryExpression<SQLite.JSONBRepresentation<[QueryValue]>> {
+        SQL.AggregateFunctionExpression(
             "jsonb_group_array",
             distinct: isDistinct,
             [jsonbObject().queryFragment],
@@ -797,10 +797,10 @@ extension TableDefinition where QueryValue: Codable {
     @_disfavoredOverload
     public func jsonbGroupArray(
         distinct isDistinct: Bool = false,
-        order: some QueryExpression,
-        filter: (some QueryExpression<Bool>)? = Bool?.none
-    ) -> some QueryExpression<SQLite.JSONBRepresentation<[QueryValue]>> {
-        AggregateFunctionExpression(
+        order: some SQL.QueryExpression,
+        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
+    ) -> some SQL.QueryExpression<SQLite.JSONBRepresentation<[QueryValue]>> {
+        SQL.AggregateFunctionExpression(
             "jsonb_group_array",
             distinct: isDistinct,
             [jsonbObject().queryFragment],
@@ -810,11 +810,11 @@ extension TableDefinition where QueryValue: Codable {
     }
 }
 
-extension TableDefinition where QueryValue: SQL::_OptionalProtocol & Codable {
+extension SQL.TableDefinition where QueryValue: SQL::_OptionalProtocol & Codable {
     public func jsonGroupArray<Wrapped: Codable>(
         distinct isDistinct: Bool = false,
-        filter: (some QueryExpression<Bool>)? = Bool?.none
-    ) -> some QueryExpression<SQLite.JSONRepresentation<[Wrapped]>>
+        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
+    ) -> some SQL.QueryExpression<SQLite.JSONRepresentation<[Wrapped]>>
     where QueryValue == Wrapped? {
         let rowFilter = rowid.isNot(nil)
         let filterQueryFragment =
@@ -828,9 +828,9 @@ extension TableDefinition where QueryValue: SQL::_OptionalProtocol & Codable {
 
     public func jsonGroupArray<Wrapped: Codable>(
         distinct isDistinct: Bool = false,
-        order: some QueryExpression,
-        filter: (some QueryExpression<Bool>)? = Bool?.none
-    ) -> some QueryExpression<SQLite.JSONRepresentation<[Wrapped]>>
+        order: some SQL.QueryExpression,
+        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
+    ) -> some SQL.QueryExpression<SQLite.JSONRepresentation<[Wrapped]>>
     where QueryValue == Wrapped? {
         let rowFilter = rowid.isNot(nil)
         let filterQueryFragment =
@@ -850,9 +850,9 @@ extension TableDefinition where QueryValue: SQL::_OptionalProtocol & Codable {
         isDistinct: Bool,
         order: ISO.`9075`.Fragment?,
         filter: ISO.`9075`.Fragment?
-    ) -> AggregateFunctionExpression<SQLite.JSONRepresentation<[Wrapped]>>
+    ) -> SQL.AggregateFunctionExpression<SQLite.JSONRepresentation<[Wrapped]>>
     where QueryValue == Wrapped? {
-        AggregateFunctionExpression(
+        SQL.AggregateFunctionExpression(
             "json_group_array",
             distinct: isDistinct,
             [QueryValue.columns.jsonObject().queryFragment],
@@ -862,11 +862,11 @@ extension TableDefinition where QueryValue: SQL::_OptionalProtocol & Codable {
     }
 }
 
-extension TableDefinition where QueryValue: SQL::_OptionalProtocol & Codable {
+extension SQL.TableDefinition where QueryValue: SQL::_OptionalProtocol & Codable {
     public func jsonbGroupArray<Wrapped: Codable>(
         distinct isDistinct: Bool = false,
-        filter: (some QueryExpression<Bool>)? = Bool?.none
-    ) -> some QueryExpression<SQLite.JSONBRepresentation<[Wrapped]>>
+        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
+    ) -> some SQL.QueryExpression<SQLite.JSONBRepresentation<[Wrapped]>>
     where QueryValue == Wrapped? {
         let rowFilter = rowid.isNot(nil)
         let filterQueryFragment =
@@ -880,9 +880,9 @@ extension TableDefinition where QueryValue: SQL::_OptionalProtocol & Codable {
 
     public func jsonbGroupArray<Wrapped: Codable>(
         distinct isDistinct: Bool = false,
-        order: some QueryExpression,
-        filter: (some QueryExpression<Bool>)? = Bool?.none
-    ) -> some QueryExpression<SQLite.JSONBRepresentation<[Wrapped]>>
+        order: some SQL.QueryExpression,
+        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
+    ) -> some SQL.QueryExpression<SQLite.JSONBRepresentation<[Wrapped]>>
     where QueryValue == Wrapped? {
         let rowFilter = rowid.isNot(nil)
         let filterQueryFragment =
@@ -902,9 +902,9 @@ extension TableDefinition where QueryValue: SQL::_OptionalProtocol & Codable {
         isDistinct: Bool,
         order: ISO.`9075`.Fragment?,
         filter: ISO.`9075`.Fragment?
-    ) -> AggregateFunctionExpression<SQLite.JSONBRepresentation<[Wrapped]>>
+    ) -> SQL.AggregateFunctionExpression<SQLite.JSONBRepresentation<[Wrapped]>>
     where QueryValue == Wrapped? {
-        AggregateFunctionExpression(
+        SQL.AggregateFunctionExpression(
             "jsonb_group_array",
             distinct: isDistinct,
             [QueryValue.columns.jsonbObject().queryFragment],
@@ -914,9 +914,9 @@ extension TableDefinition where QueryValue: SQL::_OptionalProtocol & Codable {
     }
 }
 
-extension TableDefinition where QueryValue: Codable {
-    public func jsonObject() -> some QueryExpression<SQLite.JSONRepresentation<QueryValue>> {
-        QueryFunction("json_object", SQLQueryExpression(_jsonObjectArguments))
+extension SQL.TableDefinition where QueryValue: Codable {
+    public func jsonObject() -> some SQL.QueryExpression<SQLite.JSONRepresentation<QueryValue>> {
+        SQL.QueryFunction("json_object", SQL.Expression(_jsonObjectArguments))
     }
 
     fileprivate var _jsonObjectArguments: ISO.`9075`.Fragment {
@@ -928,21 +928,21 @@ extension TableDefinition where QueryValue: Codable {
     }
 }
 
-extension TableDefinition where QueryValue: Codable {
-    public func jsonbObject() -> some QueryExpression<SQLite.JSONBRepresentation<QueryValue>> {
-        QueryFunction("jsonb_object", SQLQueryExpression(_jsonObjectArguments))
+extension SQL.TableDefinition where QueryValue: Codable {
+    public func jsonbObject() -> some SQL.QueryExpression<SQLite.JSONBRepresentation<QueryValue>> {
+        SQL.QueryFunction("jsonb_object", SQL.Expression(_jsonObjectArguments))
     }
 }
 
 extension Optional.TableColumns where QueryValue: Codable {
-    public func jsonObject() -> some QueryExpression<SQLite.JSONRepresentation<Wrapped>?> {
-        Case().when(rowid.isNot(nil), then: Wrapped.columns.jsonObject())
+    public func jsonObject() -> some SQL.QueryExpression<SQLite.JSONRepresentation<Wrapped>?> {
+        SQL.Case().when(rowid.isNot(nil), then: Wrapped.columns.jsonObject())
     }
 }
 
 extension Optional.TableColumns where QueryValue: Codable {
-    public func jsonbObject() -> some QueryExpression<SQLite.JSONBRepresentation<Wrapped>?> {
-        Case().when(rowid.isNot(nil), then: Wrapped.columns.jsonbObject())
+    public func jsonbObject() -> some SQL.QueryExpression<SQLite.JSONBRepresentation<Wrapped>?> {
+        SQL.Case().when(rowid.isNot(nil), then: Wrapped.columns.jsonbObject())
     }
 }
 
@@ -958,7 +958,7 @@ extension SQLite {
 
         public subscript<Member>(
             dynamicMember keyPath: KeyPath<
-                QueryValue._Object.TableColumns, TableColumn<QueryValue._Object, Member>
+                QueryValue._Object.TableColumns, SQL.TableColumn<QueryValue._Object, Member>
             >
         ) -> SQLite.JSONPath<Context._Member, Member>
         where Context: _JSONPathContext, QueryValue: _JSONObjectRepresentation {
@@ -969,13 +969,13 @@ extension SQLite {
 
         public subscript<Member>(
             dynamicMember keyPath: KeyPath<
-                QueryValue._Object.TableColumns, TableColumn<QueryValue._Object, Member>
+                QueryValue._Object.TableColumns, SQL.TableColumn<QueryValue._Object, Member>
             >
         ) -> SQLite.JSONPath<Context._Member, Member.QueryOutput>
         where
             Context: _JSONPathContext,
             QueryValue: _JSONObjectRepresentation,
-            Member.QueryOutput: QueryBindable
+            Member.QueryOutput: SQL.QueryBindable
         {
             SQLite.JSONPath<Context._Member, Member.QueryOutput>(
                 components: components + [.member(QueryValue._Object.columns[keyPath: keyPath].name)]
@@ -984,7 +984,7 @@ extension SQLite {
 
         public subscript<Member>(
             dynamicMember keyPath: KeyPath<
-                QueryValue.Wrapped._Object.TableColumns, TableColumn<QueryValue.Wrapped._Object, Member>
+                QueryValue.Wrapped._Object.TableColumns, SQL.TableColumn<QueryValue.Wrapped._Object, Member>
             >
         ) -> SQLite.JSONPath<_JSONPathMember?, Member>
         where
@@ -998,13 +998,13 @@ extension SQLite {
 
         public subscript<Member>(
             dynamicMember keyPath: KeyPath<
-                QueryValue.Wrapped._Object.TableColumns, TableColumn<QueryValue.Wrapped._Object, Member>
+                QueryValue.Wrapped._Object.TableColumns, SQL.TableColumn<QueryValue.Wrapped._Object, Member>
             >
         ) -> SQLite.JSONPath<_JSONPathMember?, Member.QueryOutput>
         where
             QueryValue: SQL::_OptionalProtocol,
             QueryValue.Wrapped: _JSONObjectRepresentation,
-            Member.QueryOutput: QueryBindable
+            Member.QueryOutput: SQL.QueryBindable
         {
             SQLite.JSONPath<_JSONPathMember?, Member.QueryOutput>(
                 components: components + [.member(QueryValue.Wrapped._Object.columns[keyPath: keyPath].name)]
@@ -1022,7 +1022,7 @@ extension SQLite {
         where
             Context: _JSONPathContext,
             QueryValue: _JSONArrayRepresentation,
-            QueryValue._Element: QueryBindable
+            QueryValue._Element: SQL.QueryBindable
         {
             SQLite.JSONPath<Context._Element, QueryValue._Element>(components: components + [.index(index)])
         }
@@ -1043,15 +1043,15 @@ extension SQLite {
         where
             QueryValue: SQL::_OptionalProtocol,
             QueryValue.Wrapped: _JSONArrayRepresentation,
-            QueryValue.Wrapped._Element: QueryBindable
+            QueryValue.Wrapped._Element: SQL.QueryBindable
         {
             SQLite.JSONPath<_JSONPathElement?, QueryValue.Wrapped._Element>(
                 components: components + [.index(index)]
             )
         }
 
-        public subscript<Object: Table & Codable, Member: Table & Codable>(
-            dynamicMember keyPath: KeyPath<Object.TableColumns, ColumnGroup<Object, Member>>
+        public subscript<Object: SQL.Table & Codable, Member: SQL.Table & Codable>(
+            dynamicMember keyPath: KeyPath<Object.TableColumns, SQL.ColumnGroup<Object, Member>>
         ) -> SQLite.JSONPath<Context._Member, SQLite.JSONRepresentation<Member>>
         where
             Context: _JSONPathContext,
@@ -1064,8 +1064,8 @@ extension SQLite {
             )
         }
 
-        public subscript<Object: Table & Codable, Member: Table & Codable>(
-            dynamicMember keyPath: KeyPath<Object.TableColumns, ColumnGroup<Object, Member?>>
+        public subscript<Object: SQL.Table & Codable, Member: SQL.Table & Codable>(
+            dynamicMember keyPath: KeyPath<Object.TableColumns, SQL.ColumnGroup<Object, Member?>>
         ) -> SQLite.JSONPath<Context._Member, SQLite.JSONRepresentation<Member>?>
         where
             Context: _JSONPathContext,
@@ -1077,8 +1077,8 @@ extension SQLite {
             )
         }
 
-        public subscript<Object: Table & Codable, Member: Table & Codable>(
-            dynamicMember keyPath: KeyPath<Object.TableColumns, ColumnGroup<Object, Member>>
+        public subscript<Object: SQL.Table & Codable, Member: SQL.Table & Codable>(
+            dynamicMember keyPath: KeyPath<Object.TableColumns, SQL.ColumnGroup<Object, Member>>
         ) -> SQLite.JSONPath<Context._Member, SQLite.JSONBRepresentation<Member>>
         where
             Context: _JSONPathContext,
@@ -1091,8 +1091,8 @@ extension SQLite {
             )
         }
 
-        public subscript<Object: Table & Codable, Member: Table & Codable>(
-            dynamicMember keyPath: KeyPath<Object.TableColumns, ColumnGroup<Object, Member?>>
+        public subscript<Object: SQL.Table & Codable, Member: SQL.Table & Codable>(
+            dynamicMember keyPath: KeyPath<Object.TableColumns, SQL.ColumnGroup<Object, Member?>>
         ) -> SQLite.JSONPath<Context._Member, SQLite.JSONBRepresentation<Member>?>
         where
             Context: _JSONPathContext,
@@ -1107,7 +1107,7 @@ extension SQLite {
         #if CasePaths
             public subscript<Member>(
                 dynamicMember keyPath: KeyPath<
-                    QueryValue._Object.TableColumns, CaseColumn<QueryValue._Object, Member>
+                    QueryValue._Object.TableColumns, SQL.CaseColumn<QueryValue._Object, Member>
                 >
             ) -> SQLite.JSONPath<Context._Case, Member>
             where Context: _JSONPathContext, QueryValue: _JSONObjectRepresentation {
@@ -1120,13 +1120,13 @@ extension SQLite {
 
             public subscript<Member>(
                 dynamicMember keyPath: KeyPath<
-                    QueryValue._Object.TableColumns, CaseColumn<QueryValue._Object, Member>
+                    QueryValue._Object.TableColumns, SQL.CaseColumn<QueryValue._Object, Member>
                 >
             ) -> SQLite.JSONPath<Context._Case, Member.QueryOutput>
             where
                 Context: _JSONPathContext,
                 QueryValue: _JSONObjectRepresentation,
-                Member.QueryOutput: QueryBindable
+                Member.QueryOutput: SQL.QueryBindable
             {
                 let name = QueryValue._Object.columns[keyPath: keyPath].name
                 return SQLite.JSONPath<Context._Case, Member.QueryOutput>(
@@ -1137,7 +1137,7 @@ extension SQLite {
 
             public subscript<Member>(
                 dynamicMember keyPath: KeyPath<
-                    QueryValue.Wrapped._Object.TableColumns, CaseColumn<QueryValue.Wrapped._Object, Member>
+                    QueryValue.Wrapped._Object.TableColumns, SQL.CaseColumn<QueryValue.Wrapped._Object, Member>
                 >
             ) -> SQLite.JSONPath<_JSONPathCase?, Member>
             where
@@ -1153,13 +1153,13 @@ extension SQLite {
 
             public subscript<Member>(
                 dynamicMember keyPath: KeyPath<
-                    QueryValue.Wrapped._Object.TableColumns, CaseColumn<QueryValue.Wrapped._Object, Member>
+                    QueryValue.Wrapped._Object.TableColumns, SQL.CaseColumn<QueryValue.Wrapped._Object, Member>
                 >
             ) -> SQLite.JSONPath<_JSONPathCase?, Member.QueryOutput>
             where
                 QueryValue: SQL::_OptionalProtocol,
                 QueryValue.Wrapped: _JSONObjectRepresentation,
-                Member.QueryOutput: QueryBindable
+                Member.QueryOutput: SQL.QueryBindable
             {
                 let name = QueryValue.Wrapped._Object.columns[keyPath: keyPath].name
                 return SQLite.JSONPath<_JSONPathCase?, Member.QueryOutput>(
@@ -1168,8 +1168,8 @@ extension SQLite {
                 )
             }
 
-            public subscript<Object: Table & Codable, Member: Table & Codable>(
-                dynamicMember keyPath: KeyPath<Object.TableColumns, CaseColumnGroup<Object, Member>>
+            public subscript<Object: SQL.Table & Codable, Member: SQL.Table & Codable>(
+                dynamicMember keyPath: KeyPath<Object.TableColumns, SQL.CaseColumnGroup<Object, Member>>
             ) -> SQLite.JSONPath<Context._Case, SQLite.JSONRepresentation<Member>>
             where
                 Context: _JSONPathContext,
@@ -1183,8 +1183,8 @@ extension SQLite {
                 )
             }
 
-            public subscript<Object: Table & Codable, Member: Table & Codable>(
-                dynamicMember keyPath: KeyPath<Object.TableColumns, CaseColumnGroup<Object, Member>>
+            public subscript<Object: SQL.Table & Codable, Member: SQL.Table & Codable>(
+                dynamicMember keyPath: KeyPath<Object.TableColumns, SQL.CaseColumnGroup<Object, Member>>
             ) -> SQLite.JSONPath<Context._Case, SQLite.JSONBRepresentation<Member>>
             where
                 Context: _JSONPathContext,
@@ -1201,7 +1201,7 @@ extension SQLite {
     }
 }
 
-private struct JSONFunctionExpression<QueryValue>: QueryExpression {
+private struct JSONFunctionExpression<QueryValue>: SQL.QueryExpression {
     let base: ISO.`9075`.Fragment
     let decode: (ISO.`9075`.Fragment) -> ISO.`9075`.Fragment
 
@@ -1210,8 +1210,8 @@ private struct JSONFunctionExpression<QueryValue>: QueryExpression {
     }
 }
 
-private protocol _JSONMutationExpression: QueryExpression
-where QueryValue: QueryRepresentable {
+private protocol _JSONMutationExpression: SQL.QueryExpression
+where QueryValue: SQL.QueryRepresentable {
     var function: ISO.`9075`.Fragment { get }
     var base: ISO.`9075`.Fragment { get }
     var arguments: [ISO.`9075`.Fragment] { get }
@@ -1230,32 +1230,32 @@ extension _JSONMutationExpression {
     }
 }
 
-public struct _JSONInsertExpression<QueryValue: QueryRepresentable>: _JSONMutationExpression {
+public struct _JSONInsertExpression<QueryValue: SQL.QueryRepresentable>: _JSONMutationExpression {
     let function: ISO.`9075`.Fragment
     let base: ISO.`9075`.Fragment
     let arguments: [ISO.`9075`.Fragment]
 }
 
 extension _JSONInsertExpression where QueryValue: _JSONRepresentable {
-    public func jsonInsert<Member: QueryBindable & SQL::_OptionalProtocol>(
+    public func jsonInsert<Member: SQL.QueryBindable & SQL::_OptionalProtocol>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<_JSONPathMember, Member>>,
-        _ value: some QueryExpression<Member.Wrapped>
+        _ value: some SQL.QueryExpression<Member.Wrapped>
     ) -> _JSONInsertExpression<QueryValue>
-    where Member.Wrapped: QueryBindable {
+    where Member.Wrapped: SQL.QueryBindable {
         appending(.jsonArguments(path, .jsonEncoded(value)))
     }
 
     public func jsonAppend<Context: _RequiredJSONPathContext, Member: _JSONArrayRepresentation>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<Context, Member>>,
-        _ value: some QueryExpression<Member._Element>
+        _ value: some SQL.QueryExpression<Member._Element>
     ) -> _JSONInsertExpression<QueryValue>
-    where Member._Element: QueryBindable {
+    where Member._Element: SQL.QueryBindable {
         appending(.jsonArguments(path, appending: "[#]", .jsonEncoded(value)))
     }
 
     public func jsonAppend<Context: _RequiredJSONPathContext, Member: _JSONArrayRepresentation>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<Context, Member>>,
-        _ value: some QueryExpression<Member._ElementRepresentation>
+        _ value: some SQL.QueryExpression<Member._ElementRepresentation>
     ) -> _JSONInsertExpression<QueryValue> {
         appending(.jsonArguments(path, appending: "[#]", .jsonEncoded(value)))
     }
@@ -1265,9 +1265,9 @@ extension _JSONInsertExpression where QueryValue: _JSONRepresentable {
         Member: SQL::_OptionalProtocol
     >(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<Context, Member>>,
-        _ value: some QueryExpression<Member.Wrapped._Element>
+        _ value: some SQL.QueryExpression<Member.Wrapped._Element>
     ) -> _JSONInsertExpression<QueryValue>
-    where Member.Wrapped: _JSONArrayRepresentation, Member.Wrapped._Element: QueryBindable {
+    where Member.Wrapped: _JSONArrayRepresentation, Member.Wrapped._Element: SQL.QueryBindable {
         appending(.jsonArguments(path, appending: "[#]", .jsonEncoded(value)))
     }
 
@@ -1276,7 +1276,7 @@ extension _JSONInsertExpression where QueryValue: _JSONRepresentable {
         Member: SQL::_OptionalProtocol
     >(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<Context, Member>>,
-        _ value: some QueryExpression<Member.Wrapped._ElementRepresentation>
+        _ value: some SQL.QueryExpression<Member.Wrapped._ElementRepresentation>
     ) -> _JSONInsertExpression<QueryValue>
     where Member.Wrapped: _JSONArrayRepresentation {
         appending(.jsonArguments(path, appending: "[#]", .jsonEncoded(value)))
@@ -1286,39 +1286,39 @@ extension _JSONInsertExpression where QueryValue: _JSONRepresentable {
 extension _JSONInsertExpression
 where QueryValue: _JSONRepresentable & _JSONArrayRepresentation {
     public func jsonAppend(
-        _ value: some QueryExpression<QueryValue._Element>
+        _ value: some SQL.QueryExpression<QueryValue._Element>
     ) -> _JSONInsertExpression<QueryValue>
-    where QueryValue._Element: QueryBindable {
+    where QueryValue._Element: SQL.QueryBindable {
         jsonAppend(\.self, value)
     }
 
     public func jsonAppend(
-        _ value: some QueryExpression<QueryValue._ElementRepresentation>
+        _ value: some SQL.QueryExpression<QueryValue._ElementRepresentation>
     ) -> _JSONInsertExpression<QueryValue> {
         jsonAppend(\.self, value)
     }
 }
 
 extension _JSONInsertExpression where QueryValue: _JSONBRepresentable {
-    public func jsonbInsert<Member: QueryBindable & SQL::_OptionalProtocol>(
+    public func jsonbInsert<Member: SQL.QueryBindable & SQL::_OptionalProtocol>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<_JSONPathMember, Member>>,
-        _ value: some QueryExpression<Member.Wrapped>
+        _ value: some SQL.QueryExpression<Member.Wrapped>
     ) -> _JSONInsertExpression<QueryValue>
-    where Member.Wrapped: QueryBindable {
+    where Member.Wrapped: SQL.QueryBindable {
         appending(.jsonArguments(path, .jsonEncoded(value)))
     }
 
     public func jsonbAppend<Context: _RequiredJSONPathContext, Member: _JSONArrayRepresentation>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<Context, Member>>,
-        _ value: some QueryExpression<Member._Element>
+        _ value: some SQL.QueryExpression<Member._Element>
     ) -> _JSONInsertExpression<QueryValue>
-    where Member._Element: QueryBindable {
+    where Member._Element: SQL.QueryBindable {
         appending(.jsonArguments(path, appending: "[#]", .jsonEncoded(value)))
     }
 
     public func jsonbAppend<Context: _RequiredJSONPathContext, Member: _JSONArrayRepresentation>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<Context, Member>>,
-        _ value: some QueryExpression<Member._ElementRepresentation>
+        _ value: some SQL.QueryExpression<Member._ElementRepresentation>
     ) -> _JSONInsertExpression<QueryValue> {
         appending(.jsonArguments(path, appending: "[#]", .jsonEncoded(value)))
     }
@@ -1328,9 +1328,9 @@ extension _JSONInsertExpression where QueryValue: _JSONBRepresentable {
         Member: SQL::_OptionalProtocol
     >(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<Context, Member>>,
-        _ value: some QueryExpression<Member.Wrapped._Element>
+        _ value: some SQL.QueryExpression<Member.Wrapped._Element>
     ) -> _JSONInsertExpression<QueryValue>
-    where Member.Wrapped: _JSONArrayRepresentation, Member.Wrapped._Element: QueryBindable {
+    where Member.Wrapped: _JSONArrayRepresentation, Member.Wrapped._Element: SQL.QueryBindable {
         appending(.jsonArguments(path, appending: "[#]", .jsonEncoded(value)))
     }
 
@@ -1339,7 +1339,7 @@ extension _JSONInsertExpression where QueryValue: _JSONBRepresentable {
         Member: SQL::_OptionalProtocol
     >(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<Context, Member>>,
-        _ value: some QueryExpression<Member.Wrapped._ElementRepresentation>
+        _ value: some SQL.QueryExpression<Member.Wrapped._ElementRepresentation>
     ) -> _JSONInsertExpression<QueryValue>
     where Member.Wrapped: _JSONArrayRepresentation {
         appending(.jsonArguments(path, appending: "[#]", .jsonEncoded(value)))
@@ -1349,44 +1349,44 @@ extension _JSONInsertExpression where QueryValue: _JSONBRepresentable {
 extension _JSONInsertExpression
 where QueryValue: _JSONBRepresentable & _JSONArrayRepresentation {
     public func jsonbAppend(
-        _ value: some QueryExpression<QueryValue._Element>
+        _ value: some SQL.QueryExpression<QueryValue._Element>
     ) -> _JSONInsertExpression<QueryValue>
-    where QueryValue._Element: QueryBindable {
+    where QueryValue._Element: SQL.QueryBindable {
         jsonbAppend(\.self, value)
     }
 
     public func jsonbAppend(
-        _ value: some QueryExpression<QueryValue._ElementRepresentation>
+        _ value: some SQL.QueryExpression<QueryValue._ElementRepresentation>
     ) -> _JSONInsertExpression<QueryValue> {
         jsonbAppend(\.self, value)
     }
 }
 
-public struct _JSONArrayInsertExpression<QueryValue: QueryRepresentable>: _JSONMutationExpression {
+public struct _JSONArrayInsertExpression<QueryValue: SQL.QueryRepresentable>: _JSONMutationExpression {
     let function: ISO.`9075`.Fragment
     let base: ISO.`9075`.Fragment
     let arguments: [ISO.`9075`.Fragment]
 }
 
 extension _JSONArrayInsertExpression where QueryValue: _JSONRepresentable {
-    public func jsonArrayInsert<Context: _JSONPathElementContext, Member: QueryBindable>(
+    public func jsonArrayInsert<Context: _JSONPathElementContext, Member: SQL.QueryBindable>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<Context, Member>>,
-        _ value: some QueryExpression<Member>
+        _ value: some SQL.QueryExpression<Member>
     ) -> _JSONArrayInsertExpression<QueryValue> {
         appending(.jsonArguments(path, .jsonEncoded(value)))
     }
 }
 
 extension _JSONArrayInsertExpression where QueryValue: _JSONBRepresentable {
-    public func jsonbArrayInsert<Context: _JSONPathElementContext, Member: QueryBindable>(
+    public func jsonbArrayInsert<Context: _JSONPathElementContext, Member: SQL.QueryBindable>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<Context, Member>>,
-        _ value: some QueryExpression<Member>
+        _ value: some SQL.QueryExpression<Member>
     ) -> _JSONArrayInsertExpression<QueryValue> {
         appending(.jsonArguments(path, .jsonEncoded(value)))
     }
 }
 
-public struct _JSONRemoveExpression<QueryValue: QueryRepresentable>: _JSONMutationExpression {
+public struct _JSONRemoveExpression<QueryValue: SQL.QueryRepresentable>: _JSONMutationExpression {
     let function: ISO.`9075`.Fragment
     let base: ISO.`9075`.Fragment
     let arguments: [ISO.`9075`.Fragment]
@@ -1426,24 +1426,24 @@ extension _JSONRemoveExpression where QueryValue: _JSONBRepresentable {
     }
 }
 
-public struct _JSONReplaceExpression<QueryValue: QueryRepresentable>: _JSONMutationExpression {
+public struct _JSONReplaceExpression<QueryValue: SQL.QueryRepresentable>: _JSONMutationExpression {
     let function: ISO.`9075`.Fragment
     let base: ISO.`9075`.Fragment
     let arguments: [ISO.`9075`.Fragment]
 }
 
 extension _JSONReplaceExpression where QueryValue: _JSONRepresentable {
-    public func jsonReplace<Context: _JSONPathMemberContext, Member: QueryBindable>(
+    public func jsonReplace<Context: _JSONPathMemberContext, Member: SQL.QueryBindable>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<Context, Member>>,
-        _ value: some QueryExpression<Member.Wrapped>
+        _ value: some SQL.QueryExpression<Member.Wrapped>
     ) -> _JSONReplaceExpression<QueryValue>
-    where Member: SQL::_OptionalProtocol, Member.Wrapped: QueryBindable {
+    where Member: SQL::_OptionalProtocol, Member.Wrapped: SQL.QueryBindable {
         appending(.jsonArguments(path, .jsonEncoded(value)))
     }
 
-    public func jsonReplace<Context: _JSONPathElementContext, Member: QueryBindable>(
+    public func jsonReplace<Context: _JSONPathElementContext, Member: SQL.QueryBindable>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<Context, Member>>,
-        _ value: some QueryExpression<Member>
+        _ value: some SQL.QueryExpression<Member>
     ) -> _JSONReplaceExpression<QueryValue> {
         appending(.jsonArguments(path, .jsonEncoded(value)))
     }
@@ -1451,27 +1451,27 @@ extension _JSONReplaceExpression where QueryValue: _JSONRepresentable {
     @_disfavoredOverload
     public func jsonReplace<
         Context: _JSONPathMemberContext & _OptionalJSONPathContext,
-        Member: QueryBindable
+        Member: SQL.QueryBindable
     >(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<Context, Member>>,
-        _ value: some QueryExpression<Member>
+        _ value: some SQL.QueryExpression<Member>
     ) -> _JSONReplaceExpression<QueryValue> {
         appending(.jsonArguments(path, .jsonEncoded(value)))
     }
 }
 
 extension _JSONReplaceExpression where QueryValue: _JSONBRepresentable {
-    public func jsonbReplace<Context: _JSONPathMemberContext, Member: QueryBindable>(
+    public func jsonbReplace<Context: _JSONPathMemberContext, Member: SQL.QueryBindable>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<Context, Member>>,
-        _ value: some QueryExpression<Member.Wrapped>
+        _ value: some SQL.QueryExpression<Member.Wrapped>
     ) -> _JSONReplaceExpression<QueryValue>
-    where Member: SQL::_OptionalProtocol, Member.Wrapped: QueryBindable {
+    where Member: SQL::_OptionalProtocol, Member.Wrapped: SQL.QueryBindable {
         appending(.jsonArguments(path, .jsonEncoded(value)))
     }
 
-    public func jsonbReplace<Context: _JSONPathElementContext, Member: QueryBindable>(
+    public func jsonbReplace<Context: _JSONPathElementContext, Member: SQL.QueryBindable>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<Context, Member>>,
-        _ value: some QueryExpression<Member>
+        _ value: some SQL.QueryExpression<Member>
     ) -> _JSONReplaceExpression<QueryValue> {
         appending(.jsonArguments(path, .jsonEncoded(value)))
     }
@@ -1479,48 +1479,48 @@ extension _JSONReplaceExpression where QueryValue: _JSONBRepresentable {
     @_disfavoredOverload
     public func jsonbReplace<
         Context: _JSONPathMemberContext & _OptionalJSONPathContext,
-        Member: QueryBindable
+        Member: SQL.QueryBindable
     >(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<Context, Member>>,
-        _ value: some QueryExpression<Member>
+        _ value: some SQL.QueryExpression<Member>
     ) -> _JSONReplaceExpression<QueryValue> {
         appending(.jsonArguments(path, .jsonEncoded(value)))
     }
 }
 
-public struct _JSONSetExpression<QueryValue: QueryRepresentable>: _JSONMutationExpression {
+public struct _JSONSetExpression<QueryValue: SQL.QueryRepresentable>: _JSONMutationExpression {
     let function: ISO.`9075`.Fragment
     let base: ISO.`9075`.Fragment
     let arguments: [ISO.`9075`.Fragment]
 }
 
 extension _JSONSetExpression where QueryValue: _JSONRepresentable {
-    public func jsonSet<Context: _RequiredJSONPathContext, Member: QueryBindable>(
+    public func jsonSet<Context: _RequiredJSONPathContext, Member: SQL.QueryBindable>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<Context, Member>>,
-        _ value: some QueryExpression<Member>
+        _ value: some SQL.QueryExpression<Member>
     ) -> _JSONSetExpression<QueryValue> {
         appending(.jsonSetArguments("json_object", path, .jsonEncoded(value)))
     }
 
-    public func jsonSet<Member: QueryBindable>(
+    public func jsonSet<Member: SQL.QueryBindable>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<_JSONPathCase, Member>>,
-        _ value: some QueryExpression<Member>
+        _ value: some SQL.QueryExpression<Member>
     ) -> _JSONSetExpression<QueryValue> {
         appending(.jsonSetArguments("json_object", path, .jsonEncoded(value)))
     }
 }
 
 extension _JSONSetExpression where QueryValue: _JSONBRepresentable {
-    public func jsonbSet<Context: _RequiredJSONPathContext, Member: QueryBindable>(
+    public func jsonbSet<Context: _RequiredJSONPathContext, Member: SQL.QueryBindable>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<Context, Member>>,
-        _ value: some QueryExpression<Member>
+        _ value: some SQL.QueryExpression<Member>
     ) -> _JSONSetExpression<QueryValue> {
         appending(.jsonSetArguments("jsonb_object", path, .jsonEncoded(value)))
     }
 
-    public func jsonbSet<Member: QueryBindable>(
+    public func jsonbSet<Member: SQL.QueryBindable>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<_JSONPathCase, Member>>,
-        _ value: some QueryExpression<Member>
+        _ value: some SQL.QueryExpression<Member>
     ) -> _JSONSetExpression<QueryValue> {
         appending(.jsonSetArguments("jsonb_object", path, .jsonEncoded(value)))
     }
@@ -1572,10 +1572,10 @@ extension _JSONPathElement: _JSONPathElementContext {}
 extension Optional: _JSONPathElementContext where Wrapped == _JSONPathElement {}
 
 public protocol _JSONObjectRepresentation<_Object> {
-    associatedtype _Object: Table
+    associatedtype _Object: SQL.Table
 }
 
-public protocol _AnyJSONRepresentable: QueryRepresentable where QueryOutput: Codable {}
+public protocol _AnyJSONRepresentable: SQL.QueryRepresentable where QueryOutput: Codable {}
 
 public protocol _JSONRepresentable: _AnyJSONRepresentable {}
 extension SQLite.JSONRepresentation: _JSONRepresentable {}
@@ -1584,23 +1584,23 @@ public protocol _JSONBRepresentable: _AnyJSONRepresentable {}
 
 extension SQLite.JSONBRepresentation: _JSONBRepresentable {}
 
-extension SQLite.JSONRepresentation: _JSONObjectRepresentation where QueryOutput: Table {
+extension SQLite.JSONRepresentation: _JSONObjectRepresentation where QueryOutput: SQL.Table {
     public typealias _Object = QueryOutput
 }
 
-extension SQLite.JSONBRepresentation: _JSONObjectRepresentation where QueryOutput: Table {
+extension SQLite.JSONBRepresentation: _JSONObjectRepresentation where QueryOutput: SQL.Table {
     public typealias _Object = QueryOutput
 }
 
 public protocol _JSONArrayRepresentation<_Element, _ElementRepresentation> {
     associatedtype _Element: Codable
-    associatedtype _ElementRepresentation: QueryRepresentable
+    associatedtype _ElementRepresentation: SQL.QueryRepresentable
 }
 
 public protocol _JSONDictionaryRepresentation<_Key, _Value> {
-    associatedtype _Key: QueryRepresentable
+    associatedtype _Key: SQL.QueryRepresentable
     associatedtype _Value: Codable
-    associatedtype _ValueRepresentation: QueryRepresentable
+    associatedtype _ValueRepresentation: SQL.QueryRepresentable
 }
 
 public protocol _DictionaryProtocol<Key, Value> {
@@ -1637,8 +1637,8 @@ where QueryOutput: _DictionaryProtocol, QueryOutput.Key == String, QueryOutput.V
 }
 
 extension ISO.`9075`.Fragment {
-    fileprivate static func jsonEncoded<V: QueryRepresentable>(
-        _ value: some QueryExpression<V>
+    fileprivate static func jsonEncoded<V: SQL.QueryRepresentable>(
+        _ value: some SQL.QueryExpression<V>
     ) -> ISO.`9075`.Fragment {
         V._queryFragment(jsonEncoding: value.argumentFragment)
     }

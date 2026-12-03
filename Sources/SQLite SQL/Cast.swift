@@ -2,18 +2,18 @@ public import Byte
 public import ISO_9075_Foundation
 public import SQL
 
-extension QueryExpression where QueryValue: QueryBindable {
+extension SQL.QueryExpression where QueryValue: SQL.QueryBindable {
     public func cast<Other: SQLite.ColumnType>(
         as _: Other.Type = Other.self
-    ) -> some QueryExpression<Other> {
+    ) -> some SQL.QueryExpression<Other> {
         Cast(base: self)
     }
 }
 
-extension QueryExpression where QueryValue: QueryBindable & _OptionalProtocol {
+extension SQL.QueryExpression where QueryValue: SQL.QueryBindable & _OptionalProtocol {
     public func cast<Other: _OptionalPromotable & SQLite.ColumnType>(
         as _: Other.Type = Other.self
-    ) -> some QueryExpression<Other._Optionalized>
+    ) -> some SQL.QueryExpression<Other._Optionalized>
     where Other._Optionalized: SQLite.ColumnType {
         Cast(base: self)
     }
@@ -25,22 +25,22 @@ extension QueryExpression where QueryValue: QueryBindable & _OptionalProtocol {
     )
     public func cast<Other: SQLite.ColumnType>(
         as _: Other.Type = Other.self
-    ) -> some QueryExpression<Other> {
+    ) -> some SQL.QueryExpression<Other> {
         Cast(base: self)
     }
 }
 
-extension QueryExpression where QueryValue: SQLite.ColumnType {
+extension SQL.QueryExpression where QueryValue: SQLite.ColumnType {
     @available(*, deprecated, message: "Cast to same query value type always succeeds")
     public func cast(
         as _: QueryValue.Type = QueryValue.self
-    ) -> some QueryExpression<QueryValue> {
+    ) -> some SQL.QueryExpression<QueryValue> {
         self
     }
 }
 
 extension SQLite {
-    public protocol ColumnType: QueryBindable {
+    public protocol ColumnType: SQL.QueryBindable {
         static var typeAffinity: SQLite.TypeAffinity { get }
     }
 }
@@ -98,7 +98,7 @@ extension Optional: SQLite.ColumnType where Wrapped: SQLite.ColumnType {
     public static var typeAffinity: SQLite.TypeAffinity { Wrapped.typeAffinity }
 }
 
-private struct Cast<QueryValue: SQLite.ColumnType, Base: QueryExpression>: QueryExpression {
+private struct Cast<QueryValue: SQLite.ColumnType, Base: SQL.QueryExpression>: SQL.QueryExpression {
     let base: Base
     var queryFragment: ISO.`9075`.Fragment {
         "CAST(\(base.queryFragment) AS \(QueryValue.typeAffinity.rawValue))"

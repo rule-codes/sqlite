@@ -22,7 +22,7 @@ extension SQLite {
 
 extension SQLite.Plan {
     /// A statement that returns how SQLite will run `statement`, step by step, without running it.
-    public static func of(_ statement: some Statement) -> some Statement<Self> {
-        SQLQueryExpression<Self>("EXPLAIN QUERY PLAN \(statement.query)")
+    public static func of(_ statement: some SQL.Statement) -> some SQL.Statement<Self> {
+        SQL.Expression<Self>("EXPLAIN QUERY PLAN \(statement.query)")
     }
 }

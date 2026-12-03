@@ -325,7 +325,7 @@ func fetches(_ count: Int, in database: SQLite.Database, _ kind: String) throws 
         for _ in 0..<count {
             _ = try database.read { connection throws(ISO.`9075`.Error) -> Int in
                 var total = 0
-                for _ in 0..<100 { total &+= try SQLQueryExpression<Int>(selectOne).fetch.one(connection) ?? 0 }
+                for _ in 0..<100 { total &+= try SQL.Expression<Int>(selectOne).fetch.one(connection) ?? 0 }
                 return total
             }
         }

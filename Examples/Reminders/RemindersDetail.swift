@@ -61,7 +61,7 @@ class RemindersDetailModel: HashableObject {
                     .update {
                         $0.position =
                             rest
-                            .reduce(Case($0.id).when(first.element, then: first.offset)) { cases, id in
+                            .reduce(SQL.Case($0.id).when(first.element, then: first.offset)) { cases, id in
                                 cases.when(id.element, then: id.offset)
                             }
                             .else($0.position)
@@ -89,7 +89,7 @@ class RemindersDetailModel: HashableObject {
         }
     }
 
-    private var remindersQuery: some Statement<Row> {
+    private var remindersQuery: some SQL.Statement<Row> {
         Reminder
             .where {
                 if !showCompleted {

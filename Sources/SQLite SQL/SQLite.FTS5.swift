@@ -2,13 +2,13 @@ import ISO_9075_Foundation
 public import SQL
 
 extension SQLite {
-    public protocol FTS5: Table {}
+    public protocol FTS5: SQL.Table {}
 }
 
-extension TableDefinition where QueryValue: SQLite.FTS5 {
+extension SQL.TableDefinition where QueryValue: SQLite.FTS5 {
     public func bm25(
         _ rankings: KeyValuePairs<PartialKeyPath<QueryValue>, Double> = [:]
-    ) -> some QueryExpression<Double> {
+    ) -> some SQL.QueryExpression<Double> {
         var queryFragments: [ISO.`9075`.Fragment] = ["\(quote: QueryValue.tableName)"]
         if !rankings.isEmpty {
             var columnNameToRanking: ISO.`9075`.Fragment = """
@@ -35,19 +35,19 @@ extension TableDefinition where QueryValue: SQLite.FTS5 {
                 )
             }
         }
-        return SQLQueryExpression("bm25(\(queryFragments.joined(separator: ", ")))")
+        return SQL.Expression("bm25(\(queryFragments.joined(separator: ", ")))")
     }
 
-    public func match(_ pattern: some StringProtocol) -> some QueryExpression<Bool> {
-        SQLQueryExpression(
+    public func match(_ pattern: some StringProtocol) -> some SQL.QueryExpression<Bool> {
+        SQL.Expression(
             """
             (\(QueryValue.self) MATCH \(bind: "\(pattern)"))
             """
         )
     }
 
-    public var rank: some QueryExpression<Double?> {
-        SQLQueryExpression(
+    public var rank: some SQL.QueryExpression<Double?> {
+        SQL.Expression(
             """
             \(QueryValue.self)."rank"
             """
@@ -55,7 +55,7 @@ extension TableDefinition where QueryValue: SQLite.FTS5 {
     }
 }
 
-extension TableColumnExpression
+extension SQL.TableColumnExpression
 where
     Root: SQLite.FTS5,
     Value.QueryOutput: _OptionalPromotable,
@@ -64,8 +64,8 @@ where
     public func highlight(
         _ open: some StringProtocol,
         _ close: some StringProtocol
-    ) -> some QueryExpression<Value> {
-        SQLQueryExpression(
+    ) -> some SQL.QueryExpression<Value> {
+        SQL.Expression(
             """
             highlight(\
             \(quote: Root.tableName), \
@@ -77,7 +77,7 @@ where
         )
     }
 
-    public func match(_ pattern: some StringProtocol) -> some QueryExpression<Bool> {
+    public func match(_ pattern: some StringProtocol) -> some SQL.QueryExpression<Bool> {
         Root.columns.match("\(name):\(ISO.`9075`.Identifier("\(pattern)").delimited)")
     }
 
@@ -86,8 +86,8 @@ where
         _ close: some StringProtocol,
         _ ellipsis: some StringProtocol,
         _ tokens: Int
-    ) -> some QueryExpression<Value> {
-        SQLQueryExpression(
+    ) -> some SQL.QueryExpression<Value> {
+        SQL.Expression(
             """
             snippet(\
             \(quote: Root.tableName), \
@@ -102,9 +102,9 @@ where
     }
 }
 
-extension TableColumnExpression {
-    fileprivate var cid: some Statement<Int> {
-        SQLQueryExpression(
+extension SQL.TableColumnExpression {
+    fileprivate var cid: some SQL.Statement<Int> {
+        SQL.Expression(
             """
             SELECT "cid" FROM pragma_table_info(\(text: Root.tableName)) \
             WHERE "name" = \(text: name)
@@ -115,4 +115,4 @@ extension TableColumnExpression {
 
 extension Optional: SQLite.FTS5 where Wrapped: SQLite.FTS5 {}
 
-extension TableAlias: SQLite.FTS5 where Base: SQLite.FTS5 {}
+extension SQL.TableAlias: SQLite.FTS5 where Base: SQLite.FTS5 {}

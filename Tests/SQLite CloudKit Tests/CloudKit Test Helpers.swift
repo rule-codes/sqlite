@@ -7,7 +7,7 @@
     import SQLite_CloudKit
     import Testing
 
-    extension PrimaryKeyedTable where PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible {
+    extension SQL.PrimaryKeyedTable where PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible {
         static func recordID(
             for id: PrimaryKey.QueryOutput,
             zoneID: CKRecordZone.ID? = nil

@@ -10,7 +10,7 @@ struct CountersListView: View {
                 Row.Columns(counter: $0, isShared: $1.isShared.ifnull(false))
             },
         sectionBy: { _, metadata in
-            Case()
+            SQL.Case()
                 .when(metadata.isShared.eq(true), then: "Shared")
                 .else("Private")
                 .desc()

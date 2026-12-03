@@ -17,7 +17,7 @@
                 zoneName = recordID.zoneID.zoneName
                 ownerName = recordID.zoneID.ownerName
             }
-            package static func find(_ recordID: CKRecord.ID) -> Where<UnsyncedRecordID> {
+            package static func find(_ recordID: CKRecord.ID) -> SQL.Where<UnsyncedRecordID> {
                 Self.where {
                     $0.recordName.eq(recordID.recordName)
                         && $0.zoneName.eq(recordID.zoneID.zoneName)
@@ -26,7 +26,7 @@
             }
             package static func findAll(
                 _ recordIDs: some Swift.Collection<CKRecord.ID>
-            ) -> Where<
+            ) -> SQL.Where<
                 UnsyncedRecordID
             > {
                 let condition: ISO.`9075`.Fragment = recordIDs.map {

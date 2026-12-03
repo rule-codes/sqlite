@@ -6,7 +6,7 @@
         import SQL
         import SQL_Macros
 
-        extension PrimaryKeyedTable {
+        extension SQL.PrimaryKeyedTable {
             static func metadataTriggers(
                 parentForeignKey: ForeignKey?,
                 defaultZone: CKRecordZone,
@@ -170,12 +170,12 @@
         }
 
         extension SQLite.SyncMetadata {
-            fileprivate static func insert<T: PrimaryKeyedTable, Name>(
-                new: SQL::TableAlias<T, Name>.TableColumns,
+            fileprivate static func insert<T: SQL.PrimaryKeyedTable, Name>(
+                new: SQL::SQL.TableAlias<T, Name>.TableColumns,
                 parentForeignKey: ForeignKey?,
                 defaultZone: CKRecordZone,
                 privateTables: [any SynchronizableTable]
-            ) -> some SQL::Statement {
+            ) -> some SQL::SQL.Statement {
                 let (parentRecordPrimaryKey, parentRecordType, zoneName, ownerName) = parentFields(
                     alias: new,
                     parentForeignKey: parentForeignKey,
@@ -200,7 +200,7 @@
                         $0.parentRecordType
                     )
                 } select: {
-                    Select(
+                    SQL.Select(
                         #sql("\(new.primaryKey)"),
                         T.tableName,
                         zoneName ?? defaultZoneName,
@@ -212,12 +212,12 @@
                 }
             }
 
-            fileprivate static func update<T: PrimaryKeyedTable, Name>(
-                new: SQL::TableAlias<T, Name>.TableColumns,
+            fileprivate static func update<T: SQL.PrimaryKeyedTable, Name>(
+                new: SQL::SQL.TableAlias<T, Name>.TableColumns,
                 parentForeignKey: ForeignKey?,
                 defaultZone: CKRecordZone,
                 privateTables: [any SynchronizableTable]
-            ) -> some SQL::Statement {
+            ) -> some SQL::SQL.Statement {
                 let (parentRecordPrimaryKey, parentRecordType, zoneName, ownerName) = parentFields(
                     alias: new,
                     parentForeignKey: parentForeignKey,
@@ -367,18 +367,18 @@
         }
 
         private func parentFields<Base, Name>(
-            alias: SQL::TableAlias<Base, Name>.TableColumns,
+            alias: SQL::SQL.TableAlias<Base, Name>.TableColumns,
             parentForeignKey: ForeignKey?,
             defaultZone: CKRecordZone,
             privateTables: [any SynchronizableTable]
         ) -> (
-            parentRecordPrimaryKey: SQLQueryExpression<String>?,
-            parentRecordType: SQLQueryExpression<String>?,
-            zoneName: SQLQueryExpression<String?>,
-            ownerName: SQLQueryExpression<String?>
+            parentRecordPrimaryKey: SQL.Expression<String>?,
+            parentRecordType: SQL.Expression<String>?,
+            zoneName: SQL.Expression<String?>,
+            ownerName: SQL.Expression<String?>
         ) {
-            let zoneNameOverride: SQLQueryExpression<String?>
-            let ownerNameOverride: SQLQueryExpression<String?>
+            let zoneNameOverride: SQL.Expression<String?>
+            let ownerNameOverride: SQL.Expression<String?>
             if privateTables.contains(where: { $0.base.tableName == Base.tableName }) {
                 zoneNameOverride = #sql("\(text: defaultZone.zoneID.zoneName)")
                 ownerNameOverride = #sql("\(text: defaultZone.zoneID.ownerName)")
@@ -412,14 +412,14 @@
                 ?? (
                     nil,
                     nil,
-                    SQLQueryExpression($currentZoneName()),
-                    SQLQueryExpression($currentOwnerName())
+                    SQL.Expression($currentZoneName()),
+                    SQL.Expression($currentOwnerName())
                 )
         }
 
         private func validate(
-            recordName: some QueryExpression<String>
-        ) -> some SQL::Statement<Never> {
+            recordName: some SQL.QueryExpression<String>
+        ) -> some SQL::SQL.Statement<Never> {
             #sql(
                 """
                 SELECT RAISE(ABORT, \(text: SQLite.SyncEngine.invalidRecordNameError))
@@ -430,11 +430,11 @@
         }
 
         private func checkWritePermissions<Base, Name>(
-            alias: SQL::TableAlias<Base, Name>.TableColumns,
+            alias: SQL::SQL.TableAlias<Base, Name>.TableColumns,
             parentForeignKey: ForeignKey?,
             defaultZone: CKRecordZone,
             privateTables: [any SynchronizableTable]
-        ) -> some SQL::Statement<Never> {
+        ) -> some SQL::SQL.Statement<Never> {
             let (parentRecordPrimaryKey, parentRecordType, _, _) = parentFields(
                 alias: alias,
                 parentForeignKey: parentForeignKey,
@@ -442,7 +442,7 @@
                 privateTables: privateTables
             )
 
-            return With {
+            return SQL.With {
                 SQLite.SyncMetadata
                     .where {
                         $0.recordPrimaryKey.is(parentRecordPrimaryKey)
@@ -474,11 +474,11 @@
         }
 
         private func descendantRecordNames<T>(
-            recordName: some QueryExpression<String>,
+            recordName: some SQL.QueryExpression<String>,
             includeSelf: Bool,
-            select: (Where<DescendantMetadata>) -> Select<T, DescendantMetadata, ()>
-        ) -> some Statement<T> {
-            With {
+            select: (SQL.Where<DescendantMetadata>) -> SQL.Select<T, DescendantMetadata, ()>
+        ) -> some SQL.Statement<T> {
+            SQL.With {
                 SQLite.SyncMetadata
                     .where { $0.recordName.eq(recordName) }
                     .select {
@@ -507,9 +507,9 @@
         }
 
         private func rootServerRecord(
-            recordName: some QueryExpression<String>
-        ) -> some QueryExpression<_SystemFieldsRepresentation<CKRecord>?> {
-            With {
+            recordName: some SQL.QueryExpression<String>
+        ) -> some SQL.QueryExpression<_SystemFieldsRepresentation<CKRecord>?> {
+            SQL.With {
                 SQLite.SyncMetadata
                     .where { $0.recordName.eq(recordName) }
                     .select { AncestorMetadata.Columns($0) }
@@ -527,9 +527,9 @@
         }
 
         private func parentLastKnownServerRecord(
-            parentRecordPrimaryKey: some QueryExpression<String?>,
-            parentRecordType: some QueryExpression<String?>
-        ) -> some QueryExpression<_SystemFieldsRepresentation<CKRecord>?> {
+            parentRecordPrimaryKey: some SQL.QueryExpression<String?>,
+            parentRecordType: some SQL.QueryExpression<String?>
+        ) -> some SQL.QueryExpression<_SystemFieldsRepresentation<CKRecord>?> {
             SQLite.SyncMetadata
                 .select(\.lastKnownServerRecord)
                 .where {
@@ -548,8 +548,8 @@
             }
         }
 
-        extension QueryExpression<String> {
-            fileprivate var isValidCloudKitRecordName: some QueryExpression<Bool> {
+        extension SQL.QueryExpression<String> {
+            fileprivate var isValidCloudKitRecordName: some SQL.QueryExpression<Bool> {
                 substr(1, 1).neq("_") && octetLength().lte(255) && octetLength().eq(length())
             }
         }

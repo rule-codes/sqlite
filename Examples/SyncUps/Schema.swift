@@ -25,7 +25,7 @@ nonisolated struct Meeting: Hashable, Identifiable {
     var transcript: String
 }
 
-enum Theme: String, CaseIterable, Hashable, Identifiable, QueryBindable {
+enum Theme: String, CaseIterable, Hashable, Identifiable, SQL.QueryBindable {
     case appIndigo
     case appMagenta
     case appOrange

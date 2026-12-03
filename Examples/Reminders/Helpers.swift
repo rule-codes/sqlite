@@ -2,7 +2,7 @@ import SQLiteData
 import SwiftUI
 
 extension Color {
-    nonisolated public struct HexRepresentation: QueryBindable, QueryDecodable, QueryRepresentable {
+    nonisolated public struct HexRepresentation: SQL.QueryBindable, SQL.QueryDecodable, SQL.QueryRepresentable {
         public var queryOutput: Color
 
         public init(queryOutput: Color) {
@@ -43,7 +43,7 @@ extension Color {
             return .int(hexValue)
         }
 
-        public init(decoder: inout some QueryDecoder & ~Escapable) throws {
+        public init(decoder: inout some SQL.QueryDecoder & ~Escapable) throws {
             try self.init(hexValue: Int64(decoder: &decoder))
         }
     }

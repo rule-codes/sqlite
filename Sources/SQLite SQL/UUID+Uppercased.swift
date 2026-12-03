@@ -3,7 +3,7 @@ public import RFC_4122
 public import SQL
 
 extension IETF.RFC.`4122`.UUID {
-    public struct UppercasedRepresentation: QueryRepresentable, Sendable {
+    public struct UppercasedRepresentation: SQL.QueryRepresentable, Sendable {
         public var queryOutput: IETF.RFC.`4122`.UUID
 
         public init(queryOutput: IETF.RFC.`4122`.UUID) {
@@ -12,12 +12,12 @@ extension IETF.RFC.`4122`.UUID {
     }
 }
 
-extension IETF.RFC.`4122`.UUID.UppercasedRepresentation: QueryBindable {
+extension IETF.RFC.`4122`.UUID.UppercasedRepresentation: SQL.QueryBindable {
     public var queryBinding: ISO.`9075`.Value { .text(String(queryOutput).uppercased()) }
 }
 
-extension IETF.RFC.`4122`.UUID.UppercasedRepresentation: QueryDecodable {
-    public init(decoder: inout some QueryDecoder & ~Escapable) throws(QueryDecodingError) {
+extension IETF.RFC.`4122`.UUID.UppercasedRepresentation: SQL.QueryDecodable {
+    public init(decoder: inout some SQL.QueryDecoder & ~Escapable) throws(SQL.QueryDecodingError) {
         let string = try String(decoder: &decoder)
         do {
             self.init(queryOutput: try IETF.RFC.`4122`.UUID(string))

@@ -7,7 +7,7 @@ extension SQLite.Pragma {
 
 extension SQLite.Pragma.QuickCheck {
     /// A statement that returns each detected problem, or a single `"ok"` row when none are found.
-    public static var get: some Statement<String> {
-        SQLQueryExpression("PRAGMA quick_check")
+    public static var get: some SQL.Statement<String> {
+        SQL.Expression("PRAGMA quick_check")
     }
 }

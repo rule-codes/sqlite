@@ -132,7 +132,7 @@ class RemindersListsModel {
                     .update {
                         $0.position =
                             rest
-                            .reduce(Case($0.id).when(first.element, then: first.offset)) { cases, id in
+                            .reduce(SQL.Case($0.id).when(first.element, then: first.offset)) { cases, id in
                                 cases.when(id.element, then: id.offset)
                             }
                             .else($0.position)

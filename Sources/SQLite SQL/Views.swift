@@ -1,8 +1,8 @@
 public import ISO_9075_Foundation
 public import SQL
 
-extension Table {
-    public static func createTemporaryView<Selection: PartialSelectStatement>(
+extension SQL.Table {
+    public static func createTemporaryView<Selection: SQL.PartialSelectStatement>(
         ifNotExists: Bool = false,
         as select: Selection
     ) -> SQLite.TemporaryView<Self, Selection>
@@ -12,7 +12,7 @@ extension Table {
 }
 
 extension SQLite {
-    public struct TemporaryView<View: Table, Selection: PartialSelectStatement>: Statement
+    public struct TemporaryView<View: SQL.Table, Selection: SQL.PartialSelectStatement>: SQL.Statement
     where Selection.QueryValue == View {
         public typealias QueryValue = ()
         public typealias From = Never
@@ -20,7 +20,7 @@ extension SQLite {
         fileprivate let ifNotExists: Bool
         fileprivate let select: Selection
 
-        public func drop(ifExists: Bool = false) -> some Statement<()> {
+        public func drop(ifExists: Bool = false) -> some SQL.Statement<()> {
             var query: ISO.`9075`.Fragment = "DROP VIEW"
             if ifExists {
                 query.append(" IF EXISTS")
@@ -30,7 +30,7 @@ extension SQLite {
                 query.append("\(quote: schemaName).")
             }
             query.append(View.tableFragment)
-            return SQLQueryExpression(query)
+            return SQL.Expression(query)
         }
 
         public var query: ISO.`9075`.Fragment {

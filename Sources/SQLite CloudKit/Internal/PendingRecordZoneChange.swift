@@ -18,7 +18,7 @@
         }
 
         extension CKSyncEngine.PendingRecordZoneChange {
-            package struct DataRepresentation: QueryBindable, QueryRepresentable {
+            package struct DataRepresentation: SQL.QueryBindable, SQL.QueryRepresentable {
                 package var queryOutput: CKSyncEngine.PendingRecordZoneChange
 
                 package init(queryOutput: CKSyncEngine.PendingRecordZoneChange) {
@@ -42,7 +42,7 @@
                     return .blob([Byte](archiver.encodedData))
                 }
 
-                package init(decoder: inout some SQL::QueryDecoder & ~Escapable) throws(QueryDecodingError) {
+                package init(decoder: inout some SQL::SQL.QueryDecoder & ~Escapable) throws(SQL.QueryDecodingError) {
                     let bytes = try [Byte](decoder: &decoder)
                     do {
                         try self.init(data: Data(bytes))

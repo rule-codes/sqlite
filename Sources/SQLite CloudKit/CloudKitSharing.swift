@@ -51,7 +51,7 @@
                 }
             }
 
-            public func share<T: PrimaryKeyedTable>(
+            public func share<T: SQL.PrimaryKeyedTable>(
                 record: T,
                 configure: @Sendable (CKShare) -> Void
             ) async throws -> SQLite.SharedRecord
@@ -197,7 +197,7 @@
                 return SQLite.SharedRecord(container: container, share: savedShare)
             }
 
-            public func unshare<T: PrimaryKeyedTable>(record: T) async throws
+            public func unshare<T: SQL.PrimaryKeyedTable>(record: T) async throws
             where T.TableColumns.PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible {
                 let share = try await metadatabase.read { [recordName = record.recordName] db in
                     try SQLite.SyncMetadata

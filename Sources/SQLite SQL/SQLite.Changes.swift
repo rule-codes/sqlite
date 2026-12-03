@@ -9,12 +9,12 @@ extension SQLite {
 
 extension SQLite.Changes {
     /// The rows the most recent INSERT, UPDATE or DELETE on this connection changed.
-    public static var last: some Statement<Int> {
-        SQLQueryExpression<Int>("SELECT changes()")
+    public static var last: some SQL.Statement<Int> {
+        SQL.Expression<Int>("SELECT changes()")
     }
 
     /// The rows every INSERT, UPDATE and DELETE on this connection changed since it opened.
-    public static var total: some Statement<Int> {
-        SQLQueryExpression<Int>("SELECT total_changes()")
+    public static var total: some SQL.Statement<Int> {
+        SQL.Expression<Int>("SELECT total_changes()")
     }
 }

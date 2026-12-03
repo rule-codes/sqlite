@@ -108,8 +108,8 @@
                     "org.swift-institute.SQLite.CloudKit.invalid-record-name-error"
 
                 public convenience init<
-                    each T1: PrimaryKeyedTable & _SendableMetatype,
-                    each T2: PrimaryKeyedTable & _SendableMetatype
+                    each T1: SQL.PrimaryKeyedTable & _SendableMetatype,
+                    each T2: SQL.PrimaryKeyedTable & _SendableMetatype
                 >(
                     for database: SQLite.Database,
                     tables: repeat (each T1).Type,
@@ -128,9 +128,9 @@
                 ) async throws
                 where
                     repeat (each T1).PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible,
-                    repeat (each T1).TableColumns.PrimaryColumn: WritableTableColumnExpression,
+                    repeat (each T1).TableColumns.PrimaryColumn: SQL.WritableTableColumnExpression,
                     repeat (each T2).PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible,
-                    repeat (each T2).TableColumns.PrimaryColumn: WritableTableColumnExpression
+                    repeat (each T2).TableColumns.PrimaryColumn: SQL.WritableTableColumnExpression
                 {
                     let containerIdentifier =
                         containerIdentifier
@@ -955,7 +955,7 @@
                 }
 
                 @available(*, deprecated, message: "Use 'SyncEngine.$isSynchronizing', instead.")
-                public static func isSynchronizingChanges() -> some QueryExpression<Bool> {
+                public static func isSynchronizingChanges() -> some SQL.QueryExpression<Bool> {
                     $isSynchronizing
                 }
 
@@ -984,7 +984,7 @@
             }
         }
 
-        extension PrimaryKeyedTable {
+        extension SQL.PrimaryKeyedTable {
             fileprivate static func createTriggers(
                 foreignKeysByTableName: [String: [ForeignKey]],
                 tablesByName: [String: any SynchronizableTable],
@@ -1318,7 +1318,7 @@
                                     .fetch.all(db)
 
                                 let recordsWithRoot =
-                                    try With {
+                                    try SQL.With {
                                         SQLite.SyncMetadata
                                             .findAll(deletedRecordIDs)
                                             .where { $0.parentRecordName.is(nil) }
@@ -1494,7 +1494,7 @@
                     for (recordType, primaryKeys) in recordTypes {
                         guard let table = tablesByName[recordType]
                         else { continue }
-                        func open<T: PrimaryKeyedTable>(
+                        func open<T: SQL.PrimaryKeyedTable>(
                             _: some SynchronizableTable<T>,
                             _ db: borrowing SQLite.Connection
                         ) {
@@ -2458,19 +2458,19 @@
         }
 
         package protocol SynchronizableTable<Base>: Hashable, Sendable {
-            associatedtype Base: PrimaryKeyedTable & _SendableMetatype
+            associatedtype Base: SQL.PrimaryKeyedTable & _SendableMetatype
             where
                 Base.PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible,
-                Base.TableColumns.PrimaryColumn: WritableTableColumnExpression
+                Base.TableColumns.PrimaryColumn: SQL.WritableTableColumnExpression
             var base: Base.Type { get }
         }
 
         package struct SynchronizedTable<
-            Base: PrimaryKeyedTable & _SendableMetatype
+            Base: SQL.PrimaryKeyedTable & _SendableMetatype
         >: SynchronizableTable
         where
             Base.PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible,
-            Base.TableColumns.PrimaryColumn: WritableTableColumnExpression
+            Base.TableColumns.PrimaryColumn: SQL.WritableTableColumnExpression
         {
             package init(for table: Base.Type = Base.self) {}
             package var base: Base.Type { Base.self }
@@ -2545,7 +2545,7 @@
             }
         }
 
-        extension Updates<SQLite.SyncMetadata> {
+        extension SQL.Updates<SQLite.SyncMetadata> {
             mutating func setLastKnownServerRecord(_ lastKnownServerRecord: CKRecord?) {
                 self.zoneName = lastKnownServerRecord?.recordID.zoneID.zoneName ?? self.zoneName
                 self.ownerName = lastKnownServerRecord?.recordID.zoneID.ownerName ?? self.ownerName

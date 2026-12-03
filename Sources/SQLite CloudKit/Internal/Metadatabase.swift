@@ -43,7 +43,7 @@
         /// first, so that a migration that ran there does not run again. The first `migrate`, with no migration
         /// registered yet, makes the bookkeeping table and nothing else.
         func migrate(metadatabase connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) {
-            var migrator = Migrator<SQLite.Database>()
+            var migrator = SQL.Migrator<SQLite.Database>()
             try migrator.migrate(in: connection)
             let legacy: [Bool] = try connection.fetchAll(
                 "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = \(.text(legacyBookkeeping))"

@@ -7,14 +7,14 @@ extension SQLite.Pragma {
 
 extension SQLite.Pragma.ForeignKeys {
     /// A statement that reads whether foreign-key constraints are enforced.
-    public static var get: some Statement<Bool> {
-        SQLQueryExpression("PRAGMA foreign_keys")
+    public static var get: some SQL.Statement<Bool> {
+        SQL.Expression("PRAGMA foreign_keys")
     }
 
     /// Returns a statement that enables or disables foreign-key constraint enforcement.
     ///
     /// SQLite ignores changes to this setting while a transaction or savepoint is active.
-    public static func set(_ enabled: Bool) -> some Statement<()> {
-        SQLQueryExpression("PRAGMA foreign_keys = \(raw: enabled ? 1 : 0)")
+    public static func set(_ enabled: Bool) -> some SQL.Statement<()> {
+        SQL.Expression("PRAGMA foreign_keys = \(raw: enabled ? 1 : 0)")
     }
 }

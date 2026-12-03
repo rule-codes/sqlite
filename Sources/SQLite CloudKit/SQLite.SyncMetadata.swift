@@ -126,23 +126,23 @@
         }
 
         extension SQLite.SyncMetadata.TableColumns {
-            public var recordPrimaryKey: TableColumn<SQLite.SyncMetadata, String> {
+            public var recordPrimaryKey: SQL.TableColumn<SQLite.SyncMetadata, String> {
                 id.recordPrimaryKey
             }
 
-            public var recordType: TableColumn<SQLite.SyncMetadata, String> {
+            public var recordType: SQL.TableColumn<SQLite.SyncMetadata, String> {
                 id.recordType
             }
 
-            public var parentRecordPrimaryKey: TableColumn<SQLite.SyncMetadata, String?> {
+            public var parentRecordPrimaryKey: SQL.TableColumn<SQLite.SyncMetadata, String?> {
                 parentRecordID.parentRecordPrimaryKey
             }
 
-            public var parentRecordType: TableColumn<SQLite.SyncMetadata, String?> {
+            public var parentRecordType: SQL.TableColumn<SQLite.SyncMetadata, String?> {
                 parentRecordID.parentRecordType
             }
 
-            public var hasLastKnownServerRecord: some QueryExpression<Bool> {
+            public var hasLastKnownServerRecord: some SQL.QueryExpression<Bool> {
                 #sql(
                     """
                     ((\(self._hasLastKnownServerRecord) = 1) AND (\(self.lastKnownServerRecord) OR 1))
@@ -150,7 +150,7 @@
                 )
             }
 
-            public var isShared: some QueryExpression<Bool> {
+            public var isShared: some SQL.QueryExpression<Bool> {
                 #sql(
                     """
                     ((\(self._isShared) = 1) AND (\(self.share) OR 1))
@@ -195,7 +195,7 @@
                 self._isDeleted = false
             }
 
-            package static func find(_ recordID: CKRecord.ID) -> Where<Self> {
+            package static func find(_ recordID: CKRecord.ID) -> SQL.Where<Self> {
                 Self.where {
                     $0.recordName.eq(recordID.recordName)
                         && $0.zoneName.eq(recordID.zoneID.zoneName)
@@ -203,7 +203,7 @@
                 }
             }
 
-            package static func findAll(_ recordIDs: some Swift.Collection<CKRecord.ID>) -> Where<Self> {
+            package static func findAll(_ recordIDs: some Swift.Collection<CKRecord.ID>) -> SQL.Where<Self> {
                 let condition: ISO.`9075`.Fragment = recordIDs.map {
                     "(\(bind: $0.recordName), \(bind: $0.zoneID.zoneName), \(bind: $0.zoneID.ownerName))"
                 }
@@ -214,12 +214,12 @@
             }
         }
 
-        extension PrimaryKeyedTable where PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible {
+        extension SQL.PrimaryKeyedTable where PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible {
             /// A query for finding the metadata associated with a record.
             ///
             /// - Parameter primaryKey: The primary key of the record whose metadata to look up.
             @available(*, deprecated, message: "Use 'SyncMetadata.find(record.syncMetadataID)', instead")
-            public static func metadata(for primaryKey: PrimaryKey.QueryOutput) -> Where<SQLite.SyncMetadata> {
+            public static func metadata(for primaryKey: PrimaryKey.QueryOutput) -> SQL.Where<SQLite.SyncMetadata> {
                 SQLite.SyncMetadata.where {
                     #sql(
                         """
@@ -247,7 +247,7 @@
             }
         }
 
-        extension PrimaryKeyedTableDefinition where PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible {
+        extension SQL.PrimaryKeyedTableDefinition where PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible {
             /// A query expression for whether or not this row has associated sync metadata.
             ///
             /// This helper can be useful when joining your tables to the ``SQLite/SyncMetadata`` table:
@@ -263,7 +263,7 @@
                     Join the 'SyncMetadata' table using 'SyncMetadata.id' and 'Table.syncMetadataID', instead.
                     """
             )
-            public func hasMetadata(in metadata: SQLite.SyncMetadata.TableColumns) -> some QueryExpression<Bool> {
+            public func hasMetadata(in metadata: SQLite.SyncMetadata.TableColumns) -> some SQL.QueryExpression<Bool> {
                 metadata.recordType.eq(QueryValue.tableName)
                     && #sql("\(primaryKey)").eq(metadata.recordPrimaryKey)
             }
@@ -276,13 +276,13 @@
             /// RemindersList
             ///   .leftJoin(SyncMetadata.all) { $0.syncMetadataID.eq($1.id) }
             /// ```
-            public var syncMetadataID: some QueryExpression<SQLite.SyncMetadata.ID> {
+            public var syncMetadataID: some SQL.QueryExpression<SQLite.SyncMetadata.ID> {
                 #sql("\(primaryKey), \(bind: QueryValue.tableName)")
             }
         }
 
-        extension PrimaryKeyedTableDefinition {
-            var _recordName: some QueryExpression<String> {
+        extension SQL.PrimaryKeyedTableDefinition {
+            var _recordName: some SQL.QueryExpression<String> {
                 #sql("\(primaryKey) || ':' || \(text: QueryValue.tableName)")
             }
         }

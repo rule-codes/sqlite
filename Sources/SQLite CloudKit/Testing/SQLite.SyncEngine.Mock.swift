@@ -59,8 +59,8 @@
             /// `.signIn`, as CloudKit does on a first launch.
             @_spi(Testing)
             public convenience init<
-                each T1: PrimaryKeyedTable & _SendableMetatype,
-                each T2: PrimaryKeyedTable & _SendableMetatype
+                each T1: SQL.PrimaryKeyedTable & _SendableMetatype,
+                each T2: SQL.PrimaryKeyedTable & _SendableMetatype
             >(
                 for database: SQLite.Database,
                 tables: repeat (each T1).Type,
@@ -72,9 +72,9 @@
             ) async throws
             where
                 repeat (each T1).PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible,
-                repeat (each T1).TableColumns.PrimaryColumn: WritableTableColumnExpression,
+                repeat (each T1).TableColumns.PrimaryColumn: SQL.WritableTableColumnExpression,
                 repeat (each T2).PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible,
-                repeat (each T2).TableColumns.PrimaryColumn: WritableTableColumnExpression
+                repeat (each T2).TableColumns.PrimaryColumn: SQL.WritableTableColumnExpression
             {
                 var allTables: [any SynchronizableTable] = []
                 var allPrivateTables: [any SynchronizableTable] = []

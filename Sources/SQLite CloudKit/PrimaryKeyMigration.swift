@@ -8,7 +8,7 @@
         import SQL_Macros
 
         extension SQLite.SyncEngine {
-            public static func migratePrimaryKeys<each T: PrimaryKeyedTable>(
+            public static func migratePrimaryKeys<each T: SQL.PrimaryKeyedTable>(
                 _ db: borrowing SQLite.Connection,
                 tables: repeat (each T).Type,
                 dropUniqueConstraints: Bool = false,
@@ -17,7 +17,7 @@
             ) throws
             where
                 repeat (each T).PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible,
-                repeat (each T).TableColumns.PrimaryColumn: TableColumnExpression
+                repeat (each T).TableColumns.PrimaryColumn: SQL.TableColumnExpression
             {
                 let salt = String(
                     try uuidFunction.flatMap { uuid -> IETF.RFC.`4122`.UUID? in
@@ -89,7 +89,7 @@
             }
         }
 
-        extension PrimaryKeyedTable where Self: Copyable, TableColumns.PrimaryColumn: TableColumnExpression {
+        extension SQL.PrimaryKeyedTable where Self: Copyable, TableColumns.PrimaryColumn: SQL.TableColumnExpression {
             fileprivate static func migratePrimaryKeyToUUID(
                 db: borrowing SQLite.Connection,
                 dropUniqueConstraints: Bool,

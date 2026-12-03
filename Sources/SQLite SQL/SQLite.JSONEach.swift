@@ -1,97 +1,97 @@
 public import ISO_9075_Foundation
 public import SQL
 
-extension QueryExpression where QueryValue: _AnyJSONRepresentable & _JSONArrayRepresentation {
-    public func jsonEach<Element: Table & Codable>()
-        -> SelectOf<SQLite.JSONEach<Int, SQLite.JSONRepresentation<Element>>>
+extension SQL.QueryExpression where QueryValue: _AnyJSONRepresentable & _JSONArrayRepresentation {
+    public func jsonEach<Element: SQL.Table & Codable>()
+        -> SQL.SelectOf<SQLite.JSONEach<Int, SQLite.JSONRepresentation<Element>>>
     where QueryValue._ElementRepresentation: _JSONObjectRepresentation<Element> {
         SQLite.JSONEach.select(from: "json_each(\(argumentFragment))")
     }
 
-    public func jsonEach() -> SelectOf<SQLite.JSONEach<Int, QueryValue._Element>>
-    where QueryValue._Element: QueryRepresentable & QueryBindable {
+    public func jsonEach() -> SQL.SelectOf<SQLite.JSONEach<Int, QueryValue._Element>>
+    where QueryValue._Element: SQL.QueryRepresentable & SQL.QueryBindable {
         SQLite.JSONEach.select(from: "json_each(\(argumentFragment))")
     }
 }
 
-extension QueryExpression
+extension SQL.QueryExpression
 where QueryValue: _AnyJSONRepresentable & _JSONDictionaryRepresentation {
-    public func jsonEach<Element: Table & Codable>()
-        -> SelectOf<SQLite.JSONEach<QueryValue._Key, SQLite.JSONRepresentation<Element>>>
+    public func jsonEach<Element: SQL.Table & Codable>()
+        -> SQL.SelectOf<SQLite.JSONEach<QueryValue._Key, SQLite.JSONRepresentation<Element>>>
     where
-        QueryValue._Key: QueryBindable,
+        QueryValue._Key: SQL.QueryBindable,
         QueryValue._ValueRepresentation: _JSONObjectRepresentation<Element>
     {
         SQLite.JSONEach.select(from: "json_each(\(argumentFragment))")
     }
 
-    public func jsonEach() -> SelectOf<SQLite.JSONEach<QueryValue._Key, QueryValue._Value>>
-    where QueryValue._Key: QueryBindable, QueryValue._Value: QueryRepresentable & QueryBindable {
+    public func jsonEach() -> SQL.SelectOf<SQLite.JSONEach<QueryValue._Key, QueryValue._Value>>
+    where QueryValue._Key: SQL.QueryBindable, QueryValue._Value: SQL.QueryRepresentable & SQL.QueryBindable {
         SQLite.JSONEach.select(from: "json_each(\(argumentFragment))")
     }
 }
 
-extension QueryExpression
+extension SQL.QueryExpression
 where
     QueryValue: SQL::_OptionalProtocol,
     QueryValue.Wrapped: _JSONArrayRepresentation
 {
-    public func jsonEach<Element: Table & Codable>()
-        -> SelectOf<SQLite.JSONEach<Int, SQLite.JSONRepresentation<Element>>>
+    public func jsonEach<Element: SQL.Table & Codable>()
+        -> SQL.SelectOf<SQLite.JSONEach<Int, SQLite.JSONRepresentation<Element>>>
     where QueryValue.Wrapped._ElementRepresentation: _JSONObjectRepresentation<Element> {
         SQLite.JSONEach.select(from: "json_each(\(argumentFragment))")
     }
 
-    public func jsonEach() -> SelectOf<SQLite.JSONEach<Int, QueryValue.Wrapped._Element>>
-    where QueryValue.Wrapped._Element: QueryRepresentable & QueryBindable {
+    public func jsonEach() -> SQL.SelectOf<SQLite.JSONEach<Int, QueryValue.Wrapped._Element>>
+    where QueryValue.Wrapped._Element: SQL.QueryRepresentable & SQL.QueryBindable {
         SQLite.JSONEach.select(from: "json_each(\(argumentFragment))")
     }
 }
 
-extension QueryExpression
+extension SQL.QueryExpression
 where
     QueryValue: SQL::_OptionalProtocol,
     QueryValue.Wrapped: _JSONDictionaryRepresentation
 {
-    public func jsonEach<Element: Table & Codable>()
-        -> SelectOf<SQLite.JSONEach<QueryValue.Wrapped._Key, SQLite.JSONRepresentation<Element>>>
+    public func jsonEach<Element: SQL.Table & Codable>()
+        -> SQL.SelectOf<SQLite.JSONEach<QueryValue.Wrapped._Key, SQLite.JSONRepresentation<Element>>>
     where
-        QueryValue.Wrapped._Key: QueryBindable,
+        QueryValue.Wrapped._Key: SQL.QueryBindable,
         QueryValue.Wrapped._ValueRepresentation: _JSONObjectRepresentation<Element>
     {
         SQLite.JSONEach.select(from: "json_each(\(argumentFragment))")
     }
 
     public func jsonEach()
-        -> SelectOf<SQLite.JSONEach<QueryValue.Wrapped._Key, QueryValue.Wrapped._Value>>
+        -> SQL.SelectOf<SQLite.JSONEach<QueryValue.Wrapped._Key, QueryValue.Wrapped._Value>>
     where
-        QueryValue.Wrapped._Key: QueryBindable,
-        QueryValue.Wrapped._Value: QueryRepresentable & QueryBindable
+        QueryValue.Wrapped._Key: SQL.QueryBindable,
+        QueryValue.Wrapped._Value: SQL.QueryRepresentable & SQL.QueryBindable
     {
         SQLite.JSONEach.select(from: "json_each(\(argumentFragment))")
     }
 }
 
-extension QueryExpression where QueryValue: _AnyJSONRepresentable {
-    public func jsonEach<Context, Member: _JSONArrayRepresentation, Element: Table & Codable>(
+extension SQL.QueryExpression where QueryValue: _AnyJSONRepresentable {
+    public func jsonEach<Context, Member: _JSONArrayRepresentation, Element: SQL.Table & Codable>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<Context, Member>>
-    ) -> SelectOf<SQLite.JSONEach<Int, SQLite.JSONRepresentation<Element>>>
+    ) -> SQL.SelectOf<SQLite.JSONEach<Int, SQLite.JSONRepresentation<Element>>>
     where Member._ElementRepresentation: _JSONObjectRepresentation<Element> {
         SQLite.JSONEach.select(from: jsonEachFragment(path))
     }
 
     public func jsonEach<Context, Member: _JSONArrayRepresentation>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<Context, Member>>
-    ) -> SelectOf<SQLite.JSONEach<Int, Member._Element>>
-    where Member._Element: QueryRepresentable & QueryBindable {
+    ) -> SQL.SelectOf<SQLite.JSONEach<Int, Member._Element>>
+    where Member._Element: SQL.QueryRepresentable & SQL.QueryBindable {
         SQLite.JSONEach.select(from: jsonEachFragment(path))
     }
 
-    public func jsonEach<Context, Member: _JSONDictionaryRepresentation, Element: Table & Codable>(
+    public func jsonEach<Context, Member: _JSONDictionaryRepresentation, Element: SQL.Table & Codable>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<Context, Member>>
-    ) -> SelectOf<SQLite.JSONEach<Member._Key, SQLite.JSONRepresentation<Element>>>
+    ) -> SQL.SelectOf<SQLite.JSONEach<Member._Key, SQLite.JSONRepresentation<Element>>>
     where
-        Member._Key: QueryBindable,
+        Member._Key: SQL.QueryBindable,
         Member._ValueRepresentation: _JSONObjectRepresentation<Element>
     {
         SQLite.JSONEach.select(from: jsonEachFragment(path))
@@ -99,103 +99,103 @@ extension QueryExpression where QueryValue: _AnyJSONRepresentable {
 
     public func jsonEach<Context, Member: _JSONDictionaryRepresentation>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<Context, Member>>
-    ) -> SelectOf<SQLite.JSONEach<Member._Key, Member._Value>>
-    where Member._Key: QueryBindable, Member._Value: QueryRepresentable & QueryBindable {
+    ) -> SQL.SelectOf<SQLite.JSONEach<Member._Key, Member._Value>>
+    where Member._Key: SQL.QueryBindable, Member._Value: SQL.QueryRepresentable & SQL.QueryBindable {
         SQLite.JSONEach.select(from: jsonEachFragment(path))
     }
 }
 
-extension QueryExpression where QueryValue: _AnyJSONRepresentable & _JSONArrayRepresentation {
-    public func jsonbEach<Element: Table & Codable>()
-        -> SelectOf<SQLite.JSONBEach<Int, SQLite.JSONBRepresentation<Element>>>
+extension SQL.QueryExpression where QueryValue: _AnyJSONRepresentable & _JSONArrayRepresentation {
+    public func jsonbEach<Element: SQL.Table & Codable>()
+        -> SQL.SelectOf<SQLite.JSONBEach<Int, SQLite.JSONBRepresentation<Element>>>
     where QueryValue._ElementRepresentation: _JSONObjectRepresentation<Element> {
         SQLite.JSONBEach.select(from: "jsonb_each(\(argumentFragment))")
     }
 
-    public func jsonbEach() -> SelectOf<SQLite.JSONBEach<Int, QueryValue._Element>>
-    where QueryValue._Element: QueryRepresentable & QueryBindable {
+    public func jsonbEach() -> SQL.SelectOf<SQLite.JSONBEach<Int, QueryValue._Element>>
+    where QueryValue._Element: SQL.QueryRepresentable & SQL.QueryBindable {
         SQLite.JSONBEach.select(from: "jsonb_each(\(argumentFragment))")
     }
 }
 
-extension QueryExpression
+extension SQL.QueryExpression
 where QueryValue: _AnyJSONRepresentable & _JSONDictionaryRepresentation {
-    public func jsonbEach<Element: Table & Codable>()
-        -> SelectOf<SQLite.JSONBEach<QueryValue._Key, SQLite.JSONBRepresentation<Element>>>
+    public func jsonbEach<Element: SQL.Table & Codable>()
+        -> SQL.SelectOf<SQLite.JSONBEach<QueryValue._Key, SQLite.JSONBRepresentation<Element>>>
     where
-        QueryValue._Key: QueryBindable,
+        QueryValue._Key: SQL.QueryBindable,
         QueryValue._ValueRepresentation: _JSONObjectRepresentation<Element>
     {
         SQLite.JSONBEach.select(from: "jsonb_each(\(argumentFragment))")
     }
 
-    public func jsonbEach() -> SelectOf<SQLite.JSONBEach<QueryValue._Key, QueryValue._Value>>
-    where QueryValue._Key: QueryBindable, QueryValue._Value: QueryRepresentable & QueryBindable {
+    public func jsonbEach() -> SQL.SelectOf<SQLite.JSONBEach<QueryValue._Key, QueryValue._Value>>
+    where QueryValue._Key: SQL.QueryBindable, QueryValue._Value: SQL.QueryRepresentable & SQL.QueryBindable {
         SQLite.JSONBEach.select(from: "jsonb_each(\(argumentFragment))")
     }
 }
 
-extension QueryExpression
+extension SQL.QueryExpression
 where
     QueryValue: SQL::_OptionalProtocol,
     QueryValue.Wrapped: _JSONArrayRepresentation
 {
-    public func jsonbEach<Element: Table & Codable>()
-        -> SelectOf<SQLite.JSONBEach<Int, SQLite.JSONBRepresentation<Element>>>
+    public func jsonbEach<Element: SQL.Table & Codable>()
+        -> SQL.SelectOf<SQLite.JSONBEach<Int, SQLite.JSONBRepresentation<Element>>>
     where QueryValue.Wrapped._ElementRepresentation: _JSONObjectRepresentation<Element> {
         SQLite.JSONBEach.select(from: "jsonb_each(\(argumentFragment))")
     }
 
-    public func jsonbEach() -> SelectOf<SQLite.JSONBEach<Int, QueryValue.Wrapped._Element>>
-    where QueryValue.Wrapped._Element: QueryRepresentable & QueryBindable {
+    public func jsonbEach() -> SQL.SelectOf<SQLite.JSONBEach<Int, QueryValue.Wrapped._Element>>
+    where QueryValue.Wrapped._Element: SQL.QueryRepresentable & SQL.QueryBindable {
         SQLite.JSONBEach.select(from: "jsonb_each(\(argumentFragment))")
     }
 }
 
-extension QueryExpression
+extension SQL.QueryExpression
 where
     QueryValue: SQL::_OptionalProtocol,
     QueryValue.Wrapped: _JSONDictionaryRepresentation
 {
-    public func jsonbEach<Element: Table & Codable>()
-        -> SelectOf<SQLite.JSONBEach<QueryValue.Wrapped._Key, SQLite.JSONBRepresentation<Element>>>
+    public func jsonbEach<Element: SQL.Table & Codable>()
+        -> SQL.SelectOf<SQLite.JSONBEach<QueryValue.Wrapped._Key, SQLite.JSONBRepresentation<Element>>>
     where
-        QueryValue.Wrapped._Key: QueryBindable,
+        QueryValue.Wrapped._Key: SQL.QueryBindable,
         QueryValue.Wrapped._ValueRepresentation: _JSONObjectRepresentation<Element>
     {
         SQLite.JSONBEach.select(from: "jsonb_each(\(argumentFragment))")
     }
 
     public func jsonbEach()
-        -> SelectOf<SQLite.JSONBEach<QueryValue.Wrapped._Key, QueryValue.Wrapped._Value>>
+        -> SQL.SelectOf<SQLite.JSONBEach<QueryValue.Wrapped._Key, QueryValue.Wrapped._Value>>
     where
-        QueryValue.Wrapped._Key: QueryBindable,
-        QueryValue.Wrapped._Value: QueryRepresentable & QueryBindable
+        QueryValue.Wrapped._Key: SQL.QueryBindable,
+        QueryValue.Wrapped._Value: SQL.QueryRepresentable & SQL.QueryBindable
     {
         SQLite.JSONBEach.select(from: "jsonb_each(\(argumentFragment))")
     }
 }
 
-extension QueryExpression where QueryValue: _AnyJSONRepresentable {
-    public func jsonbEach<Context, Member: _JSONArrayRepresentation, Element: Table & Codable>(
+extension SQL.QueryExpression where QueryValue: _AnyJSONRepresentable {
+    public func jsonbEach<Context, Member: _JSONArrayRepresentation, Element: SQL.Table & Codable>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<Context, Member>>
-    ) -> SelectOf<SQLite.JSONBEach<Int, SQLite.JSONBRepresentation<Element>>>
+    ) -> SQL.SelectOf<SQLite.JSONBEach<Int, SQLite.JSONBRepresentation<Element>>>
     where Member._ElementRepresentation: _JSONObjectRepresentation<Element> {
         SQLite.JSONBEach.select(from: jsonbEachFragment(path))
     }
 
     public func jsonbEach<Context, Member: _JSONArrayRepresentation>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<Context, Member>>
-    ) -> SelectOf<SQLite.JSONBEach<Int, Member._Element>>
-    where Member._Element: QueryRepresentable & QueryBindable {
+    ) -> SQL.SelectOf<SQLite.JSONBEach<Int, Member._Element>>
+    where Member._Element: SQL.QueryRepresentable & SQL.QueryBindable {
         SQLite.JSONBEach.select(from: jsonbEachFragment(path))
     }
 
-    public func jsonbEach<Context, Member: _JSONDictionaryRepresentation, Element: Table & Codable>(
+    public func jsonbEach<Context, Member: _JSONDictionaryRepresentation, Element: SQL.Table & Codable>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<Context, Member>>
-    ) -> SelectOf<SQLite.JSONBEach<Member._Key, SQLite.JSONBRepresentation<Element>>>
+    ) -> SQL.SelectOf<SQLite.JSONBEach<Member._Key, SQLite.JSONBRepresentation<Element>>>
     where
-        Member._Key: QueryBindable,
+        Member._Key: SQL.QueryBindable,
         Member._ValueRepresentation: _JSONObjectRepresentation<Element>
     {
         SQLite.JSONBEach.select(from: jsonbEachFragment(path))
@@ -203,17 +203,17 @@ extension QueryExpression where QueryValue: _AnyJSONRepresentable {
 
     public func jsonbEach<Context, Member: _JSONDictionaryRepresentation>(
         _ path: KeyPath<SQLite.JSONPath<_JSONPathRoot, QueryValue>, SQLite.JSONPath<Context, Member>>
-    ) -> SelectOf<SQLite.JSONBEach<Member._Key, Member._Value>>
-    where Member._Key: QueryBindable, Member._Value: QueryRepresentable & QueryBindable {
+    ) -> SQL.SelectOf<SQLite.JSONBEach<Member._Key, Member._Value>>
+    where Member._Key: SQL.QueryBindable, Member._Value: SQL.QueryRepresentable & SQL.QueryBindable {
         SQLite.JSONBEach.select(from: jsonbEachFragment(path))
     }
 }
 
 extension SQLite {
     public struct JSONEach<
-        Key: QueryRepresentable & QueryBindable,
-        Value: QueryRepresentable & QueryBindable
-    >: Table {
+        Key: SQL.QueryRepresentable & SQL.QueryBindable,
+        Value: SQL.QueryRepresentable & SQL.QueryBindable
+    >: SQL.Table {
         public static var tableName: String { "json_each" }
 
         public static var columns: TableColumns { TableColumns() }
@@ -224,31 +224,31 @@ extension SQLite {
 
         public let value: Value.QueryOutput
 
-        fileprivate static func select(from tableReference: ISO.`9075`.Fragment) -> SelectOf<JSONEach> {
+        fileprivate static func select(from tableReference: ISO.`9075`.Fragment) -> SQL.SelectOf<JSONEach> {
             var select = all.asSelect()
             select.tableReference = tableReference
             return select
         }
 
-        public struct TableColumns: TableDefinition, Sendable {
+        public struct TableColumns: SQL.TableDefinition, Sendable {
             public typealias QueryValue = JSONEach
 
-            public static var allColumns: [Column<QueryValue>] {
+            public static var allColumns: [SQL.Column<QueryValue>] {
                 TableColumns().key._columns + TableColumns().value._columns
             }
 
-            public static var writableColumns: [Column<QueryValue>] { [] }
+            public static var writableColumns: [SQL.Column<QueryValue>] { [] }
 
-            public var key: GeneratedColumn<JSONEach, Key> {
-                GeneratedColumn("key", keyPath: \JSONEach.key)
+            public var key: SQL.GeneratedColumn<JSONEach, Key> {
+                SQL.GeneratedColumn("key", keyPath: \JSONEach.key)
             }
 
-            public var value: GeneratedColumn<JSONEach, Value> {
-                GeneratedColumn("value", keyPath: \JSONEach.value)
+            public var value: SQL.GeneratedColumn<JSONEach, Value> {
+                SQL.GeneratedColumn("value", keyPath: \JSONEach.value)
             }
         }
 
-        public struct Selection: TableExpression {
+        public struct Selection: SQL.TableExpression {
             public typealias QueryValue = JSONEach
 
             public let allColumns: [ISO.`9075`.Fragment]
@@ -260,12 +260,12 @@ extension SQLite {
     }
 }
 
-extension SQLite.JSONEach: QueryRepresentable {
+extension SQLite.JSONEach: SQL.QueryRepresentable {
     public typealias QueryOutput = SQLite.JSONEach
 }
 
-extension SQLite.JSONEach: QueryDecodable {
-    public init(decoder: inout some QueryDecoder & ~Escapable) throws(QueryDecodingError) {
+extension SQLite.JSONEach: SQL.QueryDecodable {
+    public init(decoder: inout some SQL.QueryDecoder & ~Escapable) throws(SQL.QueryDecodingError) {
         self.key = try Key(decoder: &decoder).queryOutput
         self.value = try Value(decoder: &decoder).queryOutput
     }
@@ -277,9 +277,9 @@ extension SQLite.JSONEach: Equatable where Key.QueryOutput: Equatable, Value.Que
 
 extension SQLite {
     public struct JSONBEach<
-        Key: QueryRepresentable & QueryBindable,
-        Value: QueryRepresentable & QueryBindable
-    >: Table {
+        Key: SQL.QueryRepresentable & SQL.QueryBindable,
+        Value: SQL.QueryRepresentable & SQL.QueryBindable
+    >: SQL.Table {
         public static var tableName: String { "jsonb_each" }
 
         public static var columns: TableColumns { TableColumns() }
@@ -290,31 +290,31 @@ extension SQLite {
 
         public let value: Value.QueryOutput
 
-        fileprivate static func select(from tableReference: ISO.`9075`.Fragment) -> SelectOf<JSONBEach> {
+        fileprivate static func select(from tableReference: ISO.`9075`.Fragment) -> SQL.SelectOf<JSONBEach> {
             var select = all.asSelect()
             select.tableReference = tableReference
             return select
         }
 
-        public struct TableColumns: TableDefinition, Sendable {
+        public struct TableColumns: SQL.TableDefinition, Sendable {
             public typealias QueryValue = JSONBEach
 
-            public static var allColumns: [Column<QueryValue>] {
+            public static var allColumns: [SQL.Column<QueryValue>] {
                 TableColumns().key._columns + TableColumns().value._columns
             }
 
-            public static var writableColumns: [Column<QueryValue>] { [] }
+            public static var writableColumns: [SQL.Column<QueryValue>] { [] }
 
-            public var key: GeneratedColumn<JSONBEach, Key> {
-                GeneratedColumn("key", keyPath: \JSONBEach.key)
+            public var key: SQL.GeneratedColumn<JSONBEach, Key> {
+                SQL.GeneratedColumn("key", keyPath: \JSONBEach.key)
             }
 
-            public var value: GeneratedColumn<JSONBEach, Value> {
-                GeneratedColumn("value", keyPath: \JSONBEach.value)
+            public var value: SQL.GeneratedColumn<JSONBEach, Value> {
+                SQL.GeneratedColumn("value", keyPath: \JSONBEach.value)
             }
         }
 
-        public struct Selection: TableExpression {
+        public struct Selection: SQL.TableExpression {
             public typealias QueryValue = JSONBEach
 
             public let allColumns: [ISO.`9075`.Fragment]
@@ -326,12 +326,12 @@ extension SQLite {
     }
 }
 
-extension SQLite.JSONBEach: QueryRepresentable {
+extension SQLite.JSONBEach: SQL.QueryRepresentable {
     public typealias QueryOutput = SQLite.JSONBEach
 }
 
-extension SQLite.JSONBEach: QueryDecodable {
-    public init(decoder: inout some QueryDecoder & ~Escapable) throws(QueryDecodingError) {
+extension SQLite.JSONBEach: SQL.QueryDecodable {
+    public init(decoder: inout some SQL.QueryDecoder & ~Escapable) throws(SQL.QueryDecodingError) {
         self.key = try Key(decoder: &decoder).queryOutput
         self.value = try Value(decoder: &decoder).queryOutput
     }
@@ -341,7 +341,7 @@ extension SQLite.JSONBEach: Sendable where Key.QueryOutput: Sendable, Value.Quer
 
 extension SQLite.JSONBEach: Equatable where Key.QueryOutput: Equatable, Value.QueryOutput: Equatable {}
 
-extension QueryExpression {
+extension SQL.QueryExpression {
     fileprivate var argumentFragment: ISO.`9075`.Fragment {
         $_isSelecting.withValue(false) { queryFragment }
     }

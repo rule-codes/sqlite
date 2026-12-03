@@ -7,12 +7,12 @@ extension SQLite.Pragma {
 
 extension SQLite.Pragma.UserVersion {
     /// A statement that reads the application-defined version.
-    public static var get: some Statement<Int> {
-        SQLQueryExpression("PRAGMA user_version")
+    public static var get: some SQL.Statement<Int> {
+        SQL.Expression("PRAGMA user_version")
     }
 
     /// Returns a statement that writes the application-defined version.
-    public static func set(_ version: Int) -> some Statement<()> {
-        SQLQueryExpression("PRAGMA user_version = \(raw: version)")
+    public static func set(_ version: Int) -> some SQL.Statement<()> {
+        SQL.Expression("PRAGMA user_version = \(raw: version)")
     }
 }

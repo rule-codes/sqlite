@@ -162,7 +162,7 @@ private protocol AggregateDatabaseFunctionIteratorProtocol<Body> {
     associatedtype Body: SQLite_SQL::SQLite.AggregateDatabaseFunction
 
     var body: Body { get }
-    func step(_ decoder: inout some QueryDecoder) throws
+    func step(_ decoder: inout some SQL.QueryDecoder) throws
     var result: ISO.`9075`.Value { get }
 }
 
@@ -174,7 +174,7 @@ private final class AggregateDatabaseFunctionIterator<
     init(_ body: Body) {
         self.body = body
     }
-    func step(_ decoder: inout some QueryDecoder) throws {
+    func step(_ decoder: inout some SQL.QueryDecoder) throws {
         elements.append(try body.step(&decoder))
     }
     var result: ISO.`9075`.Value {

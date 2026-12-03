@@ -270,7 +270,7 @@ struct SearchRemindersView: View {
 nonisolated private func baseQuery(
     searchText: String,
     searchTokens: [SearchRemindersModel.Token]
-) -> SelectOf<ReminderText, Reminder> {
+) -> SQL.SelectOf<ReminderText, Reminder> {
     let searchText = searchText.quoted()
 
     return

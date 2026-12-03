@@ -4,7 +4,7 @@ public import RFC_4122
 public import SQL
 
 extension IETF.RFC.`4122`.UUID {
-    public struct BytesRepresentation: QueryRepresentable, Sendable {
+    public struct BytesRepresentation: SQL.QueryRepresentable, Sendable {
         public var queryOutput: IETF.RFC.`4122`.UUID
 
         public init(queryOutput: IETF.RFC.`4122`.UUID) {
@@ -24,12 +24,12 @@ extension IETF.RFC.`4122`.UUID {
     }
 }
 
-extension IETF.RFC.`4122`.UUID.BytesRepresentation: QueryBindable {
+extension IETF.RFC.`4122`.UUID.BytesRepresentation: SQL.QueryBindable {
     public var queryBinding: ISO.`9075`.Value { .blob(queryOutput.byteArray.map(Byte.init(bitPattern:))) }
 }
 
-extension IETF.RFC.`4122`.UUID.BytesRepresentation: QueryDecodable {
-    public init(decoder: inout some QueryDecoder & ~Escapable) throws(QueryDecodingError) {
+extension IETF.RFC.`4122`.UUID.BytesRepresentation: SQL.QueryDecodable {
+    public init(decoder: inout some SQL.QueryDecoder & ~Escapable) throws(SQL.QueryDecodingError) {
         let bytes = try [Byte](decoder: &decoder)
         do {
             self.init(queryOutput: try IETF.RFC.`4122`.UUID(bytes.map(\.bitPattern)))

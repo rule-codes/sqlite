@@ -2,15 +2,15 @@ public import ISO_9075_Foundation
 public import SQL
 public import Time
 
-public protocol _DateTimeModifiable<QueryValue>: QueryExpression
+public protocol _DateTimeModifiable<QueryValue>: SQL.QueryExpression
 where QueryValue: _SQLiteDateRepresentation {}
 
-extension TableColumn: _DateTimeModifiable where Value: _SQLiteDateRepresentation {}
-extension GeneratedColumn: _DateTimeModifiable where Value: _SQLiteDateRepresentation {}
-extension SQLQueryExpression: _DateTimeModifiable where QueryValue: _SQLiteDateRepresentation {}
-extension AggregateFunctionExpression: _DateTimeModifiable
+extension SQL.TableColumn: _DateTimeModifiable where Value: _SQLiteDateRepresentation {}
+extension SQL.GeneratedColumn: _DateTimeModifiable where Value: _SQLiteDateRepresentation {}
+extension SQL.Expression: _DateTimeModifiable where QueryValue: _SQLiteDateRepresentation {}
+extension SQL.AggregateFunctionExpression: _DateTimeModifiable
 where QueryValue: _SQLiteDateRepresentation {}
-extension CoalesceFunction: _DateTimeModifiable where QueryValue: _SQLiteDateRepresentation {}
+extension SQL.CoalesceFunction: _DateTimeModifiable where QueryValue: _SQLiteDateRepresentation {}
 extension _ModifiedDate: _DateTimeModifiable {}
 
 extension _DateTimeModifiable {
@@ -19,28 +19,28 @@ extension _DateTimeModifiable {
     }
 }
 
-extension QueryExpression where QueryValue: _SQLiteDateRepresentation {
-    public func strftime(_ format: String) -> some QueryExpression<String?> {
-        SQLQueryExpression("strftime(\(bind: format), \(timeValueArguments.joined(separator: ", ")))")
+extension SQL.QueryExpression where QueryValue: _SQLiteDateRepresentation {
+    public func strftime(_ format: String) -> some SQL.QueryExpression<String?> {
+        SQL.Expression("strftime(\(bind: format), \(timeValueArguments.joined(separator: ", ")))")
     }
 
-    public var year: some QueryExpression<Int> { component("%Y") }
+    public var year: some SQL.QueryExpression<Int> { component("%Y") }
 
-    public var month: some QueryExpression<Int> { component("%m") }
+    public var month: some SQL.QueryExpression<Int> { component("%m") }
 
-    public var day: some QueryExpression<Int> { component("%d") }
+    public var day: some SQL.QueryExpression<Int> { component("%d") }
 
-    public var hour: some QueryExpression<Int> { component("%H") }
+    public var hour: some SQL.QueryExpression<Int> { component("%H") }
 
-    public var minute: some QueryExpression<Int> { component("%M") }
+    public var minute: some SQL.QueryExpression<Int> { component("%M") }
 
-    public var second: some QueryExpression<Int> { component("%S") }
+    public var second: some SQL.QueryExpression<Int> { component("%S") }
 
-    public var fractionalSecond: some QueryExpression<Double> { component("%f") }
+    public var fractionalSecond: some SQL.QueryExpression<Double> { component("%f") }
 
-    public var weekday: some QueryExpression<Int> { component("%w") }
+    public var weekday: some SQL.QueryExpression<Int> { component("%w") }
 
-    public var dayOfYear: some QueryExpression<Int> { component("%j") }
+    public var dayOfYear: some SQL.QueryExpression<Int> { component("%j") }
 
     fileprivate var timeValueArguments: [ISO.`9075`.Fragment] {
         (self as? any TimeValue)?.timeValueArguments
@@ -48,8 +48,8 @@ extension QueryExpression where QueryValue: _SQLiteDateRepresentation {
     }
     private func component<T: Numeric & SQLite.ColumnType>(
         _ format: ISO.`9075`.Fragment
-    ) -> SQLQueryExpression<T> {
-        SQLQueryExpression(
+    ) -> SQL.Expression<T> {
+        SQL.Expression(
             """
             CAST(strftime('\(format)', \(timeValueArguments.joined(separator: ", "))) \
             AS \(T.typeAffinity.rawValue))
@@ -58,15 +58,15 @@ extension QueryExpression where QueryValue: _SQLiteDateRepresentation {
     }
 }
 
-extension QueryExpression where Self == _ModifiedDate<Time.Instant> {
+extension SQL.QueryExpression where Self == _ModifiedDate<Time.Instant> {
     public static var now: Self { Self() }
 }
 
-extension QueryExpression where Self == _ModifiedDate<Time.Instant.UnixTimeRepresentation> {
+extension SQL.QueryExpression where Self == _ModifiedDate<Time.Instant.UnixTimeRepresentation> {
     public static var now: Self { Self() }
 }
 
-extension QueryExpression where Self == _ModifiedDate<Time.Instant.JulianDayRepresentation> {
+extension SQL.QueryExpression where Self == _ModifiedDate<Time.Instant.JulianDayRepresentation> {
     public static var now: Self { Self() }
 }
 
@@ -171,7 +171,7 @@ extension SQLite.DateTimeModifier {
     }
 }
 
-public protocol _SQLiteDateRepresentation: QueryRepresentable where QueryOutput == Time.Instant {
+public protocol _SQLiteDateRepresentation: SQL.QueryRepresentable where QueryOutput == Time.Instant {
     static var _timeValueModifiers: [ISO.`9075`.Fragment] { get }
     static func _dateStorage(_ arguments: [ISO.`9075`.Fragment]) -> ISO.`9075`.Fragment
 }
@@ -180,7 +180,7 @@ private protocol TimeValue {
     var timeValueArguments: [ISO.`9075`.Fragment] { get }
 }
 
-public struct _ModifiedDate<QueryValue: _SQLiteDateRepresentation>: QueryExpression, TimeValue {
+public struct _ModifiedDate<QueryValue: _SQLiteDateRepresentation>: SQL.QueryExpression, TimeValue {
     fileprivate var base: [ISO.`9075`.Fragment] = ["'now'"]
     fileprivate var modifier = SQLite.DateTimeModifier()
 }

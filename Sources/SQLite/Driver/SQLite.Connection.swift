@@ -138,7 +138,7 @@ extension SQLite.Connection {
     }
 }
 
-extension Fetching where Base: SQL::Statement & Copyable {
+extension SQL.Fetching where Base: SQL::SQL.Statement & Copyable {
     /// Every row the statement returns, kept: each column by name, whatever its type, for a reader that compares whole
     /// rows or reads a column by its name.
     public func rows(_ connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> [SQLite.Row] {

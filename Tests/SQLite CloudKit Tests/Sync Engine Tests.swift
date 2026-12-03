@@ -140,7 +140,7 @@
                     ) {
                         _ = Reminder.createTemporaryTrigger(
                             after: .insert { _ in
-                                Select(SQLite.SyncEngine.isSynchronizing)
+                                SQL.Select(SQLite.SyncEngine.isSynchronizing)
                             }
                         )
                     }
@@ -154,7 +154,7 @@
                     )
                     _ = Reminder.createTemporaryTrigger(
                         after: .insert { _ in
-                            Select(SQLite.SyncEngine.$isSynchronizing)
+                            SQL.Select(SQLite.SyncEngine.$isSynchronizing)
                         }
                     )
                 }

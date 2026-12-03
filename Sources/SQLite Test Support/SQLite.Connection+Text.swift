@@ -7,32 +7,32 @@ public import SQLite
 extension SQLite.Connection {
     /// Runs `sql`, binding each `?` outside quotes to the next of `arguments`. Without arguments, `sql` may hold several
     /// statements, run in order.
-    public func execute(sql: String, arguments: [any QueryBindable] = []) throws(ISO.`9075`.Error) {
+    public func execute(sql: String, arguments: [any SQL.QueryBindable] = []) throws(ISO.`9075`.Error) {
         if arguments.isEmpty {
             try execute(script: sql)
         } else {
-            try SQLQueryExpression(ISO.`9075`.Fragment(text: sql, arguments: arguments)).execute(self)
+            try SQL.Expression(ISO.`9075`.Fragment(text: sql, arguments: arguments)).execute(self)
         }
     }
 }
 
-extension QueryRepresentable {
+extension SQL.QueryRepresentable {
     /// The first column of each row `sql` returns, as `Self`.
     public static func fetchAll(
         _ connection: borrowing SQLite.Connection,
         sql: String,
-        arguments: [any QueryBindable] = []
+        arguments: [any SQL.QueryBindable] = []
     ) throws(ISO.`9075`.Error) -> [QueryOutput] {
-        try SQLQueryExpression<Self>(ISO.`9075`.Fragment(text: sql, arguments: arguments)).fetch.all(connection)
+        try SQL.Expression<Self>(ISO.`9075`.Fragment(text: sql, arguments: arguments)).fetch.all(connection)
     }
 
     /// The first column of the first row `sql` returns, as `Self`, or none when it returns no row.
     public static func fetchOne(
         _ connection: borrowing SQLite.Connection,
         sql: String,
-        arguments: [any QueryBindable] = []
+        arguments: [any SQL.QueryBindable] = []
     ) throws(ISO.`9075`.Error) -> QueryOutput? {
-        try SQLQueryExpression<Self>(ISO.`9075`.Fragment(text: sql, arguments: arguments)).fetch.one(connection)
+        try SQL.Expression<Self>(ISO.`9075`.Fragment(text: sql, arguments: arguments)).fetch.one(connection)
     }
 }
 
@@ -41,7 +41,7 @@ extension SQLite.Row {
     public static func fetchAll(
         _ connection: borrowing SQLite.Connection,
         sql: String,
-        arguments: [any QueryBindable] = []
+        arguments: [any SQL.QueryBindable] = []
     ) throws(ISO.`9075`.Error) -> [SQLite.Row] {
         try connection.fetchAll(ISO.`9075`.Fragment(text: sql, arguments: arguments)) { row in SQLite.Row(row) }
     }
@@ -50,7 +50,7 @@ extension SQLite.Row {
     public static func fetchOne(
         _ connection: borrowing SQLite.Connection,
         sql: String,
-        arguments: [any QueryBindable] = []
+        arguments: [any SQL.QueryBindable] = []
     ) throws(ISO.`9075`.Error) -> SQLite.Row? {
         try fetchAll(connection, sql: sql, arguments: arguments).first
     }
@@ -69,7 +69,7 @@ extension SQLite.Row {
     }
 
     /// The value of the column named `name`, decoded as `Value`; a value of another type is a test's mistake and stops it.
-    public subscript<Value: QueryDecodable>(_ name: String) -> Value {
+    public subscript<Value: SQL.QueryDecodable>(_ name: String) -> Value {
         var decoder = SQLite.Row.Decoder(value: self[name])
         do {
             return try Value(decoder: &decoder)
@@ -100,7 +100,7 @@ extension SQLite.Row: CustomStringConvertible {
 
 extension ISO.`9075`.Fragment {
     /// `sql` with each `?` outside a quoted literal or identifier bound to the next of `arguments`.
-    package init(text sql: String, arguments: [any QueryBindable]) {
+    package init(text sql: String, arguments: [any SQL.QueryBindable]) {
         var segments: [Segment] = []
         var buffer = ""
         var quote: Character?

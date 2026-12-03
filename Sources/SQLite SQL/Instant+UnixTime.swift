@@ -3,7 +3,7 @@ public import SQL
 public import Time
 
 extension Time.Instant {
-    public struct UnixTimeRepresentation: QueryRepresentable, Sendable {
+    public struct UnixTimeRepresentation: SQL.QueryRepresentable, Sendable {
         public var queryOutput: Time.Instant
 
         public init(queryOutput: Time.Instant) {
@@ -20,12 +20,12 @@ extension Time.Instant {
     }
 }
 
-extension Time.Instant.UnixTimeRepresentation: QueryBindable {
+extension Time.Instant.UnixTimeRepresentation: SQL.QueryBindable {
     public var queryBinding: ISO.`9075`.Value { .int(queryOutput.secondsSinceUnixEpoch) }
 }
 
-extension Time.Instant.UnixTimeRepresentation: QueryDecodable {
-    public init(decoder: inout some QueryDecoder & ~Escapable) throws(QueryDecodingError) {
+extension Time.Instant.UnixTimeRepresentation: SQL.QueryDecodable {
+    public init(decoder: inout some SQL.QueryDecoder & ~Escapable) throws(SQL.QueryDecodingError) {
         self.init(queryOutput: Time.Instant(secondsSinceUnixEpoch: try Int64(decoder: &decoder)))
     }
 }

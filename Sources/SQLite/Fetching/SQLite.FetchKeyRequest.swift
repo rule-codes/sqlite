@@ -13,11 +13,11 @@ extension SQLite {
     }
 }
 
-struct StatementValue<QueryValue: QueryRepresentable>: SQLite.FetchKeyRequest {
+struct StatementValue<QueryValue: SQL.QueryRepresentable>: SQLite.FetchKeyRequest {
     let query: ISO.`9075`.Fragment
 
     func fetch(_ connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> QueryValue.QueryOutput? {
-        try SQLQueryExpression(query, as: QueryValue.self).fetch.one(connection)
+        try SQL.Expression(query, as: QueryValue.self).fetch.one(connection)
     }
 }
 
@@ -30,28 +30,28 @@ struct Coalescing<Wrapped: Sendable, Base: SQLite.FetchKeyRequest<Wrapped?>>: SQ
     }
 }
 
-struct Unsectioned<QueryValue: QueryRepresentable>: SQLite.FetchKeyRequest where QueryValue.QueryOutput: Sendable {
+struct Unsectioned<QueryValue: SQL.QueryRepresentable>: SQLite.FetchKeyRequest where QueryValue.QueryOutput: Sendable {
     let query: ISO.`9075`.Fragment
 
     func fetch(
         _ connection: borrowing SQLite.Connection
     ) throws(ISO.`9075`.Error) -> SQLite.ResultsSectionCollection<QueryValue.QueryOutput, String?> {
         SQLite.ResultsSectionCollection(
-            elements: try SQLQueryExpression(query, as: QueryValue.self).fetch.all(connection),
+            elements: try SQL.Expression(query, as: QueryValue.self).fetch.all(connection),
             sectionName: nil
         )
     }
 }
 
 /// A statement whose last column is the section's name, and whose rows come ordered by it.
-struct Sectioned<QueryValue: QueryRepresentable>: SQLite.FetchKeyRequest where QueryValue.QueryOutput: Sendable {
+struct Sectioned<QueryValue: SQL.QueryRepresentable>: SQLite.FetchKeyRequest where QueryValue.QueryOutput: Sendable {
     let query: ISO.`9075`.Fragment
 
     func fetch(
         _ connection: borrowing SQLite.Connection
     ) throws(ISO.`9075`.Error) -> SQLite.ResultsSectionCollection<QueryValue.QueryOutput, String?> {
         SQLite.ResultsSectionCollection(
-            sectioned: try SQLQueryExpression(query, as: (QueryValue, String?).self).fetch.all(connection)
+            sectioned: try SQL.Expression(query, as: (QueryValue, String?).self).fetch.all(connection)
         )
     }
 }

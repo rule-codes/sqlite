@@ -17,9 +17,9 @@ public import SQLite_SQL
                 projectedValue = SQLite.FetchStore(value: SQLite.ResultsSectionCollection(elements: wrappedValue, sectionName: nil))
             }
 
-            public init<QueryValue: QueryRepresentable>(
+            public init<QueryValue: SQL.QueryRepresentable>(
                 wrappedValue: [Element] = [],
-                _ statement: some SQL::Statement<QueryValue>,
+                _ statement: some SQL::SQL.Statement<QueryValue>,
                 database: SQLite.Database,
                 scheduling scheduler: SQLite.Scheduler = .immediate
             ) where Element == QueryValue.QueryOutput {
@@ -31,9 +31,9 @@ public import SQLite_SQL
                 wrappedValue: [Element] = [],
                 database: SQLite.Database,
                 scheduling scheduler: SQLite.Scheduler = .immediate
-            ) where Element: SQL::Table, Element.QueryOutput == Element {
+            ) where Element: SQL::SQL.Table, Element.QueryOutput == Element {
                 self.init(wrappedValue: wrappedValue)
-                let statement: Select<Element, Element, ()> = Element.all.selectStar()
+                let statement: SQL.Select<Element, Element, ()> = Element.all.selectStar()
                 projectedValue.start(statement, database: database, scheduling: scheduler)
             }
 
@@ -42,7 +42,7 @@ public import SQLite_SQL
                 @SQLite.SectionBuilder<String?> sectionBy sectioning: (Element.TableColumns) -> SQLite.Sectioning<String?>,
                 database: SQLite.Database,
                 scheduling scheduler: SQLite.Scheduler = .immediate
-            ) where Element: SQL::Table, Element.QueryOutput == Element {
+            ) where Element: SQL::SQL.Table, Element.QueryOutput == Element {
                 self.init(wrappedValue: wrappedValue)
                 projectedValue.start(
                     Element.all.asSelect(),
@@ -52,18 +52,18 @@ public import SQLite_SQL
                 )
             }
 
-            public init<S: SelectStatement>(
+            public init<S: SQL.SelectStatement>(
                 wrappedValue: [Element] = [],
                 _ statement: S,
                 database: SQLite.Database,
                 scheduling scheduler: SQLite.Scheduler = .immediate
             ) where S.QueryValue == (), S.From == Element, S.Joins == (), Element.QueryOutput == Element {
                 self.init(wrappedValue: wrappedValue)
-                let statement: Select<Element, Element, ()> = statement.selectStar()
+                let statement: SQL.Select<Element, Element, ()> = statement.selectStar()
                 projectedValue.start(statement, database: database, scheduling: scheduler)
             }
 
-            public init<S: SelectStatement>(
+            public init<S: SQL.SelectStatement>(
                 wrappedValue: [Element] = [],
                 _ statement: S,
                 @SQLite.SectionBuilder<String?> sectionBy sectioning: (Element.TableColumns) -> SQLite.Sectioning<String?>,
@@ -79,9 +79,9 @@ public import SQLite_SQL
                 )
             }
 
-            public init<QueryValue: QueryRepresentable, From: SQL::Table>(
+            public init<QueryValue: SQL.QueryRepresentable, From: SQL::SQL.Table>(
                 wrappedValue: [Element] = [],
-                _ statement: Select<QueryValue, From, ()>,
+                _ statement: SQL.Select<QueryValue, From, ()>,
                 @SQLite.SectionBuilder<String?> sectionBy sectioning: (From.TableColumns) -> SQLite.Sectioning<String?>,
                 database: SQLite.Database,
                 scheduling scheduler: SQLite.Scheduler = .immediate
@@ -94,8 +94,8 @@ public import SQLite_SQL
 
     extension SQLite.FetchStore {
         /// Starts without waiting for the first value, as the property wrappers do.
-        func start<Element: Sendable, QueryValue: QueryRepresentable>(
-            _ statement: some SQL::Statement<QueryValue>,
+        func start<Element: Sendable, QueryValue: SQL.QueryRepresentable>(
+            _ statement: some SQL::SQL.Statement<QueryValue>,
             database: SQLite.Database,
             scheduling scheduler: SQLite.Scheduler = .immediate
         ) where Value == SQLite.ResultsSectionCollection<Element, String?>, Element == QueryValue.QueryOutput {
@@ -103,23 +103,23 @@ public import SQLite_SQL
         }
 
         func start<Element: Sendable>(
-            _ statement: Select<(), Element, ()>,
+            _ statement: SQL.Select<(), Element, ()>,
             sectionBy sectioning: SQLite.Sectioning<String?>,
             database: SQLite.Database,
             scheduling scheduler: SQLite.Scheduler = .immediate
-        ) where Value == SQLite.ResultsSectionCollection<Element, String?>, Element: SQL::Table, Element.QueryOutput == Element {
-            let sectioned: Select<(Element, String?), Element, ()> = sectionedColumns(of: Element.self, sectioning) + statement
+        ) where Value == SQLite.ResultsSectionCollection<Element, String?>, Element: SQL::SQL.Table, Element.QueryOutput == Element {
+            let sectioned: SQL.Select<(Element, String?), Element, ()> = sectionedColumns(of: Element.self, sectioning) + statement
             start(Sectioned<Element>(query: sectioned.query), database: database, scheduling: scheduler)
         }
 
-        func start<Element: Sendable, QueryValue: QueryRepresentable, From: SQL::Table>(
-            _ statement: Select<QueryValue, From, ()>,
+        func start<Element: Sendable, QueryValue: SQL.QueryRepresentable, From: SQL::SQL.Table>(
+            _ statement: SQL.Select<QueryValue, From, ()>,
             sectionBy sectioning: SQLite.Sectioning<String?>,
             database: SQLite.Database,
             scheduling scheduler: SQLite.Scheduler = .immediate
         ) where Value == SQLite.ResultsSectionCollection<Element, String?>, Element == QueryValue.QueryOutput {
-            let ordered: Select<QueryValue, From, ()> = sectionedOrder(of: From.self, sectioning) + statement
-            let sectioned: Select<(QueryValue, String?), From, ()> = ordered + sectionedColumn(of: From.self, sectioning)
+            let ordered: SQL.Select<QueryValue, From, ()> = sectionedOrder(of: From.self, sectioning) + statement
+            let sectioned: SQL.Select<(QueryValue, String?), From, ()> = ordered + sectionedColumn(of: From.self, sectioning)
             start(Sectioned<QueryValue>(query: sectioned.query), database: database, scheduling: scheduler)
         }
     }
@@ -127,8 +127,8 @@ public import SQLite_SQL
     extension SQLite.FetchStore {
         /// As sqlite-data's `load`: returns once the first value is in, and follows the statement until cancelled.
         @discardableResult
-        public func load<Element: Sendable, QueryValue: QueryRepresentable>(
-            _ statement: some SQL::Statement<QueryValue>,
+        public func load<Element: Sendable, QueryValue: SQL.QueryRepresentable>(
+            _ statement: some SQL::SQL.Statement<QueryValue>,
             database: SQLite.Database,
             scheduling scheduler: SQLite.Scheduler = .immediate
         ) async throws -> SQLite.FetchSubscription where Value == SQLite.ResultsSectionCollection<Element, String?>, Element == QueryValue.QueryOutput {
@@ -137,24 +137,24 @@ public import SQLite_SQL
 
         @discardableResult
         public func load<Element: Sendable>(
-            _ statement: Select<(), Element, ()>,
+            _ statement: SQL.Select<(), Element, ()>,
             sectionBy sectioning: SQLite.Sectioning<String?>,
             database: SQLite.Database,
             scheduling scheduler: SQLite.Scheduler = .immediate
-        ) async throws -> SQLite.FetchSubscription where Value == SQLite.ResultsSectionCollection<Element, String?>, Element: SQL::Table, Element.QueryOutput == Element {
-            let sectioned: Select<(Element, String?), Element, ()> = sectionedColumns(of: Element.self, sectioning) + statement
+        ) async throws -> SQLite.FetchSubscription where Value == SQLite.ResultsSectionCollection<Element, String?>, Element: SQL::SQL.Table, Element.QueryOutput == Element {
+            let sectioned: SQL.Select<(Element, String?), Element, ()> = sectionedColumns(of: Element.self, sectioning) + statement
             return try await load(Sectioned<Element>(query: sectioned.query), database: database, scheduling: scheduler)
         }
 
         @discardableResult
-        public func load<Element: Sendable, QueryValue: QueryRepresentable, From: SQL::Table>(
-            _ statement: Select<QueryValue, From, ()>,
+        public func load<Element: Sendable, QueryValue: SQL.QueryRepresentable, From: SQL::SQL.Table>(
+            _ statement: SQL.Select<QueryValue, From, ()>,
             sectionBy sectioning: SQLite.Sectioning<String?>,
             database: SQLite.Database,
             scheduling scheduler: SQLite.Scheduler = .immediate
         ) async throws -> SQLite.FetchSubscription where Value == SQLite.ResultsSectionCollection<Element, String?>, Element == QueryValue.QueryOutput {
-            let ordered: Select<QueryValue, From, ()> = sectionedOrder(of: From.self, sectioning) + statement
-            let sectioned: Select<(QueryValue, String?), From, ()> = ordered + sectionedColumn(of: From.self, sectioning)
+            let ordered: SQL.Select<QueryValue, From, ()> = sectionedOrder(of: From.self, sectioning) + statement
+            let sectioned: SQL.Select<(QueryValue, String?), From, ()> = ordered + sectionedColumn(of: From.self, sectioning)
             return try await load(Sectioned<QueryValue>(query: sectioned.query), database: database, scheduling: scheduler)
         }
     }

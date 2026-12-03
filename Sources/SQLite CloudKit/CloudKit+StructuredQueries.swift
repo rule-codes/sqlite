@@ -8,7 +8,7 @@
         import Time
         package import SQLite_SQL
 
-        public struct _SystemFieldsRepresentation<Record: CKRecord>: QueryBindable, QueryRepresentable {
+        public struct _SystemFieldsRepresentation<Record: CKRecord>: SQL.QueryBindable, SQL.QueryRepresentable {
             public let queryOutput: Record
 
             public var queryBinding: ISO.`9075`.Value {
@@ -24,7 +24,7 @@
                 self.queryOutput = queryOutput
             }
 
-            public init(decoder: inout some SQL::QueryDecoder & ~Escapable) throws(QueryDecodingError) {
+            public init(decoder: inout some SQL::SQL.QueryDecoder & ~Escapable) throws(SQL.QueryDecodingError) {
                 let bytes = try [Byte](decoder: &decoder)
                 do {
                     try self.init(data: Data(bytes))
@@ -51,7 +51,7 @@
             private struct DecodingError: Swift.Error {}
         }
 
-        public struct _AllFieldsRepresentation<Record: CKRecord>: QueryBindable, QueryRepresentable {
+        public struct _AllFieldsRepresentation<Record: CKRecord>: SQL.QueryBindable, SQL.QueryRepresentable {
             public let queryOutput: Record
 
             public var queryBinding: ISO.`9075`.Value {
@@ -67,7 +67,7 @@
                 self.queryOutput = queryOutput
             }
 
-            public init(decoder: inout some SQL::QueryDecoder & ~Escapable) throws(QueryDecodingError) {
+            public init(decoder: inout some SQL::SQL.QueryDecoder & ~Escapable) throws(SQL.QueryDecodingError) {
                 let bytes = try [Byte](decoder: &decoder)
                 do {
                     try self.init(data: Data(bytes))
@@ -95,7 +95,7 @@
         }
 
         extension CKDatabase.Scope {
-            public struct RawValueRepresentation: QueryBindable, QueryRepresentable {
+            public struct RawValueRepresentation: SQL.QueryBindable, SQL.QueryRepresentable {
                 public let queryOutput: CKDatabase.Scope
                 public var queryBinding: ISO.`9075`.Value {
                     .int(Int64(queryOutput.rawValue))
@@ -103,7 +103,7 @@
                 public init(queryOutput: CKDatabase.Scope) {
                     self.queryOutput = queryOutput
                 }
-                public init(decoder: inout some QueryDecoder & ~Escapable) throws(QueryDecodingError) {
+                public init(decoder: inout some SQL.QueryDecoder & ~Escapable) throws(SQL.QueryDecodingError) {
                     let rawValue = try Int(decoder: &decoder)
                     guard let queryOutput = CKDatabase.Scope(rawValue: rawValue)
                     else { throw .dataCorrupted("\(rawValue) as a database scope") }
@@ -223,7 +223,7 @@
                 return false
             }
 
-            func update<T: PrimaryKeyedTable>(
+            func update<T: SQL.PrimaryKeyedTable>(
                 with row: T,
                 userModificationTime: Int64,
                 dataManager: some SQLite.DataManager
@@ -287,7 +287,7 @@
                 }
             }
 
-            func update<T: PrimaryKeyedTable>(
+            func update<T: SQL.PrimaryKeyedTable>(
                 with other: CKRecord,
                 row: T,
                 columnNames: inout [String],
@@ -380,7 +380,7 @@
                 "\(String.sqliteCloudKitSchemaName)_userModificationTime"
         }
 
-        extension SQL::Table {
+        extension SQL::SQL.Table {
             var writableBindings: [(name: String, binding: ISO.`9075`.Value)] {
                 zip(Self.TableColumns.allColumns, _allFragments)
                     .filter { column, _ in column.isWritable }

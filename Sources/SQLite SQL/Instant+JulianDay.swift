@@ -3,7 +3,7 @@ public import SQL
 public import Time
 
 extension Time.Instant {
-    public struct JulianDayRepresentation: QueryRepresentable, Sendable {
+    public struct JulianDayRepresentation: SQL.QueryRepresentable, Sendable {
         public var queryOutput: Time.Instant
 
         public init(queryOutput: Time.Instant) {
@@ -20,7 +20,7 @@ extension Time.Instant {
     }
 }
 
-extension Time.Instant.JulianDayRepresentation: QueryBindable {
+extension Time.Instant.JulianDayRepresentation: SQL.QueryBindable {
     public var queryBinding: ISO.`9075`.Value {
         .double(
             2_440_587.5
@@ -30,8 +30,8 @@ extension Time.Instant.JulianDayRepresentation: QueryBindable {
     }
 }
 
-extension Time.Instant.JulianDayRepresentation: QueryDecodable {
-    public init(decoder: inout some QueryDecoder & ~Escapable) throws(QueryDecodingError) {
+extension Time.Instant.JulianDayRepresentation: SQL.QueryDecodable {
+    public init(decoder: inout some SQL.QueryDecoder & ~Escapable) throws(SQL.QueryDecodingError) {
         self.init(queryOutput: Time.Instant(secondsSinceUnixEpoch: (try Double(decoder: &decoder) - 2_440_587.5) * 86_400))
     }
 }

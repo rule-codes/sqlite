@@ -25,12 +25,12 @@ extension SQLite {
 
 extension SQLite.Schema {
     /// Whether the schema has an object of `type` named `name`.
-    public static func contains(_ type: String, named name: String) -> some Statement<Bool> {
-        SQLQueryExpression<Bool>("SELECT \(Self.where { $0.type.eq(type) && $0.name.eq(name) }.exists())")
+    public static func contains(_ type: String, named name: String) -> some SQL.Statement<Bool> {
+        SQL.Expression<Bool>("SELECT \(Self.where { $0.type.eq(type) && $0.name.eq(name) }.exists())")
     }
 
     /// The number of objects in the schema that SQLite did not create for itself.
-    public static var count: some Statement<Int> {
+    public static var count: some SQL.Statement<Int> {
         Self.where { !$0.name.like("sqlite_%") }.count()
     }
 }

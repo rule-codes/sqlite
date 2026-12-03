@@ -22,8 +22,8 @@
     }
 
     extension Item {
-        static var migrator: Migrator<SQLite.Database> {
-            var migrator = Migrator<SQLite.Database>()
+        static var migrator: SQL.Migrator<SQLite.Database> {
+            var migrator = SQL.Migrator<SQLite.Database>()
             migrator.register("Create items") { connection throws(ISO.`9075`.Error) in
                 _ = try connection.execute(
                     """

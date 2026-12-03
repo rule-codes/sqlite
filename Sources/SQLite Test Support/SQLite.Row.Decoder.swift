@@ -7,7 +7,7 @@ public import Time
 
 extension SQLite.Row {
     /// Decodes one value of a row, as a typed fetch decodes a column.
-    public struct Decoder: QueryDecoder {
+    public struct Decoder: SQL.QueryDecoder {
         let value: ISO.`9075`.Value
 
         public init(value: ISO.`9075`.Value) {
@@ -17,11 +17,11 @@ extension SQLite.Row {
 }
 
 extension SQLite.Row.Decoder {
-    private func mismatch(_ expected: String) -> QueryDecodingError {
+    private func mismatch(_ expected: String) -> SQL.QueryDecodingError {
         .typeMismatch(expected: "\(expected), found \(value)")
     }
 
-    public mutating func decode(_ columnType: [Byte].Type) throws(QueryDecodingError) -> [Byte]? {
+    public mutating func decode(_ columnType: [Byte].Type) throws(SQL.QueryDecodingError) -> [Byte]? {
         switch value {
         case .null: nil
         case .blob(let bytes), .json(let bytes): bytes
@@ -29,7 +29,7 @@ extension SQLite.Row.Decoder {
         }
     }
 
-    public mutating func decode(_ columnType: Double.Type) throws(QueryDecodingError) -> Double? {
+    public mutating func decode(_ columnType: Double.Type) throws(SQL.QueryDecodingError) -> Double? {
         switch value {
         case .null: nil
         case .double(let number): number
@@ -38,7 +38,7 @@ extension SQLite.Row.Decoder {
         }
     }
 
-    public mutating func decode(_ columnType: Int64.Type) throws(QueryDecodingError) -> Int64? {
+    public mutating func decode(_ columnType: Int64.Type) throws(SQL.QueryDecodingError) -> Int64? {
         switch value {
         case .null: nil
         case .int(let number): number
@@ -47,11 +47,11 @@ extension SQLite.Row.Decoder {
         }
     }
 
-    public mutating func decode(_ columnType: UInt64.Type) throws(QueryDecodingError) -> UInt64? {
+    public mutating func decode(_ columnType: UInt64.Type) throws(SQL.QueryDecodingError) -> UInt64? {
         try decode(Int64.self).map { UInt64(bitPattern: $0) }
     }
 
-    public mutating func decode(_ columnType: String.Type) throws(QueryDecodingError) -> String? {
+    public mutating func decode(_ columnType: String.Type) throws(SQL.QueryDecodingError) -> String? {
         switch value {
         case .null: nil
         case .text(let text), .decimal(let text): text
@@ -59,14 +59,14 @@ extension SQLite.Row.Decoder {
         }
     }
 
-    public mutating func decode(_ columnType: Bool.Type) throws(QueryDecodingError) -> Bool? {
+    public mutating func decode(_ columnType: Bool.Type) throws(SQL.QueryDecodingError) -> Bool? {
         switch value {
         case .bool(let flag): flag
         default: try decode(Int64.self).map { $0 != 0 }
         }
     }
 
-    public mutating func decode(_ columnType: Time.Instant.Type) throws(QueryDecodingError) -> Time.Instant? {
+    public mutating func decode(_ columnType: Time.Instant.Type) throws(SQL.QueryDecodingError) -> Time.Instant? {
         switch value {
         case .null: nil
         case .timestamp(let instant): instant
@@ -74,7 +74,7 @@ extension SQLite.Row.Decoder {
         }
     }
 
-    public mutating func decode(_ columnType: IETF.RFC.`4122`.UUID.Type) throws(QueryDecodingError) -> IETF.RFC.`4122`.UUID? {
+    public mutating func decode(_ columnType: IETF.RFC.`4122`.UUID.Type) throws(SQL.QueryDecodingError) -> IETF.RFC.`4122`.UUID? {
         switch value {
         case .null: nil
         case .uuid(let uuid): uuid
@@ -84,7 +84,7 @@ extension SQLite.Row.Decoder {
 
     public mutating func decode<Column: _TableColumnExpression>(
         _ column: Column
-    ) throws(QueryDecodingError) -> Column.Value.QueryOutput? {
+    ) throws(SQL.QueryDecodingError) -> Column.Value.QueryOutput? {
         try decode(Column.Value.self)
     }
 }

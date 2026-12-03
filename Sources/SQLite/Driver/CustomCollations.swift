@@ -56,7 +56,7 @@ extension SQLite.Connection.Core {
     }
 }
 
-extension Collation where Self == SQLite.CanonicalCollation {
+extension SQL.Collation where Self == SQLite.CanonicalCollation {
     public static var canonical: Self { Self() }
 }
 extension SQLite {
