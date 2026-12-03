@@ -91,7 +91,7 @@ extension `Caller Tests`.Errors {
     }
 
     /// An enum with two cases that carry a value, typed in the body's literal: the shape that stops the compiler when
-    /// such a literal reaches an untyped parameter with a generic result (rule-codes/Issues#209).
+    /// such a literal reaches an untyped parameter with a generic result (rule-codes/toolchain-issues#16).
     private enum Choice: Swift.Error, Equatable {
         case first(String)
         case second(String)
