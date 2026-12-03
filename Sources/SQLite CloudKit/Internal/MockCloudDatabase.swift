@@ -270,10 +270,10 @@
                         }
 
                     case .allKeys, .changedKeys:
-                        fatalError()
+                        fatalError("The mock database saves only with the policy that saves if the server record is unchanged.")
 
                     @unknown default:
-                        fatalError()
+                        fatalError("The mock database knows no other save policy.")
                     }
                     for recordIDToDelete in recordIDsToDelete {
                         guard state.storage[recordIDToDelete.zoneID] != nil
@@ -413,10 +413,10 @@
                 return CKError(.accountTemporarilyUnavailable)
 
             case .available:
-                fatalError()
+                fatalError("An available account has no account error.")
 
             @unknown default:
-                fatalError()
+                fatalError("The mock database knows no other account status.")
             }
         }
     #endif

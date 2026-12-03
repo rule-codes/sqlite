@@ -4,22 +4,22 @@ extension SQLite.Pragma {
     /// A database's rollback-journal or write-ahead-log mode.
     public enum JournalMode: String, QueryBindable, Sendable {
         /// Deletes the rollback journal at the conclusion of each transaction.
-        case delete = "delete"
+        case delete
 
         /// Truncates the rollback journal to zero bytes at the conclusion of each transaction.
-        case truncate = "truncate"
+        case truncate
 
         /// Leaves the rollback journal in place and invalidates its header after each transaction.
-        case persist = "persist"
+        case persist
 
         /// Stores the rollback journal in volatile memory.
-        case memory = "memory"
+        case memory
 
         /// Uses a write-ahead log.
-        case wal = "wal"
+        case wal
 
         /// Disables the rollback journal.
-        case off = "off"
+        case off
     }
 }
 

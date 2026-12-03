@@ -46,7 +46,7 @@
                     zoneIDs = includedZoneIDs
 
                 @unknown default:
-                    fatalError()
+                    fatalError("The mock sync engine knows no other zone selection.")
                 }
 
                 modifications = database.state.withLock { state in
@@ -133,7 +133,7 @@
                         recordIDsToDelete.append(recordID)
 
                     @unknown default:
-                        fatalError()
+                        fatalError("The mock sync engine knows no other pending change.")
                     }
                 }
 

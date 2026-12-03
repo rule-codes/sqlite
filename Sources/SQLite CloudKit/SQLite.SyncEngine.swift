@@ -50,7 +50,7 @@
                 /// which cannot write again, so its save runs after it, and after the save before it. A start waits for
                 /// the last one before it reads what was saved.
                 private let stoppedSave = Mutex<Task<Void, Never>?>(nil)
-                private let _lastError = Mutex<Error?>(nil)
+                private let _lastError = Mutex<SQLite.SyncEngine.Error?>(nil)
                 #if DEBUG && canImport(DeveloperToolsSupport)
                     private let previewTimerTask = Mutex<Task<Void, Never>?>(nil)
                 #endif
@@ -83,14 +83,14 @@
                     case database(SQLite.Error)
                     case schema(SchemaError)
                     case underlying(NSError)
-                    case unencodableColumns(recordName: String, [String: Error])
+                    case unencodableColumns(recordName: String, [String: SQLite.SyncEngine.Error])
                     case unknownDeletionReason(CKDatabase.DatabaseChange.Deletion.Reason)
                     case unrecognizedEvent(CKSyncEngine.Event)
 
                     init(_ error: any Swift.Error) {
                         self =
                             switch error {
-                            case let error as Error: error
+                            case let error as SQLite.SyncEngine.Error: error
                             case let error as CKError: .cloudKit(error)
                             case let error as ISO.`9075`.Error: .database(SQLite.Error(error))
                             case let error as SQLite.Error: .database(error)
@@ -476,12 +476,12 @@
                     }
                 }
 
-                public var lastError: Error? {
+                public var lastError: SQLite.SyncEngine.Error? {
                     observationRegistrar.access(self, keyPath: \.lastError)
                     return _lastError.withLock { $0 }
                 }
 
-                func surface(_ error: Error) {
+                func surface(_ error: SQLite.SyncEngine.Error) {
                     logger.error("\(String.sqliteCloudKitFailure): \(String(describing: error))")
                     observationRegistrar.withMutation(of: self, keyPath: \.lastError) {
                         _lastError.withLock { $0 = error }

@@ -34,9 +34,9 @@ extension SQLite {
         /// The followed reads of this database.
         let hub: SQLite.Hub
 
-        /// The path of the database file; for a database in memory, `:memory:`.
         // swift-linter:disable:next raw concept
         // REASON: SQLite's name of the database location: a file path, or :memory: for a database with no file, which File.Path does not describe.
+        /// The path of the database file; for a database in memory, `:memory:`.
         public let path: String
 
         /// A new, empty database in memory, gone when the last copy of this value is.
