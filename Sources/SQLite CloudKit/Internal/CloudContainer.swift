@@ -78,7 +78,7 @@
                 try await withCheckedThrowingContinuation { continuation in
                     let operation = CKFetchShareMetadataOperation(shareURLs: [share.url].compactMap(\.self))
                     operation.shouldFetchRootRecord = true
-                    operation.perShareMetadataResultBlock = { url, result in
+                    operation.perShareMetadataResultBlock = { _, result in
                         continuation.resume(with: result.map(ShareMetadata.init(rawValue:)))
                     }
                     add(operation)

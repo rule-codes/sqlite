@@ -60,11 +60,13 @@
             switch mirror.displayStyle {
             case .optional:
                 return mirror.children.first.map { render($0.value, indent: indent) } ?? "nil"
+
             case .collection, .set:
                 let elements = mirror.children.enumerated().map { offset, child in
                     "\(inner)[\(offset)]: \(render(child.value, indent: inner))"
                 }
                 return elements.isEmpty ? "[]" : "[\n" + elements.joined(separator: ",\n") + "\n\(indent)]"
+
             case .dictionary:
                 let entries = mirror.children.map { child -> (String, String) in
                     let pair = Array(Mirror(reflecting: child.value).children)
@@ -73,9 +75,11 @@
                 .sorted { $0.0 < $1.0 }
                 .map { "\(inner)\($0): \($1)" }
                 return entries.isEmpty ? "[:]" : "[\n" + entries.joined(separator: ",\n") + "\n\(indent)]"
+
             case .enum:
                 guard let payload = mirror.children.first else { return ".\(value)" }
                 return ".\(payload.label ?? "")(\(render(payload.value, indent: indent)))"
+
             case .struct, .class, .tuple:
                 if !(value is any StateMirroring), let value = value as? any CustomStringConvertible {
                     return value.description
@@ -85,8 +89,10 @@
                     "\(inner)\(child.label ?? "_"): \(render(child.value, indent: inner))"
                 }
                 return fields.isEmpty ? "\(name)()" : "\(name)(\n" + fields.joined(separator: ",\n") + "\n\(indent))"
+
             case nil:
                 return String(describing: value)
+
             @unknown default:
                 return String(describing: value)
             }
@@ -245,8 +251,10 @@
         switch (lhs, rhs) {
         case (.saveRecord(let lhs), .saveRecord(let rhs)), (.deleteRecord(let lhs), .deleteRecord(let rhs)):
             lhs.recordName < rhs.recordName
+
         case (.deleteRecord, .saveRecord):
             true
+
         default:
             false
         }
@@ -259,10 +267,13 @@
         switch (lhs, rhs) {
         case (.saveZone(let lhs), .saveZone(let rhs)):
             lhs.zoneID.zoneName < rhs.zoneID.zoneName
+
         case (.deleteZone(let lhs), .deleteZone(let rhs)):
             lhs.zoneName < rhs.zoneName
+
         case (.deleteZone, .saveZone):
             true
+
         default:
             false
         }

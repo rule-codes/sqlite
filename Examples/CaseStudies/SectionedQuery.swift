@@ -64,8 +64,10 @@ struct SectionedQueryDemo: SwiftUICaseStudy {
                         switch sectioning {
                         case .none:
                             nil
+
                         case .category:
                             $0.category
+
                         case .priority:
                             $0.priority.asc(nulls: .last)
                         }

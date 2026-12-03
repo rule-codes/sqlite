@@ -85,6 +85,7 @@ extension SQLite.Error {
         switch error {
         case .decoding, .binding: self.init(extendedCode: .mismatch, message: "\(error)")
         case .connection, .execution, .transaction: self.init(extendedCode: .error, message: "\(error)")
+
         case .diagnostic(let diagnostic):
             self.init(extendedCode: Code(diagnostic) ?? .error, message: diagnostic.message)
         }

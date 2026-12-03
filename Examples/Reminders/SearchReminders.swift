@@ -285,6 +285,7 @@ nonisolated private func baseQuery(
                 switch token.kind {
                 case .near:
                     $0.match("NEAR(\(token.rawValue.quoted()))")
+
                 case .tag:
                     $0.tags.match(token.rawValue)
                 }

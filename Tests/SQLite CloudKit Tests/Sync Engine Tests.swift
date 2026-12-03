@@ -139,7 +139,7 @@
                         observing: [\.standardErrorContent]
                     ) {
                         _ = Reminder.createTemporaryTrigger(
-                            after: .insert { new in
+                            after: .insert { _ in
                                 Select(SQLite.SyncEngine.isSynchronizing)
                             }
                         )
@@ -153,7 +153,7 @@
                         )
                     )
                     _ = Reminder.createTemporaryTrigger(
-                        after: .insert { new in
+                        after: .insert { _ in
                             Select(SQLite.SyncEngine.$isSynchronizing)
                         }
                     )

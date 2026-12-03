@@ -185,7 +185,7 @@
     }
 
     extension SQLite.SyncEngine {
-        static nonisolated let defaultTestZone = CKRecordZone(zoneName: "zone")
+        nonisolated static let defaultTestZone = CKRecordZone(zoneName: "zone")
 
         convenience init<
             each T1: PrimaryKeyedTable & SendableMetatype,

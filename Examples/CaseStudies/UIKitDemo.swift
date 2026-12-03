@@ -28,7 +28,7 @@ final class UIKitCaseStudyViewController: UICollectionViewController, UIKitCaseS
                     UIContextualAction(
                         style: .destructive,
                         title: "Delete"
-                    ) { action, view, completion in
+                    ) { _, _, _ in
                         withErrorReporting {
                             try database.wrappedValue.write { db in
                                 try Fact.delete(facts.wrappedValue[indexPath.row]).execute(db)
@@ -58,7 +58,7 @@ final class UIKitCaseStudyViewController: UICollectionViewController, UIKitCaseS
 
         let cellRegistration = UICollectionView.CellRegistration<UICollectionViewListCell, Fact> {
             cell,
-            indexPath,
+            _,
             fact in
             var configuration = cell.defaultContentConfiguration()
             defer { cell.contentConfiguration = configuration }

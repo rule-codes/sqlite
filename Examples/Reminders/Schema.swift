@@ -145,8 +145,10 @@ func appDatabase() throws -> any DatabaseWriter {
                 switch context {
                 case .live:
                     logger.debug("\($0.expandedDescription)")
+
                 case .preview:
                     print("\($0.expandedDescription)")
+
                 case .test:
                     break
                 }

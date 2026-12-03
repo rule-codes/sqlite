@@ -5,6 +5,7 @@ extension PatternBindingListSyntax.Element {
         switch accessorBlock?.accessors {
         case .getter(let getter):
             return (false, nil, getter)
+
         case .accessors(let accessors):
             for accessor in accessors {
                 if accessor.accessorSpecifier.tokenKind == .keyword(.get), let body = accessor.body {
@@ -16,6 +17,7 @@ extension PatternBindingListSyntax.Element {
                 }
             }
             return nil
+
         default:
             return nil
         }

@@ -340,12 +340,14 @@ extension RemindersDetailModel.DetailType {
         case .flagged: "Flagged"
         case .remindersList(let list): list.title
         case .scheduled: "Scheduled"
+
         case .tags(let tags):
             switch tags.count {
             case 0: "Tags"
             case 1: "#\(tags[0].title)"
             default: "\(tags.count) tags"
             }
+
         case .today: "Today"
         }
     }

@@ -107,12 +107,16 @@ extension SQLite.Connection {
                     switch action {
                     case SQLITE_READ:
                         if let first = unsafe first { core.pending.reads.tables.insert(unsafe String(cString: first)) }
+
                     case SQLITE_INSERT, SQLITE_UPDATE, SQLITE_DELETE:
                         if let first = unsafe first { core.pending.writes.tables.insert(unsafe String(cString: first)) }
+
                     case SQLITE_SELECT, SQLITE_FUNCTION, SQLITE_TRANSACTION, SQLITE_SAVEPOINT, SQLITE_RECURSIVE:
                         break
+
                     case SQLITE_PRAGMA:
                         if unsafe second != nil { core.pending.writes.everything = true }
+
                     default:
                         core.pending.writes.everything = true
                     }
@@ -340,8 +344,10 @@ extension SQLite.Connection.Core {
                     ?? (0..<count).map { unsafe String(cString: sqlite3_column_name(statement, $0)) }
                 columns = names
                 try body(unsafe SQLite.Connection.Row(self, statement: statement, columns: names))
+
             case SQLITE_DONE:
                 return
+
             default:
                 throw unsafe ISO.`9075`.Error(SQLite.Error(connection: pointer, statement: sql))
             }
@@ -410,6 +416,7 @@ extension SQLite.Connection.Core {
         switch unsafe sqlite3_column_type(statement, index) {
         case SQLITE_INTEGER: .int(unsafe sqlite3_column_int64(statement, index))
         case SQLITE_FLOAT: .double(unsafe sqlite3_column_double(statement, index))
+
         case SQLITE_TEXT:
             .text(
                 unsafe String(
@@ -420,6 +427,7 @@ extension SQLite.Connection.Core {
                     as: UTF8.self
                 )
             )
+
         case SQLITE_BLOB:
             .blob(
                 unsafe [Byte](
@@ -429,6 +437,7 @@ extension SQLite.Connection.Core {
                     )
                 )
             )
+
         default: .null
         }
     }
@@ -444,20 +453,26 @@ extension ISO.`9075`.Value {
         case .int(let int): return unsafe sqlite3_bind_int64(statement, index, int)
         case .double(let double): return unsafe sqlite3_bind_double(statement, index, double)
         case .text(let text), .decimal(let text): return unsafe text.bind(to: statement, at: index)
+
         case .timestamp(let instant):
             do throws(ISO.`9075`.Value.Failure) {
                 return unsafe try ISO.`9075`.Literal.timestamp(instant).bind(to: statement, at: index)
             } catch {
                 throw .binding(error)
             }
+
         case .uuid(let uuid): return unsafe String(uuid).lowercased().bind(to: statement, at: index)
+
         case .json(let bytes):
             return unsafe bytes.withUnsafeBytes { unsafe String(decoding: $0, as: UTF8.self) }.bind(to: statement, at: index)
+
         case .blob(let blob) where blob.isEmpty: return unsafe sqlite3_bind_zeroblob(statement, index, 0)
+
         case .blob(let blob):
             return blob.withUnsafeBytes {
                 unsafe sqlite3_bind_blob(statement, index, $0.baseAddress, Int32($0.count), SQLITE_TRANSIENT)
             }
+
         case .array: throw .binding(ISO.`9075`.Value.Failure("SQLite has no array values"))
         case .invalid(let failure): throw .binding(failure)
         }

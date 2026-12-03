@@ -384,6 +384,7 @@ struct RemindersListsView: View {
             switch token.kind {
             case .near:
                 Text(token.rawValue)
+
             case .tag:
                 Text("#\(token.rawValue)")
             }

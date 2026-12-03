@@ -31,9 +31,11 @@
                     case .saveRecord(let recordID):
                         recordID.encode(with: archiver)
                         archiver.encode("saveRecord", forKey: "changeType")
+
                     case .deleteRecord(let recordID):
                         recordID.encode(with: archiver)
                         archiver.encode("deleteRecord", forKey: "changeType")
+
                     @unknown default:
                         return .invalid(ISO.`9075`.Value.Failure("Unknown pending record zone change: \(queryOutput)"))
                     }
@@ -59,8 +61,10 @@
                     switch changeType {
                     case "saveRecord":
                         self.init(queryOutput: .saveRecord(recordID))
+
                     case "deleteRecord":
                         self.init(queryOutput: .deleteRecord(recordID))
+
                     default:
                         throw DecodingError()
                     }

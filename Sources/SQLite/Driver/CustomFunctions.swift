@@ -191,32 +191,43 @@ extension ISO.`9075`.Value {
         switch self {
         case .null:
             unsafe sqlite3_result_null(db)
+
         case .bool(let bool):
             unsafe sqlite3_result_int64(db, bool ? 1 : 0)
+
         case .int(let int):
             unsafe sqlite3_result_int64(db, int)
+
         case .double(let double):
             unsafe sqlite3_result_double(db, double)
+
         case .text(let text), .decimal(let text):
             unsafe text.result(db: db)
+
         case .timestamp(let instant):
             do {
                 unsafe try ISO.`9075`.Literal.timestamp(instant).result(db: db)
             } catch {
                 unsafe sqlite3_result_error(db, error.description, -1)
             }
+
         case .uuid(let uuid):
             unsafe String(uuid).lowercased().result(db: db)
+
         case .json(let bytes):
             unsafe bytes.withUnsafeBytes { unsafe String(decoding: $0, as: UTF8.self) }.result(db: db)
+
         case .blob(let blob) where blob.isEmpty:
             unsafe sqlite3_result_zeroblob(db, 0)
+
         case .blob(let blob):
             blob.withUnsafeBytes {
                 unsafe sqlite3_result_blob(db, $0.baseAddress, Int32($0.count), SQLITE_TRANSIENT)
             }
+
         case .array:
             unsafe sqlite3_result_error(db, "SQLite has no array values", -1)
+
         case .invalid(let failure):
             unsafe sqlite3_result_error(db, failure.description, -1)
         }

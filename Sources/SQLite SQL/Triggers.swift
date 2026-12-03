@@ -287,6 +287,7 @@ extension SQLite {
                 case .insert(let begin):
                     query.append("INSERT")
                     statements = begin
+
                 case .update(let begin, let columnNames):
                     query.append("UPDATE")
                     if !columnNames.isEmpty {
@@ -295,6 +296,7 @@ extension SQLite {
                         )
                     }
                     statements = begin
+
                 case .delete(let begin):
                     query.append("DELETE")
                     statements = begin

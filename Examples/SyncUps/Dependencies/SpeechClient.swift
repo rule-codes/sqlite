@@ -160,8 +160,10 @@ private actor Speech {
                 switch (result, error) {
                 case (.some(let result), _):
                     continuation.yield(SpeechRecognitionResult(result))
+
                 case (_, .some):
                     continuation.finish(throwing: error)
+
                 case (.none, .none):
                     fatalError("It should not be possible to have both a nil result and nil error.")
                 }
@@ -178,7 +180,7 @@ private actor Speech {
                 onBus: 0,
                 bufferSize: 1024,
                 format: audioEngine?.inputNode.outputFormat(forBus: 0)
-            ) { buffer, when in
+            ) { buffer, _ in
                 request.append(buffer)
             }
 

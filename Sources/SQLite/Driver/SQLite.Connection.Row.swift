@@ -47,6 +47,7 @@ extension SQLite.Connection.Row {
         let column = try column(index)
         switch unsafe sqlite3_column_type(statement, column) {
         case SQLITE_NULL: return nil
+
         case SQLITE_BLOB:
             let count = Int(unsafe sqlite3_column_bytes(statement, column))
             // SAFETY: `Byte` is a frozen struct of one `UInt8`: SQLite's bytes are laid out as an array of them.
@@ -54,6 +55,7 @@ extension SQLite.Connection.Row {
             guard let start = unsafe start else { return Span() }
             let span = unsafe Span(_unsafeStart: start, count: count)
             return unsafe _overrideLifetime(span, borrowing: self)
+
         default: throw .decoding("column \(index) holds no blob")
         }
     }
@@ -65,6 +67,7 @@ extension SQLite.Connection.Row {
         let column = try column(index)
         switch unsafe sqlite3_column_type(statement, column) {
         case SQLITE_NULL: return nil
+
         case SQLITE_TEXT:
             let start = unsafe sqlite3_column_text(statement, column)
             let count = Int(unsafe sqlite3_column_bytes(statement, column))
@@ -77,6 +80,7 @@ extension SQLite.Connection.Row {
                 throw .decoding("column \(index) holds text that is not UTF-8")
             }
             return unsafe _overrideLifetime(text, borrowing: self)
+
         default: throw .decoding("column \(index) holds no text")
         }
     }

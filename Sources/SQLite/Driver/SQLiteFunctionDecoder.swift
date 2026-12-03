@@ -47,6 +47,7 @@ struct SQLiteFunctionDecoder: QueryDecoder {
         switch unsafe sqlite3_value_type(value) {
         case SQLITE_NULL: return nil
         case storage: return unsafe try read(value)
+
         case let found:
             throw .typeMismatch(
                 expected: """

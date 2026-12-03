@@ -63,7 +63,7 @@ struct TagsView: View {
         }
         .alert(item: $editingTag) { item in
             Text(item.title == nil ? "New tag" : "Edit tag")
-        } actions: { item in
+        } actions: { _ in
             TextField("Tag name", text: $tagTitle)
             Button("Save") {
                 saveButtonTapped()

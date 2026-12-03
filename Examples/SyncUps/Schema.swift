@@ -50,6 +50,7 @@ enum Theme: String, CaseIterable, Hashable, Identifiable, QueryBindable {
         case .appOrange, .appTeal, .appYellow, .bubblegum, .buttercup, .lavender, .periwinkle, .poppy,
             .seafoam, .sky, .tan:
             return .black
+
         case .appIndigo, .appMagenta, .appPurple, .navy, .oxblood:
             return .white
         }
@@ -61,6 +62,7 @@ enum Theme: String, CaseIterable, Hashable, Identifiable, QueryBindable {
         switch self {
         case .appIndigo, .appMagenta, .appOrange, .appPurple, .appTeal, .appYellow:
             rawValue.dropFirst(3).capitalized
+
         case .bubblegum, .buttercup, .lavender, .navy, .oxblood, .periwinkle, .poppy, .seafoam, .sky,
             .tan:
             rawValue.capitalized

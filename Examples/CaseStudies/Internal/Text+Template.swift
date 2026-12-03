@@ -32,12 +32,15 @@ extension Text {
             case ("*", false):
                 flushSegment()
                 currentStyles.toggle(.strong)
+
             case ("_", false):
                 flushSegment()
                 currentStyles.toggle(.emphasis)
+
             case ("`", _):
                 flushSegment()
                 currentStyles.toggle(.code)
+
             default:
                 currentValue.append(character)
             }

@@ -258,6 +258,7 @@ extension DatabaseCollationMacro: PeerMacro {
             switch argumentType {
             case .string, .unsafeRawBufferPointer, .byteSpan:
                 return "\(prologue)return unsafe \(invocation)"
+
             case .utf8Span:
                 return """
                     \(prologue)do {
@@ -397,12 +398,16 @@ extension DatabaseCollationMacro {
             switch type.trimmedDescription {
             case "String", "Swift.String":
                 self = .string
+
             case "UnsafeRawBufferPointer", "Swift.UnsafeRawBufferPointer":
                 self = .unsafeRawBufferPointer
+
             case "UTF8Span", "Swift.UTF8Span":
                 self = .utf8Span
+
             case "Span<UInt8>", "Span<Swift.UInt8>", "Swift.Span<UInt8>", "Swift.Span<Swift.UInt8>":
                 self = .byteSpan
+
             default:
                 return nil
             }

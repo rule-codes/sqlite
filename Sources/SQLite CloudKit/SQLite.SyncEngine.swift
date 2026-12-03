@@ -683,6 +683,7 @@
                         switch $0 {
                         case .deleteRecord(let recordID), .saveRecord(let recordID):
                             recordID.zoneID.ownerName == CKCurrentUserDefaultName
+
                         @unknown default:
                             false
                         }
@@ -1036,22 +1037,27 @@
                 switch event {
                 case .accountChange(let changeType):
                     await handleAccountChange(changeType: changeType, syncEngine: syncEngine)
+
                 case .stateUpdate(let stateSerialization):
                     await handleStateUpdate(stateSerialization: stateSerialization, syncEngine: syncEngine)
+
                 case .fetchedDatabaseChanges(let modifications, let deletions):
                     await handleFetchedDatabaseChanges(
                         modifications: modifications,
                         deletions: deletions,
                         syncEngine: syncEngine
                     )
+
                 case .sentDatabaseChanges:
                     break
+
                 case .fetchedRecordZoneChanges(let modifications, let deletions):
                     await handleFetchedRecordZoneChanges(
                         modifications: modifications,
                         deletions: deletions,
                         syncEngine: syncEngine
                     )
+
                 case .sentRecordZoneChanges(
                     let savedRecords,
                     let failedRecordSaves,
@@ -1070,6 +1076,7 @@
                     await MainActor.run {
                         fetchingChangesCount += 1
                     }
+
                 case .didFetchRecordZoneChanges:
                     await MainActor.run {
                         fetchingChangesCount -= 1
@@ -1079,6 +1086,7 @@
                     await MainActor.run {
                         fetchingChangesCount += 1
                     }
+
                 case .didFetchChanges:
                     await MainActor.run {
                         fetchingChangesCount -= 1
@@ -1088,6 +1096,7 @@
                     await MainActor.run {
                         sendingChangesCount += 1
                     }
+
                 case .didSendChanges:
                     await MainActor.run {
                         sendingChangesCount -= 1
@@ -1128,6 +1137,7 @@
                             let rhsIndex = tablesByOrder[rhsRecordType]
                         else { return true }
                         return lhsIndex < rhsIndex
+
                     case (.deleteRecord(let lhs), .deleteRecord(let rhs)):
                         guard
                             let lhsRecordType = lhs.tableName,
@@ -1136,10 +1146,13 @@
                             let rhsIndex = tablesByOrder[rhsRecordType]
                         else { return true }
                         return lhsIndex > rhsIndex
+
                     case (.saveRecord, .deleteRecord):
                         return false
+
                     case (.deleteRecord, .saveRecord):
                         return true
+
                     default:
                         return true
                     }
@@ -1161,7 +1174,7 @@
                     }
                 #endif
 
-                let batch = await syncEngine.recordZoneChangeBatch(pendingChanges: changes) { recordID in
+                return await syncEngine.recordZoneChangeBatch(pendingChanges: changes) { recordID in
                     let metadataAndAllFields: (SQLite.SyncMetadata, CKRecord?)?
                     do {
                         metadataAndAllFields = try await metadatabase.read { db in
@@ -1268,7 +1281,6 @@
                     }
                     return await open(table)
                 }
-                return batch
             }
 
             private func pendingRecordZoneChanges(
@@ -1281,10 +1293,12 @@
 
                 let deletedRecordIDs: [CKRecord.ID] = changes.compactMap {
                     switch $0 {
-                    case .saveRecord(_):
+                    case .saveRecord:
                         return nil
+
                     case .deleteRecord(let recordID):
                         return recordID
+
                     @unknown default:
                         return nil
                     }
@@ -1394,6 +1408,7 @@
                         surface(Error(error))
                     }
                     await delegate?.syncEngine(self, accountChanged: changeType)
+
                 case .signOut, .switchAccounts:
                     guard let delegate
                     else {
@@ -1446,8 +1461,10 @@
                                 if zoneID == self.defaultZone.zoneID {
                                     defaultZoneDeleted = true
                                 }
+
                             case .encryptedDataReset:
                                 try uploadRecords(in: zoneID, db: db)
+
                             @unknown default:
                                 surface(.unknownDeletionReason(reason))
                             }
@@ -1623,10 +1640,12 @@
                             switch result {
                             case .success(let record):
                                 records.append(record)
+
                             case .failure(let error as CKError) where error.code == .unknownItem:
                                 try await userDatabase.write { db in
                                     try UnsyncedRecordID.find(recordID).delete().execute(db)
                                 }
+
                             case .failure:
                                 continue
                             }
@@ -1681,6 +1700,7 @@
                                 } catch {
                                     self.surface(Error(error))
                                 }
+
                             case .reference(let shareReference):
                                 guard
                                     let record = try? await syncEngine.database.record(for: shareReference.recordID),
@@ -1705,8 +1725,10 @@
                 switch (lhsTableName, rhsTableName) {
                 case (nil, nil), (nil, _):
                     return false
+
                 case (_, nil):
                     return true
+
                 case (.some(let lhs), .some(let rhs)):
                     let lhsIndex = tablesByOrder[lhs] ?? (rootFirst ? .max : .min)
                     let rhsIndex = tablesByOrder[rhs] ?? (rootFirst ? .max : .min)
@@ -1787,17 +1809,21 @@
                                             .where { #sql("\($0.primaryKey) = \(bind: recordPrimaryKey)") }
                                             .delete()
                                             .execute(db)
+
                                     case .restrict:
                                         preconditionFailure(
                                             "'RESTRICT' foreign key actions not supported for parent relationships."
                                         )
+
                                     case .setDefault:
                                         guard
                                             let recordType = try RecordType.find(T.tableName).fetch.one(db),
                                             let columnInfo = recordType.tableInfo.first(where: {
                                                 $0.name == foreignKey.from
                                             })
-                                        else { return }
+                                        else {
+                                            return
+                                        }
                                         let defaultValue = columnInfo.defaultValue ?? "NULL"
                                         try #sql(
                                             """
@@ -1807,7 +1833,7 @@
                                             """
                                         )
                                         .execute(db)
-                                        break
+
                                     case .setNull:
                                         try #sql(
                                             """
@@ -1817,6 +1843,7 @@
                                             """
                                         )
                                         .execute(db)
+
                                     case .noAction:
                                         preconditionFailure(
                                             "'NO ACTION' foreign key actions not supported for parent relationships."
@@ -1860,7 +1887,6 @@
 
                     case .batchRequestFailed:
                         newPendingRecordZoneChanges.append(.saveRecord(failedRecord.recordID))
-                        break
 
                     case .networkFailure, .networkUnavailable, .zoneBusy, .serviceUnavailable,
                         .notAuthenticated, .operationCancelled,
@@ -1871,10 +1897,12 @@
                         .alreadyShared, .managedAccountRestricted, .participantMayNeedVerification,
                         .serverResponseLost, .assetNotAvailable, .accountTemporarilyUnavailable:
                         continue
+
                     #if canImport(FoundationModels)
                         case .participantAlreadyInvited:
                             continue
                     #endif
+
                     @unknown default:
                         continue
                     }
@@ -1894,10 +1922,10 @@
                                 }
                                 .execute(db)
                                 syncEngine.state.remove(pendingRecordZoneChanges: [.deleteRecord(failedRecordID)])
-                                break
+
                             case .batchRequestFailed:
                                 syncEngine.state.add(pendingRecordZoneChanges: [.deleteRecord(failedRecordID)])
-                                break
+
                             case .networkFailure, .networkUnavailable, .zoneBusy, .serviceUnavailable,
                                 .notAuthenticated, .operationCancelled, .internalError, .partialFailure,
                                 .badContainer, .requestRateLimited, .missingEntitlement, .invalidArguments,
@@ -1908,10 +1936,12 @@
                                 .assetNotAvailable, .accountTemporarilyUnavailable, .permissionFailure,
                                 .unknownItem, .serverRecordChanged, .serverRejectedRequest, .zoneNotFound:
                                 break
+
                             #if canImport(FoundationModels)
                                 case .participantAlreadyInvited:
                                     break
                             #endif
+
                             @unknown default:
                                 break
                             }
@@ -2175,8 +2205,10 @@
                 switch self {
                 case .saveRecord(let id):
                     return id
+
                 case .deleteRecord(let id):
                     return id
+
                 @unknown default:
                     return nil
                 }

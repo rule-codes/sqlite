@@ -953,8 +953,10 @@ extension DeclModifierListSyntax {
             case .keyword(.private), .keyword(.fileprivate), .keyword(.internal), .keyword(.package),
                 .keyword(.public):
                 access = modifier.name
+
             case .keyword(.static):
                 `static` = modifier.name
+
             default:
                 continue
             }

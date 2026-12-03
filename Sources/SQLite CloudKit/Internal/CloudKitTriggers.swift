@@ -281,7 +281,7 @@
                     ifNotExists: true,
                     after: .update {
                         ($0.zoneName, $0.ownerName)
-                    } forEachRow: { old, new in
+                    } forEachRow: { _, new in
                         let selfAndDescendantRecordNames = descendantRecordNames(
                             recordName: new.recordName,
                             includeSelf: true

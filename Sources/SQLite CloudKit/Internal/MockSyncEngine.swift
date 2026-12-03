@@ -36,12 +36,15 @@
                 switch options.scope {
                 case .all:
                     zoneIDs = database.state.withLock { Array($0.storage.keys) }
+
                 case .allExcluding(let excludedZoneIDs):
                     zoneIDs = database.state.withLock {
                         Array(Set($0.storage.keys).subtracting(excludedZoneIDs))
                     }
+
                 case .zoneIDs(let includedZoneIDs):
                     zoneIDs = includedZoneIDs
+
                 @unknown default:
                     fatalError()
                 }
@@ -125,8 +128,10 @@
                             continue
                         }
                         recordsToSave.append(record)
+
                     case .deleteRecord(let recordID):
                         recordIDsToDelete.append(recordID)
+
                     @unknown default:
                         fatalError()
                     }
@@ -243,10 +248,13 @@
                         switch scope {
                         case .private:
                             self.private
+
                         case .shared:
                             self.shared
+
                         case .public:
                             fatalError("Public database not supported in tests.")
+
                         @unknown default:
                             fatalError("Unknown database scope not supported in tests.")
                         }
@@ -275,10 +283,12 @@
                     switch result {
                     case .success(let record):
                         savedRecords.append(record)
+
                     case .failure(let error as CKError):
                         guard let record = batch.recordsToSave.first(where: { $0.recordID == recordID })
                         else { fatalError("\(recordID.debugDescription) not found in pending changes") }
                         failedRecordSaves.append((record: record, error: error))
+
                     case .failure:
                         fatalError("Mocks should only raise 'CKError' values.")
                     }
@@ -287,8 +297,10 @@
                     switch result {
                     case .success:
                         deletedRecordIDs.append(recordID)
+
                     case .failure(let error as CKError):
                         failedRecordDeletes[recordID] = error
+
                     case .failure:
                         fatalError("Mocks should only raise 'CKError' values.")
                     }
@@ -365,8 +377,10 @@
                     switch pendingDatabaseChange {
                     case .saveZone(let zone):
                         zonesToSave.append(zone)
+
                     case .deleteZone(let zoneID):
                         zoneIDsToDelete.append(zoneID)
+
                     @unknown default:
                         fatalError("Unsupported pendingDatabaseChange: \(pendingDatabaseChange)")
                     }
@@ -387,10 +401,12 @@
                     switch saveResult {
                     case .success(let zone):
                         savedZones.append(zone)
+
                     case .failure(let error as CKError):
                         guard let zone = zonesToSave.first(where: { $0.zoneID == zoneID })
                         else { throw error }
                         failedZoneSaves.append((zone, error))
+
                     case .failure(let error):
                         throw error
                     }
@@ -399,8 +415,10 @@
                     switch deleteResult {
                     case .success:
                         deletedZoneIDs.append(zoneID)
+
                     case .failure(let error as CKError):
                         failedZoneDeletes[zoneID] = error
+
                     case .failure(let error):
                         throw error
                     }
@@ -436,10 +454,13 @@
                 switch scope {
                 case .public:
                     fatalError("Public database not supported in sync engines.")
+
                 case .private:
                     `private`
+
                 case .shared:
                     shared
+
                 @unknown default:
                     fatalError("Unknown database scope not supported in sync engines.")
                 }

@@ -121,7 +121,7 @@ extension SQLite {
 
 extension SQLite.Database {
     @_disfavoredOverload
-    public nonisolated(nonsending) func read<Value, Thrown: Swift.Error>(
+    nonisolated(nonsending) public func read<Value, Thrown: Swift.Error>(
         _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
     ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
         try await reading(body)
@@ -129,7 +129,7 @@ extension SQLite.Database {
 
     /// The asynchronous read for a body that throws the database's error. Declared here, beside the synchronous
     /// ``read(_:)-(_)``, so that asynchronous code gets this one and does not block its thread.
-    public nonisolated(nonsending) func read<Value>(
+    nonisolated(nonsending) public func read<Value>(
         _ body: sending (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> sending Value
     ) async throws(ISO.`9075`.Error) -> sending Value {
         do throws(ISO.`9075`.Failure<ISO.`9075`.Error>) {
@@ -154,14 +154,14 @@ extension SQLite.Database {
     }
 
     @_disfavoredOverload
-    public nonisolated(nonsending) func write<Value, Thrown: Swift.Error>(
+    nonisolated(nonsending) public func write<Value, Thrown: Swift.Error>(
         _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
     ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
         try await publishing(.write, body)
     }
 
     @_disfavoredOverload
-    public nonisolated(nonsending) func withRollback<Value, Thrown: Swift.Error>(
+    nonisolated(nonsending) public func withRollback<Value, Thrown: Swift.Error>(
         _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
     ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
         try await writer.run(.rollback, body)
@@ -193,7 +193,7 @@ extension SQLite.Database {
     /// body threw. The same holds for the other overloads of this extension. A body with a typed `throws` gets the
     /// overloads whose error says which of the two it was.
     @_disfavoredOverload
-    public nonisolated(nonsending) func read<Value>(
+    nonisolated(nonsending) public func read<Value>(
         _ body: sending (borrowing SQLite.Connection) throws -> sending Value
     ) async throws -> sending Value {
         do throws(ISO.`9075`.Failure<any Swift.Error>) {
@@ -204,7 +204,7 @@ extension SQLite.Database {
     }
 
     @_disfavoredOverload
-    public nonisolated(nonsending) func write<Value>(
+    nonisolated(nonsending) public func write<Value>(
         _ body: sending (borrowing SQLite.Connection) throws -> sending Value
     ) async throws -> sending Value {
         do throws(ISO.`9075`.Failure<any Swift.Error>) {
@@ -215,7 +215,7 @@ extension SQLite.Database {
     }
 
     @_disfavoredOverload
-    public nonisolated(nonsending) func withRollback<Value>(
+    nonisolated(nonsending) public func withRollback<Value>(
         _ body: sending (borrowing SQLite.Connection) throws -> sending Value
     ) async throws -> sending Value {
         do throws(ISO.`9075`.Failure<any Swift.Error>) {
@@ -226,7 +226,7 @@ extension SQLite.Database {
     }
 
     @_disfavoredOverload
-    public nonisolated(nonsending) func writeWithoutTransaction<Value>(
+    nonisolated(nonsending) public func writeWithoutTransaction<Value>(
         _ body: sending (borrowing SQLite.Connection) throws -> sending Value
     ) async throws -> sending Value {
         do throws(ISO.`9075`.Failure<any Swift.Error>) {
@@ -264,13 +264,13 @@ extension SQLite.Database {
     /// Runs `body` on the writer outside of any transaction: what it executes commits statement by statement, unless
     /// it opens a transaction itself with ``SQLite/Connection/transaction(_:)``.
     @_disfavoredOverload
-    public nonisolated(nonsending) func writeWithoutTransaction<Value, Thrown: Swift.Error>(
+    nonisolated(nonsending) public func writeWithoutTransaction<Value, Thrown: Swift.Error>(
         _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
     ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
         try await publishing(.bare, body)
     }
 
-    public nonisolated(nonsending) func writeWithoutTransaction<Value>(
+    nonisolated(nonsending) public func writeWithoutTransaction<Value>(
         _ body: sending (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> sending Value
     ) async throws(ISO.`9075`.Error) -> sending Value {
         do throws(ISO.`9075`.Failure<ISO.`9075`.Error>) {
@@ -319,7 +319,7 @@ extension SQLite.Database {
     }
 
     /// Copies every page of this database into `destination`, replacing what it held. Runs on `destination`'s writer.
-    public nonisolated(nonsending) func backup(to destination: SQLite.Database) async throws(SQLite.Error) {
+    nonisolated(nonsending) public func backup(to destination: SQLite.Database) async throws(SQLite.Error) {
         try await destination.writer.restore(from: direct)
     }
 

@@ -74,11 +74,13 @@
                 switch reason {
                 case .tableNotFound(let tableName):
                     return "Table not found. The table '\(tableName)' does not exist in the database."
+
                 case .invalidPrimaryKey:
                     return """
                         Invalid primary key. The table must have either no primary key or a single integer \
                         primary key to migrate.
                         """
+
                 case .invalidForeignKey:
                     return """
                         Invalid foreign key. All foreign keys must reference tables included in this migration.
@@ -363,15 +365,20 @@
                     case "(":
                         parenDepth += 1
                         removeFirst()
+
                     case ")":
                         parenDepth -= 1
                         removeFirst()
+
                     case #"""#, "`", "[":
                         _ = try parseIdentifier()
+
                     case "'":
                         _ = try parseText()
+
                     case nil:
                         break loop
+
                     default:
                         removeFirst()
                         continue

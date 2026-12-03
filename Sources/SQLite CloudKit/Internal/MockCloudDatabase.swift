@@ -249,7 +249,7 @@
                                         )
                                     )
                                 }
-                                break
+
                             case (.some(let existingRecord), .none):
                                 saveResults[recordToSave.recordID] = .failure(
                                     CKError(
@@ -260,14 +260,18 @@
                                         ]
                                     )
                                 )
+
                             case (.none, .some):
                                 saveResults[recordToSave.recordID] = .failure(CKError(.unknownItem))
+
                             case (.none, .none):
                                 saveRecordToDatabase()
                             }
                         }
+
                     case .allKeys, .changedKeys:
                         fatalError()
+
                     @unknown default:
                         fatalError()
                     }
@@ -404,10 +408,13 @@
             switch accountStatus {
             case .couldNotDetermine, .restricted, .noAccount:
                 return CKError(.notAuthenticated)
+
             case .temporarilyUnavailable:
                 return CKError(.accountTemporarilyUnavailable)
+
             case .available:
                 fatalError()
+
             @unknown default:
                 fatalError()
             }

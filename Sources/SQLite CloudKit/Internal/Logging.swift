@@ -64,6 +64,7 @@
                 switch event {
                 case .stateUpdate:
                     debug("\(prefix) stateUpdate")
+
                 case .accountChange(let changeType):
                     switch changeType {
                     case .signIn(let currentUser):
@@ -73,6 +74,7 @@
                               Current user: \(currentUser.recordName).\(currentUser.zoneID.ownerName).\(currentUser.zoneID.zoneName)
                             """
                         )
+
                     case .signOut(let previousUser):
                         debug(
                             """
@@ -80,6 +82,7 @@
                               Previous user: \(previousUser.recordName).\(previousUser.zoneID.ownerName).\(previousUser.zoneID.zoneName)
                             """
                         )
+
                     case .switchAccounts(let previousUser, let currentUser):
                         debug(
                             """
@@ -88,9 +91,11 @@
                               Current user:  \(currentUser.recordName).\(currentUser.zoneID.ownerName).\(currentUser.zoneID.zoneName)
                             """
                         )
+
                     @unknown default:
                         debug("unknown")
                     }
+
                 case .fetchedDatabaseChanges(let modifications, let deletions):
                     for modification in modifications {
                         actions.append("✅ Modified")
@@ -112,6 +117,7 @@
                           \(tabularDescription)
                         """
                     )
+
                 case .fetchedRecordZoneChanges(let modifications, let deletions):
                     for modification in modifications {
                         actions.append("✅ Modified")
@@ -129,6 +135,7 @@
                           \(tabularDescription)
                         """
                     )
+
                 case .sentDatabaseChanges(
                     let savedZones,
                     let failedZoneSaves,
@@ -169,6 +176,7 @@
                           \(tabularDescription)
                         """
                     )
+
                 case .sentRecordZoneChanges(
                     let savedRecords,
                     let failedRecordSaves,
@@ -209,10 +217,13 @@
                           \(tabularDescription)
                         """
                     )
+
                 case .willFetchChanges:
                     debug("\(prefix) willFetchChanges")
+
                 case .willFetchRecordZoneChanges(let zoneID):
                     debug("\(prefix) willFetchRecordZoneChanges: \(zoneID.zoneName)")
+
                 case .didFetchRecordZoneChanges(let zoneID, let error):
                     let error = (error?.code.loggingDescription).map { "\n  ❌ \($0)" } ?? ""
                     debug(
@@ -221,12 +232,16 @@
                           ✅ Zone: \(zoneID.zoneName):\(zoneID.ownerName)\(error)
                         """
                     )
+
                 case .didFetchChanges:
                     debug("\(prefix) didFetchChanges")
+
                 case .willSendChanges:
                     debug("\(prefix) willSendChanges")
+
                 case .didSendChanges:
                     debug("\(prefix) didSendChanges")
+
                 @unknown default:
                     warning("\(prefix) ⚠️ unknown event: \(event.description)")
                 }
@@ -283,9 +298,11 @@
                 case .serverResponseLost: "serverResponseLost"
                 case .assetNotAvailable: "assetNotAvailable"
                 case .accountTemporarilyUnavailable: "accountTemporarilyUnavailable"
+
                 #if canImport(FoundationModels)
                     case .participantAlreadyInvited: "participantAlreadyInvited"
                 #endif
+
                 @unknown default: "(unknown error)"
                 }
             }

@@ -160,6 +160,7 @@ public import SQLite_SQL
             case .success(let value):
                 self.value = value
                 loadError = nil
+
             case .failure(let error):
                 loadError = error
             }
@@ -187,7 +188,7 @@ public import SQLite_SQL
         }
 
         /// Compares two answers as `Compared`, which `same` passes as `Value`'s own type.
-        private nonisolated static func comparison<Compared: Equatable>(
+        nonisolated private static func comparison<Compared: Equatable>(
             _: Compared.Type
         ) -> @Sendable (Answer, Answer) -> Bool {
             { old, new in

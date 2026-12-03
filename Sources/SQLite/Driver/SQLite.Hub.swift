@@ -312,6 +312,7 @@ extension SQLite.Subscription {
                     waiter = continuation
                     state.acknowledgements.append((number, acknowledgement))
                     return true
+
                 case .kept:
                     if state.taken >= number { return false }
                     state.acknowledgements.append((number, acknowledgement))

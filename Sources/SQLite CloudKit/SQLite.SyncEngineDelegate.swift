@@ -93,8 +93,10 @@
                     } catch {
                         syncEngine.surface(SQLite.SyncEngine.Error(error))
                     }
+
                 case .signIn:
                     break
+
                 @unknown default:
                     break
                 }

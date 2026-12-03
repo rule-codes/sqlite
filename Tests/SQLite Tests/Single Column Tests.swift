@@ -32,18 +32,16 @@ private struct Source {
 
     @Test func `fetched and converted in one chain keeps its value`() async throws {
         let maximum = try await database.read { connection throws(ISO.`9075`.Error) in
-            let maximum = try Reading.select { $0.id.max() }.fetch.one(connection).flatMap { $0 }.map(Int64.init)
-            return maximum
+            return try Reading.select { $0.id.max() }.fetch.one(connection).flatMap { $0 }.map(Int64.init)
         }
         #expect(maximum == 7)
     }
 
     @Test func `selected from a join and converted in one chain keeps its value`() async throws {
         let maximum = try await database.read { connection throws(ISO.`9075`.Error) in
-            let maximum = try Reading.join(Source.all) { $0.id.eq($1.reading) }
+            return try Reading.join(Source.all) { $0.id.eq($1.reading) }
                 .where { _, source in source.origin.eq("a") }
                 .select { reading, _ in reading.id.max() }.fetch.one(connection).flatMap { $0 }.map(Int64.init)
-            return maximum
         }
         #expect(maximum == 7)
     }

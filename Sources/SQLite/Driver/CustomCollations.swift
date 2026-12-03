@@ -60,7 +60,7 @@ extension Collation where Self == SQLite.CanonicalCollation {
     public static var canonical: Self { Self() }
 }
 extension SQLite {
-    public nonisolated struct CanonicalCollation: SQLite_SQL::SQLite.DatabaseCollation, Sendable {
+    nonisolated public struct CanonicalCollation: SQLite_SQL::SQLite.DatabaseCollation, Sendable {
         public var name: String { "canonical" }
         public init() {}
         public func compare(

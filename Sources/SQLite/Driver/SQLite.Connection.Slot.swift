@@ -36,12 +36,14 @@ extension SQLite.Connection {
                 switch configuration.checkpoint {
                 case nil: break
                 case .automatic(let pages): core.checkpointAutomatically(at: pages)
+
                 case .concurrent(let pages, let most):
                     core.checkpointAutomatically(at: 0)
                     core.followLog(attachedAt: pages)
                     threshold = max(1, pages)
                     limit = max(1, pages, most)
                 }
+
             case .asFound: break
             }
             self.limit = limit
@@ -156,10 +158,10 @@ extension SQLite.Connection.Slot {
         guard source !== self else {
             throw SQLite.Error(extendedCode: .misuse, message: "a database is not backed up to itself")
         }
-        try core.withLock { (destination: inout sending SQLite.Connection.Core?) throws(SQLite.Error) -> Void in
+        try core.withLock { (destination: inout sending SQLite.Connection.Core?) throws(SQLite.Error) in
             guard let destination else { throw .closed }
             let address = unsafe UInt(bitPattern: destination.pointer)
-            try source.core.withLock { (source: inout sending SQLite.Connection.Core?) throws(SQLite.Error) -> Void in
+            try source.core.withLock { (source: inout sending SQLite.Connection.Core?) throws(SQLite.Error) in
                 guard let source, let destination = unsafe OpaquePointer(bitPattern: address) else { throw .closed }
                 guard let backup = unsafe sqlite3_backup_init(destination, "main", source.pointer, "main") else {
                     throw unsafe SQLite.Error(connection: destination)
@@ -177,9 +179,11 @@ extension SQLite.Connection.Slot.Scope {
     fileprivate func begin(_ core: SQLite.Connection.Core) throws(SQLite.Error) {
         switch self {
         case .read: try core.transact("BEGIN DEFERRED TRANSACTION")
+
         case .guardedRead:
             try core.transact("BEGIN DEFERRED TRANSACTION")
             core.guarded = true
+
         case .write, .rollback: try core.transact("BEGIN IMMEDIATE TRANSACTION")
         case .bare: break
         }
@@ -188,9 +192,11 @@ extension SQLite.Connection.Slot.Scope {
     fileprivate func end(_ core: SQLite.Connection.Core) throws(SQLite.Error) {
         switch self {
         case .read, .write: try core.transact("COMMIT TRANSACTION")
+
         case .guardedRead:
             core.guarded = false
             try core.transact("COMMIT TRANSACTION")
+
         case .rollback: try core.transact("ROLLBACK TRANSACTION")
         case .bare: break
         }

@@ -38,13 +38,16 @@
                     switch event {
                     case .stateUpdate(let event):
                         self = .stateUpdate(stateSerialization: event.stateSerialization)
+
                     case .accountChange(let event):
                         self = .accountChange(changeType: event.changeType)
+
                     case .fetchedDatabaseChanges(let event):
                         self = .fetchedDatabaseChanges(
                             modifications: event.modifications.map(\.zoneID),
                             deletions: event.deletions.map { (zoneID: $0.zoneID, reason: $0.reason) }
                         )
+
                     case .fetchedRecordZoneChanges(let event):
                         self = .fetchedRecordZoneChanges(
                             modifications: event.modifications.map(\.record),
@@ -52,6 +55,7 @@
                                 (recordID: $0.recordID, recordType: $0.recordType)
                             }
                         )
+
                     case .sentDatabaseChanges(let event):
                         self = .sentDatabaseChanges(
                             savedZones: event.savedZones,
@@ -59,6 +63,7 @@
                             deletedZoneIDs: event.deletedZoneIDs,
                             failedZoneDeletes: event.failedZoneDeletes
                         )
+
                     case .sentRecordZoneChanges(let event):
                         self = .sentRecordZoneChanges(
                             savedRecords: event.savedRecords,
@@ -66,18 +71,25 @@
                             deletedRecordIDs: event.deletedRecordIDs,
                             failedRecordDeletes: event.failedRecordDeletes
                         )
+
                     case .willFetchChanges:
                         self = .willFetchChanges
+
                     case .willFetchRecordZoneChanges(let event):
                         self = .willFetchRecordZoneChanges(zoneID: event.zoneID)
+
                     case .didFetchChanges:
                         self = .didFetchChanges
+
                     case .didFetchRecordZoneChanges(let event):
                         self = .didFetchRecordZoneChanges(zoneID: event.zoneID, error: event.error)
+
                     case .willSendChanges(let event):
                         self = .willSendChanges(context: event.context)
+
                     case .didSendChanges(let event):
                         self = .didSendChanges(context: event.context)
+
                     @unknown default:
                         return nil
                     }

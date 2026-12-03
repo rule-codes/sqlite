@@ -154,7 +154,7 @@ let selectOne: ISO.`9075`.Fragment = "SELECT n FROM item WHERE id = 1"
 /// The one row's value, with no decoder between the driver and the caller.
 func one(_ connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Int {
     var total = 0
-    _ = try connection.fetchAll(selectOne) { row throws(ISO.`9075`.Error) -> Void in
+    _ = try connection.fetchAll(selectOne) { row throws(ISO.`9075`.Error) in
         if case .int(let n) = try row.value(at: 0) { total &+= Int(n) }
     }
     return total
@@ -206,7 +206,7 @@ func readRows(_ count: Int, in database: SQLite.Database) throws {
         let start = clock.now
         let total = try database.read { connection throws(ISO.`9075`.Error) -> Int in
             var total = 0
-            _ = try connection.fetchAll(select) { row throws(ISO.`9075`.Error) -> Void in
+            _ = try connection.fetchAll(select) { row throws(ISO.`9075`.Error) in
                 for index in 0..<columns {
                     if case .text(let text) = try row.value(at: index) { total &+= text.utf8.count }
                 }
@@ -223,7 +223,7 @@ func readRows(_ count: Int, in database: SQLite.Database) throws {
     let spans = clock.now
     let viewed = try database.read { connection throws(ISO.`9075`.Error) -> Int in
         var total = 0
-        _ = try connection.fetchAll(select) { row throws(ISO.`9075`.Error) -> Void in
+        _ = try connection.fetchAll(select) { row throws(ISO.`9075`.Error) in
             for index in [1, 2, 3, 6, 7] {
                 // The text where SQLite holds it: no String is made.
                 total &+= try row.text(at: index)?.count ?? 0

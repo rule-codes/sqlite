@@ -239,28 +239,38 @@
                                 at: userModificationTime,
                                 dataManager: dataManager
                             )
+
                         case .bool(let value):
                             setValue(value, forKey: column.name, at: userModificationTime)
+
                         case .double(let value):
                             setValue(value, forKey: column.name, at: userModificationTime)
+
                         case .timestamp(let value):
                             setValue(Date(value), forKey: column.name, at: userModificationTime)
+
                         case .int(let value):
                             setValue(value, forKey: column.name, at: userModificationTime)
+
                         case .null:
                             removeValue(forKey: column.name, at: userModificationTime)
+
                         case .text(let value), .decimal(let value):
                             setValue(value, forKey: column.name, at: userModificationTime)
+
                         case .json(let value):
                             setValue(
                                 String(decoding: value, as: UTF8.self),
                                 forKey: column.name,
                                 at: userModificationTime
                             )
+
                         case .uuid(let value):
                             setValue(String(value).lowercased(), forKey: column.name, at: userModificationTime)
+
                         case .array:
                             throw ISO.`9075`.Value.Failure("SQLite has no array values")
+
                         case .invalid(let failure):
                             throw failure
                         }
@@ -310,25 +320,35 @@
                             switch column.binding {
                             case .blob(let value):
                                 return other.encryptedValues[hash: key] != value.sha256
+
                             case .bool(let value):
                                 return other.encryptedValues[key] != value
+
                             case .double(let value):
                                 return other.encryptedValues[key] != value
+
                             case .timestamp(let value):
                                 return other.encryptedValues[key] != Date(value)
+
                             case .int(let value):
                                 return other.encryptedValues[key] != value
+
                             case .null:
                                 return other.encryptedValues[key] != nil
+
                             case .text(let value), .decimal(let value):
                                 return other.encryptedValues[key] != value
+
                             case .json(let value):
                                 return other.encryptedValues[key] != String(decoding: value, as: UTF8.self)
+
                             case .uuid(let value):
                                 return other.encryptedValues[key] != String(value).lowercased()
+
                             case .array:
                                 failures[key] = .binding(ISO.`9075`.Value.Failure("SQLite has no array values"))
                                 return false
+
                             case .invalid(let failure):
                                 failures[key] = .binding(failure)
                                 return false
@@ -384,6 +404,7 @@
                 case let value as String: value.queryFragment
                 case let value as Data: [Byte](value).queryFragment
                 case let value as Date: Time.Instant(value).queryFragment
+
                 default:
                     "\(ISO.`9075`.Value.invalid(ISO.`9075`.Value.Failure("\(type(of: self)) is not bindable")))"
                 }

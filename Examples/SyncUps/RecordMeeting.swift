@@ -59,8 +59,10 @@ final class RecordMeetingModel: HashableObject {
         switch action {
         case .confirmSave:
             await finishMeeting()
+
         case .confirmDiscard:
             isDismissed = true
+
         case nil:
             break
         }
@@ -304,7 +306,7 @@ struct MeetingTimerView: View {
                 .foregroundStyle(syncUp.theme.accentColor)
             }
             .overlay {
-                ForEach(Array(attendees.enumerated()), id: \.element.id) { index, attendee in
+                ForEach(Array(attendees.enumerated()), id: \.element.id) { index, _ in
                     if index < speakerIndex + 1 {
                         SpeakerArc(totalSpeakers: attendees.count, speakerIndex: index)
                             .rotation(Angle(degrees: -90))

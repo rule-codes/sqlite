@@ -26,9 +26,11 @@ extension MainActorIsolationCheckMacro: DeclarationMacro {
         case "collation":
             subject = "'@DatabaseCollation'"
             decl = "func"
+
         case "property":
             subject = "'@DatabaseFunction'"
             decl = "var"
+
         default:
             subject = "'@DatabaseFunction'"
             decl = "func"

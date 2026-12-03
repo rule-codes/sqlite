@@ -66,10 +66,12 @@ class RemindersSyncEngineDelegate: SyncEngineDelegate {
         switch changeType {
         case .signIn:
             break
+
         case .signOut, .switchAccounts:
             await MainActor.run {
                 isDeleteLocalDataAlertPresented = true
             }
+
         @unknown default:
             break
         }

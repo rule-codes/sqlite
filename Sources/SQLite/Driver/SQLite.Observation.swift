@@ -196,7 +196,7 @@ extension SQLite.Database {
             yieldsFirst: false,
             measures: false,
             same: nil,
-            body: { (_: borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Void in }
+            body: { (_: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in }
         )
         hub.add(subscription)
         let lease = SQLite.Observation<Void>.Lease(subscription, hub: hub)

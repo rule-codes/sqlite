@@ -32,28 +32,28 @@ extension SQLite.Database.Opening: ISO.`9075`.Database {
     public typealias Connection = SQLite.Connection
 
     @_disfavoredOverload
-    public nonisolated(nonsending) func read<Value, Thrown: Swift.Error>(
+    nonisolated(nonsending) public func read<Value, Thrown: Swift.Error>(
         _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
     ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
         try await open(Thrown.self).reading(body)
     }
 
     @_disfavoredOverload
-    public nonisolated(nonsending) func write<Value, Thrown: Swift.Error>(
+    nonisolated(nonsending) public func write<Value, Thrown: Swift.Error>(
         _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
     ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
         try await open(Thrown.self).publishing(.write, body)
     }
 
     @_disfavoredOverload
-    public nonisolated(nonsending) func withRollback<Value, Thrown: Swift.Error>(
+    nonisolated(nonsending) public func withRollback<Value, Thrown: Swift.Error>(
         _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
     ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
         try await open(Thrown.self).writer.run(.rollback, body)
     }
 
     /// The database, with the error `open` threw as a failure of the database.
-    private nonisolated(nonsending) func open<Thrown: Swift.Error>(
+    nonisolated(nonsending) private func open<Thrown: Swift.Error>(
         _: Thrown.Type = Thrown.self
     ) async throws(ISO.`9075`.Failure<Thrown>) -> SQLite.Database {
         switch await opened.value {
@@ -65,7 +65,7 @@ extension SQLite.Database.Opening: ISO.`9075`.Database {
 
 extension SQLite.Database.Opening {
     @_disfavoredOverload
-    public nonisolated(nonsending) func read<Value>(
+    nonisolated(nonsending) public func read<Value>(
         _ body: sending (borrowing SQLite.Connection) throws -> sending Value
     ) async throws -> sending Value {
         do throws(ISO.`9075`.Failure<any Swift.Error>) {
@@ -76,7 +76,7 @@ extension SQLite.Database.Opening {
     }
 
     @_disfavoredOverload
-    public nonisolated(nonsending) func write<Value>(
+    nonisolated(nonsending) public func write<Value>(
         _ body: sending (borrowing SQLite.Connection) throws -> sending Value
     ) async throws -> sending Value {
         do throws(ISO.`9075`.Failure<any Swift.Error>) {
@@ -87,7 +87,7 @@ extension SQLite.Database.Opening {
     }
 
     @_disfavoredOverload
-    public nonisolated(nonsending) func withRollback<Value>(
+    nonisolated(nonsending) public func withRollback<Value>(
         _ body: sending (borrowing SQLite.Connection) throws -> sending Value
     ) async throws -> sending Value {
         do throws(ISO.`9075`.Failure<any Swift.Error>) {
