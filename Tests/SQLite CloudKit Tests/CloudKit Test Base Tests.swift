@@ -22,8 +22,8 @@
     class CloudKitTestBase: @unchecked Sendable {
         let userDatabase: UserDatabase
         let container: MockCloudContainer
-        let syncEngine: SyncEngine
-        let inMemoryDataManager: InMemoryDataManager
+        let syncEngine: SQLite.SyncEngine
+        let inMemoryDataManager: SQLite.InMemoryDataManager
         let notificationCenter: NotificationCenter
         let testClock: ManualClock
         let time: ManualTime
@@ -37,14 +37,14 @@
             accountStatus: CKAccountStatus = .available,
             attachMetadatabase: Bool = false,
             startImmediately: Bool = true,
-            context: SyncEngine.Context = .test,
-            delegate: (any SyncEngineDelegate)? = nil,
+            context: SQLite.SyncEngine.Context = .test,
+            delegate: (any SQLite.SyncEngineDelegate)? = nil,
             prepareDatabase: @Sendable (UserDatabase) async throws -> Void = { _ in }
         ) async throws {
             raisedOpenFileLimit
             let containerIdentifier =
                 "iCloud.org.swift-institute.SQLite.Testing.\(ProcessInfo.processInfo.globallyUniqueString)"
-            let dataManager = InMemoryDataManager()
+            let dataManager = SQLite.InMemoryDataManager()
             dataManager.register()
             let userDatabase = UserDatabase(
                 database: try await cloudKitTestDatabase(
@@ -74,7 +74,7 @@
             self.testClock = testClock
             self.time = time
             self.uuid = uuid
-            self.syncEngine = try await SyncEngine(
+            self.syncEngine = try await SQLite.SyncEngine(
                 container: container,
                 userDatabase: userDatabase,
                 delegate: delegate,
@@ -184,7 +184,7 @@
         }
     }
 
-    extension SyncEngine {
+    extension SQLite.SyncEngine {
         static nonisolated let defaultTestZone = CKRecordZone(zoneName: "zone")
 
         convenience init<
@@ -193,21 +193,21 @@
         >(
             container: MockCloudContainer,
             userDatabase: UserDatabase,
-            delegate: (any SyncEngineDelegate)? = nil,
+            delegate: (any SQLite.SyncEngineDelegate)? = nil,
             tables: repeat (each T1).Type,
             privateTables: repeat (each T2).Type,
             startImmediately: Bool = true,
             context: Context = .test,
             notificationCenter: NotificationCenter = NotificationCenter(),
-            dataManager: InMemoryDataManager = InMemoryDataManager(),
+            dataManager: SQLite.InMemoryDataManager = SQLite.InMemoryDataManager(),
             now: @escaping @Sendable () -> Date = { Date(timeIntervalSince1970: 0) },
             uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = IncrementingUUID().callAsFunction,
             clock: ManualClock = ManualClock()
         ) async throws
         where
-            repeat (each T1).PrimaryKey.QueryOutput: IdentifierStringConvertible,
+            repeat (each T1).PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible,
             repeat (each T1).TableColumns.PrimaryColumn: WritableTableColumnExpression,
-            repeat (each T2).PrimaryKey.QueryOutput: IdentifierStringConvertible,
+            repeat (each T2).PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible,
             repeat (each T2).TableColumns.PrimaryColumn: WritableTableColumnExpression
         {
             var allTables: [any SynchronizableTable] = []
@@ -237,13 +237,13 @@
         convenience init(
             container: MockCloudContainer,
             userDatabase: UserDatabase,
-            delegate: (any SyncEngineDelegate)? = nil,
+            delegate: (any SQLite.SyncEngineDelegate)? = nil,
             tables: [any SynchronizableTable],
             privateTables: [any SynchronizableTable] = [],
             startImmediately: Bool = true,
             context: Context = .test,
             notificationCenter: NotificationCenter = NotificationCenter(),
-            dataManager: InMemoryDataManager = InMemoryDataManager(),
+            dataManager: SQLite.InMemoryDataManager = SQLite.InMemoryDataManager(),
             now: @escaping @Sendable () -> Date = { Date(timeIntervalSince1970: 0) },
             uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = IncrementingUUID().callAsFunction,
             clock: ManualClock = ManualClock()
@@ -287,5 +287,5 @@
     private let previousUserRecordID = CKRecord.ID(recordName: "previousUser")
     private let currentUserRecordID = CKRecord.ID(recordName: "currentUser")
 
-    extension Int: IdentifierStringConvertible {}
+    extension Int: SQLite.IdentifierStringConvertible {}
 #endif
