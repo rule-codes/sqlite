@@ -1,4 +1,4 @@
-public import ISO_9075_Call_Level_Interface
+internal import ISO_9075_Call_Level_Interface
 public import SQL
 import SQL_Test_Support
 public import SQLite

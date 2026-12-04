@@ -1,5 +1,5 @@
-public import ISO_9075_Call_Level_Interface
-public import ISO_9075_Foundation
+package import ISO_9075_Call_Level_Interface
+package import ISO_9075_Foundation
 
 extension ISO.`9075`.Fragment {
     /// `sql` with each `?` outside a quoted literal or identifier bound to the next of `arguments`.
