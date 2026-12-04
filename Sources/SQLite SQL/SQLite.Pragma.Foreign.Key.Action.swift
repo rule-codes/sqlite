@@ -1,6 +1,6 @@
 public import SQL
 
-extension SQLite.Pragma.ForeignKey {
+extension SQLite.Pragma.Foreign.Key {
     /// An action SQLite performs when a referenced row is updated or deleted.
     public enum Action: String, SQL.QueryBindable, Sendable {
         case cascade = "CASCADE"

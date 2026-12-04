@@ -1,8 +1,8 @@
 public import SQL
 
-extension SQLite.Pragma {
+extension SQLite.Pragma.Journal {
     /// A database's rollback-journal or write-ahead-log mode.
-    public enum JournalMode: String, SQL.QueryBindable, Sendable {
+    public enum Mode: String, SQL.QueryBindable, Sendable {
         /// Deletes the rollback journal at the conclusion of each transaction.
         case delete
 
@@ -23,7 +23,7 @@ extension SQLite.Pragma {
     }
 }
 
-extension SQLite.Pragma.JournalMode {
+extension SQLite.Pragma.Journal.Mode {
     /// A statement that reads the current journal mode of the main database.
     public static var get: some SQL.Statement<Self> {
         SQL.Expression("PRAGMA journal_mode")
@@ -35,4 +35,9 @@ extension SQLite.Pragma.JournalMode {
     public static func set(_ mode: Self) -> some SQL.Statement<Self> {
         SQL.Expression("PRAGMA journal_mode = \(raw: mode.rawValue)")
     }
+}
+
+extension SQLite.Pragma {
+    @available(*, deprecated, renamed: "Journal.Mode")
+    public typealias JournalMode = Journal.Mode
 }
