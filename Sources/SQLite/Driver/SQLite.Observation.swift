@@ -19,49 +19,6 @@ extension SQLite.Observation {
     public typealias Failure = ISO.`9075`.Error
 
     public func makeAsyncIterator() -> Iterator { Iterator(token: token) }
-
-    public struct Iterator: AsyncIteratorProtocol {
-        let token: Token
-    }
-
-    /// Lives as long as the sequence and its iterators. Not Sendable, which keeps the sequence on its actor.
-    final class Token {
-        let lease: Lease
-
-        init(_ subscription: SQLite.Subscription<Value>, hub: SQLite.Hub) {
-            self.lease = Lease(subscription, hub: hub)
-        }
-    }
-
-    /// The registration of one followed read: it ends when this is gone.
-    final class Lease: Sendable {
-        let subscription: SQLite.Subscription<Value>
-        let hub: SQLite.Hub
-
-        init(_ subscription: SQLite.Subscription<Value>, hub: SQLite.Hub) {
-            self.subscription = subscription
-            self.hub = hub
-        }
-
-        deinit {
-            subscription.leave()
-            hub.remove(subscription)
-        }
-    }
-}
-
-extension SQLite.Observation.Iterator {
-    public mutating func next() async throws(ISO.`9075`.Error) -> Value? {
-        try await token.subscription.next(isolation: #isolation)?.get()
-    }
-
-    public mutating func next(isolation actor: isolated (any Actor)?) async throws(ISO.`9075`.Error) -> Value? {
-        try await token.subscription.next(isolation: actor)?.get()
-    }
-}
-
-extension SQLite.Observation.Token {
-    var subscription: SQLite.Subscription<Value> { lease.subscription }
 }
 
 extension SQLite.Database {
@@ -155,33 +112,6 @@ extension SQLite.Database {
         }
         return (registered.first, SQLite.Observation(token: SQLite.Observation.Token(registered.subscription, hub: hub)))
     }
-
-    /// A followed read that is registered, and the answer it had then. Made on the writer, so that no commit falls
-    /// between the answer and the registration.
-    struct Registered<Value: Sendable>: Sendable {
-        let first: Value
-        let subscription: SQLite.Subscription<Value>
-
-        init(
-            hub: SQLite.Hub,
-            listener: any Actor,
-            same: (@Sendable (Value, Value) -> Bool)?,
-            body: @escaping @Sendable (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Value,
-            on connection: borrowing SQLite.Connection
-        ) throws(ISO.`9075`.Error) {
-            let (first, region) = try connection.measure(body)
-            self.first = first
-            self.subscription = SQLite.Subscription(
-                isolation: listener,
-                first: first,
-                region: region,
-                yieldsFirst: false,
-                same: same,
-                body: body
-            )
-            hub.add(subscription)
-        }
-    }
 }
 
 extension SQLite.Database {
@@ -210,20 +140,6 @@ extension SQLite.Database {
             let task = Task { await listener.forward(lease, into: continuation) }
             continuation.onTermination = { _ in task.cancel() }
         }
-    }
-}
-
-extension SQLite {
-    /// The actor the stream of ``SQLite/Database/commits(to:)`` listens on.
-    actor Listener {}
-}
-
-extension SQLite.Listener {
-    func forward(_ lease: SQLite.Observation<Void>.Lease, into continuation: AsyncStream<Void>.Continuation) async {
-        while let element = await lease.subscription.next(isolation: self) {
-            if case .success = element { continuation.yield(()) }
-        }
-        continuation.finish()
     }
 }
 

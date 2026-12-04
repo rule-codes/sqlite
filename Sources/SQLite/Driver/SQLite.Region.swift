@@ -7,14 +7,6 @@ extension SQLite {
         /// What has no table to name: a change to the schema, a pragma that sets a value, an attached database.
         var everything = false
     }
-
-    /// What statements read and what they write, as SQLite reports it while it compiles them: a table that a
-    /// trigger or a foreign key action writes is in it, and a table that a statement could write is in it also when
-    /// it changes no row.
-    struct Footprint: Sendable {
-        var reads = Region()
-        var writes = Region()
-    }
 }
 
 extension SQLite.Region {
@@ -28,14 +20,5 @@ extension SQLite.Region {
     func intersects(_ other: Self) -> Bool {
         if isEmpty || other.isEmpty { return false }
         return everything || other.everything || !tables.isDisjoint(with: other.tables)
-    }
-}
-
-extension SQLite.Footprint {
-    var isEmpty: Bool { reads.isEmpty && writes.isEmpty }
-
-    mutating func formUnion(_ other: Self) {
-        reads.formUnion(other.reads)
-        writes.formUnion(other.writes)
     }
 }

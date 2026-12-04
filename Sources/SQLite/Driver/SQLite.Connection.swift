@@ -92,12 +92,6 @@ extension SQLite.Connection {
         }
     }
 
-    /// How a savepoint or transaction ends.
-    public enum Completion: Sendable {
-        case commit
-        case rollback
-    }
-
     private func scope<Thrown: Swift.Error>(
         begin: String,
         commit: String,
