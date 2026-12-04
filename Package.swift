@@ -34,7 +34,6 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
         .package(url: "https://github.com/rule-codes/order", branch: "main"),
         .package(url: "https://github.com/rule-codes/iso-9075", branch: "main"),
-        .package(url: "https://github.com/rule-codes/executors", branch: "main"),
         .package(url: "https://github.com/rule-codes/thread", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-4122", branch: "main"),
         .package(url: "https://github.com/swiftlang/swift-syntax.git", "604.0.0"..<"605.0.0"),
@@ -85,7 +84,7 @@ let package = Package(
             dependencies: [
                 .target(name: "SQLite SQL"),
                 .target(name: "SQLite Shims"),
-                .product(name: "Executors", package: "executors"),
+                .product(name: "Thread Executor", package: "thread"),
                 .product(name: "Thread Actor", package: "thread"),
                 .product(name: "Path", package: "path"),
                 .product(name: "SQL", package: "sql"),
@@ -151,7 +150,7 @@ let package = Package(
                 .product(name: "Path", package: "path"),
                 .product(name: "SQL", package: "sql"),
                 .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
-                .product(name: "Executors", package: "executors"),
+                .product(name: "Thread Executor", package: "thread"),
                 .product(name: "Thread Actor", package: "thread"),
             ],
             path: "Benchmarks/SQLite Benchmark"
