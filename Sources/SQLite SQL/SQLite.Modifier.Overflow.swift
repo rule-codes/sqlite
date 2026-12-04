@@ -1,8 +1,8 @@
-public import ISO_9075_Foundation
-public import SQL
-public import Time
+import ISO_9075_Foundation
+import SQL
+import Time
 
-extension SQLite.DateTimeModifier {
+extension SQLite.Modifier {
     public enum Overflow: Sendable {
         case ceiling
 
@@ -10,7 +10,7 @@ extension SQLite.DateTimeModifier {
     }
 }
 
-extension SQLite.DateTimeModifier.Overflow {
+extension SQLite.Modifier.Overflow {
     var fragment: ISO.`9075`.Fragment {
         switch self {
         case .ceiling: "'ceiling'"

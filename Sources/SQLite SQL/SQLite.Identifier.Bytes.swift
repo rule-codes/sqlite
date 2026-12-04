@@ -3,8 +3,10 @@ public import ISO_9075_Foundation
 public import RFC_4122
 public import SQL
 
-extension IETF.RFC.`4122`.UUID {
-    public struct BytesRepresentation: SQL.QueryRepresentable, Sendable {
+extension SQLite.Identifier {
+    public struct Bytes: SQL.QueryRepresentable, Sendable {
+        // swift-linter:disable:next compound identifier
+        // REASON: witness of SQL.QueryRepresentable.queryOutput, a requirement the sql package names.
         public var queryOutput: IETF.RFC.`4122`.UUID
 
         public init(queryOutput: IETF.RFC.`4122`.UUID) {
@@ -13,11 +15,11 @@ extension IETF.RFC.`4122`.UUID {
     }
 }
 
-extension IETF.RFC.`4122`.UUID.BytesRepresentation: SQL.QueryBindable {
+extension SQLite.Identifier.Bytes: SQL.QueryBindable {
     public var queryBinding: ISO.`9075`.Value { .blob(queryOutput.byteArray.map(Byte.init(bitPattern:))) }
 }
 
-extension IETF.RFC.`4122`.UUID.BytesRepresentation: SQL.QueryDecodable {
+extension SQLite.Identifier.Bytes: SQL.QueryDecodable {
     public init(decoder: inout some SQL.QueryDecoder & ~Escapable) throws(SQL.QueryDecodingError) {
         let bytes = try [Byte](decoder: &decoder)
         do {
@@ -28,11 +30,11 @@ extension IETF.RFC.`4122`.UUID.BytesRepresentation: SQL.QueryDecodable {
     }
 }
 
-extension IETF.RFC.`4122`.UUID.BytesRepresentation: SQLite.ColumnType {
-    public static var typeAffinity: SQLite.TypeAffinity { [Byte].typeAffinity }
+extension SQLite.Identifier.Bytes: SQLite.Affinity.`Protocol` {
+    public static var affinity: SQLite.Affinity { [Byte].affinity }
 }
 
-extension IETF.RFC.`4122`.UUID.BytesRepresentation {
+extension SQLite.Identifier.Bytes {
     public static func _queryFragment(jsonEncoding queryFragment: ISO.`9075`.Fragment) -> ISO.`9075`.Fragment {
         """
         CASE WHEN \(queryFragment) IS NULL THEN NULL ELSE lower(printf('%s-%s-%s-%s-%s', \
@@ -43,4 +45,9 @@ extension IETF.RFC.`4122`.UUID.BytesRepresentation {
         substr(hex(\(queryFragment)), 21, 12))) END
         """
     }
+}
+
+extension IETF.RFC.`4122`.UUID {
+    @available(*, deprecated, renamed: "SQLite.Identifier.Bytes")
+    public typealias BytesRepresentation = SQLite.Identifier.Bytes
 }
