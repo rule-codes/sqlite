@@ -63,265 +63,6 @@ extension SQL.Table {
 
 extension SQLite {
     public struct TemporaryTrigger<On: SQL.Table>: Sendable, SQL.Statement {
-        public typealias From = Never
-        public typealias Joins = ()
-        public typealias QueryValue = ()
-
-        public enum _Old: SQL.AliasName { public static var aliasName: String { "old" } }
-        public enum _New: SQL.AliasName { public static var aliasName: String { "new" } }
-
-        fileprivate enum When: ISO.`9075`.Fragment {
-            case before = "BEFORE"
-            case after = "AFTER"
-            case insteadOf = "INSTEAD OF"
-        }
-
-        public struct Operation: Sendable, SQL.QueryExpression {
-            public typealias QueryValue = ()
-
-            public typealias Old = SQL.TableAlias<On, _Old>.TableColumns
-            public typealias New = SQL.TableAlias<On, _New>.TableColumns
-
-            public static func insert(
-                @SQL.QueryFragmentBuilder<_StatementClause>
-                forEachRow perform: (_ new: New) -> [ISO.`9075`.Fragment],
-                when condition: ((_ new: New) -> any SQL.QueryExpression<Bool>)? = nil
-            ) -> Self {
-                Self(
-                    kind: .insert(operations: perform(On.as(_New.self).columns)),
-                    when: condition?(On.as(_New.self).columns)
-                )
-            }
-
-            @_disfavoredOverload
-            public static func insert(
-                touch updates: (inout SQL.Updates<On>) -> Void,
-                when condition: ((_ new: New) -> any SQL.QueryExpression<Bool>)? = nil
-            ) -> Self {
-                insert(
-                    forEachRow: { new in
-                        On
-                            .where { $0.rowid.eq(new.rowid) }
-                            .update { updates(&$0) }
-                    },
-                    when: condition
-                )
-            }
-
-            @_disfavoredOverload
-            public static func insert<D: _OptionalPromotable<Time.Instant?>>(
-                touch dateColumn: KeyPath<On.TableColumns, SQL.TableColumn<On, D>>,
-                when condition: ((_ new: New) -> any SQL.QueryExpression<Bool>)? = nil
-            ) -> Self {
-                insert(
-                    touch: dateColumn,
-                    date: SQL.Expression<D>(subsecDateTime()),
-                    when: condition
-                )
-            }
-
-            @_disfavoredOverload
-            public static func insert<D: _OptionalPromotable<Time.Instant?>>(
-                touch dateColumn: KeyPath<On.TableColumns, SQL.TableColumn<On, D>>,
-                date dateFunction: some SQL.QueryExpression<D>,
-                when condition: ((_ new: New) -> any SQL.QueryExpression<Bool>)? = nil
-            ) -> Self {
-                insert(
-                    touch: { $0[dynamicMember: dateColumn] = dateFunction },
-                    when: condition
-                )
-            }
-
-            public static func update(
-                @SQL.QueryFragmentBuilder<_StatementClause>
-                forEachRow perform: (_ old: Old, _ new: New) -> [ISO.`9075`.Fragment],
-                when condition: ((_ old: Old, _ new: New) -> any SQL.QueryExpression<Bool>)? = nil
-            ) -> Self {
-                update(
-                    of: { _ in },
-                    forEachRow: perform,
-                    when: condition
-                )
-            }
-
-            public static func update<each Column: _TableColumnExpression>(
-                of columns: (On.TableColumns) -> (repeat each Column),
-                @SQL.QueryFragmentBuilder<_StatementClause>
-                forEachRow perform: (_ old: Old, _ new: New) -> [ISO.`9075`.Fragment],
-                when condition: ((_ old: Old, _ new: New) -> any SQL.QueryExpression<Bool>)? = nil
-            ) -> Self {
-                Self(
-                    kind: .update(
-                        operations: perform(On.as(_Old.self).columns, On.as(_New.self).columns),
-                        columnNames: {
-                            var columnNames: [String] = []
-                            for column in repeat each columns(On.columns) {
-                                columnNames.append(contentsOf: column._names)
-                            }
-                            return columnNames
-                        }()
-                    ),
-                    when: condition?(On.as(_Old.self).columns, On.as(_New.self).columns)
-                )
-            }
-
-            @_disfavoredOverload
-            public static func update(
-                touch updates: (inout SQL.Updates<On>) -> Void,
-                when condition: ((_ old: Old, _ new: New) -> any SQL.QueryExpression<Bool>)? = nil
-            ) -> Self {
-                update(
-                    forEachRow: { _, new in
-                        On
-                            .where { $0.rowid.eq(new.rowid) }
-                            .update { updates(&$0) }
-                    },
-                    when: condition
-                )
-            }
-
-            @_disfavoredOverload
-            public static func update<D: _OptionalPromotable<Time.Instant?>>(
-                touch dateColumn: KeyPath<On.TableColumns, SQL.TableColumn<On, D>>,
-                when condition: ((_ old: Old, _ new: New) -> any SQL.QueryExpression<Bool>)? = nil
-            ) -> Self {
-                update(
-                    touch: dateColumn,
-                    date: SQL.Expression<D>(subsecDateTime()),
-                    when: condition
-                )
-            }
-
-            @_disfavoredOverload
-            public static func update<D: _OptionalPromotable<Time.Instant?>>(
-                touch dateColumn: KeyPath<On.TableColumns, SQL.TableColumn<On, D>>,
-                date dateFunction: some SQL.QueryExpression<D>,
-                when condition: ((_ old: Old, _ new: New) -> any SQL.QueryExpression<Bool>)? = nil
-            ) -> Self {
-                update(
-                    touch: { $0[dynamicMember: dateColumn] = dateFunction },
-                    when: condition
-                )
-            }
-
-            @_disfavoredOverload
-            public static func update<each Column: _TableColumnExpression>(
-                of columns: (On.TableColumns) -> (repeat each Column),
-                touch updates: (inout SQL.Updates<On>) -> Void,
-                when condition: ((_ old: Old, _ new: New) -> any SQL.QueryExpression<Bool>)? = nil
-            ) -> Self {
-                update(
-                    of: columns,
-                    forEachRow: { _, new in
-                        On
-                            .where { $0.rowid.eq(new.rowid) }
-                            .update { updates(&$0) }
-                    },
-                    when: condition
-                )
-            }
-
-            @_disfavoredOverload
-            public static func update<each Column: _TableColumnExpression, D: _OptionalPromotable<Time.Instant?>>(
-                of columns: (On.TableColumns) -> (repeat each Column),
-                touch dateColumn: KeyPath<On.TableColumns, SQL.TableColumn<On, D>>,
-                when condition: ((_ old: Old, _ new: New) -> any SQL.QueryExpression<Bool>)? = nil
-            ) -> Self {
-                update(
-                    of: columns,
-                    touch: dateColumn,
-                    date: SQL.Expression<D>(subsecDateTime()),
-                    when: condition
-                )
-            }
-
-            @_disfavoredOverload
-            public static func update<each Column: _TableColumnExpression, D: _OptionalPromotable<Time.Instant?>>(
-                of columns: (On.TableColumns) -> (repeat each Column),
-                touch dateColumn: KeyPath<On.TableColumns, SQL.TableColumn<On, D>>,
-                date dateFunction: some SQL.QueryExpression<D>,
-                when condition: ((_ old: Old, _ new: New) -> any SQL.QueryExpression<Bool>)? = nil
-            ) -> Self {
-                update(
-                    of: columns,
-                    touch: { $0[dynamicMember: dateColumn] = dateFunction },
-                    when: condition
-                )
-            }
-
-            public static func delete(
-                @SQL.QueryFragmentBuilder<_StatementClause>
-                forEachRow perform: (_ old: Old) -> [ISO.`9075`.Fragment],
-                when condition: ((_ old: Old) -> any SQL.QueryExpression<Bool>)? = nil
-            ) -> Self {
-                Self(
-                    kind: .delete(operations: perform(On.as(_Old.self).columns)),
-                    when: condition?(On.as(_Old.self).columns)
-                )
-            }
-
-            private enum Kind {
-                case insert(operations: [ISO.`9075`.Fragment])
-                case update(operations: [ISO.`9075`.Fragment], columnNames: [String])
-                case delete(operations: [ISO.`9075`.Fragment])
-            }
-
-            private let kind: Kind
-            private let when: ISO.`9075`.Fragment?
-
-            private init(
-                kind: @autoclosure () -> Kind,
-                when: @autoclosure () -> (any SQL.QueryExpression<Bool>)?
-            ) {
-                let (kind, when) = $_isCreatingTemporaryTrigger.withValue(true) {
-                    (kind(), when()?.queryFragment)
-                }
-                self.kind = kind
-                self.when = when
-            }
-
-            public var queryFragment: ISO.`9075`.Fragment {
-                var query: ISO.`9075`.Fragment = ""
-                let statements: [ISO.`9075`.Fragment]
-                switch kind {
-                case .insert(let begin):
-                    query.append("INSERT")
-                    statements = begin
-
-                case .update(let begin, let columnNames):
-                    query.append("UPDATE")
-                    if !columnNames.isEmpty {
-                        query.append(
-                            " OF \(columnNames.map { ISO.`9075`.Fragment(quote: $0) }.joined(separator: ", "))"
-                        )
-                    }
-                    statements = begin
-
-                case .delete(let begin):
-                    query.append("DELETE")
-                    statements = begin
-                }
-                query.append(" ON \(On.self)\(.newlineOrSpace)FOR EACH ROW")
-                if let when {
-                    query.append(" WHEN \(when)")
-                }
-                query.append(" BEGIN")
-                for statement in statements {
-                    query.append("\(.newlineOrSpace)\(statement.indented());")
-                }
-                query.append("\(.newlineOrSpace)END")
-                return query
-            }
-
-            fileprivate var description: String {
-                switch kind {
-                case .insert: "after_insert"
-                case .update: "after_update"
-                case .delete: "after_delete"
-                }
-            }
-        }
-
         fileprivate let name: String?
         fileprivate let ifNotExists: Bool
         fileprivate let operation: Operation
@@ -329,30 +70,301 @@ extension SQLite {
         fileprivate let fileID: StaticString
         fileprivate let line: UInt
         fileprivate let column: UInt
+    }
+}
 
-        public func drop(ifExists: Bool = false) -> some SQL.Statement<()> {
-            var query: ISO.`9075`.Fragment = "DROP TRIGGER"
-            if ifExists {
-                query.append(" IF EXISTS")
+extension SQLite.TemporaryTrigger {
+    public typealias From = Never
+    public typealias Joins = ()
+    public typealias QueryValue = ()
+
+    public enum _Old: SQL.AliasName {}
+    public enum _New: SQL.AliasName {}
+
+    fileprivate enum When: ISO.`9075`.Fragment {
+        case before = "BEFORE"
+        case after = "AFTER"
+        case insteadOf = "INSTEAD OF"
+    }
+
+    public struct Operation: Sendable, SQL.QueryExpression {
+        private let kind: Kind
+        private let when: ISO.`9075`.Fragment?
+
+        private init(
+            kind: @autoclosure () -> Kind,
+            when: @autoclosure () -> (any SQL.QueryExpression<Bool>)?
+        ) {
+            let (kind, when) = $_isCreatingTemporaryTrigger.withValue(true) {
+                (kind(), when()?.queryFragment)
             }
-            query.append(" \(triggerName)")
-            return SQL.Expression(query)
-        }
-
-        public var query: ISO.`9075`.Fragment {
-            var query: ISO.`9075`.Fragment = "CREATE TEMPORARY TRIGGER"
-            if ifNotExists {
-                query.append(" IF NOT EXISTS")
-            }
-            query.append("\(.newlineOrSpace)\(triggerName.indented())")
-            query.append("\(.newlineOrSpace)\(when.rawValue) \(operation)")
-            return query.compiled(statementType: "CREATE TEMPORARY TRIGGER")
-        }
-
-        private var triggerName: ISO.`9075`.Fragment {
-            "\(quote: name ?? "\(operation.description)_on_\(On.tableName)@\(fileID):\(line):\(column)")"
+            self.kind = kind
+            self.when = when
         }
     }
+
+    public func drop(ifExists: Bool = false) -> some SQL.Statement<()> {
+        var query: ISO.`9075`.Fragment = "DROP TRIGGER"
+        if ifExists {
+            query.append(" IF EXISTS")
+        }
+        query.append(" \(triggerName)")
+        return SQL.Expression(query)
+    }
+
+    public var query: ISO.`9075`.Fragment {
+        var query: ISO.`9075`.Fragment = "CREATE TEMPORARY TRIGGER"
+        if ifNotExists {
+            query.append(" IF NOT EXISTS")
+        }
+        query.append("\(.newlineOrSpace)\(triggerName.indented())")
+        query.append("\(.newlineOrSpace)\(when.rawValue) \(operation)")
+        return query.compiled(statementType: "CREATE TEMPORARY TRIGGER")
+    }
+
+    private var triggerName: ISO.`9075`.Fragment {
+        "\(quote: name ?? "\(operation.description)_on_\(On.tableName)@\(fileID):\(line):\(column)")"
+    }
+}
+
+extension SQLite.TemporaryTrigger._Old {
+    public static var aliasName: String { "old" }
+}
+
+extension SQLite.TemporaryTrigger._New {
+    public static var aliasName: String { "new" }
+}
+
+extension SQLite.TemporaryTrigger.Operation {
+        public typealias QueryValue = ()
+
+        public typealias Old = SQL.TableAlias<On, SQLite.TemporaryTrigger<On>._Old>.TableColumns
+        public typealias New = SQL.TableAlias<On, SQLite.TemporaryTrigger<On>._New>.TableColumns
+
+        fileprivate enum Kind {
+            case insert(operations: [ISO.`9075`.Fragment])
+            case update(operations: [ISO.`9075`.Fragment], columnNames: [String])
+            case delete(operations: [ISO.`9075`.Fragment])
+        }
+
+        public static func insert(
+            @SQL.QueryFragmentBuilder<_StatementClause>
+            forEachRow perform: (_ new: New) -> [ISO.`9075`.Fragment],
+            when condition: ((_ new: New) -> any SQL.QueryExpression<Bool>)? = nil
+        ) -> Self {
+            Self(
+                kind: .insert(operations: perform(On.as(SQLite.TemporaryTrigger<On>._New.self).columns)),
+                when: condition?(On.as(SQLite.TemporaryTrigger<On>._New.self).columns)
+            )
+        }
+
+        @_disfavoredOverload
+        public static func insert(
+            touch updates: (inout SQL.Updates<On>) -> Void,
+            when condition: ((_ new: New) -> any SQL.QueryExpression<Bool>)? = nil
+        ) -> Self {
+            insert(
+                forEachRow: { new in
+                    On
+                        .where { $0.rowid.eq(new.rowid) }
+                        .update { updates(&$0) }
+                },
+                when: condition
+            )
+        }
+
+        @_disfavoredOverload
+        public static func insert<D: _OptionalPromotable<Time.Instant?>>(
+            touch dateColumn: KeyPath<On.TableColumns, SQL.TableColumn<On, D>>,
+            when condition: ((_ new: New) -> any SQL.QueryExpression<Bool>)? = nil
+        ) -> Self {
+            insert(
+                touch: dateColumn,
+                date: SQL.Expression<D>(subsecDateTime()),
+                when: condition
+            )
+        }
+
+        @_disfavoredOverload
+        public static func insert<D: _OptionalPromotable<Time.Instant?>>(
+            touch dateColumn: KeyPath<On.TableColumns, SQL.TableColumn<On, D>>,
+            date dateFunction: some SQL.QueryExpression<D>,
+            when condition: ((_ new: New) -> any SQL.QueryExpression<Bool>)? = nil
+        ) -> Self {
+            insert(
+                touch: { $0[dynamicMember: dateColumn] = dateFunction },
+                when: condition
+            )
+        }
+
+        public static func update(
+            @SQL.QueryFragmentBuilder<_StatementClause>
+            forEachRow perform: (_ old: Old, _ new: New) -> [ISO.`9075`.Fragment],
+            when condition: ((_ old: Old, _ new: New) -> any SQL.QueryExpression<Bool>)? = nil
+        ) -> Self {
+            update(
+                of: { _ in },
+                forEachRow: perform,
+                when: condition
+            )
+        }
+
+        public static func update<each Column: _TableColumnExpression>(
+            of columns: (On.TableColumns) -> (repeat each Column),
+            @SQL.QueryFragmentBuilder<_StatementClause>
+            forEachRow perform: (_ old: Old, _ new: New) -> [ISO.`9075`.Fragment],
+            when condition: ((_ old: Old, _ new: New) -> any SQL.QueryExpression<Bool>)? = nil
+        ) -> Self {
+            Self(
+                kind: .update(
+                    operations: perform(On.as(SQLite.TemporaryTrigger<On>._Old.self).columns, On.as(SQLite.TemporaryTrigger<On>._New.self).columns),
+                    columnNames: {
+                        var columnNames: [String] = []
+                        for column in repeat each columns(On.columns) {
+                            columnNames.append(contentsOf: column._names)
+                        }
+                        return columnNames
+                    }()
+                ),
+                when: condition?(On.as(SQLite.TemporaryTrigger<On>._Old.self).columns, On.as(SQLite.TemporaryTrigger<On>._New.self).columns)
+            )
+        }
+
+        @_disfavoredOverload
+        public static func update(
+            touch updates: (inout SQL.Updates<On>) -> Void,
+            when condition: ((_ old: Old, _ new: New) -> any SQL.QueryExpression<Bool>)? = nil
+        ) -> Self {
+            update(
+                forEachRow: { _, new in
+                    On
+                        .where { $0.rowid.eq(new.rowid) }
+                        .update { updates(&$0) }
+                },
+                when: condition
+            )
+        }
+
+        @_disfavoredOverload
+        public static func update<D: _OptionalPromotable<Time.Instant?>>(
+            touch dateColumn: KeyPath<On.TableColumns, SQL.TableColumn<On, D>>,
+            when condition: ((_ old: Old, _ new: New) -> any SQL.QueryExpression<Bool>)? = nil
+        ) -> Self {
+            update(
+                touch: dateColumn,
+                date: SQL.Expression<D>(subsecDateTime()),
+                when: condition
+            )
+        }
+
+        @_disfavoredOverload
+        public static func update<D: _OptionalPromotable<Time.Instant?>>(
+            touch dateColumn: KeyPath<On.TableColumns, SQL.TableColumn<On, D>>,
+            date dateFunction: some SQL.QueryExpression<D>,
+            when condition: ((_ old: Old, _ new: New) -> any SQL.QueryExpression<Bool>)? = nil
+        ) -> Self {
+            update(
+                touch: { $0[dynamicMember: dateColumn] = dateFunction },
+                when: condition
+            )
+        }
+
+        @_disfavoredOverload
+        public static func update<each Column: _TableColumnExpression>(
+            of columns: (On.TableColumns) -> (repeat each Column),
+            touch updates: (inout SQL.Updates<On>) -> Void,
+            when condition: ((_ old: Old, _ new: New) -> any SQL.QueryExpression<Bool>)? = nil
+        ) -> Self {
+            update(
+                of: columns,
+                forEachRow: { _, new in
+                    On
+                        .where { $0.rowid.eq(new.rowid) }
+                        .update { updates(&$0) }
+                },
+                when: condition
+            )
+        }
+
+        @_disfavoredOverload
+        public static func update<each Column: _TableColumnExpression, D: _OptionalPromotable<Time.Instant?>>(
+            of columns: (On.TableColumns) -> (repeat each Column),
+            touch dateColumn: KeyPath<On.TableColumns, SQL.TableColumn<On, D>>,
+            when condition: ((_ old: Old, _ new: New) -> any SQL.QueryExpression<Bool>)? = nil
+        ) -> Self {
+            update(
+                of: columns,
+                touch: dateColumn,
+                date: SQL.Expression<D>(subsecDateTime()),
+                when: condition
+            )
+        }
+
+        @_disfavoredOverload
+        public static func update<each Column: _TableColumnExpression, D: _OptionalPromotable<Time.Instant?>>(
+            of columns: (On.TableColumns) -> (repeat each Column),
+            touch dateColumn: KeyPath<On.TableColumns, SQL.TableColumn<On, D>>,
+            date dateFunction: some SQL.QueryExpression<D>,
+            when condition: ((_ old: Old, _ new: New) -> any SQL.QueryExpression<Bool>)? = nil
+        ) -> Self {
+            update(
+                of: columns,
+                touch: { $0[dynamicMember: dateColumn] = dateFunction },
+                when: condition
+            )
+        }
+
+        public static func delete(
+            @SQL.QueryFragmentBuilder<_StatementClause>
+            forEachRow perform: (_ old: Old) -> [ISO.`9075`.Fragment],
+            when condition: ((_ old: Old) -> any SQL.QueryExpression<Bool>)? = nil
+        ) -> Self {
+            Self(
+                kind: .delete(operations: perform(On.as(SQLite.TemporaryTrigger<On>._Old.self).columns)),
+                when: condition?(On.as(SQLite.TemporaryTrigger<On>._Old.self).columns)
+            )
+        }
+
+        public var queryFragment: ISO.`9075`.Fragment {
+            var query: ISO.`9075`.Fragment = ""
+            let statements: [ISO.`9075`.Fragment]
+            switch kind {
+            case .insert(let begin):
+                query.append("INSERT")
+                statements = begin
+
+            case .update(let begin, let columnNames):
+                query.append("UPDATE")
+                if !columnNames.isEmpty {
+                    query.append(
+                        " OF \(columnNames.map { ISO.`9075`.Fragment(quote: $0) }.joined(separator: ", "))"
+                    )
+                }
+                statements = begin
+
+            case .delete(let begin):
+                query.append("DELETE")
+                statements = begin
+            }
+            query.append(" ON \(On.self)\(.newlineOrSpace)FOR EACH ROW")
+            if let when {
+                query.append(" WHEN \(when)")
+            }
+            query.append(" BEGIN")
+            for statement in statements {
+                query.append("\(.newlineOrSpace)\(statement.indented());")
+            }
+            query.append("\(.newlineOrSpace)END")
+            return query
+        }
+
+        fileprivate var description: String {
+            switch kind {
+            case .insert: "after_insert"
+            case .update: "after_update"
+            case .delete: "after_delete"
+            }
+        }
 }
 
 @TaskLocal public var _isCreatingTemporaryTrigger = false

@@ -214,50 +214,56 @@ extension SQLite {
         Key: SQL.QueryRepresentable & SQL.QueryBindable,
         Value: SQL.QueryRepresentable & SQL.QueryBindable
     >: SQL.Table {
-        public static var tableName: String { "json_each" }
-
-        public static var columns: TableColumns { TableColumns() }
-
-        public static var _columnWidth: Int { 2 }
-
         public let key: Key.QueryOutput
 
         public let value: Value.QueryOutput
+    }
+}
 
-        fileprivate static func select(from tableReference: ISO.`9075`.Fragment) -> SQL.SelectOf<JSONEach> {
-            var select = all.asSelect()
-            select.tableReference = tableReference
-            return select
-        }
+extension SQLite.JSONEach {
+    public static var tableName: String { "json_each" }
 
-        public struct TableColumns: SQL.TableDefinition, Sendable {
-            public typealias QueryValue = JSONEach
+    public static var columns: TableColumns { TableColumns() }
 
-            public static var allColumns: [SQL.Column<QueryValue>] {
-                TableColumns().key._columns + TableColumns().value._columns
-            }
+    public static var _columnWidth: Int { 2 }
 
-            public static var writableColumns: [SQL.Column<QueryValue>] { [] }
+    fileprivate static func select(from tableReference: ISO.`9075`.Fragment) -> SQL.SelectOf<Self> {
+        var select = all.asSelect()
+        select.tableReference = tableReference
+        return select
+    }
 
-            public var key: SQL.GeneratedColumn<JSONEach, Key> {
-                SQL.GeneratedColumn("key", keyPath: \JSONEach.key)
-            }
+    public struct TableColumns: SQL.TableDefinition, Sendable {}
 
-            public var value: SQL.GeneratedColumn<JSONEach, Value> {
-                SQL.GeneratedColumn("value", keyPath: \JSONEach.value)
-            }
-        }
+    public struct Selection: SQL.TableExpression {
+        public let allColumns: [ISO.`9075`.Fragment]
 
-        public struct Selection: SQL.TableExpression {
-            public typealias QueryValue = JSONEach
-
-            public let allColumns: [ISO.`9075`.Fragment]
-
-            public init(allColumns: [ISO.`9075`.Fragment]) {
-                self.allColumns = allColumns
-            }
+        public init(allColumns: [ISO.`9075`.Fragment]) {
+            self.allColumns = allColumns
         }
     }
+}
+
+extension SQLite.JSONEach.TableColumns {
+    public typealias QueryValue = SQLite.JSONEach<Key, Value>
+
+    public static var allColumns: [SQL.Column<QueryValue>] {
+        Self().key._columns + Self().value._columns
+    }
+
+    public static var writableColumns: [SQL.Column<QueryValue>] { [] }
+
+    public var key: SQL.GeneratedColumn<QueryValue, Key> {
+        SQL.GeneratedColumn("key", keyPath: \QueryValue.key)
+    }
+
+    public var value: SQL.GeneratedColumn<QueryValue, Value> {
+        SQL.GeneratedColumn("value", keyPath: \QueryValue.value)
+    }
+}
+
+extension SQLite.JSONEach.Selection {
+    public typealias QueryValue = SQLite.JSONEach<Key, Value>
 }
 
 extension SQLite.JSONEach: SQL.QueryRepresentable {
@@ -280,50 +286,56 @@ extension SQLite {
         Key: SQL.QueryRepresentable & SQL.QueryBindable,
         Value: SQL.QueryRepresentable & SQL.QueryBindable
     >: SQL.Table {
-        public static var tableName: String { "jsonb_each" }
-
-        public static var columns: TableColumns { TableColumns() }
-
-        public static var _columnWidth: Int { 2 }
-
         public let key: Key.QueryOutput
 
         public let value: Value.QueryOutput
+    }
+}
 
-        fileprivate static func select(from tableReference: ISO.`9075`.Fragment) -> SQL.SelectOf<JSONBEach> {
-            var select = all.asSelect()
-            select.tableReference = tableReference
-            return select
-        }
+extension SQLite.JSONBEach {
+    public static var tableName: String { "jsonb_each" }
 
-        public struct TableColumns: SQL.TableDefinition, Sendable {
-            public typealias QueryValue = JSONBEach
+    public static var columns: TableColumns { TableColumns() }
 
-            public static var allColumns: [SQL.Column<QueryValue>] {
-                TableColumns().key._columns + TableColumns().value._columns
-            }
+    public static var _columnWidth: Int { 2 }
 
-            public static var writableColumns: [SQL.Column<QueryValue>] { [] }
+    fileprivate static func select(from tableReference: ISO.`9075`.Fragment) -> SQL.SelectOf<Self> {
+        var select = all.asSelect()
+        select.tableReference = tableReference
+        return select
+    }
 
-            public var key: SQL.GeneratedColumn<JSONBEach, Key> {
-                SQL.GeneratedColumn("key", keyPath: \JSONBEach.key)
-            }
+    public struct TableColumns: SQL.TableDefinition, Sendable {}
 
-            public var value: SQL.GeneratedColumn<JSONBEach, Value> {
-                SQL.GeneratedColumn("value", keyPath: \JSONBEach.value)
-            }
-        }
+    public struct Selection: SQL.TableExpression {
+        public let allColumns: [ISO.`9075`.Fragment]
 
-        public struct Selection: SQL.TableExpression {
-            public typealias QueryValue = JSONBEach
-
-            public let allColumns: [ISO.`9075`.Fragment]
-
-            public init(allColumns: [ISO.`9075`.Fragment]) {
-                self.allColumns = allColumns
-            }
+        public init(allColumns: [ISO.`9075`.Fragment]) {
+            self.allColumns = allColumns
         }
     }
+}
+
+extension SQLite.JSONBEach.TableColumns {
+    public typealias QueryValue = SQLite.JSONBEach<Key, Value>
+
+    public static var allColumns: [SQL.Column<QueryValue>] {
+        Self().key._columns + Self().value._columns
+    }
+
+    public static var writableColumns: [SQL.Column<QueryValue>] { [] }
+
+    public var key: SQL.GeneratedColumn<QueryValue, Key> {
+        SQL.GeneratedColumn("key", keyPath: \QueryValue.key)
+    }
+
+    public var value: SQL.GeneratedColumn<QueryValue, Value> {
+        SQL.GeneratedColumn("value", keyPath: \QueryValue.value)
+    }
+}
+
+extension SQLite.JSONBEach.Selection {
+    public typealias QueryValue = SQLite.JSONBEach<Key, Value>
 }
 
 extension SQLite.JSONBEach: SQL.QueryRepresentable {
