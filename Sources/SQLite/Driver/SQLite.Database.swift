@@ -204,8 +204,8 @@ extension SQLite.Database {
         // swift-linter:disable:next untyped throws
         // REASON: the overload for a body with an untyped `throws`: what the body throws is any error, and it is thrown as the body threw it.
         _ body: sending (borrowing SQLite.Connection) throws -> sending Value
-    // swift-linter:disable:next untyped throws
-    // REASON: the overload for a body with an untyped `throws`: what the body throws is any error, and it is thrown as the body threw it.
+        // swift-linter:disable:next untyped throws
+        // REASON: the overload for a body with an untyped `throws`: what the body throws is any error, and it is thrown as the body threw it.
     ) async throws -> sending Value {
         do throws(ISO.`9075`.Failure<any Swift.Error>) {
             return try await reading(body)
@@ -219,8 +219,8 @@ extension SQLite.Database {
         // swift-linter:disable:next untyped throws
         // REASON: the overload for a body with an untyped `throws`: what the body throws is any error, and it is thrown as the body threw it.
         _ body: sending (borrowing SQLite.Connection) throws -> sending Value
-    // swift-linter:disable:next untyped throws
-    // REASON: the overload for a body with an untyped `throws`: what the body throws is any error, and it is thrown as the body threw it.
+        // swift-linter:disable:next untyped throws
+        // REASON: the overload for a body with an untyped `throws`: what the body throws is any error, and it is thrown as the body threw it.
     ) async throws -> sending Value {
         do throws(ISO.`9075`.Failure<any Swift.Error>) {
             return try await publishing(.write, body)
@@ -236,8 +236,8 @@ extension SQLite.Database {
         // swift-linter:disable:next untyped throws
         // REASON: the overload for a body with an untyped `throws`: what the body throws is any error, and it is thrown as the body threw it.
         _ body: sending (borrowing SQLite.Connection) throws -> sending Value
-    // swift-linter:disable:next untyped throws
-    // REASON: the overload for a body with an untyped `throws`: what the body throws is any error, and it is thrown as the body threw it.
+        // swift-linter:disable:next untyped throws
+        // REASON: the overload for a body with an untyped `throws`: what the body throws is any error, and it is thrown as the body threw it.
     ) async throws -> sending Value {
         do throws(ISO.`9075`.Failure<any Swift.Error>) {
             return try await writer.run(.rollback, body)
@@ -252,8 +252,8 @@ extension SQLite.Database {
         // swift-linter:disable:next untyped throws
         // REASON: the overload for a body with an untyped `throws`: what the body throws is any error, and it is thrown as the body threw it.
         _ body: sending (borrowing SQLite.Connection) throws -> sending Value
-    // swift-linter:disable:next untyped throws
-    // REASON: the overload for a body with an untyped `throws`: what the body throws is any error, and it is thrown as the body threw it.
+        // swift-linter:disable:next untyped throws
+        // REASON: the overload for a body with an untyped `throws`: what the body throws is any error, and it is thrown as the body threw it.
     ) async throws -> sending Value {
         do throws(ISO.`9075`.Failure<any Swift.Error>) {
             return try await publishing(transaction.scope, body)
@@ -268,8 +268,8 @@ extension SQLite.Database {
         // swift-linter:disable:next untyped throws
         // REASON: the overload for a body with an untyped `throws`: what the body throws is any error, and it is thrown as the body threw it.
         _ body: sending (borrowing SQLite.Connection) throws -> sending Value
-    // swift-linter:disable:next untyped throws
-    // REASON: the overload for a body with an untyped `throws`: what the body throws is any error, and it is thrown as the body threw it.
+        // swift-linter:disable:next untyped throws
+        // REASON: the overload for a body with an untyped `throws`: what the body throws is any error, and it is thrown as the body threw it.
     ) throws -> sending Value {
         do throws(ISO.`9075`.Failure<any Swift.Error>) {
             return try direct.run(readers == nil ? .guardedRead : .read, body)
@@ -396,8 +396,8 @@ extension SQLite.Database {
         // swift-linter:disable:next untyped throws
         // REASON: the deprecated forwarder of the overload for a body with an untyped `throws`.
         _ body: sending (borrowing SQLite.Connection) throws -> sending Value
-    // swift-linter:disable:next untyped throws
-    // REASON: the deprecated forwarder of the overload for a body with an untyped `throws`.
+        // swift-linter:disable:next untyped throws
+        // REASON: the deprecated forwarder of the overload for a body with an untyped `throws`.
     ) async throws -> sending Value {
         try await write(transaction: .omitted, body)
     }

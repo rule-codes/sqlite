@@ -39,7 +39,6 @@ extension SQL.QueryExpression where QueryValue: SQLite.Affinity.`Protocol` {
     }
 }
 
-
 extension SQLite.Affinity.`Protocol` where Self: BinaryInteger {
     public static var affinity: SQLite.Affinity { .integer }
 }
