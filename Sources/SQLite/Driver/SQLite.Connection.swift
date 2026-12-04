@@ -145,3 +145,12 @@ extension SQL.Fetching where Base: SQL::SQL.Statement & Copyable {
         try connection.fetchAll(base.query) { row in SQLite.Row(row) }
     }
 }
+
+extension SQLite.Connection {
+    /// Inserts the rows `build` lists, in order.
+    public borrowing func seed(@SQL.SeedsBuilder _ build: () -> [SQL.Seed]) throws(ISO.`9075`.Error) {
+        for insert in SQL.Seeds(build) {
+            try insert.execute(self)
+        }
+    }
+}
