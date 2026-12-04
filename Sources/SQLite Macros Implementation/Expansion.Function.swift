@@ -5,9 +5,11 @@ public import SwiftSyntax
 import SwiftSyntaxBuilder
 public import SwiftSyntaxMacros
 
-public enum DatabaseFunctionMacro {}
+extension Expansion {
+    public enum Function {}
+}
 
-extension DatabaseFunctionMacro: PeerMacro {
+extension Expansion.Function: PeerMacro {
     public static func expansion<D: DeclSyntaxProtocol, C: MacroExpansionContext>(
         of node: AttributeSyntax,
         providingPeersOf declaration: D,
@@ -90,7 +92,13 @@ extension DatabaseFunctionMacro: PeerMacro {
                         isDeterministic = bool.literal.tokenKind == .keyword(.true)
 
                     case let argument?:
-                        fatalError("Unexpected argument: \(argument)")
+                        context.diagnose(
+                            Diagnostic(
+                                node: argument,
+                                message: MacroExpansionErrorMessage("Unexpected argument: \(argument)")
+                            )
+                        )
+                        return []
                     }
                 }
             }
@@ -341,7 +349,13 @@ extension DatabaseFunctionMacro: PeerMacro {
                     isDeterministic = bool.literal.tokenKind == .keyword(.true)
 
                 case let argument?:
-                    fatalError("Unexpected argument: \(argument)")
+                    context.diagnose(
+                        Diagnostic(
+                            node: argument,
+                            message: MacroExpansionErrorMessage("Unexpected argument: \(argument)")
+                        )
+                    )
+                    return []
                 }
             }
         }
@@ -500,18 +514,19 @@ extension DatabaseFunctionMacro: PeerMacro {
             signature.parameterClause = parameterClause
             let label = firstName.map { "\($0.trimmedDescription): " } ?? ""
             aggregateLabel = label
-            if baseType != nil {
-                projectedCallSyntax = "\(functionTypeName)(self)"
-            } else if isInstance {
-                projectedCallSyntax = """
+            projectedCallSyntax =
+                if baseType != nil {
+                    "\(functionTypeName)(self)"
+                } else if isInstance {
+                    """
                     \(functionTypeName) {
                     \(raw: functionOriginallyThrows ? "try " : "")\
                     \(declaration.name.trimmed)(\(raw: label)$0)
                     }
                     """
-            } else {
-                projectedCallSyntax = "\(functionTypeName)()"
-            }
+                } else {
+                    "\(functionTypeName)()"
+                }
         } else {
             isAggregate = false
             var functionRepresentationIterator = functionRepresentation?.parameters.makeIterator()
@@ -593,9 +608,9 @@ extension DatabaseFunctionMacro: PeerMacro {
             return argumentCount
             """
 
-        let baseGuard: String
-        if baseIsWeak, let baseType {
-            baseGuard = #"""
+        let baseGuard: String =
+            if baseIsWeak, let baseType {
+                #"""
                 guard let base else {
                 return .invalid(
                 ISO.`9075`.Value.Failure(
@@ -609,9 +624,9 @@ extension DatabaseFunctionMacro: PeerMacro {
                 }
 
                 """#
-        } else {
-            baseGuard = ""
-        }
+            } else {
+                ""
+            }
 
         var methods: [DeclSyntax] = []
         if isAggregate {

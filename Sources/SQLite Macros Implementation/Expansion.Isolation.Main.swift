@@ -2,20 +2,11 @@ import SwiftDiagnostics
 public import SwiftSyntax
 public import SwiftSyntaxMacros
 
-public enum IsolationCheckMacro {}
-
-extension IsolationCheckMacro: DeclarationMacro {
-    public static func expansion(
-        of node: some FreestandingMacroExpansionSyntax,
-        in context: some MacroExpansionContext
-    ) throws -> [DeclSyntax] {
-        []
-    }
+extension Expansion.Isolation {
+    public enum Main {}
 }
 
-public enum MainActorIsolationCheckMacro {}
-
-extension MainActorIsolationCheckMacro: DeclarationMacro {
+extension Expansion.Isolation.Main: DeclarationMacro {
     public static func expansion(
         of node: some FreestandingMacroExpansionSyntax,
         in context: some MacroExpansionContext

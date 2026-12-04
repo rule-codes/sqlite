@@ -4,7 +4,7 @@ public import SQL
 public macro DatabaseCollation(_ name: String = "") =
     #externalMacro(
         module: "SQLite_Macros_Implementation",
-        type: "DatabaseCollationMacro"
+        type: "Expansion.Collation"
     )
 
 @attached(peer, names: overloaded, prefixed(`$`))
@@ -14,7 +14,7 @@ public macro DatabaseFunction(
 ) =
     #externalMacro(
         module: "SQLite_Macros_Implementation",
-        type: "DatabaseFunctionMacro"
+        type: "Expansion.Function"
     )
 
 @attached(peer, names: overloaded, prefixed(`$`))
@@ -25,7 +25,7 @@ public macro DatabaseFunction<each T: SQL.QueryRepresentable & SQL.QueryExpressi
 ) =
     #externalMacro(
         module: "SQLite_Macros_Implementation",
-        type: "DatabaseFunctionMacro"
+        type: "Expansion.Function"
     )
 
 @attached(peer, names: overloaded, prefixed(`$`))
@@ -36,7 +36,7 @@ public macro DatabaseFunction<each T: SQL.QueryRepresentable & SQL.QueryExpressi
 ) =
     #externalMacro(
         module: "SQLite_Macros_Implementation",
-        type: "DatabaseFunctionMacro"
+        type: "Expansion.Function"
     )
 
 @attached(peer, names: overloaded, prefixed(`$`))
@@ -47,7 +47,7 @@ public macro DatabaseFunction<each T: SQL.QueryRepresentable & SQL.QueryExpressi
 ) =
     #externalMacro(
         module: "SQLite_Macros_Implementation",
-        type: "DatabaseFunctionMacro"
+        type: "Expansion.Function"
     )
 
 @attached(peer, names: overloaded, prefixed(`$`))
@@ -58,7 +58,7 @@ public macro DatabaseFunction<each T: SQL.QueryRepresentable & SQL.QueryExpressi
 ) =
     #externalMacro(
         module: "SQLite_Macros_Implementation",
-        type: "DatabaseFunctionMacro"
+        type: "Expansion.Function"
     )
 
 @attached(peer, names: overloaded, prefixed(`$`))
@@ -69,7 +69,7 @@ public macro DatabaseFunction<R: SQL.QueryBindable>(
 ) =
     #externalMacro(
         module: "SQLite_Macros_Implementation",
-        type: "DatabaseFunctionMacro"
+        type: "Expansion.Function"
     )
 
 @_documentation(visibility: private)
@@ -81,7 +81,7 @@ public macro SQLiteIsolationCheck<each Input, Output>(
 ) =
     #externalMacro(
         module: "SQLite_Macros_Implementation",
-        type: "IsolationCheckMacro"
+        type: "Expansion.Isolation"
     )
 
 @_documentation(visibility: private)
@@ -93,7 +93,7 @@ public macro SQLiteIsolationCheck<each Input, Output>(
 ) =
     #externalMacro(
         module: "SQLite_Macros_Implementation",
-        type: "MainActorIsolationCheckMacro"
+        type: "Expansion.Isolation.Main"
     )
 
 @_documentation(visibility: private)
@@ -105,7 +105,7 @@ public macro SQLiteIsolationCheck<each Input, Output>(
 ) =
     #externalMacro(
         module: "SQLite_Macros_Implementation",
-        type: "IsolationCheckMacro"
+        type: "Expansion.Isolation"
     )
 
 @_documentation(visibility: private)
@@ -117,7 +117,7 @@ public macro SQLiteIsolationCheck<each Input, Output>(
 ) =
     #externalMacro(
         module: "SQLite_Macros_Implementation",
-        type: "MainActorIsolationCheckMacro"
+        type: "Expansion.Isolation.Main"
     )
 
 @_documentation(visibility: private)
@@ -127,7 +127,7 @@ public macro SQLiteIsolationCheck(
 ) =
     #externalMacro(
         module: "SQLite_Macros_Implementation",
-        type: "IsolationCheckMacro"
+        type: "Expansion.Isolation"
     )
 
 @_documentation(visibility: private)
@@ -137,5 +137,5 @@ public macro SQLiteIsolationCheck(
 ) =
     #externalMacro(
         module: "SQLite_Macros_Implementation",
-        type: "MainActorIsolationCheckMacro"
+        type: "Expansion.Isolation.Main"
     )

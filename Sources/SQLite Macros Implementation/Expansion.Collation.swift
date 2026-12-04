@@ -4,9 +4,11 @@ public import SwiftSyntax
 import SwiftSyntaxBuilder
 public import SwiftSyntaxMacros
 
-public enum DatabaseCollationMacro {}
+extension Expansion {
+    public enum Collation {}
+}
 
-extension DatabaseCollationMacro: PeerMacro {
+extension Expansion.Collation: PeerMacro {
     public static func expansion<D: DeclSyntaxProtocol, C: MacroExpansionContext>(
         of node: AttributeSyntax,
         providingPeersOf declaration: D,
@@ -206,7 +208,13 @@ extension DatabaseCollationMacro: PeerMacro {
                     collationName = string
 
                 case let argument?:
-                    fatalError("Unexpected argument: \(argument)")
+                    context.diagnose(
+                        Diagnostic(
+                            node: argument,
+                            message: MacroExpansionErrorMessage("Unexpected argument: \(argument)")
+                        )
+                    )
+                    return []
                 }
             }
         }
@@ -387,7 +395,7 @@ extension DatabaseCollationMacro: PeerMacro {
     }
 }
 
-extension DatabaseCollationMacro {
+extension Expansion.Collation {
     fileprivate enum ArgumentType {
         case string
         case unsafeRawBufferPointer
@@ -415,7 +423,7 @@ extension DatabaseCollationMacro {
     }
 }
 
-extension DatabaseCollationMacro.ArgumentType {
+extension Expansion.Collation.ArgumentType {
     var isNonEscapable: Bool {
         switch self {
         case .string, .unsafeRawBufferPointer: false
