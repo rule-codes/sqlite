@@ -370,7 +370,7 @@ extension DatabaseCollationMacro: PeerMacro {
         decls.append(
             """
             \(attributes)\(access)\(nonisolated)struct \(collationTypeName): \
-            SQLite_SQL::SQLite.DatabaseCollation {
+            SQLite_SQL::SQLite.Collation {
             public var name: Swift.String {
             \(databaseCollationName)
             }

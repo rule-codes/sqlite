@@ -75,6 +75,8 @@ public macro DatabaseFunction<R: SQL.QueryBindable>(
 @_documentation(visibility: private)
 @freestanding(declaration)
 public macro SQLiteIsolationCheck<each Input, Output>(
+    // swift-linter:disable:next untyped throws
+    // REASON: the macro only checks the isolation of the user's closure, which may throw any error; a typed throws here would reject such closures.
     collation: (repeat each Input) throws -> Output
 ) =
     #externalMacro(
@@ -85,6 +87,8 @@ public macro SQLiteIsolationCheck<each Input, Output>(
 @_documentation(visibility: private)
 @freestanding(declaration)
 public macro SQLiteIsolationCheck<each Input, Output>(
+    // swift-linter:disable:next untyped throws
+    // REASON: the macro only checks the isolation of the user's closure, which may throw any error; a typed throws here would reject such closures.
     collation: @MainActor (repeat each Input) throws -> Output
 ) =
     #externalMacro(
@@ -95,6 +99,8 @@ public macro SQLiteIsolationCheck<each Input, Output>(
 @_documentation(visibility: private)
 @freestanding(declaration)
 public macro SQLiteIsolationCheck<each Input, Output>(
+    // swift-linter:disable:next untyped throws
+    // REASON: the macro only checks the isolation of the user's closure, which may throw any error; a typed throws here would reject such closures.
     function: (repeat each Input) throws -> Output
 ) =
     #externalMacro(
@@ -105,6 +111,8 @@ public macro SQLiteIsolationCheck<each Input, Output>(
 @_documentation(visibility: private)
 @freestanding(declaration)
 public macro SQLiteIsolationCheck<each Input, Output>(
+    // swift-linter:disable:next untyped throws
+    // REASON: the macro only checks the isolation of the user's closure, which may throw any error; a typed throws here would reject such closures.
     function: @MainActor (repeat each Input) throws -> Output
 ) =
     #externalMacro(

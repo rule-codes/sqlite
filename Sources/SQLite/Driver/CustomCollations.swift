@@ -6,17 +6,17 @@ internal import SQLite_Shims
 extension SQLite.Connection {
     /// Adds `collation` to this connection. Call it from ``SQLite/Configuration/prepareDatabase(_:)`` to have it on
     /// every connection.
-    public func add(collation: some SQLite_SQL::SQLite.DatabaseCollation) {
+    public func add(collation: some SQLite_SQL::SQLite.Collation) {
         core.add(collation: collation)
     }
 
-    public func remove(collation: some SQLite_SQL::SQLite.DatabaseCollation) {
+    public func remove(collation: some SQLite_SQL::SQLite.Collation) {
         core.remove(collation: collation)
     }
 }
 
 extension SQLite.Connection.Core {
-    func add(collation: some SQLite_SQL::SQLite.DatabaseCollation) {
+    func add(collation: some SQLite_SQL::SQLite.Collation) {
         unsafe sqlite3_create_collation_v2(
             pointer,
             collation.name,
@@ -44,7 +44,7 @@ extension SQLite.Connection.Core {
             }
         )
     }
-    func remove(collation: some SQLite_SQL::SQLite.DatabaseCollation) {
+    func remove(collation: some SQLite_SQL::SQLite.Collation) {
         unsafe sqlite3_create_collation_v2(
             pointer,
             collation.name,
@@ -61,7 +61,7 @@ extension SQL.Collation where Self == SQLite.CanonicalCollation {
 }
 
 extension SQLite {
-    nonisolated public struct CanonicalCollation: SQLite_SQL::SQLite.DatabaseCollation, Sendable {
+    nonisolated public struct CanonicalCollation: SQLite_SQL::SQLite.Collation, Sendable {
         public init() {}
     }
 }
@@ -84,8 +84,8 @@ extension SQLite.CanonicalCollation {
 }
 
 private final class DatabaseCollationDefinition {
-    let collation: any SQLite_SQL::SQLite.DatabaseCollation
-    init(_ collation: some SQLite_SQL::SQLite.DatabaseCollation) {
+    let collation: any SQLite_SQL::SQLite.Collation
+    init(_ collation: some SQLite_SQL::SQLite.Collation) {
         self.collation = collation
     }
 }
