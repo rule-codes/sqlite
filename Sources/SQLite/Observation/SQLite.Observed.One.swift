@@ -3,16 +3,21 @@ public import SQLite_SQL
 #if Observation
     public import SQL
 
-    extension SQLite {
+    extension SQLite.Observed {
+        /// The first row of a statement, kept up to date, as a property wrapper.
         @MainActor
         @propertyWrapper
-        public struct FetchOne<Value: Sendable> {
-            public let projectedValue: SQLite.FetchStore<Value>
+        public struct One<Value: Sendable> {
+            // swift-linter:disable:next compound identifier
+            // REASON: Swift names the storage of a property wrapper `wrappedValue` and its projection `projectedValue`.
+            public let projectedValue: SQLite.Observed.Store<Value>
 
+            // swift-linter:disable:next compound identifier
+            // REASON: Swift names the storage of a property wrapper `wrappedValue` and its projection `projectedValue`.
             public var wrappedValue: Value { projectedValue.value }
 
             public init(wrappedValue: Value) {
-                projectedValue = SQLite.FetchStore(value: wrappedValue)
+                projectedValue = SQLite.Observed.Store(value: wrappedValue)
             }
 
             public init<QueryValue: SQL.QueryRepresentable>(
@@ -21,9 +26,9 @@ public import SQLite_SQL
                 database: SQLite.Database,
                 scheduling scheduler: SQLite.Scheduler = .immediate
             ) where Value == QueryValue.QueryOutput {
-                projectedValue = SQLite.FetchStore(value: wrappedValue)
+                projectedValue = SQLite.Observed.Store(value: wrappedValue)
                 projectedValue.start(
-                    Coalescing(base: StatementValue<QueryValue>(query: statement.query), value: wrappedValue),
+                    Coalescing(base: Single<QueryValue>(query: statement.query), value: wrappedValue),
                     database: database,
                     scheduling: scheduler
                 )
@@ -35,8 +40,8 @@ public import SQLite_SQL
                 database: SQLite.Database,
                 scheduling scheduler: SQLite.Scheduler = .immediate
             ) where Value == Wrapped?, Wrapped == QueryValue.QueryOutput {
-                projectedValue = SQLite.FetchStore(value: wrappedValue)
-                projectedValue.start(StatementValue<QueryValue>(query: statement.query), database: database, scheduling: scheduler)
+                projectedValue = SQLite.Observed.Store(value: wrappedValue)
+                projectedValue.start(Single<QueryValue>(query: statement.query), database: database, scheduling: scheduler)
             }
         }
     }
