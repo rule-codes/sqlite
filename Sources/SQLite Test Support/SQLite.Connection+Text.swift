@@ -74,7 +74,7 @@ extension SQLite.Row {
     /// The value of the column named `name`, decoded as `Value`; a value of another type is a test's mistake and stops it.
     public subscript<Value: SQL.QueryDecodable>(_ name: String) -> Value {
         var decoder = SQLite.Row.Decoder(value: self[name])
-        do {
+        do throws(SQL.QueryDecodingError) {
             return try Value(decoder: &decoder)
         } catch {
             preconditionFailure("column \(name) is not a \(Value.self): \(error)")

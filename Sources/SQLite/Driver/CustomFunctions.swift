@@ -176,7 +176,7 @@ extension ISO.`9075`.Value {
             unsafe text.result(db: db)
 
         case .timestamp(let instant):
-            do {
+            do throws(ISO.`9075`.Value.Failure) {
                 unsafe try ISO.`9075`.Literal.timestamp(instant).result(db: db)
             } catch {
                 unsafe sqlite3_result_error(db, error.description, -1)
