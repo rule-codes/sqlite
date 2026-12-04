@@ -38,10 +38,22 @@
             return migrator
         }
 
-        static func database() async throws -> SQLite.Database {
-            let database = try SQLite.Database()
-            try await migrator.migrate(database)
-            try await database.write { connection in
+        static func database() async throws(ISO.`9075`.Error) -> SQLite.Database {
+            let database: SQLite.Database
+            do throws(SQLite.Error) {
+                database = try SQLite.Database()
+            } catch {
+                throw ISO.`9075`.Error(error)
+            }
+            do throws(SQL.Migrator<SQLite.Database>.Error) {
+                try await migrator.migrate(database)
+            } catch {
+                switch error {
+                case .database(let error), .migration(_, let error): throw error
+                case .duplicate(let name), .missing(let name): throw .execution("migration \(name): \(error)")
+                }
+            }
+            try await database.write { (connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in
                 try connection.seed {
                     Item(id: "a", title: "Groceries")
                     Item(id: "b", title: "Taxes", isDone: true)
@@ -84,15 +96,15 @@
                     return
                 }
                 #expect(diagnostic.state == .integrityConstraintViolation)
-                #expect(SQLite.Error.Code(diagnostic) == .primaryKeyConstraint)
+                #expect(SQLite.Error.Code(diagnostic) == .constraint(.primary))
             }
             let count = try await database.read { connection in try Item.fetch.count(connection) }
             #expect(count == 2)
         }
 
-        @Test func `observes with SQLite.FetchAll`() async throws {
+        @Test func `observes with SQLite.Observed.All`() async throws {
             let database = try await Item.database()
-            @SQLite.FetchAll(Item.order(by: \.id), database: database) var items: [Item]
+            @SQLite.Observed.All(Item.order(by: \.id), database: database) var items: [Item]
             #expect(items.map(\.id) == ["a", "b"])
             try await database.write { connection in
                 try Item.insert { Item(id: "c") }.execute(connection)

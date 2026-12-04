@@ -53,7 +53,7 @@ struct Committing: ISO.`9075`.Database {
     nonisolated(nonsending) func write<Value, Thrown: Swift.Error>(
         _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
     ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
-        try await base.writeWithoutTransaction(body)
+        try await base.write(transaction: .omitted, body)
     }
 
     @_disfavoredOverload

@@ -15,8 +15,8 @@ private func reversed(_ lhs: String, _ rhs: String) -> Order.Comparison {
     Order.Comparison(rhs, lhs)
 }
 
-private func items(_ titles: [String] = []) async throws -> SQLite.Database {
-    let database = try SQLite.Database()
+private func items(_ titles: [String] = []) async throws(ISO.`9075`.Error) -> SQLite.Database {
+    let database = try Scratch.database()
     try await database.write { connection throws(ISO.`9075`.Error) in
         try #sql(#"CREATE TABLE "item" ("title" TEXT NOT NULL)"#).execute(connection)
         for title in titles {

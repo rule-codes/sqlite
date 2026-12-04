@@ -3,8 +3,8 @@ import SQLite
 import SQLite_Test_Support
 import Testing
 
-private func counters(file: Bool) async throws -> SQLite.Database {
-    let database = try file ? SQLite.Database(path: Scratch.path()) : SQLite.Database()
+private func counters(file: Bool) async throws(ISO.`9075`.Error) -> SQLite.Database {
+    let database = try Scratch.database(file: file)
     try await database.write { connection throws(ISO.`9075`.Error) in
         try connection.execute(script: "CREATE TABLE counter (id INTEGER PRIMARY KEY, value INTEGER NOT NULL); INSERT INTO counter VALUES (1, 0); CREATE TABLE other (id INTEGER PRIMARY KEY)")
     }
@@ -15,7 +15,7 @@ private func value(_ connection: borrowing SQLite.Connection) throws(ISO.`9075`.
     try Int.fetchOne(connection, sql: "SELECT value FROM counter WHERE id = 1") ?? -1
 }
 
-private func set(_ database: SQLite.Database, to value: Int) async throws {
+private func set(_ database: SQLite.Database, to value: Int) async throws(ISO.`9075`.Error) {
     try await database.write { connection throws(ISO.`9075`.Error) in
         try connection.execute(sql: "UPDATE counter SET value = ? WHERE id = 1", arguments: [value])
     }
@@ -50,12 +50,34 @@ private final class Seen {
     }
 }
 
+/// How many times a listener had not handled a write when the write returned, over `writes` writes.
+private func breaks(_ database: SQLite.Database, _ listeners: [Listener], writes: Int) async throws(ISO.`9075`.Error) -> Int {
+    var breaks = 0
+    for number in 1...writes {
+        try await set(database, to: number)
+        for listener in listeners where await listener.last != number { breaks += 1 }
+    }
+    return breaks
+}
+
+/// How many of `writes` writes the listeners did not handle in the order of `labels`.
+@MainActor
+private func jumbled(_ database: SQLite.Database, _ seen: Seen, labels: [Int], writes: Int) async throws(ISO.`9075`.Error) -> Int {
+    var jumbled = 0
+    for number in 1...writes {
+        seen.clear()
+        try await set(database, to: number)
+        if seen.values != labels { jumbled += 1 }
+    }
+    return jumbled
+}
+
 /// A listener on an actor of its own.
 private actor Listener {
     var last = -1
     var count = 0
 
-    func listen(to database: SQLite.Database, started: AsyncStream<Void>.Continuation) async throws {
+    func listen(to database: SQLite.Database, started: AsyncStream<Void>.Continuation) async throws(ISO.`9075`.Error) {
         let answers = try await database.observe { connection throws(ISO.`9075`.Error) in try value(connection) }
         started.yield()
         for try await answer in answers {
@@ -109,12 +131,7 @@ extension `Observation Tests`.Integration {
             ready += 1
             if ready == listeners.count { break }
         }
-        var breaks = 0
-        for number in 1...300 {
-            try await set(database, to: number)
-            for listener in listeners where await listener.last != number { breaks += 1 }
-        }
-        #expect(breaks == 0)
+        #expect(try await breaks(database, listeners, writes: 300) == 0)
         for task in tasks { task.cancel() }
     }
 
@@ -281,13 +298,7 @@ extension `Observation Tests`.Integration {
             listening.append(Task.immediate { @MainActor in for try await _ in answers { seen.append(label) } })
         }
         #expect(seen.values == labels)
-        var jumbled = 0
-        for number in 1...200 {
-            seen.clear()
-            try await set(database, to: number)
-            if seen.values != labels { jumbled += 1 }
-        }
-        #expect(jumbled == 0)
+        #expect(try await jumbled(database, seen, labels: labels, writes: 200) == 0)
         for task in listening { task.cancel() }
     }
 
