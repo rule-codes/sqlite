@@ -46,17 +46,17 @@ extension SQLite {
 }
 
 extension SQLite.ResultsSectionCollection {
-public subscript(sectionName name: SectionName) -> SQLite.ResultsSection<Element, SectionName>? {
-    sectionIndexByName[name].map { self[$0] }
-}
+    public subscript(sectionName name: SectionName) -> SQLite.ResultsSection<Element, SectionName>? {
+        sectionIndexByName[name].map { self[$0] }
+    }
 
-public func contains(sectionName name: SectionName) -> Bool {
-    sectionIndexByName[name] != nil
-}
+    public func contains(sectionName name: SectionName) -> Bool {
+        sectionIndexByName[name] != nil
+    }
 
-public func index(ofSectionNamed name: SectionName) -> Int? {
-    sectionIndexByName[name]
-}
+    public func index(ofSectionNamed name: SectionName) -> Int? {
+        sectionIndexByName[name]
+    }
 }
 
 extension SQLite.ResultsSectionCollection: RandomAccessCollection {
@@ -93,9 +93,9 @@ extension SQLite {
 }
 
 extension SQLite.ResultsSection {
-public var id: SectionName {
-    name
-}
+    public var id: SectionName {
+        name
+    }
 }
 
 extension SQLite.ResultsSection: RandomAccessCollection {
@@ -126,21 +126,21 @@ private struct ElementIndices: Sendable {
 }
 
 extension ElementIndices {
-var count: Int {
-    range.count + overflow.count
-}
-
-subscript(position: Int) -> Int {
-    position < range.count
-        ? range.lowerBound + position
-        : overflow[position - range.count]
-}
-
-mutating func append(_ index: Int) {
-    if index == range.upperBound {
-        range = range.lowerBound..<index + 1
-    } else {
-        overflow.append(index)
+    var count: Int {
+        range.count + overflow.count
     }
-}
+
+    subscript(position: Int) -> Int {
+        position < range.count
+            ? range.lowerBound + position
+            : overflow[position - range.count]
+    }
+
+    mutating func append(_ index: Int) {
+        if index == range.upperBound {
+            range = range.lowerBound..<index + 1
+        } else {
+            overflow.append(index)
+        }
+    }
 }

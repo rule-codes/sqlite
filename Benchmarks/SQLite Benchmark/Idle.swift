@@ -1,5 +1,5 @@
-import Thread_Executor
 import Thread_Actor
+import Thread_Executor
 
 /// An actor on a thread of its own, as the driver's connections are, that counts.
 actor Idle {
