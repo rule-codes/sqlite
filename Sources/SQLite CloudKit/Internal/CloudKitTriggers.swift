@@ -327,7 +327,7 @@
                               ownerName: new.ownerName,
                               oldZoneName: old.zoneName,
                               oldOwnerName: old.ownerName,
-                              descendantRecordNames: Case().when(zoneChanged, then: descendantRecordNamesJSON)
+                              descendantRecordNames: SQL.Case().when(zoneChanged, then: descendantRecordNamesJSON)
                             )
                             )
                             """,
