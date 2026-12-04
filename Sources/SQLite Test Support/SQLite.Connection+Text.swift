@@ -60,12 +60,15 @@ extension SQLite.Row {
 
     /// The row's values, in column order.
     public var databaseValues: [ISO.`9075`.Value] {
-        columns.indices.map { (try? value(at: $0)) ?? .null }
+        columns.indices.map { index in
+            do throws(ISO.`9075`.Error) { return try value(at: index) } catch { return .null }
+        }
     }
 
     /// The value of the column named `name`, or `.null` when the row has none by that name.
     public subscript(_ name: String) -> ISO.`9075`.Value {
-        columns.firstIndex(of: name).flatMap { try? value(at: $0) } ?? .null
+        guard let index = columns.firstIndex(of: name) else { return .null }
+        do throws(ISO.`9075`.Error) { return try value(at: index) } catch { return .null }
     }
 
     /// The value of the column named `name`, decoded as `Value`; a value of another type is a test's mistake and stops it.

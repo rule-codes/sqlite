@@ -113,9 +113,10 @@ extension SQLite.Database.Opening: SQL.FollowingDatabase {
     public func commits(to tables: [String]? = nil) -> AsyncStream<Void> {
         AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
             let task = Task {
-                if let database = try? await database {
+                do throws(ISO.`9075`.Error) {
+                    let database = try await database
                     for await _ in database.commits(to: tables) { continuation.yield(()) }
-                }
+                } catch {}
                 continuation.finish()
             }
             continuation.onTermination = { _ in task.cancel() }

@@ -36,7 +36,7 @@ private func assertCollationMacro(
 }
 
 @Suite(.timeLimit(.minutes(5)))
-struct `SQLite.DatabaseCollation macro` {
+struct `Macro Tests` {
     @Test func `a String collation marks its raw buffer decoding unsafe`() {
         assertCollationMacro {
             """

@@ -22,7 +22,7 @@
     }
 
     @MainActor
-    @Suite(.timeLimit(.minutes(5))) struct `A sectioned fetch` {
+    @Suite(.timeLimit(.minutes(5))) struct `Sectioned Tests` {
         @Test func `rows are grouped under their section, in section order`() async throws {
             let database = try await chores()
             @SQLite.FetchAll(sectionBy: { $0.list }, database: database) var all: [Chore]

@@ -6,7 +6,7 @@
     import Testing
 
     @Suite(.timeLimit(.minutes(5)))
-    struct `defaultDatabase Tests` {
+    struct `Dependency Tests` {
         @Test
         func `an unwired graph gets an empty database in memory`() {
             @Dependency(\.defaultDatabase) var database

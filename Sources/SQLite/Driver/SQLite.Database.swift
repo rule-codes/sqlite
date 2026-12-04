@@ -79,15 +79,19 @@ extension SQLite {
                 _ = try SQLite.Readers.slot(path: path, configuration: SQLite.Configuration())
                 var holding = SQLite.Configuration()
                 holding.busyTimeout = configuration.busyTimeout
-                holder = try? SQLite.Connection.Slot(
-                    path: path,
-                    flags: SQLITE_OPEN_READWRITE,
-                    configuration: holding,
-                    journal: .asFound
-                )
-                try? holder?.run(.read) { (connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in
-                    _ = try connection.fetchAll("SELECT 1 FROM sqlite_master LIMIT 1") { _ in () }
-                }
+                do throws(SQLite.Error) {
+                    holder = try SQLite.Connection.Slot(
+                        path: path,
+                        flags: SQLITE_OPEN_READWRITE,
+                        configuration: holding,
+                        journal: .asFound
+                    )
+                } catch {}
+                do {
+                    try holder?.run(.read) { (connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in
+                        _ = try connection.fetchAll("SELECT 1 FROM sqlite_master LIMIT 1") { _ in () }
+                    }
+                } catch {}
             }
             let writer = try SQLite.Connection.Slot(
                 path: path,

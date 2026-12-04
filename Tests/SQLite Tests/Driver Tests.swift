@@ -353,7 +353,7 @@ extension `Driver Tests`.Synchronous {
     }
 
     static func integer(_ database: SQLite.Database, _ sql: String) -> Int? {
-        (try? reading(database, sql))
+        do throws(ISO.`9075`.Error) { return try reading(database, sql) } catch { return nil }
     }
 
     /// A synchronous read, from a function that is not asynchronous: in one that is, `read` is the asynchronous read.
