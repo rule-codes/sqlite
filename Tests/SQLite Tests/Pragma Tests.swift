@@ -17,27 +17,27 @@ private struct Record {
 
 extension `Pragma Tests`.Unit {
     @Test func `scalar reads render their pragma names`() throws {
-        #expect(try SQLite().render(SQLite.Pragma.ForeignKeys.get.query).sql == "PRAGMA foreign_keys")
-        #expect(try SQLite().render(SQLite.Pragma.DeferForeignKeys.get.query).sql == "PRAGMA defer_foreign_keys")
-        #expect(try SQLite().render(SQLite.Pragma.JournalMode.get.query).sql == "PRAGMA journal_mode")
-        #expect(try SQLite().render(SQLite.Pragma.UserVersion.get.query).sql == "PRAGMA user_version")
+        #expect(try SQLite().render(SQLite.Pragma.Foreign.Key.Enforcement.get.query).sql == "PRAGMA foreign_keys")
+        #expect(try SQLite().render(SQLite.Pragma.Foreign.Key.Deferral.get.query).sql == "PRAGMA defer_foreign_keys")
+        #expect(try SQLite().render(SQLite.Pragma.Journal.Mode.get.query).sql == "PRAGMA journal_mode")
+        #expect(try SQLite().render(SQLite.Pragma.Version.User.get.query).sql == "PRAGMA user_version")
     }
 
     @Test func `checks render their pragma names`() throws {
-        #expect(try SQLite().render(SQLite.Pragma.QuickCheck.get.query).sql == "PRAGMA quick_check")
-        #expect(try SQLite().render(SQLite.Pragma.IntegrityCheck.get.query).sql == "PRAGMA integrity_check")
+        #expect(try SQLite().render(SQLite.Pragma.Check.Quick.get.query).sql == "PRAGMA quick_check")
+        #expect(try SQLite().render(SQLite.Pragma.Check.Integrity.get.query).sql == "PRAGMA integrity_check")
     }
 
     @Test func `boolean writes render numeric SQLite booleans`() throws {
-        #expect(try SQLite().render(SQLite.Pragma.ForeignKeys.set(true).query).sql == "PRAGMA foreign_keys = 1")
-        #expect(try SQLite().render(SQLite.Pragma.ForeignKeys.set(false).query).sql == "PRAGMA foreign_keys = 0")
-        #expect(try SQLite().render(SQLite.Pragma.DeferForeignKeys.set(true).query).sql == "PRAGMA defer_foreign_keys = 1")
-        #expect(try SQLite().render(SQLite.Pragma.DeferForeignKeys.set(false).query).sql == "PRAGMA defer_foreign_keys = 0")
+        #expect(try SQLite().render(SQLite.Pragma.Foreign.Key.Enforcement.set(.enabled).query).sql == "PRAGMA foreign_keys = 1")
+        #expect(try SQLite().render(SQLite.Pragma.Foreign.Key.Enforcement.set(.disabled).query).sql == "PRAGMA foreign_keys = 0")
+        #expect(try SQLite().render(SQLite.Pragma.Foreign.Key.Deferral.set(.enabled).query).sql == "PRAGMA defer_foreign_keys = 1")
+        #expect(try SQLite().render(SQLite.Pragma.Foreign.Key.Deferral.set(.disabled).query).sql == "PRAGMA defer_foreign_keys = 0")
     }
 
     @Test func `typed writes render values without bindings`() throws {
-        #expect(try SQLite().render(SQLite.Pragma.JournalMode.set(.wal).query).sql == "PRAGMA journal_mode = wal")
-        #expect(try SQLite().render(SQLite.Pragma.UserVersion.set(42).query).sql == "PRAGMA user_version = 42")
+        #expect(try SQLite().render(SQLite.Pragma.Journal.Mode.set(.wal).query).sql == "PRAGMA journal_mode = wal")
+        #expect(try SQLite().render(SQLite.Pragma.Version.User.set(42).query).sql == "PRAGMA user_version = 42")
     }
 
     @Test func `table valued pragmas render typed selections`() throws {
@@ -46,11 +46,11 @@ extension `Pragma Tests`.Unit {
                 .contains("FROM pragma_database_list()")
         )
         #expect(
-            try SQLite().render(SQLite.Pragma.ForeignKey.Check.select(\.parent).query).sql
+            try SQLite().render(SQLite.Pragma.Foreign.Key.Check.select(\.parent).query).sql
                 .contains("FROM pragma_foreign_key_check()")
         )
         #expect(
-            try SQLite().render(SQLite.Pragma.ForeignKey.List<Record>.select(\.onDelete).query).sql
+            try SQLite().render(SQLite.Pragma.Foreign.Key.List<Record>.select(\.delete).query).sql
                 .contains("FROM pragma_foreign_key_list('record')")
         )
         #expect(
@@ -69,21 +69,21 @@ extension `Pragma Tests`.Integration {
         let database = try SQLite.Database()
 
         try await database.writeWithoutTransaction { connection throws(ISO.`9075`.Error) in
-            try SQLite.Pragma.ForeignKeys.set(true).execute(connection)
-            let foreignKeys = try SQLite.Pragma.ForeignKeys.get.fetch.one(connection)
+            try SQLite.Pragma.Foreign.Key.Enforcement.set(.enabled).execute(connection)
+            let foreignKeys = try SQLite.Pragma.Foreign.Key.Enforcement.get.fetch.one(connection)
             #expect(foreignKeys == true)
 
-            try SQLite.Pragma.DeferForeignKeys.set(true).execute(connection)
-            let deferred = try SQLite.Pragma.DeferForeignKeys.get.fetch.one(connection)
+            try SQLite.Pragma.Foreign.Key.Deferral.set(.enabled).execute(connection)
+            let deferred = try SQLite.Pragma.Foreign.Key.Deferral.get.fetch.one(connection)
             #expect(deferred == true)
 
-            let mode = try SQLite.Pragma.JournalMode.set(.memory).fetch.one(connection)
+            let mode = try SQLite.Pragma.Journal.Mode.set(.memory).fetch.one(connection)
             #expect(mode == .memory)
-            let journal = try SQLite.Pragma.JournalMode.get.fetch.one(connection)
+            let journal = try SQLite.Pragma.Journal.Mode.get.fetch.one(connection)
             #expect(journal == .memory)
 
-            try SQLite.Pragma.UserVersion.set(42).execute(connection)
-            let version = try SQLite.Pragma.UserVersion.get.fetch.one(connection)
+            try SQLite.Pragma.Version.User.set(42).execute(connection)
+            let version = try SQLite.Pragma.Version.User.get.fetch.one(connection)
             #expect(version == 42)
         }
     }
@@ -93,8 +93,8 @@ extension `Pragma Tests`.Integration {
 
         let (quick, integrity) = try await database.read { connection throws(ISO.`9075`.Error) in
             (
-                try SQLite.Pragma.QuickCheck.get.fetch.all(connection),
-                try SQLite.Pragma.IntegrityCheck.get.fetch.all(connection)
+                try SQLite.Pragma.Check.Quick.get.fetch.all(connection),
+                try SQLite.Pragma.Check.Integrity.get.fetch.all(connection)
             )
         }
         #expect(quick == ["ok"])

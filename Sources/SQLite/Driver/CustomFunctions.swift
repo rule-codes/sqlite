@@ -8,21 +8,21 @@ internal import SQLite_Shims
 extension SQLite.Connection {
     /// Adds `function` to this connection, for every statement it executes after. Call it from
     /// ``SQLite/Configuration/prepareDatabase(_:)`` to have it on every connection.
-    public func add(function: some SQLite_SQL::SQLite.ScalarDatabaseFunction) {
+    public func add(function: some SQLite_SQL::SQLite.Function.Scalar) {
         core.add(function: function)
     }
 
-    public func add(function: some SQLite_SQL::SQLite.AggregateDatabaseFunction) {
+    public func add(function: some SQLite_SQL::SQLite.Function.Aggregate) {
         core.add(function: function)
     }
 
-    public func remove(function: some SQLite_SQL::SQLite.DatabaseFunction) {
+    public func remove(function: some SQLite_SQL::SQLite.Function.`Protocol`) {
         core.remove(function: function)
     }
 }
 
 extension SQLite.Connection.Core {
-    func add(function: some SQLite_SQL::SQLite.ScalarDatabaseFunction) {
+    func add(function: some SQLite_SQL::SQLite.Function.Scalar) {
         unsafe sqlite3_create_function_v2(
             pointer,
             function.name,
@@ -51,7 +51,7 @@ extension SQLite.Connection.Core {
         )
     }
 
-    func add(function: some SQLite_SQL::SQLite.AggregateDatabaseFunction) {
+    func add(function: some SQLite_SQL::SQLite.Function.Aggregate) {
         let body = unsafe Unmanaged.passRetained(AggregateDatabaseFunctionDefinition(function)).toOpaque()
         unsafe sqlite3_create_function_v2(
             pointer,
@@ -89,7 +89,7 @@ extension SQLite.Connection.Core {
         )
     }
 
-    func remove(function: some SQLite_SQL::SQLite.DatabaseFunction) {
+    func remove(function: some SQLite_SQL::SQLite.Function.`Protocol`) {
         unsafe sqlite3_create_function_v2(
             pointer,
             function.name,
@@ -104,7 +104,7 @@ extension SQLite.Connection.Core {
     }
 }
 
-extension SQLite_SQL::SQLite.DatabaseFunction {
+extension SQLite_SQL::SQLite.Function.`Protocol` {
     fileprivate var argumentCount: Int32 {
         Int32(argumentCount ?? -1)
     }
@@ -115,17 +115,17 @@ extension SQLite_SQL::SQLite.DatabaseFunction {
 }
 
 private final class ScalarDatabaseFunctionDefinition {
-    let function: any SQLite_SQL::SQLite.ScalarDatabaseFunction
+    let function: any SQLite_SQL::SQLite.Function.Scalar
     var decoder: SQLiteFunctionDecoder
-    init(_ function: some SQLite_SQL::SQLite.ScalarDatabaseFunction) {
+    init(_ function: some SQLite_SQL::SQLite.Function.Scalar) {
         self.function = function
         self.decoder = SQLiteFunctionDecoder(name: function.name)
     }
 }
 
 private final class AggregateDatabaseFunctionDefinition {
-    let function: any SQLite_SQL::SQLite.AggregateDatabaseFunction
-    init(_ function: some SQLite_SQL::SQLite.AggregateDatabaseFunction) {
+    let function: any SQLite_SQL::SQLite.Function.Aggregate
+    init(_ function: some SQLite_SQL::SQLite.Function.Aggregate) {
         self.function = function
     }
 }
@@ -133,14 +133,14 @@ private final class AggregateDatabaseFunctionDefinition {
 private final class AggregateDatabaseFunctionContext {
     let iterator: any AggregateDatabaseFunctionIteratorProtocol
     var decoder: SQLiteFunctionDecoder
-    init(_ body: some SQLite_SQL::SQLite.AggregateDatabaseFunction) {
+    init(_ body: some SQLite_SQL::SQLite.Function.Aggregate) {
         self.iterator = AggregateDatabaseFunctionIterator(body)
         self.decoder = SQLiteFunctionDecoder(name: body.name)
     }
 }
 
 private protocol AggregateDatabaseFunctionIteratorProtocol<Body> {
-    associatedtype Body: SQLite_SQL::SQLite.AggregateDatabaseFunction
+    associatedtype Body: SQLite_SQL::SQLite.Function.Aggregate
 
     var body: Body { get }
     func step(_ decoder: inout some SQL.QueryDecoder) throws
@@ -148,7 +148,7 @@ private protocol AggregateDatabaseFunctionIteratorProtocol<Body> {
 }
 
 private final class AggregateDatabaseFunctionIterator<
-    Body: SQLite_SQL::SQLite.AggregateDatabaseFunction
+    Body: SQLite_SQL::SQLite.Function.Aggregate
 >: AggregateDatabaseFunctionIteratorProtocol {
     let body: Body
     var elements: [Body.Element] = []

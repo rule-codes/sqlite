@@ -11,7 +11,7 @@
                 parentForeignKey: ForeignKey?,
                 defaultZone: CKRecordZone,
                 privateTables: [any SynchronizableTable]
-            ) -> [SQLite.TemporaryTrigger<Self>] {
+            ) -> [SQLite.Temporary.Trigger<Self>] {
                 [
                     afterInsert(
                         parentForeignKey: parentForeignKey,
@@ -41,10 +41,10 @@
                 parentForeignKey: ForeignKey?,
                 defaultZone: CKRecordZone,
                 privateTables: [any SynchronizableTable]
-            ) -> SQLite.TemporaryTrigger<Self> {
-                createTemporaryTrigger(
+            ) -> SQLite.Temporary.Trigger<Self> {
+                trigger(
                     "\(String.sqliteCloudKitSchemaName)_after_primary_key_change_on_\(tableName)",
-                    ifNotExists: true,
+                    existing: .ignored,
                     after: .update(of: \.primaryKey) { old, new in
                         checkWritePermissions(
                             alias: new,
@@ -68,10 +68,10 @@
                 parentForeignKey: ForeignKey?,
                 defaultZone: CKRecordZone,
                 privateTables: [any SynchronizableTable]
-            ) -> SQLite.TemporaryTrigger<Self> {
-                createTemporaryTrigger(
+            ) -> SQLite.Temporary.Trigger<Self> {
+                trigger(
                     "\(String.sqliteCloudKitSchemaName)_after_insert_on_\(tableName)",
-                    ifNotExists: true,
+                    existing: .ignored,
                     after: .insert { new in
                         checkWritePermissions(
                             alias: new,
@@ -93,10 +93,10 @@
                 parentForeignKey: ForeignKey?,
                 defaultZone: CKRecordZone,
                 privateTables: [any SynchronizableTable]
-            ) -> SQLite.TemporaryTrigger<Self> {
-                createTemporaryTrigger(
+            ) -> SQLite.Temporary.Trigger<Self> {
+                trigger(
                     "\(String.sqliteCloudKitSchemaName)_after_update_on_\(tableName)",
-                    ifNotExists: true,
+                    existing: .ignored,
                     after: .update { _, new in
                         checkWritePermissions(
                             alias: new,
@@ -125,13 +125,13 @@
                 defaultZone: CKRecordZone,
                 privateTables: [any SynchronizableTable]
             )
-                -> SQLite.TemporaryTrigger<
+                -> SQLite.Temporary.Trigger<
                     Self
                 >
             {
-                createTemporaryTrigger(
+                trigger(
                     "\(String.sqliteCloudKitSchemaName)_after_delete_on_\(tableName)_from_user",
-                    ifNotExists: true,
+                    existing: .ignored,
                     after: .delete { old in
                         checkWritePermissions(
                             alias: old,
@@ -151,10 +151,10 @@
                 )
             }
 
-            fileprivate static var afterDeleteFromSyncEngine: SQLite.TemporaryTrigger<Self> {
-                createTemporaryTrigger(
+            fileprivate static var afterDeleteFromSyncEngine: SQLite.Temporary.Trigger<Self> {
+                trigger(
                     "\(String.sqliteCloudKitSchemaName)_after_delete_on_\(tableName)_from_sync_engine",
-                    ifNotExists: true,
+                    existing: .ignored,
                     after: .delete { old in
                         SQLite.SyncMetadata
                             .where {
@@ -239,7 +239,7 @@
         }
 
         extension SQLite.SyncMetadata {
-            static func callbackTriggers(for syncEngine: SQLite.SyncEngine) -> [SQLite.TemporaryTrigger<Self>] {
+            static func callbackTriggers(for syncEngine: SQLite.SyncEngine) -> [SQLite.Temporary.Trigger<Self>] {
                 [
                     afterInsertTrigger(for: syncEngine),
                     afterZoneUpdateTrigger(),
@@ -248,10 +248,10 @@
                 ]
             }
 
-            fileprivate static func afterInsertTrigger(for syncEngine: SQLite.SyncEngine) -> SQLite.TemporaryTrigger<Self> {
-                createTemporaryTrigger(
+            fileprivate static func afterInsertTrigger(for syncEngine: SQLite.SyncEngine) -> SQLite.Temporary.Trigger<Self> {
+                trigger(
                     "\(String.sqliteCloudKitSchemaName)_after_insert_on_swiftsqlite_icloud_metadata",
-                    ifNotExists: true,
+                    existing: .ignored,
                     after: .insert { new in
                         validate(recordName: new.recordName)
                         #sql(
@@ -275,10 +275,10 @@
                 )
             }
 
-            fileprivate static func afterZoneUpdateTrigger() -> SQLite.TemporaryTrigger<Self> {
-                createTemporaryTrigger(
+            fileprivate static func afterZoneUpdateTrigger() -> SQLite.Temporary.Trigger<Self> {
+                trigger(
                     "\(String.sqliteCloudKitSchemaName)_after_zone_update_on_swiftsqlite_icloud_metadata",
-                    ifNotExists: true,
+                    existing: .ignored,
                     after: .update {
                         ($0.zoneName, $0.ownerName)
                     } forEachRow: { _, new in
@@ -304,17 +304,17 @@
                 )
             }
 
-            fileprivate static func afterUpdateTrigger(for syncEngine: SQLite.SyncEngine) -> SQLite.TemporaryTrigger<Self> {
-                createTemporaryTrigger(
+            fileprivate static func afterUpdateTrigger(for syncEngine: SQLite.SyncEngine) -> SQLite.Temporary.Trigger<Self> {
+                trigger(
                     "\(String.sqliteCloudKitSchemaName)_after_update_on_swiftsqlite_icloud_metadata",
-                    ifNotExists: true,
+                    existing: .ignored,
                     after: .update { old, new in
                         let zoneChanged = new.zoneName.neq(old.zoneName) || new.ownerName.neq(old.ownerName)
                         let descendantRecordNamesJSON = descendantRecordNames(
                             recordName: new.recordName,
                             includeSelf: false
                         ) {
-                            $0.select { $0.recordName.jsonGroupArray() }
+                            $0.select { $0.recordName.json(group: .kept) }
                         }
 
                         validate(recordName: new.recordName)
@@ -341,10 +341,10 @@
 
             fileprivate static func afterSoftDeleteTrigger(
                 for syncEngine: SQLite.SyncEngine
-            ) -> SQLite.TemporaryTrigger<Self> {
-                createTemporaryTrigger(
+            ) -> SQLite.Temporary.Trigger<Self> {
+                trigger(
                     "\(String.sqliteCloudKitSchemaName)_after_delete_on_swiftsqlite_icloud_metadata",
-                    ifNotExists: true,
+                    existing: .ignored,
                     after: .update(of: \._isDeleted) { _, new in
                         #sql(
                             """

@@ -66,7 +66,7 @@ struct `Macro Tests` {
               localized(arg0, arg1)
             }
 
-            private nonisolated struct __macro_local_9localizedfMu_: SQLite_SQL::SQLite.DatabaseCollation {
+            private nonisolated struct __macro_local_9localizedfMu_: SQLite_SQL::SQLite.Collation {
               public var name: Swift.String {
                 "localized"
               }
@@ -111,7 +111,7 @@ struct `Macro Tests` {
               unsafe bytes(arg0, arg1)
             }
 
-            nonisolated struct __macro_local_5bytesfMu_: SQLite_SQL::SQLite.DatabaseCollation {
+            nonisolated struct __macro_local_5bytesfMu_: SQLite_SQL::SQLite.Collation {
               public var name: Swift.String {
                 "bytes"
               }
@@ -161,7 +161,7 @@ struct `Macro Tests` {
               text(arg0, arg1)
             }
 
-            nonisolated struct __macro_local_4textfMu_: SQLite_SQL::SQLite.DatabaseCollation {
+            nonisolated struct __macro_local_4textfMu_: SQLite_SQL::SQLite.Collation {
               public var name: Swift.String {
                 "text"
               }
@@ -219,7 +219,7 @@ struct `Macro Tests` {
               spans(arg0, arg1)
             }
 
-            nonisolated struct __macro_local_5spansfMu_: SQLite_SQL::SQLite.DatabaseCollation {
+            nonisolated struct __macro_local_5spansfMu_: SQLite_SQL::SQLite.Collation {
               public var name: Swift.String {
                 "spans"
               }

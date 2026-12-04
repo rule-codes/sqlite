@@ -264,7 +264,7 @@ func appDatabase() throws -> any DatabaseWriter {
 
     try database.write { db in
 
-        try RemindersList.createTemporaryTrigger(
+        try RemindersList.trigger(
             after: .insert { new in
                 RemindersList
                     .find(new.id)
@@ -273,7 +273,7 @@ func appDatabase() throws -> any DatabaseWriter {
         )
         .execute(db)
 
-        try Reminder.createTemporaryTrigger(
+        try Reminder.trigger(
             after: .insert { new in
                 Reminder
                     .find(new.id)
@@ -282,7 +282,7 @@ func appDatabase() throws -> any DatabaseWriter {
         )
         .execute(db)
 
-        try RemindersList.createTemporaryTrigger(
+        try RemindersList.trigger(
             after: .delete { _ in
                 Values($createDefaultRemindersList())
             } when: { _ in
@@ -291,7 +291,7 @@ func appDatabase() throws -> any DatabaseWriter {
         )
         .execute(db)
 
-        try Reminder.createTemporaryTrigger(
+        try Reminder.trigger(
             after: .insert { new in
                 ReminderText.insert {
                     ReminderText.Columns(
@@ -305,7 +305,7 @@ func appDatabase() throws -> any DatabaseWriter {
         )
         .execute(db)
 
-        try Reminder.createTemporaryTrigger(
+        try Reminder.trigger(
             after: .update {
                 ($0.title, $0.notes)
             } forEachRow: { _, new in
@@ -319,7 +319,7 @@ func appDatabase() throws -> any DatabaseWriter {
         )
         .execute(db)
 
-        try Reminder.createTemporaryTrigger(
+        try Reminder.trigger(
             after: .delete { old in
                 ReminderText
                     .where { $0.rowid.eq(old.rowid) }
@@ -339,25 +339,25 @@ func appDatabase() throws -> any DatabaseWriter {
                         .order(by: \.tagID)
                         .where { $0.reminderID.eq(reminderID) }
                         .join(Tag.all) { $0.tagID.eq($1.primaryKey) }
-                        .select { ("#" + $1.title).groupConcat(" ") ?? "" }
+                        .select { ("#" + $1.title).joined(separator: " ") ?? "" }
                 }
         }
 
-        try ReminderTag.createTemporaryTrigger(
+        try ReminderTag.trigger(
             after: .insert { new in
                 updateReminderTextTags(for: new.reminderID)
             }
         )
         .execute(db)
 
-        try ReminderTag.createTemporaryTrigger(
+        try ReminderTag.trigger(
             after: .delete { old in
                 updateReminderTextTags(for: old.reminderID)
             }
         )
         .execute(db)
 
-        try Reminder.createTemporaryTrigger(
+        try Reminder.trigger(
             after: .update {
                 $0.status
             } forEachRow: { _, _ in
