@@ -20,11 +20,13 @@ extension SQLite.Database {
                 }
             }
         }
+    }
+}
 
-        /// The database, once it is open; throws what `open` threw.
-        public var database: SQLite.Database {
-            get async throws(ISO.`9075`.Error) { try await opened.value.get() }
-        }
+extension SQLite.Database.Opening {
+    /// The database, once it is open; throws what `open` threw.
+    public var database: SQLite.Database {
+        get async throws(ISO.`9075`.Error) { try await opened.value.get() }
     }
 }
 

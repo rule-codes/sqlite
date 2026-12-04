@@ -2,7 +2,9 @@ public import ISO_9075_Foundation
 
 public struct SQLite: ISO.`9075`.Dialect {
     public init() {}
+}
 
+extension SQLite {
     public func placeholder(_ offset: Int) -> String { "?" }
 
     public var defaultPrimaryKey: String { "NULL" }

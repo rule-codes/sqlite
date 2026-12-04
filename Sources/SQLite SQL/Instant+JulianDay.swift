@@ -9,14 +9,16 @@ extension Time.Instant {
         public init(queryOutput: Time.Instant) {
             self.queryOutput = queryOutput
         }
+    }
+}
 
-        public static func _queryFragment(jsonEncoding queryFragment: ISO.`9075`.Fragment) -> ISO.`9075`.Fragment {
-            subsecDateTime([queryFragment, "'julianday'"])
-        }
+extension Time.Instant.JulianDayRepresentation {
+    public static func _queryFragment(jsonEncoding queryFragment: ISO.`9075`.Fragment) -> ISO.`9075`.Fragment {
+        subsecDateTime([queryFragment, "'julianday'"])
+    }
 
-        public static func _queryFragment(jsonDecoding queryFragment: ISO.`9075`.Fragment) -> ISO.`9075`.Fragment {
-            "julianday(\(queryFragment))"
-        }
+    public static func _queryFragment(jsonDecoding queryFragment: ISO.`9075`.Fragment) -> ISO.`9075`.Fragment {
+        "julianday(\(queryFragment))"
     }
 }
 

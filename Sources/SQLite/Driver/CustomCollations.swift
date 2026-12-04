@@ -59,21 +59,26 @@ extension SQLite.Connection.Core {
 extension SQL.Collation where Self == SQLite.CanonicalCollation {
     public static var canonical: Self { Self() }
 }
+
 extension SQLite {
     nonisolated public struct CanonicalCollation: SQLite_SQL::SQLite.DatabaseCollation, Sendable {
-        public var name: String { "canonical" }
         public init() {}
-        public func compare(
-            _ lhs: UnsafeRawBufferPointer,
-            _ rhs: UnsafeRawBufferPointer
-        ) -> Order.Comparison {
-            do {
-                let lhsSpan = unsafe try UTF8Span(validating: lhs.assumingMemoryBound(to: UInt8.self).span)
-                let rhsSpan = unsafe try UTF8Span(validating: rhs.assumingMemoryBound(to: UInt8.self).span)
-                return lhsSpan.isCanonicallyLessThan(rhsSpan) ? .less : rhsSpan.isCanonicallyLessThan(lhsSpan) ? .greater : .equal
-            } catch {
-                return unsafe lhs.elementsEqual(rhs) ? .equal : lhs.lexicographicallyPrecedes(rhs) ? .less : .greater
-            }
+    }
+}
+
+extension SQLite.CanonicalCollation {
+    public var name: String { "canonical" }
+
+    public func compare(
+        _ lhs: UnsafeRawBufferPointer,
+        _ rhs: UnsafeRawBufferPointer
+    ) -> Order.Comparison {
+        do {
+            let lhsSpan = unsafe try UTF8Span(validating: lhs.assumingMemoryBound(to: UInt8.self).span)
+            let rhsSpan = unsafe try UTF8Span(validating: rhs.assumingMemoryBound(to: UInt8.self).span)
+            return lhsSpan.isCanonicallyLessThan(rhsSpan) ? .less : rhsSpan.isCanonicallyLessThan(lhsSpan) ? .greater : .equal
+        } catch {
+            return unsafe lhs.elementsEqual(rhs) ? .equal : lhs.lexicographicallyPrecedes(rhs) ? .less : .greater
         }
     }
 }

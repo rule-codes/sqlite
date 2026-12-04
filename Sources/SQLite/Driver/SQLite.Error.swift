@@ -9,9 +9,6 @@ extension SQLite {
     /// call-level interface's error, a diagnostic that carries this error's ``extendedCode`` as its native code:
     /// ``SQLite/Error/Code/init(_:)-(ISO_9075.Error)`` reads it back.
     public struct Error: Swift.Error, Hashable, Sendable, CustomStringConvertible {
-        /// The primary result code: the least significant 8 bits of ``extendedCode``.
-        public var code: Code { Code(primary: extendedCode) }
-
         /// The extended result code, such as `SQLITE_CONSTRAINT_FOREIGNKEY`.
         public let extendedCode: Code
 
@@ -26,13 +23,18 @@ extension SQLite {
             self.message = message
             self.statement = statement
         }
+    }
+}
 
-        public var description: String {
-            var description = "SQLite error \(extendedCode.rawValue)"
-            if let message { description += ": \(message)" }
-            if let statement { description += " - while executing `\(statement)`" }
-            return description
-        }
+extension SQLite.Error {
+    /// The primary result code: the least significant 8 bits of ``extendedCode``.
+    public var code: Code { Code(primary: extendedCode) }
+
+    public var description: String {
+        var description = "SQLite error \(extendedCode.rawValue)"
+        if let message { description += ": \(message)" }
+        if let statement { description += " - while executing `\(statement)`" }
+        return description
     }
 }
 

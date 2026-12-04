@@ -9,14 +9,16 @@ extension Time.Instant {
         public init(queryOutput: Time.Instant) {
             self.queryOutput = queryOutput
         }
+    }
+}
 
-        public static func _queryFragment(jsonEncoding queryFragment: ISO.`9075`.Fragment) -> ISO.`9075`.Fragment {
-            "datetime(\(queryFragment), 'unixepoch')"
-        }
+extension Time.Instant.UnixTimeRepresentation {
+    public static func _queryFragment(jsonEncoding queryFragment: ISO.`9075`.Fragment) -> ISO.`9075`.Fragment {
+        "datetime(\(queryFragment), 'unixepoch')"
+    }
 
-        public static func _queryFragment(jsonDecoding queryFragment: ISO.`9075`.Fragment) -> ISO.`9075`.Fragment {
-            "unixepoch(\(queryFragment))"
-        }
+    public static func _queryFragment(jsonDecoding queryFragment: ISO.`9075`.Fragment) -> ISO.`9075`.Fragment {
+        "unixepoch(\(queryFragment))"
     }
 }
 

@@ -15,23 +15,25 @@ extension SQLite {
         init(_ core: borrowing Core) {
             self.core = copy core
         }
-
-        public var dialect: SQLite { SQLite() }
-
-        public func execute(_ statement: ISO.`9075`.Rendering) throws(ISO.`9075`.Error) -> Int {
-            try core.step(statement) { _ in }
-            return core.changes
-        }
-
-        public func fetchAll<Value>(
-            _ statement: ISO.`9075`.Rendering,
-            decode: (SQLite.Connection.Row) throws(ISO.`9075`.Error) -> Value
-        ) throws(ISO.`9075`.Error) -> [Value] {
-            var values: [Value] = []
-            try core.step(statement) { row throws(ISO.`9075`.Error) in values.append(try decode(row)) }
-            return values
-        }
     }
+}
+
+extension SQLite.Connection {
+public var dialect: SQLite { SQLite() }
+
+public func execute(_ statement: ISO.`9075`.Rendering) throws(ISO.`9075`.Error) -> Int {
+    try core.step(statement) { _ in }
+    return core.changes
+}
+
+public func fetchAll<Value>(
+    _ statement: ISO.`9075`.Rendering,
+    decode: (SQLite.Connection.Row) throws(ISO.`9075`.Error) -> Value
+) throws(ISO.`9075`.Error) -> [Value] {
+    var values: [Value] = []
+    try core.step(statement) { row throws(ISO.`9075`.Error) in values.append(try decode(row)) }
+    return values
+}
 }
 
 @available(*, unavailable)
