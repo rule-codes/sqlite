@@ -1,6 +1,5 @@
-public import SQLite_SQL
-
 #if Observation
+    public import SQLite_SQL
     public import ISO_9075_Call_Level_Interface
     public import SQL
 

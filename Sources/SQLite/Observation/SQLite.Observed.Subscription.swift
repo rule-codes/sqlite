@@ -1,6 +1,5 @@
-public import SQLite_SQL
-
 #if Observation
+    public import SQLite_SQL
     internal import ISO_9075_Call_Level_Interface
     import Synchronization
 

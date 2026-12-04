@@ -1,6 +1,5 @@
-public import SQLite_SQL
-
 #if Observation
+    public import SQLite_SQL
     extension SQLite {
         /// How an observed fetch (``SQLite/Observed/All``, ``SQLite/Observed/One``, ``SQLite/Fetch``, ``SQLite/Observed/Store``) takes each value a later write
         /// changes. The first value is taken as it is.

@@ -1,6 +1,5 @@
-public import SQLite_SQL
-
 #if Observation
+    public import SQLite_SQL
 
     extension SQLite {
         @MainActor

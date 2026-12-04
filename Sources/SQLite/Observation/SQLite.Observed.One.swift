@@ -1,6 +1,5 @@
-public import SQLite_SQL
-
 #if Observation
+    public import SQLite_SQL
     public import SQL
 
     extension SQLite.Observed {
