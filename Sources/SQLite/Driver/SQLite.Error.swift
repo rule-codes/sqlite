@@ -31,7 +31,7 @@ extension SQLite.Error {
     public var code: Code { Code(primary: extendedCode) }
 
     public var description: String {
-        var description = "SQLite error \(extendedCode.rawValue)"
+        var description = "SQLite error \(extendedCode)"
         if let message { description += ": \(message)" }
         if let statement { description += " - while executing `\(statement)`" }
         return description
@@ -79,7 +79,7 @@ extension ISO.`9075`.Diagnostic.State {
             case .readonly: .readOnlyTransaction
             case .busy, .locked: .serializationFailure
             case .interrupt: .operationCanceled
-            case .cannotOpen, .notADatabase: .unableToEstablishConnection
+            case .cannotOpen, .unrecognized: .unableToEstablishConnection
             default: .generalError
             }
     }

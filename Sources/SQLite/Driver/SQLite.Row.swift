@@ -19,6 +19,8 @@ extension SQLite {
 }
 
 extension SQLite.Row {
+    // swift-linter:disable:next int public parameter
+    // REASON: a column's position is an `Int`, as `ISO.9075.Row.value(at:)`, the requirement of the call-level interface, takes it.
     public func value(at index: Int) throws(ISO.`9075`.Error) -> ISO.`9075`.Value {
         guard values.indices.contains(index) else { throw .decoding("no column \(index)") }
         return values[index]

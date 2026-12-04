@@ -4,14 +4,6 @@ internal import RFC_4122
 internal import SQLite_SQL
 internal import SQLite_Shims
 
-#if canImport(Darwin)
-    internal import Darwin
-#elseif canImport(Glibc)
-    internal import Glibc
-#elseif canImport(Musl)
-    internal import Musl
-#endif
-
 extension SQLite.Connection {
     /// The one owner of a `sqlite3 *`, opened with `SQLITE_OPEN_NOMUTEX`: SQLite takes no lock of its own for it, so
     /// at most one thread may be inside it at a time. Its ``SQLite/Connection/Slot`` holds it behind a lock and lends it
@@ -132,12 +124,6 @@ extension SQLite.Connection.Core {
     /// The lowest SQLite the driver runs on: 3.29.0, the first that can refuse double-quoted string literals.
     static let lowestVersion: Int32 = 3_029_000
 
-    /// A prepared statement that is kept, and what it reads and writes.
-    struct Kept {
-        let pointer: OpaquePointer
-        var footprint: SQLite.Footprint
-    }
-
     var isInsideTransaction: Bool { unsafe sqlite3_get_autocommit(pointer) == 0 }
 
     var changes: Int { Int(unsafe sqlite3_changes(pointer)) }
@@ -185,7 +171,7 @@ extension SQLite.Connection.Core {
         }
         let prepared: (statement: OpaquePointer, cached: Bool, footprint: SQLite.Footprint)
         do throws(ISO.`9075`.Error) {
-            prepared = unsafe try prepare(statement)
+            unsafe prepared = try prepare(statement)
         } catch {
             throw SQLite.Error(error)
         }
@@ -254,7 +240,7 @@ extension SQLite.Connection.Core {
             { context, connection, name, pages in
                 guard let context = unsafe context else { return SQLITE_OK }
                 let core = unsafe Unmanaged<SQLite.Connection.Core>.fromOpaque(context).takeUnretainedValue()
-                if let name = unsafe name, unsafe strcmp(name, "main") != 0 {
+                if let name = unsafe name, unsafe String(cString: name) != "main" {
                     if pages >= core.attachedThreshold {
                         _ = unsafe sqlite3_wal_checkpoint_v2(connection, name, SQLITE_CHECKPOINT_PASSIVE, nil, nil)
                     }
@@ -282,12 +268,15 @@ extension SQLite.Connection.Core {
     /// this turns that off. And the log exists before a reader opens: a read-only connection cannot create it, and on
     /// Apple's SQLite it then fails with `SQLITE_CANTOPEN`. A read opens the log, which creates its file. Only if
     /// there is still no file, the user version is written back as it is: one page, and no change to the schema.
+    /// Whether the file exists is asked of SQLite's default VFS, which this connection opened with.
     func establishWriteAheadLog(at path: String) throws(SQLite.Error) {
         var persistent: Int32 = 0
         _ = unsafe sqlite3_file_control(pointer, nil, SQLITE_FCNTL_PERSIST_WAL, &persistent)
         try control("SELECT 1 FROM sqlite_master LIMIT 1")
-        var status = stat()
-        guard unsafe stat(path + "-wal", &status) != 0 else { return }
+        var exists: Int32 = 0
+        let vfs = unsafe sqlite3_vfs_find(nil)
+        _ = unsafe vfs?.pointee.xAccess?(vfs, path + "-wal", SQLITE_ACCESS_EXISTS, &exists)
+        guard exists == 0 else { return }
         let versions: [ISO.`9075`.Value]
         do throws(ISO.`9075`.Error) {
             versions = try SQLite.Connection(self).fetchAll("PRAGMA user_version") { row throws(ISO.`9075`.Error) in

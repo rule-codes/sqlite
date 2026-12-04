@@ -36,10 +36,10 @@ extension Test::Test.Snapshot.Strategy where Format == Swift.String {
             { (statement: Value) throws(ISO.`9075`.Error) in
                 let query = statement.query
                 do throws(ISO.`9075`.Failure<ISO.`9075`.Error>) {
-                    return try database.writeOnCaller {
+                    return try database.write(onCaller: {
                         (connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in
                         Carried(try SQL.Expression(query, as: (repeat each V).self).fetch.all(connection))
-                    }.rows
+                    }).rows
                 } catch {
                     throw error.error
                 }
@@ -75,10 +75,10 @@ extension Test::Test.Snapshot.Strategy where Format == Swift.String {
             { (statement: Value) throws(ISO.`9075`.Error) in
                 let query = statement.selectStar().query
                 do throws(ISO.`9075`.Failure<ISO.`9075`.Error>) {
-                    return try database.writeOnCaller {
+                    return try database.write(onCaller: {
                         (connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in
                         Carried(try SQL.Expression(query, as: (Value.From, repeat each J).self).fetch.all(connection))
-                    }.rows
+                    }).rows
                 } catch {
                     throw error.error
                 }

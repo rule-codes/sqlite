@@ -9,19 +9,22 @@ import Time
 // SAFETY: `arguments` is SQLite's argument array for one function call. It is
 // valid only inside SQLite's callback; every callback calls `reset` with its own
 // array before decoding, and the decoder reads it only during that call.
-@safe
-struct SQLiteFunctionDecoder: SQL.QueryDecoder {
-    let name: String
-    var argumentCount: Int32 = 0
-    var arguments: UnsafeMutablePointer<OpaquePointer?>?
-    var currentIndex: Int32 = 0
+extension SQLite.Connection {
+    /// The arguments of one call of a function the connection added, decoded in order.
+    @safe
+    struct Arguments: SQL.QueryDecoder {
+        let name: String
+        var argumentCount: Int32 = 0
+        var arguments: UnsafeMutablePointer<OpaquePointer?>?
+        var currentIndex: Int32 = 0
 
-    init(name: String) {
-        self.name = name
+        init(name: String) {
+            self.name = name
+        }
     }
 }
 
-extension SQLiteFunctionDecoder {
+extension SQLite.Connection.Arguments {
     mutating func reset(argumentCount: Int32, arguments: UnsafeMutablePointer<OpaquePointer?>?) {
         self.argumentCount = argumentCount
         unsafe self.arguments = arguments

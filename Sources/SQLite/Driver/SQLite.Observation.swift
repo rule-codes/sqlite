@@ -96,7 +96,7 @@ extension SQLite.Database {
     ///
     /// Do not call it from the body of a read or write of the same database: it would wait for itself.
     func following<Value: Sendable>(
-        on listener: any Actor,
+        on listener: some Actor,
         same: (@Sendable (Value, Value) -> Bool)?,
         _ body: @escaping @Sendable (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Value
     ) throws(ISO.`9075`.Error) -> (first: Value, later: SQLite.Observation<Value>) {

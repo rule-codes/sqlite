@@ -1,3 +1,4 @@
+internal import Cardinal
 internal import SQLite_SQL
 internal import SQLite_Shims
 internal import Synchronization
@@ -20,7 +21,7 @@ extension SQLite {
 extension SQLite.Readers {
 
     static func slot(path: String, configuration: SQLite.Configuration) throws(SQLite.Error) -> SQLite.Connection.Slot {
-        try SQLite.Connection.Slot(path: path, flags: SQLITE_OPEN_READONLY, configuration: configuration, journal: .asFound)
+        try SQLite.Connection.Slot(path: path, flags: SQLITE_OPEN_READONLY, journal: .asFound, configuration: configuration)
     }
 
     func lease() throws(SQLite.Error) -> Lease {
@@ -30,7 +31,7 @@ extension SQLite.Readers {
                 state.load[idle] += 1
                 return Lease(worker: state.workers[idle], index: idle)
             }
-            if state.workers.count < max(1, configuration.maximumReaderCount) {
+            if state.workers.count < max(1, Int(clamping: configuration.readers)) {
                 let worker = SQLite.Worker(slot: try Self.slot(path: path, configuration: configuration))
                 let index = state.workers.endIndex
                 state.workers.append(worker)

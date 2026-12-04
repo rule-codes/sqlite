@@ -23,7 +23,7 @@ extension SQLite.Connection {
         /// Opens the connection at `path`. Opening waits for a busy file, also with no timeout configured: the last
         /// connection of an earlier database on this file holds the file while it closes, and a database that was let
         /// go closes on another thread.
-        init(path: String, flags: Int32, configuration: SQLite.Configuration, journal: Journal) throws(SQLite.Error) {
+        init(path: String, flags: Int32, journal: Journal, configuration: SQLite.Configuration) throws(SQLite.Error) {
             let core = try Core(path: path, flags: flags)
             if let trace = configuration.trace { core.trace(trace) }
             core.busy(timeout: configuration.busyTimeout ?? .seconds(5))
@@ -48,8 +48,8 @@ extension SQLite.Connection {
             }
             self.limit = limit
             self.threshold = threshold
-            if let bytes = configuration.memoryMappedByteCount {
-                try core.control("PRAGMA mmap_size = \(max(0, bytes))")
+            if let bytes = configuration.mapping {
+                try core.control("PRAGMA mmap_size = \(bytes)")
             }
             switch configuration.cache {
             case nil: break
@@ -71,27 +71,6 @@ extension SQLite.Connection {
 }
 
 extension SQLite.Connection.Slot {
-    enum Journal {
-        /// Sets the write-ahead log, where readers do not wait for the writer.
-        case writeAheadLog
-        /// Leaves the journal mode as the file has it: a read-only connection cannot change it.
-        case asFound
-    }
-
-    /// What a scope does around its body.
-    enum Scope {
-        /// A deferred transaction on a connection that only reads.
-        case read
-        /// A deferred transaction on a connection that can write, which refuses writes for as long as it runs.
-        case guardedRead
-        /// An immediate transaction, committed when the body returns and rolled back when it throws.
-        case write
-        /// An immediate transaction that is always rolled back.
-        case rollback
-        /// No transaction.
-        case bare
-    }
-
     /// Lends the connection to `body` inside `scope`. The body comes in by `sending` and its result leaves by
     /// `sending`: neither has to be Sendable, and neither can keep the connection.
     ///

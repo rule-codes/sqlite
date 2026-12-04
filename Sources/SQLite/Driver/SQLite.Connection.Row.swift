@@ -31,6 +31,8 @@ extension SQLite.Connection {
 extension SQLite.Connection.Row: Sendable {}
 
 extension SQLite.Connection.Row {
+    // swift-linter:disable:next int public parameter
+    // REASON: a column's position is an `Int`, as `ISO.9075.Row.value(at:)`, the requirement of the call-level interface, takes it.
     public func value(at index: Int) throws(ISO.`9075`.Error) -> ISO.`9075`.Value {
         unsafe SQLite.Connection.Core.value(statement, try column(index))
     }
@@ -43,6 +45,8 @@ extension SQLite.Connection.Row {
     /// The bytes of the blob in column `index`, in SQLite's memory; `nil` for NULL. A column that holds anything but
     /// a blob throws: SQLite would convert it, and a conversion moves the bytes that an earlier span reads.
     @_lifetime(borrow self)
+    // swift-linter:disable:next int public parameter
+    // REASON: a column's position is an `Int`, as `ISO.9075.Row.value(at:)`, the requirement of the call-level interface, takes it.
     public func bytes(at index: Int) throws(ISO.`9075`.Error) -> Span<Byte>? {
         let column = try column(index)
         switch unsafe sqlite3_column_type(statement, column) {
@@ -63,6 +67,8 @@ extension SQLite.Connection.Row {
     /// The text in column `index`, in SQLite's memory; `nil` for NULL. A column that holds anything but text, or
     /// text that is not UTF-8, throws.
     @_lifetime(borrow self)
+    // swift-linter:disable:next int public parameter
+    // REASON: a column's position is an `Int`, as `ISO.9075.Row.value(at:)`, the requirement of the call-level interface, takes it.
     public func text(at index: Int) throws(ISO.`9075`.Error) -> UTF8Span? {
         let column = try column(index)
         switch unsafe sqlite3_column_type(statement, column) {
