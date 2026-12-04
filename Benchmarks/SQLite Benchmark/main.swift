@@ -37,7 +37,7 @@ func report(_ name: String, _ variant: String, operations: Int, _ elapsed: Durat
 let batches = 5
 
 /// The fastest of five runs of `body`.
-func fastest(_ body: () throws -> Void) rethrows -> Duration {
+func fastest<Failure: Swift.Error>(_ body: () throws(Failure) -> Void) throws(Failure) -> Duration {
     var best = Duration.seconds(1_000_000)
     for _ in 0..<batches {
         let start = clock.now
@@ -48,7 +48,7 @@ func fastest(_ body: () throws -> Void) rethrows -> Duration {
 }
 
 /// The fastest of five runs of `body`.
-func fastest(_ body: () async throws -> Void) async rethrows -> Duration {
+func fastest<Failure: Swift.Error>(_ body: () async throws(Failure) -> Void) async throws(Failure) -> Duration {
     var best = Duration.seconds(1_000_000)
     for _ in 0..<batches {
         let start = clock.now
@@ -58,10 +58,35 @@ func fastest(_ body: () async throws -> Void) async rethrows -> Duration {
     return best
 }
 
-func scratch() throws -> Path::Path {
-    let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
-    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    return try Path::Path(validating: folder.appending(path: "store.sqlite").path(percentEncoded: false))
+/// The path of a database file in a new folder of its own. A folder that cannot be made is a connection that cannot
+/// be opened.
+func scratch() throws(ISO.`9075`.Error) -> Path::Path {
+    do {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return try Path::Path(validating: folder.appending(path: "store.sqlite").path(percentEncoded: false))
+    } catch {
+        throw .connection("no scratch folder: \(error)")
+    }
+}
+
+/// A database with a file in a scratch folder.
+func opened(_ configuration: SQLite.Configuration = SQLite.Configuration()) throws(ISO.`9075`.Error) -> SQLite.Database {
+    let path = try scratch()
+    do throws(SQLite.Error) {
+        return try SQLite.Database(path: path, configuration: configuration)
+    } catch {
+        throw ISO.`9075`.Error(error)
+    }
+}
+
+/// A database in memory.
+func memory() throws(ISO.`9075`.Error) -> SQLite.Database {
+    do throws(SQLite.Error) {
+        return try SQLite.Database()
+    } catch {
+        throw ISO.`9075`.Error(error)
+    }
 }
 
 // MARK: - Followed reads: a write to a table they read, and to one they do not
@@ -71,13 +96,8 @@ final class Runs: Sendable {
     private let count = Atomic<Int>(0)
 }
 
-/// A listener on an actor of its own that follows the number of rows of `followed`.
-actor Listener {
-    var last = -1
-}
-
-func followedReads(listeners count: Int, writes: Int) async throws {
-    let database = try SQLite.Database(path: scratch())
+func followedReads(listeners count: Int, writes: Int) async throws(ISO.`9075`.Error) {
+    let database = try opened()
     try await database.write { connection throws(ISO.`9075`.Error) in
         try connection.execute(
             script: "CREATE TABLE followed (id INTEGER PRIMARY KEY, n INTEGER NOT NULL); CREATE TABLE other (id INTEGER PRIMARY KEY, n INTEGER NOT NULL)"
@@ -97,7 +117,7 @@ func followedReads(listeners count: Int, writes: Int) async throws {
     for table in ["other", "followed"] {
         let insert: ISO.`9075`.Fragment = "INSERT INTO \(raw: table) (n) VALUES (\(7))"
         let before = runs.value
-        let elapsed = try await fastest {
+        let elapsed = try await fastest { () async throws(ISO.`9075`.Error) in
             for _ in 0..<writes {
                 try await database.write { connection throws(ISO.`9075`.Error) in _ = try connection.execute(insert) }
             }
@@ -115,12 +135,12 @@ func followedReads(listeners count: Int, writes: Int) async throws {
 
 // MARK: - One small read: asynchronous, synchronous, and an empty scope
 
-func smallReads(_ count: Int) async throws {
-    let database = try SQLite.Database(path: scratch())
+func smallReads(_ count: Int) async throws(ISO.`9075`.Error) {
+    let database = try opened()
     try await database.write { connection throws(ISO.`9075`.Error) in
         try connection.execute(script: "CREATE TABLE item (id INTEGER PRIMARY KEY, n INTEGER NOT NULL); INSERT INTO item VALUES (1, 7)")
     }
-    var elapsed = try await fastest {
+    var elapsed = try await fastest { () async throws(ISO.`9075`.Error) in
         for _ in 0..<count {
             _ = try await database.read { connection throws(ISO.`9075`.Error) in try one(connection) }
         }
@@ -129,7 +149,7 @@ func smallReads(_ count: Int) async throws {
 
     try synchronousReads(count, in: database)
 
-    elapsed = try await fastest {
+    elapsed = try await fastest { () async throws(ISO.`9075`.Error) in
         for _ in 0..<count {
             try await database.write { (_: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in }
         }
@@ -150,15 +170,15 @@ func one(_ connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> 
 }
 
 /// In a function that is not asynchronous, so that `read` is the synchronous one.
-func synchronousReads(_ count: Int, in database: SQLite.Database) throws {
-    var elapsed = try fastest {
+func synchronousReads(_ count: Int, in database: SQLite.Database) throws(ISO.`9075`.Error) {
+    var elapsed = try fastest { () throws(ISO.`9075`.Error) in
         for _ in 0..<count {
             _ = try database.read { connection throws(ISO.`9075`.Error) in try one(connection) }
         }
     }
     report("one-row read", "synchronous read (the caller's thread)", operations: count, elapsed)
 
-    elapsed = try fastest {
+    elapsed = try fastest { () throws(ISO.`9075`.Error) in
         for _ in 0..<count {
             try database.read { (_: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in }
         }
@@ -168,8 +188,8 @@ func synchronousReads(_ count: Int, in database: SQLite.Database) throws {
 
 // MARK: - Rows: every column read, and one column read
 
-func rows(_ count: Int) async throws {
-    let database = try SQLite.Database(path: scratch())
+func rows(_ count: Int) async throws(ISO.`9075`.Error) {
+    let database = try opened()
     try await database.write { connection throws(ISO.`9075`.Error) in
         try connection.execute(
             script: "CREATE TABLE wide (id INTEGER PRIMARY KEY, a TEXT, b TEXT, c TEXT, d INTEGER, e REAL, f TEXT, g TEXT)"
@@ -189,7 +209,7 @@ func rows(_ count: Int) async throws {
 }
 
 /// In a function that is not asynchronous, so that `read` is the synchronous one.
-func readRows(_ count: Int, in database: SQLite.Database) throws {
+func readRows(_ count: Int, in database: SQLite.Database) throws(ISO.`9075`.Error) {
     let select: ISO.`9075`.Fragment = "SELECT id, a, b, c, d, e, f, g FROM wide"
     for columns in [8, 1] {
         let start = clock.now
@@ -225,8 +245,8 @@ func readRows(_ count: Int, in database: SQLite.Database) throws {
 
 // MARK: - Binds: text and blobs
 
-func binds() async throws {
-    let database = try SQLite.Database(path: scratch())
+func binds() async throws(ISO.`9075`.Error) {
+    let database = try opened()
     try await database.write { connection throws(ISO.`9075`.Error) in
         try connection.execute(script: "CREATE TABLE text (id INTEGER PRIMARY KEY, body TEXT); CREATE TABLE blob (id INTEGER PRIMARY KEY, body BLOB)")
     }
@@ -255,13 +275,13 @@ func writeTail(
     pragmas: String? = nil,
     checkpoint: SQLite.Configuration.Checkpoint? = nil,
     bursts: Bool = false
-) async throws {
+) async throws(ISO.`9075`.Error) {
     var configuration = SQLite.Configuration()
     configuration.checkpoint = checkpoint
     if let pragmas {
-        configuration.prepareDatabase { connection throws(ISO.`9075`.Error) in try connection.execute(script: pragmas) }
+        configuration.prepare { connection throws(ISO.`9075`.Error) in try connection.execute(script: pragmas) }
     }
-    let database = try SQLite.Database(path: scratch(), configuration: configuration)
+    let database = try opened(configuration)
     try await database.write { connection throws(ISO.`9075`.Error) in
         try connection.execute(script: "CREATE TABLE entry (id INTEGER PRIMARY KEY, body TEXT)")
     }
@@ -269,7 +289,7 @@ func writeTail(
     var each: [Duration] = []
     each.reserveCapacity(count)
     for index in 0..<count {
-        if bursts, index % 50 == 49 { try await Task.sleep(for: .milliseconds(2)) }
+        if bursts, index % 50 == 49 { try await pause() }
         let start = clock.now
         try await database.write { connection throws(ISO.`9075`.Error) in
             try connection.execute(sql: "INSERT INTO entry (body) VALUES (?)", arguments: [body])
@@ -286,19 +306,28 @@ func writeTail(
     print("\(name) | writes over 1 ms | \(slow)")
     // One checkpoint of what the log holds now, timed alone.
     let start = clock.now
-    try await database.writeWithoutTransaction { connection throws(ISO.`9075`.Error) in
+    try await database.write(transaction: .omitted) { connection throws(ISO.`9075`.Error) in
         try connection.execute(script: "PRAGMA wal_checkpoint(PASSIVE)")
     }
     report(name, "one checkpoint afterwards", operations: 1, clock.now - start)
     database.close()
 }
 
+/// Two milliseconds between bursts of writes. A cancelled pause ends the run.
+func pause() async throws(ISO.`9075`.Error) {
+    do {
+        try await Task.sleep(for: .milliseconds(2))
+    } catch {
+        throw .execution("cancelled: \(error)")
+    }
+}
+
 // MARK: - Fetches in one scope: what one more fetch costs
 
 /// In a function that is not asynchronous, so that `read` is the synchronous one.
-func fetches(_ count: Int, in database: SQLite.Database, _ kind: String) throws {
+func fetches(_ count: Int, in database: SQLite.Database, _ kind: String) throws(ISO.`9075`.Error) {
     for each in [0, 1, 2, 10, 100] {
-        let elapsed = try fastest {
+        let elapsed = try fastest { () throws(ISO.`9075`.Error) in
             for _ in 0..<count {
                 _ = try database.read { connection throws(ISO.`9075`.Error) -> Int in
                     var total = 0
@@ -310,7 +339,7 @@ func fetches(_ count: Int, in database: SQLite.Database, _ kind: String) throws 
         report("synchronous read, \(kind)", "\(each) fetches in the scope", operations: count, elapsed)
     }
     // The same fetch through the typed layer, and through the test support's helper that parses its text.
-    let typed = try fastest {
+    let typed = try fastest { () throws(ISO.`9075`.Error) in
         for _ in 0..<count {
             _ = try database.read { connection throws(ISO.`9075`.Error) -> Int in
                 var total = 0
@@ -320,7 +349,7 @@ func fetches(_ count: Int, in database: SQLite.Database, _ kind: String) throws 
         }
     }
     report("synchronous read, \(kind)", "100 fetches decoded as Int", operations: count, typed)
-    let text = try fastest {
+    let text = try fastest { () throws(ISO.`9075`.Error) in
         for _ in 0..<count {
             _ = try database.read { connection throws(ISO.`9075`.Error) -> Int in
                 var total = 0
@@ -332,8 +361,8 @@ func fetches(_ count: Int, in database: SQLite.Database, _ kind: String) throws 
     report("synchronous read, \(kind)", "100 fetches from text, decoded as Int", operations: count, text)
 }
 
-func fetchCosts(_ count: Int) async throws {
-    for (kind, database) in [("file", try SQLite.Database(path: scratch())), ("memory", try SQLite.Database())] {
+func fetchCosts(_ count: Int) async throws(ISO.`9075`.Error) {
+    for (kind, database) in [("file", try opened()), ("memory", try memory())] {
         try await database.write { connection throws(ISO.`9075`.Error) in
             try connection.execute(script: "CREATE TABLE item (id INTEGER PRIMARY KEY, n INTEGER NOT NULL); INSERT INTO item VALUES (1, 7)")
         }
@@ -344,13 +373,7 @@ func fetchCosts(_ count: Int) async throws {
 
 // MARK: - The hop: the way out, the body, and the way back
 
-struct Stamps: Sendable {
-    var out = Duration.zero
-    var body = Duration.zero
-    var back = Duration.zero
-}
-
-func hops(_ count: Int, in database: SQLite.Database, write: Bool, fetching: Bool = false) async throws -> Stamps {
+func hops(_ count: Int, in database: SQLite.Database, write: Bool, fetching: Bool = false) async throws(ISO.`9075`.Error) -> Stamps {
     var best: Stamps?
     for _ in 0..<batches {
         var stamps = Stamps()
@@ -376,17 +399,12 @@ func hops(_ count: Int, in database: SQLite.Database, write: Bool, fetching: Boo
     return best ?? Stamps()
 }
 
-@MainActor func hopsOnMain(_ count: Int, in database: SQLite.Database, write: Bool) async throws -> Stamps {
+@MainActor func hopsOnMain(_ count: Int, in database: SQLite.Database, write: Bool) async throws(ISO.`9075`.Error) -> Stamps {
     try await hops(count, in: database, write: write)
 }
 
-@concurrent func hopsOnPool(_ count: Int, in database: SQLite.Database, write: Bool, fetching: Bool = false) async throws -> Stamps {
+@concurrent func hopsOnPool(_ count: Int, in database: SQLite.Database, write: Bool, fetching: Bool = false) async throws(ISO.`9075`.Error) -> Stamps {
     try await hops(count, in: database, write: write, fetching: fetching)
-}
-
-/// An actor on the cooperative pool that counts.
-actor Pooled {
-    var count = 0
 }
 
 /// How many rounds of the actors' loop take about as long as one small read: 3 µs.
@@ -413,9 +431,9 @@ func roundsOfThreeMicroseconds() -> Int {
     }
 }
 
-func hopCosts(_ count: Int) async throws {
+func hopCosts(_ count: Int) async throws(ISO.`9075`.Error) {
     await bareHops(count)
-    let database = try SQLite.Database(path: scratch())
+    let database = try opened()
     try await database.write { connection throws(ISO.`9075`.Error) in
         try connection.execute(script: "CREATE TABLE item (id INTEGER PRIMARY KEY, n INTEGER NOT NULL); INSERT INTO item VALUES (1, 7)")
     }
@@ -435,21 +453,29 @@ func hopCosts(_ count: Int) async throws {
             report(name, "from \(caller), the way out\(write ? " and the begin" : "")", operations: count, stamps.out)
             report(name, "from \(caller), commit and the way back", operations: count, stamps.back)
         }
-        let elapsed = try await fastest {
-            try await withThrowingTaskGroup(of: Void.self) { group in
+        let elapsed = try await fastest { () async throws(ISO.`9075`.Error) in
+            let failures = await withTaskGroup(of: ISO.`9075`.Error?.self) { group in
                 for _ in 0..<8 {
-                    group.addTask {
-                        for _ in 0..<(count / 8) {
-                            if write {
-                                try await database.write { (_: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in }
-                            } else {
-                                try await database.read { (_: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in }
+                    group.addTask { () async -> ISO.`9075`.Error? in
+                        do throws(ISO.`9075`.Error) {
+                            for _ in 0..<(count / 8) {
+                                if write {
+                                    try await database.write { (_: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in }
+                                } else {
+                                    try await database.read { (_: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in }
+                                }
                             }
+                            return nil
+                        } catch {
+                            return error
                         }
                     }
                 }
-                try await group.waitForAll()
+                return await group.reduce(into: [ISO.`9075`.Error]()) { failures, failure in
+                    if let failure { failures.append(failure) }
+                }
             }
+            if let failure = failures.first { throw failure }
         }
         report(name, "from 8 tasks on the pool at once, whole call", operations: count, elapsed)
     }
@@ -484,34 +510,4 @@ extension Runs {
     var value: Int { count.load(ordering: .relaxed) }
 
     func add() { count.add(1, ordering: .relaxed) }
-}
-
-extension Listener {
-    func listen(to database: SQLite.Database, counting runs: Runs, started: AsyncStream<Void>.Continuation) async throws {
-        let answers = try await database.observe { connection throws(ISO.`9075`.Error) -> Int in
-            runs.add()
-            return try Int.fetchOne(connection, sql: "SELECT count(*) FROM followed") ?? -1
-        }
-        started.yield()
-        for try await answer in answers { last = answer }
-    }
-}
-
-extension Stamps {
-    mutating func add(_ before: ContinuousClock.Instant, _ inside: (ContinuousClock.Instant, ContinuousClock.Instant)) {
-        let after = clock.now
-        out += inside.0 - before
-        body += inside.1 - inside.0
-        back += after - inside.1
-    }
-
-    var whole: Duration { out + body + back }
-}
-
-extension Pooled {
-    func work(_ rounds: Int) -> Int {
-        count = (0..<rounds).reduce(count) { ($0 &* 31) &+ $1 }
-        count &+= 1
-        return count
-    }
 }
