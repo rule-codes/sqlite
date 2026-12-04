@@ -247,10 +247,10 @@
                     syncEngine: {
                         switch scope {
                         case .private:
-                            `private`
+                            self.private
 
                         case .shared:
-                            shared
+                            self.shared
 
                         case .public:
                             fatalError("Public database not supported in tests.")

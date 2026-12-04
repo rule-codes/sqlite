@@ -108,7 +108,7 @@
                                 .where { $0.recordName.eq(recordName) }
                                 .select(\._lastKnownServerRecordAllFields)
                                 .fetch.one(db)
-                        }
+                        } ?? nil
                     guard let lastKnownServerRecord
                     else {
                         throw SharingError(
@@ -132,7 +132,7 @@
                             try SQLite.SyncMetadata
                                 .find(lastKnownServerRecord.recordID)
                                 .select(\.share)
-                                .fetch.one(db)
+                                .fetch.one(db) ?? nil
                         }
                         guard let shareRecordID = share?.recordID
                         else {
@@ -204,6 +204,7 @@
                         .where { $0.recordName.eq(recordName) }
                         .select(\.share)
                         .fetch.one(db)
+                        ?? nil
                 }
                 guard let share
                 else {
