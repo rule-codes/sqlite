@@ -1,7 +1,7 @@
 public import ISO_9075_Foundation
 public import SQL
 
-extension SQLite.JSONBEach {
+extension SQLite.JSONB.Each {
     public struct Selection: SQL.TableExpression {
         public let allColumns: [ISO.`9075`.Fragment]
 
@@ -11,6 +11,6 @@ extension SQLite.JSONBEach {
     }
 }
 
-extension SQLite.JSONBEach.Selection {
-    public typealias QueryValue = SQLite.JSONBEach<Key, Value>
+extension SQLite.JSONB.Each.Selection {
+    public typealias QueryValue = SQLite.JSONB.Each<Key, Value>
 }

@@ -1,8 +1,8 @@
-public import ISO_9075_Foundation
+import ISO_9075_Foundation
 public import SQL
 
-extension SQLite {
-    public struct JSONBEach<
+extension SQLite.JSONB {
+    public struct Each<
         Key: SQL.QueryRepresentable & SQL.QueryBindable,
         Value: SQL.QueryRepresentable & SQL.QueryBindable
     >: SQL.Table {
@@ -12,7 +12,7 @@ extension SQLite {
     }
 }
 
-extension SQLite.JSONBEach {
+extension SQLite.JSONB.Each {
     public static var tableName: String { "jsonb_each" }
 
     public static var columns: TableColumns { TableColumns() }
@@ -26,17 +26,25 @@ extension SQLite.JSONBEach {
     }
 }
 
-extension SQLite.JSONBEach: SQL.QueryRepresentable {
-    public typealias QueryOutput = SQLite.JSONBEach
+extension SQLite.JSONB.Each: SQL.QueryRepresentable {
+    public typealias QueryOutput = SQLite.JSONB.Each
 }
 
-extension SQLite.JSONBEach: SQL.QueryDecodable {
+extension SQLite.JSONB.Each: SQL.QueryDecodable {
     public init(decoder: inout some SQL.QueryDecoder & ~Escapable) throws(SQL.QueryDecodingError) {
         self.key = try Key(decoder: &decoder).queryOutput
         self.value = try Value(decoder: &decoder).queryOutput
     }
 }
 
-extension SQLite.JSONBEach: Sendable where Key.QueryOutput: Sendable, Value.QueryOutput: Sendable {}
+extension SQLite.JSONB.Each: Sendable where Key.QueryOutput: Sendable, Value.QueryOutput: Sendable {}
 
-extension SQLite.JSONBEach: Equatable where Key.QueryOutput: Equatable, Value.QueryOutput: Equatable {}
+extension SQLite.JSONB.Each: Equatable where Key.QueryOutput: Equatable, Value.QueryOutput: Equatable {}
+
+extension SQLite {
+    @available(*, deprecated, renamed: "JSONB.Each")
+    public typealias JSONBEach<
+        Key: SQL.QueryRepresentable & SQL.QueryBindable,
+        Value: SQL.QueryRepresentable & SQL.QueryBindable
+    > = JSONB.Each<Key, Value>
+}

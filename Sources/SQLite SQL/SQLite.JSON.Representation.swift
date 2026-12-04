@@ -2,8 +2,10 @@ internal import Foundation
 public import ISO_9075_Foundation
 public import SQL
 
-extension SQLite {
-    public struct JSONRepresentation<QueryOutput: Codable>: Codable, SQL.QueryRepresentable {
+extension SQLite.JSON {
+    public struct Representation<QueryOutput: Codable>: Codable, SQL.QueryRepresentable {
+        // swift-linter:disable:next compound identifier
+        // REASON: witness of SQL.QueryRepresentable.queryOutput, a requirement the sql package names.
         public var queryOutput: QueryOutput
 
         public init(queryOutput: QueryOutput) {
@@ -12,13 +14,15 @@ extension SQLite {
     }
 }
 
-extension SQLite.JSONRepresentation: Equatable where QueryOutput: Equatable {}
-extension SQLite.JSONRepresentation: Hashable where QueryOutput: Hashable {}
-extension SQLite.JSONRepresentation: Sendable where QueryOutput: Sendable {}
+extension SQLite.JSON.Representation: Equatable where QueryOutput: Equatable {}
+extension SQLite.JSON.Representation: Hashable where QueryOutput: Hashable {}
+extension SQLite.JSON.Representation: Sendable where QueryOutput: Sendable {}
 
-extension SQLite.JSONRepresentation: SQL.QueryBindable {
+extension SQLite.JSON.Representation: SQL.QueryBindable {
     public var queryBinding: ISO.`9075`.Value {
-        do {
+        // swift-linter:disable:next untyped throws
+        // REASON: Foundation's JSONEncoder.encode throws an untyped error; the catch turns it into a value failure.
+        do throws(any Swift.Error) {
             return .text(String(decoding: try Self.encoder.encode(queryOutput), as: UTF8.self))
         } catch {
             return .invalid(ISO.`9075`.Value.Failure(error))
@@ -26,7 +30,7 @@ extension SQLite.JSONRepresentation: SQL.QueryBindable {
     }
 }
 
-extension SQLite.JSONRepresentation: SQL.QueryDecodable {
+extension SQLite.JSON.Representation: SQL.QueryDecodable {
     public init(decoder: inout some SQL.QueryDecoder & ~Escapable) throws(SQL.QueryDecodingError) {
         let text = try String(decoder: &decoder)
         do {
@@ -37,7 +41,7 @@ extension SQLite.JSONRepresentation: SQL.QueryDecodable {
     }
 }
 
-extension SQLite.JSONRepresentation {
+extension SQLite.JSON.Representation {
     public static func _queryFragment(jsonEncoding queryFragment: ISO.`9075`.Fragment) -> ISO.`9075`.Fragment {
         "json(\(queryFragment))"
     }
@@ -49,4 +53,9 @@ extension SQLite.JSONRepresentation {
     }
 
     static var decoder: JSONDecoder { JSONDecoder() }
+}
+
+extension SQLite {
+    @available(*, deprecated, renamed: "JSON.Representation")
+    public typealias JSONRepresentation<QueryOutput: Codable> = JSON.Representation<QueryOutput>
 }
