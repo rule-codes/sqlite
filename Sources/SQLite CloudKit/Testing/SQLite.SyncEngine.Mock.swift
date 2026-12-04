@@ -18,7 +18,7 @@
 
                 /// - Parameter identifier: The container's identifier; a new one of its own when nil.
                 public init(identifier: String? = nil) {
-                    let identifier = identifier ?? "iCloud.org.swift-institute.SQLite.Mock.\(systemRandomUUID())"
+                    let identifier = identifier ?? "iCloud.org.swift-institute.SQLite.Mock.\(IETF.RFC.`4122`.UUID.random())"
                     let privateDatabase = MockCloudDatabase(databaseScope: .private, dataManager: dataManager)
                     let sharedDatabase = MockCloudDatabase(databaseScope: .shared, dataManager: dataManager)
                     container = MockCloudContainer(

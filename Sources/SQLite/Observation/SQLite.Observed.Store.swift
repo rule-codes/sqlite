@@ -4,7 +4,7 @@ public import SQLite_SQL
     public import ISO_9075_Call_Level_Interface
     public import Observation
 
-    extension SQLite {
+    extension SQLite.Observed {
         /// The value of a request, kept up to date: the value when the store started, then the value each later write
         /// leaves.
         ///
@@ -14,10 +14,10 @@ public import SQLite_SQL
         /// It is observed by hand, not with `@Observable`: inside `SQLite` the macro's `Observation.ObservationRegistrar`
         /// would name ``SQLite/Observation``.
         @MainActor
-        public final class FetchStore<Value: Sendable>: Observable {
+        public final class Store<Value: Sendable>: Observable {
             private let registrar = ObservationRegistrar()
             private var storedValue: Value
-            private var storedLoadError: ISO.`9075`.Error?
+            private var storedFailure: ISO.`9075`.Error?
             private var storedIsLoading = false
 
             /// The loop over the followed read. It is the only task that asks the read for its next answer.
@@ -32,7 +32,7 @@ public import SQLite_SQL
 
             public convenience init(
                 value: Value,
-                _ request: some SQLite.FetchKeyRequest<Value>,
+                _ request: some SQLite.Request<Value>,
                 database: SQLite.Database,
                 scheduling scheduler: SQLite.Scheduler = .immediate
             ) {
@@ -46,7 +46,7 @@ public import SQLite_SQL
         }
     }
 
-    extension SQLite.FetchStore {
+    extension SQLite.Observed.Store {
         /// One fetch of the request: its value, or the error reading it gave. A read that fails is an answer, so the
         /// store keeps following after it.
         typealias Answer = Result<Value, ISO.`9075`.Error>
@@ -61,15 +61,21 @@ public import SQLite_SQL
             }
         }
 
-        public private(set) var loadError: ISO.`9075`.Error? {
+        /// The error the last fetch gave; `nil` once a fetch gives a value.
+        public private(set) var failure: ISO.`9075`.Error? {
             get {
-                registrar.access(self, keyPath: \.loadError)
-                return storedLoadError
+                registrar.access(self, keyPath: \.failure)
+                return storedFailure
             }
             set {
-                registrar.withMutation(of: self, keyPath: \.loadError) { storedLoadError = newValue }
+                registrar.withMutation(of: self, keyPath: \.failure) { storedFailure = newValue }
             }
         }
+
+        @available(*, deprecated, renamed: "failure")
+        // swift-linter:disable:next compound identifier
+        // REASON: a deprecated forwarder keeps its old name for one landing.
+        public var loadError: ISO.`9075`.Error? { failure }
 
         public private(set) var isLoading: Bool {
             get {
@@ -83,34 +89,35 @@ public import SQLite_SQL
 
         /// Replaces the value with the request's and follows it, as sqlite-data's `load`: returns once the first value
         /// is in, or throws its error; the observation lasts until ``cancel()`` or the returned subscription is cancelled.
-        /// A start made while this one waits for its first value replaces it: this one then throws `CancellationError`.
+        /// A start made while this one waits for its first value replaces it: this one then throws the diagnostic of a
+        /// cancelled read, whose state is `operationCanceled`.
         @discardableResult
         public func load(
-            _ request: some SQLite.FetchKeyRequest<Value>,
+            _ request: some SQLite.Request<Value>,
             database: SQLite.Database,
             scheduling scheduler: SQLite.Scheduler = .immediate
-        ) async throws -> SQLite.FetchSubscription {
+        ) async throws(ISO.`9075`.Error) -> SQLite.Observed.Subscription {
             let generation = begin()
             let followed: (first: Answer, later: SQLite.Observation<Answer>)
-            do {
+            do throws(ISO.`9075`.Error) {
                 followed = try await database.following(same: Self.same, Self.body(request))
             } catch {
-                guard generation == self.generation else { throw CancellationError() }
+                guard generation == self.generation else { throw ISO.`9075`.Error(SQLite.Error.cancelled) }
                 isLoading = false
-                loadError = error
+                failure = error
                 throw error
             }
-            guard generation == self.generation else { throw CancellationError() }
+            guard generation == self.generation else { throw ISO.`9075`.Error(SQLite.Error.cancelled) }
             receive(followed.first)
             follow(followed.later, scheduling: scheduler)
-            if let loadError { throw loadError }
-            return SQLite.FetchSubscription(store: self)
+            if let failure { throw failure }
+            return SQLite.Observed.Subscription(store: self)
         }
 
         /// Starts following the request with its first value in on return, as the property wrappers do. The first
         /// value is read on the writer, on the caller's thread: it waits for a write that is running.
         func start(
-            _ request: some SQLite.FetchKeyRequest<Value>,
+            _ request: some SQLite.Request<Value>,
             database: SQLite.Database,
             scheduling scheduler: SQLite.Scheduler = .immediate
         ) {
@@ -121,7 +128,7 @@ public import SQLite_SQL
                 follow(followed.later, scheduling: scheduler)
             } catch {
                 isLoading = false
-                loadError = error
+                failure = error
             }
         }
 
@@ -149,7 +156,7 @@ public import SQLite_SQL
                         scheduler.deliver { self.receive(answer) }
                     }
                 } catch {
-                    self?.loadError = error
+                    self?.failure = error
                 }
             }
         }
@@ -159,17 +166,17 @@ public import SQLite_SQL
             switch answer {
             case .success(let value):
                 self.value = value
-                loadError = nil
+                failure = nil
 
             case .failure(let error):
-                loadError = error
+                failure = error
             }
         }
     }
 
-    extension SQLite.FetchStore {
+    extension SQLite.Observed.Store {
         nonisolated static func body(
-            _ request: some SQLite.FetchKeyRequest<Value>
+            _ request: some SQLite.Request<Value>
         ) -> @Sendable (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Answer {
             { (connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Answer in
                 do throws(ISO.`9075`.Error) {
@@ -202,15 +209,15 @@ public import SQLite_SQL
     #if canImport(SwiftUI)
         public import SwiftUI
 
-        extension SQLite.FetchStore {
+        extension SQLite.Observed.Store {
             /// ``load(_:database:scheduling:)`` with every change delivered inside `animation`, as sqlite-data's
             /// `load(_:database:animation:)`.
             @discardableResult
             public func load(
-                _ request: some SQLite.FetchKeyRequest<Value>,
+                _ request: some SQLite.Request<Value>,
                 database: SQLite.Database,
                 animation: Animation?
-            ) async throws -> SQLite.FetchSubscription {
+            ) async throws(ISO.`9075`.Error) -> SQLite.Observed.Subscription {
                 try await load(request, database: database, scheduling: .animation(animation))
             }
         }

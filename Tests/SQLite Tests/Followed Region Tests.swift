@@ -20,8 +20,8 @@ private final class Seen {
     var last: Int { values.last ?? -1 }
 }
 
-private func library() async throws -> SQLite.Database {
-    let database = try SQLite.Database()
+private func library() async throws(ISO.`9075`.Error) -> SQLite.Database {
+    let database = try Scratch.database()
     try await database.write { connection throws(ISO.`9075`.Error) in
         try connection.execute(
             script: """
@@ -50,7 +50,7 @@ private func follow(
     in database: SQLite.Database,
     counting runs: Runs,
     into seen: Seen
-) async throws -> Task<Void, any Swift.Error> {
+) async throws(ISO.`9075`.Error) -> Task<Void, any Swift.Error> {
     let answers = try await database.observe { connection throws(ISO.`9075`.Error) -> Int in
         runs.add()
         return try Int.fetchOne(connection, sql: "SELECT count(*) FROM \(table)") ?? -1
@@ -66,7 +66,7 @@ private func follow(
     return listening
 }
 
-private func write(_ database: SQLite.Database, _ script: String) async throws {
+private func write(_ database: SQLite.Database, _ script: String) async throws(ISO.`9075`.Error) {
     try await database.write { connection throws(ISO.`9075`.Error) in try connection.execute(script: script) }
 }
 

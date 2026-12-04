@@ -39,7 +39,7 @@
 
         init() async throws {
             database = try SQLite.Database()
-            try await database.writeWithoutTransaction { db in
+            try await database.write(transaction: .omitted) { db in
                 db.add(function: $uuid)
                 db.add(function: $customUUID)
             }
@@ -288,7 +288,7 @@
                 .execute(db)
             }
 
-            try await database.writeWithoutTransaction { db in
+            try await database.write(transaction: .omitted) { db in
                 try #sql("PRAGMA foreign_keys = OFF").execute(db)
                 try db.transaction {
                     try SQLite.SyncEngine.migratePrimaryKeys(
@@ -345,7 +345,7 @@
                 .execute(db)
             }
 
-            try await database.writeWithoutTransaction { db in
+            try await database.write(transaction: .omitted) { db in
                 try #sql("PRAGMA foreign_keys = OFF").execute(db)
                 try db.transaction {
                     try SQLite.SyncEngine.migratePrimaryKeys(
@@ -1120,7 +1120,7 @@
             repeat (each T).TableColumns.PrimaryColumn: SQL.TableColumnExpression
         {
             // What the migration throws comes out as it was thrown.
-            try await database.writeWithoutTransaction { db in
+            try await database.write(transaction: .omitted) { db in
                 try #sql("PRAGMA foreign_keys = OFF").execute(db)
                 try db.transaction {
                     try SQLite.SyncEngine.migratePrimaryKeys(

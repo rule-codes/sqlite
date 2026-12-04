@@ -1,25 +1,26 @@
 import SQLite_SQL
 
 extension SQLite {
-    public struct ResultsSectionCollection<Element, SectionName: Hashable> {
+    /// The rows of a statement in sections: each ``Section`` holds the rows of one name.
+    public struct Sections<Element, SectionName: Hashable> {
         private(set) var elements: [Element]
 
         /// The sections' names, in the order each first appears in the rows.
-        public private(set) var sectionNames: [SectionName]
-        /// The indices of each section's elements, in the order of `sectionNames`.
+        public private(set) var names: [SectionName]
+        /// The indices of each section's elements, in the order of `names`.
         private var elementIndices: [ElementIndices]
         private var sectionIndexByName: [SectionName: Int]
 
         public init() {
             elements = []
-            sectionNames = []
+            names = []
             elementIndices = []
             sectionIndexByName = [:]
         }
 
         init(elements: [Element], sectionName: SectionName) {
             self.elements = elements
-            sectionNames = elements.isEmpty ? [] : [sectionName]
+            names = elements.isEmpty ? [] : [sectionName]
             elementIndices = elements.isEmpty ? [] : [ElementIndices(range: elements.indices)]
             sectionIndexByName = elements.isEmpty ? [:] : [sectionName: 0]
         }
@@ -34,8 +35,8 @@ extension SQLite {
                 if let section = sectionIndexByName[name] {
                     elementIndices[section].append(index)
                 } else {
-                    sectionIndexByName[name] = sectionNames.count
-                    sectionNames.append(name)
+                    sectionIndexByName[name] = names.count
+                    names.append(name)
                     elementIndices.append(ElementIndices(range: index..<index + 1))
                 }
                 elements.append(element)
@@ -45,8 +46,8 @@ extension SQLite {
     }
 }
 
-extension SQLite.ResultsSectionCollection {
-    public subscript(sectionName name: SectionName) -> SQLite.ResultsSection<Element, SectionName>? {
+extension SQLite.Sections {
+    public subscript(sectionName name: SectionName) -> Section? {
         sectionIndexByName[name].map { self[$0] }
     }
 
@@ -54,25 +55,41 @@ extension SQLite.ResultsSectionCollection {
         sectionIndexByName[name] != nil
     }
 
-    public func index(ofSectionNamed name: SectionName) -> Int? {
+    public func index(ofSectionNamed name: SectionName) -> Index? {
         sectionIndexByName[name]
     }
 }
 
-extension SQLite.ResultsSectionCollection: RandomAccessCollection {
-    public var startIndex: Int { 0 }
+extension SQLite.Sections: RandomAccessCollection {
+    /// A section's position: its place among the sections, from zero.
+    public typealias Index = Int
 
-    public var endIndex: Int { sectionNames.count }
+    public var startIndex: Index { 0 }
 
-    public subscript(position: Int) -> SQLite.ResultsSection<Element, SectionName> {
-        SQLite.ResultsSection(name: sectionNames[position], base: elements, elementIndices: elementIndices[position])
+    public var endIndex: Index { names.count }
+
+    public subscript(position: Index) -> Section {
+        Section(name: names[position], base: elements, elementIndices: elementIndices[position])
     }
 }
 
-extension SQLite.ResultsSectionCollection: Sendable where Element: Sendable, SectionName: Sendable {}
+extension SQLite.Sections: Sendable where Element: Sendable, SectionName: Sendable {}
 
-extension SQLite.ResultsSectionCollection: Equatable where Element: Equatable {
+extension SQLite.Sections: Equatable where Element: Equatable {
     public static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.elementsEqual(rhs)
     }
+}
+
+extension SQLite.Sections {
+    @available(*, deprecated, renamed: "names")
+    public var sectionNames: [SectionName] { names }
+}
+
+extension SQLite {
+    @available(*, deprecated, renamed: "SQLite.Sections")
+    public typealias ResultsSectionCollection<Element, SectionName: Hashable> = SQLite.Sections<Element, SectionName>
+
+    @available(*, deprecated, renamed: "SQLite.Sections.Section")
+    public typealias ResultsSection<Element, SectionName: Hashable> = SQLite.Sections<Element, SectionName>.Section
 }

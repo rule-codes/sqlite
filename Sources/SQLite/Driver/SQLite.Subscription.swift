@@ -17,7 +17,7 @@ extension SQLite {
         /// `first` is the answer at registration. With `yieldsFirst` it is the sequence's first element; without, the
         /// one that registers has it already, and the sequence starts at the next answer.
         init(
-            isolation: any Actor,
+            isolation: some Actor,
             first: Value,
             region: SQLite.Region,
             yieldsFirst: Bool = true,

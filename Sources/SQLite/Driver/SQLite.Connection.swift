@@ -26,6 +26,8 @@ extension SQLite.Connection {
         return core.changes
     }
 
+    // swift-linter:disable:next compound identifier
+    // REASON: the name of `ISO.9075.Connection.fetchAll(_:decode:)`, the requirement this witnesses.
     public func fetchAll<Value>(
         _ statement: ISO.`9075`.Rendering,
         decode: (SQLite.Connection.Row) throws(ISO.`9075`.Error) -> Value
@@ -58,7 +60,7 @@ extension SQLite.Connection {
 
     /// Runs `body` inside a transaction, which must not already be open: what it changes is committed when it
     /// returns ``Completion/commit``, and rolled back when it returns ``Completion/rollback`` or throws. For a
-    /// ``SQLite/Database/writeWithoutTransaction(_:)`` that turns foreign keys off around its transaction.
+    /// ``SQLite/Database/write(transaction:_:)-(_,_)`` with ``SQLite/Database/Transaction/omitted`` that turns foreign keys off around its transaction.
     public func transaction<Thrown: Swift.Error>(
         _ body: () throws(Thrown) -> Completion
     ) throws(ISO.`9075`.Failure<Thrown>) {
@@ -68,6 +70,8 @@ extension SQLite.Connection {
     /// ``savepoint(_:)-(_)`` for a body that throws any error: it is thrown as the body threw it, and an error of
     /// the database as its `ISO.9075.Error`.
     @_disfavoredOverload
+    // swift-linter:disable:next untyped throws
+    // REASON: the overload for a body with an untyped `throws`: what the body throws is any error, and it is thrown as the body threw it.
     public func savepoint(_ body: () throws -> Completion) throws {
         do throws(ISO.`9075`.Failure<any Swift.Error>) {
             try scope(
@@ -84,6 +88,8 @@ extension SQLite.Connection {
     /// ``transaction(_:)-(_)`` for a body that throws any error: it is thrown as the body threw it, and an error of
     /// the database as its `ISO.9075.Error`.
     @_disfavoredOverload
+    // swift-linter:disable:next untyped throws
+    // REASON: the overload for a body with an untyped `throws`: what the body throws is any error, and it is thrown as the body threw it.
     public func transaction(_ body: () throws -> Completion) throws {
         do throws(ISO.`9075`.Failure<any Swift.Error>) {
             try scope(begin: "BEGIN IMMEDIATE TRANSACTION", commit: "COMMIT TRANSACTION", rollback: "ROLLBACK TRANSACTION", body)

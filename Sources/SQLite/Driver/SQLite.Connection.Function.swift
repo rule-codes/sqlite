@@ -7,7 +7,7 @@ internal import SQLite_Shims
 
 extension SQLite.Connection {
     /// Adds `function` to this connection, for every statement it executes after. Call it from
-    /// ``SQLite/Configuration/prepareDatabase(_:)`` to have it on every connection.
+    /// ``SQLite/Configuration/prepare(_:)`` to have it on every connection.
     public func add(function: some SQLite_SQL::SQLite.Function.Scalar) {
         core.add(function: function)
     }
@@ -30,16 +30,14 @@ extension SQLite.Connection.Core {
             function.textEncoding,
             Unmanaged.passRetained(ScalarDatabaseFunctionDefinition(function)).toOpaque(),
             { context, argumentCount, arguments in
-                do {
-                    let definition = unsafe Unmanaged<ScalarDatabaseFunctionDefinition>
-                        .fromOpaque(sqlite3_user_data(context))
-                        .takeUnretainedValue()
-                    unsafe definition.decoder.reset(argumentCount: argumentCount, arguments: arguments)
-                    unsafe try definition.function
-                        .invoke(&definition.decoder)
-                        .result(db: context)
+                let definition = unsafe Unmanaged<ScalarDatabaseFunctionDefinition>
+                    .fromOpaque(sqlite3_user_data(context))
+                    .takeUnretainedValue()
+                unsafe definition.decoder.reset(argumentCount: argumentCount, arguments: arguments)
+                do throws(ISO.`9075`.Value.Failure) {
+                    unsafe try definition.invoke().result(db: context)
                 } catch {
-                    unsafe ISO.`9075`.Value.invalid(ISO.`9075`.Value.Failure(error)).result(db: context)
+                    unsafe ISO.`9075`.Value.invalid(error).result(db: context)
                 }
             },
             nil,
@@ -67,10 +65,10 @@ extension SQLite.Connection.Core {
                 }
                 let function = unsafe unmanagedFunction.takeUnretainedValue()
                 unsafe function.decoder.reset(argumentCount: argumentCount, arguments: arguments)
-                do {
+                do throws(ISO.`9075`.Value.Failure) {
                     try function.iterator.step(&function.decoder)
                 } catch {
-                    unsafe sqlite3_result_error(context, "\(error)", -1)
+                    unsafe sqlite3_result_error(context, error.description, -1)
                 }
             },
             { context in
@@ -116,10 +114,22 @@ extension SQLite_SQL::SQLite.Function.`Protocol` {
 
 private final class ScalarDatabaseFunctionDefinition {
     let function: any SQLite_SQL::SQLite.Function.Scalar
-    var decoder: SQLiteFunctionDecoder
+    var decoder: SQLite.Connection.Arguments
     init(_ function: some SQLite_SQL::SQLite.Function.Scalar) {
         self.function = function
-        self.decoder = SQLiteFunctionDecoder(name: function.name)
+        self.decoder = SQLite.Connection.Arguments(name: function.name)
+    }
+}
+
+extension ScalarDatabaseFunctionDefinition {
+    /// The function's value for the arguments `decoder` holds. The function throws any error: it is the failure of
+    /// the value, as SQLite reports it.
+    func invoke() throws(ISO.`9075`.Value.Failure) -> ISO.`9075`.Value {
+        do {
+            return try function.invoke(&decoder)
+        } catch {
+            throw ISO.`9075`.Value.Failure(error)
+        }
     }
 }
 
@@ -132,10 +142,10 @@ private final class AggregateDatabaseFunctionDefinition {
 
 private final class AggregateDatabaseFunctionContext {
     let iterator: any AggregateDatabaseFunctionIteratorProtocol
-    var decoder: SQLiteFunctionDecoder
+    var decoder: SQLite.Connection.Arguments
     init(_ body: some SQLite_SQL::SQLite.Function.Aggregate) {
         self.iterator = AggregateDatabaseFunctionIterator(body)
-        self.decoder = SQLiteFunctionDecoder(name: body.name)
+        self.decoder = SQLite.Connection.Arguments(name: body.name)
     }
 }
 
@@ -143,7 +153,7 @@ private protocol AggregateDatabaseFunctionIteratorProtocol<Body> {
     associatedtype Body: SQLite_SQL::SQLite.Function.Aggregate
 
     var body: Body { get }
-    func step(_ decoder: inout some SQL.QueryDecoder) throws
+    func step(_ decoder: inout some SQL.QueryDecoder) throws(ISO.`9075`.Value.Failure)
     var result: ISO.`9075`.Value { get }
 }
 
@@ -242,14 +252,29 @@ extension AggregateDatabaseFunctionContext {
 
 extension AggregateDatabaseFunctionIterator {
     var result: ISO.`9075`.Value {
-        do {
-            return try body.invoke(elements)
+        do throws(ISO.`9075`.Value.Failure) {
+            return try invoke()
         } catch {
-            return .invalid(ISO.`9075`.Value.Failure(error))
+            return .invalid(error)
         }
     }
 
-    func step(_ decoder: inout some SQL.QueryDecoder) throws {
-        elements.append(try body.step(&decoder))
+    /// The function's value for the elements its steps gave. The function throws any error: it is the failure of
+    /// the value, as SQLite reports it.
+    private func invoke() throws(ISO.`9075`.Value.Failure) -> ISO.`9075`.Value {
+        do {
+            return try body.invoke(elements)
+        } catch {
+            throw ISO.`9075`.Value.Failure(error)
+        }
+    }
+
+    /// One step's element. The function throws any error: it is the failure of the step, as SQLite reports it.
+    func step(_ decoder: inout some SQL.QueryDecoder) throws(ISO.`9075`.Value.Failure) {
+        do {
+            elements.append(try body.step(&decoder))
+        } catch {
+            throw ISO.`9075`.Value.Failure(error)
+        }
     }
 }

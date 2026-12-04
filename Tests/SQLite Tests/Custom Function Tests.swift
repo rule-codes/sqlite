@@ -36,12 +36,12 @@ private func concatenation(_ labels: some Swift.Sequence<String>) -> String {
     labels.joined(separator: ",")
 }
 
-private func records() async throws -> SQLite.Database {
+private func records() async throws(ISO.`9075`.Error) -> SQLite.Database {
     var configuration = SQLite.Configuration()
-    configuration.prepareDatabase { connection throws(ISO.`9075`.Error) in
+    configuration.prepare { connection throws(ISO.`9075`.Error) in
         connection.add(function: $total)
     }
-    let database = try SQLite.Database(configuration: configuration)
+    let database = try Scratch.database(configuration: configuration)
     try await database.write { connection throws(ISO.`9075`.Error) in
         try #sql(
             #"CREATE TABLE "record" ("id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT)"#
@@ -54,13 +54,13 @@ private func records() async throws -> SQLite.Database {
     return database
 }
 
-private func numbers(count: Int) async throws -> SQLite.Database {
+private func numbers(count: Int) async throws(ISO.`9075`.Error) -> SQLite.Database {
     var configuration = SQLite.Configuration()
-    configuration.prepareDatabase { connection throws(ISO.`9075`.Error) in
+    configuration.prepare { connection throws(ISO.`9075`.Error) in
         connection.add(function: $total)
         connection.add(function: $concatenation)
     }
-    let database = try SQLite.Database(configuration: configuration)
+    let database = try Scratch.database(configuration: configuration)
     try await database.write { connection throws(ISO.`9075`.Error) in
         try #sql(
             #"CREATE TABLE "number" ("value" INTEGER NOT NULL, "label" TEXT NOT NULL)"#
@@ -82,7 +82,7 @@ private func numbers(count: Int) async throws -> SQLite.Database {
 @Suite(.timeLimit(.minutes(5))) struct `Function Tests` {
     @Test func `a scalar function is callable until it is removed`() async throws {
         var configuration = SQLite.Configuration()
-        configuration.prepareDatabase { connection throws(ISO.`9075`.Error) in
+        configuration.prepare { connection throws(ISO.`9075`.Error) in
             connection.add(function: $epoch)
         }
         let database = try SQLite.Database(configuration: configuration)
@@ -101,7 +101,7 @@ private func numbers(count: Int) async throws -> SQLite.Database {
 
     @Test func `a scalar function receives its argument`() async throws {
         var configuration = SQLite.Configuration()
-        configuration.prepareDatabase { connection throws(ISO.`9075`.Error) in
+        configuration.prepare { connection throws(ISO.`9075`.Error) in
             connection.add(function: $exclaim)
         }
         let database = try SQLite.Database(configuration: configuration)

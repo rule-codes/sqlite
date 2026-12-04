@@ -123,7 +123,7 @@
                     notificationCenter: NotificationCenter = .default,
                     dataManager: some SQLite.DataManager = SQLite.LiveDataManager(),
                     now: @escaping @Sendable () -> Date = Date.init,
-                    uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = systemRandomUUID,
+                    uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = IETF.RFC.`4122`.UUID.random,
                     clock: some Clock<Duration> = ContinuousClock()
                 ) async throws
                 where
@@ -266,7 +266,7 @@
                     notificationCenter: NotificationCenter = .default,
                     dataManager: some SQLite.DataManager = SQLite.LiveDataManager(),
                     now: @escaping @Sendable () -> Date = Date.init,
-                    uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = systemRandomUUID,
+                    uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = IETF.RFC.`4122`.UUID.random,
                     clock: some Clock<Duration> = ContinuousClock()
                 ) async throws {
                     let allTables = OrderedSet((tables + privateTables).map(HashableSynchronizedTable.init))
@@ -2101,7 +2101,7 @@
                         } catch {
                             guard
                                 let error = error as? ISO.`9075`.Error,
-                                SQLite.Error(error).extendedCode == .foreignKeyConstraint
+                                SQLite.Error(error).extendedCode == .constraint(.foreign)
                             else {
                                 throw error
                             }
@@ -2334,7 +2334,7 @@
 
         extension SQLite.Connection {
             /// Attaches the sync engine's metadatabase to this connection, as sqlite-data's `attachMetadatabase`: call it
-            /// from ``SQLite/Configuration/prepareDatabase(_:)`` to query `SyncMetadata` alongside the synced tables.
+            /// from ``SQLite/Configuration/prepare(_:)`` to query `SyncMetadata` alongside the synced tables.
             ///
             /// With no CloudKit container to name the metadatabase by, it throws `ISO.9075.Error.connection` with
             /// the reason. The metadatabase file is made, in WAL mode, before it is attached: a read-only connection

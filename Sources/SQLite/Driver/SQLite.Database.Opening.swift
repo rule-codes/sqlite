@@ -68,7 +68,11 @@ extension SQLite.Database.Opening: ISO.`9075`.Database {
 extension SQLite.Database.Opening {
     @_disfavoredOverload
     nonisolated(nonsending) public func read<Value>(
+        // swift-linter:disable:next untyped throws
+        // REASON: the overload for a body with an untyped `throws`: what the body throws is any error, and it is thrown as the body threw it.
         _ body: sending (borrowing SQLite.Connection) throws -> sending Value
+    // swift-linter:disable:next untyped throws
+    // REASON: the overload for a body with an untyped `throws`: what the body throws is any error, and it is thrown as the body threw it.
     ) async throws -> sending Value {
         do throws(ISO.`9075`.Failure<any Swift.Error>) {
             return try await open((any Swift.Error).self).reading(body)
@@ -79,7 +83,11 @@ extension SQLite.Database.Opening {
 
     @_disfavoredOverload
     nonisolated(nonsending) public func write<Value>(
+        // swift-linter:disable:next untyped throws
+        // REASON: the overload for a body with an untyped `throws`: what the body throws is any error, and it is thrown as the body threw it.
         _ body: sending (borrowing SQLite.Connection) throws -> sending Value
+    // swift-linter:disable:next untyped throws
+    // REASON: the overload for a body with an untyped `throws`: what the body throws is any error, and it is thrown as the body threw it.
     ) async throws -> sending Value {
         do throws(ISO.`9075`.Failure<any Swift.Error>) {
             return try await open((any Swift.Error).self).publishing(.write, body)
@@ -89,8 +97,14 @@ extension SQLite.Database.Opening {
     }
 
     @_disfavoredOverload
+    // swift-linter:disable:next compound identifier
+    // REASON: the name of `ISO.9075.Database.withRollback(_:)`, the requirement of the call-level interface, and of its overloads.
     nonisolated(nonsending) public func withRollback<Value>(
+        // swift-linter:disable:next untyped throws
+        // REASON: the overload for a body with an untyped `throws`: what the body throws is any error, and it is thrown as the body threw it.
         _ body: sending (borrowing SQLite.Connection) throws -> sending Value
+    // swift-linter:disable:next untyped throws
+    // REASON: the overload for a body with an untyped `throws`: what the body throws is any error, and it is thrown as the body threw it.
     ) async throws -> sending Value {
         do throws(ISO.`9075`.Failure<any Swift.Error>) {
             return try await open((any Swift.Error).self).writer.run(.rollback, body)

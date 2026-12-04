@@ -15,14 +15,14 @@
         var count = 0
     }
 
-    struct Titles: SQLite.FetchKeyRequest {
+    struct Titles: SQLite.Request {
         func fetch(_ connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> [String] {
             try #sql(#"SELECT "title" FROM "reminder" ORDER BY "title""#, as: String.self).fetch.all(connection)
         }
     }
 
     /// Fails for as long as there is no table "late".
-    struct Late: SQLite.FetchKeyRequest {
+    struct Late: SQLite.Request {
         func fetch(_ connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> [String] {
             try #sql(#"SELECT "title" FROM "late""#, as: String.self).fetch.all(connection)
         }
@@ -33,14 +33,14 @@
         var rows: Int
     }
 
-    struct Counting: SQLite.FetchKeyRequest {
+    struct Counting: SQLite.Request {
         func fetch(_ connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Count {
             Count(rows: try #sql(#"SELECT count(*) FROM "reminder""#, as: Int.self).fetch.one(connection) ?? 0)
         }
     }
 
-    func reminders(file: Bool = false) async throws -> SQLite.Database {
-        let database = try file ? SQLite.Database(path: Scratch.path()) : SQLite.Database()
+    func reminders(file: Bool = false) async throws(ISO.`9075`.Error) -> SQLite.Database {
+        let database = try Scratch.database(file: file)
         try await database.write { connection throws(ISO.`9075`.Error) in
             try #sql(#"CREATE TABLE "reminder" ("title" TEXT NOT NULL)"#).execute(connection)
             try #sql(#"CREATE TABLE "note" ("body" TEXT NOT NULL)"#).execute(connection)
@@ -49,17 +49,17 @@
         return database
     }
 
-    func insert(_ title: String, into database: SQLite.Database) async throws {
+    func insert(_ title: String, into database: SQLite.Database) async throws(ISO.`9075`.Error) {
         try await database.write { connection throws(ISO.`9075`.Error) in
             try #sql(#"INSERT INTO "reminder" VALUES (\#(bind: title))"#).execute(connection)
         }
     }
 
     @MainActor
-    @Suite(.timeLimit(.minutes(1))) struct `SQLite.FetchStore Tests` {
+    @Suite(.timeLimit(.minutes(1))) struct `SQLite.Observed.Store Tests` {
         @Test(arguments: [true, false])
         func `the store holds the fetched value at once`(file: Bool) async throws {
-            let store = SQLite.FetchStore(value: [], Titles(), database: try await reminders(file: file))
+            let store = SQLite.Observed.Store(value: [], Titles(), database: try await reminders(file: file))
             #expect(store.value == ["Groceries"])
             #expect(!store.isLoading)
         }
@@ -67,7 +67,7 @@
         @Test(arguments: [true, false])
         func `when a write returns, the store holds what was written`(file: Bool) async throws {
             let database = try await reminders(file: file)
-            let store = SQLite.FetchStore(value: [], Titles(), database: database)
+            let store = SQLite.Observed.Store(value: [], Titles(), database: database)
             var written: [String] = []
             for title in (1001...1100).map(String.init) {
                 try await insert(title, into: database)
@@ -78,7 +78,7 @@
 
         @Test func `when a write returns, every store holds what was written`() async throws {
             let database = try await reminders()
-            let stores = (0..<4).map { _ in SQLite.FetchStore(value: [], Titles(), database: database) }
+            let stores = (0..<4).map { _ in SQLite.Observed.Store(value: [], Titles(), database: database) }
             try await insert("Call mom", into: database)
             for store in stores { #expect(store.value == ["Call mom", "Groceries"]) }
         }
@@ -90,7 +90,7 @@
                 deliveries.count += 1
                 change()
             }
-            let store = SQLite.FetchStore(value: [], Titles(), database: database, scheduling: scheduler)
+            let store = SQLite.Observed.Store(value: [], Titles(), database: database, scheduling: scheduler)
             #expect(deliveries.count == 0)
             try await insert("Taxes", into: database)
             #expect(store.value == ["Groceries", "Taxes"])
@@ -104,7 +104,7 @@
                 deliveries.count += 1
                 change()
             }
-            let store = SQLite.FetchStore(value: [], Titles(), database: database, scheduling: scheduler)
+            let store = SQLite.Observed.Store(value: [], Titles(), database: database, scheduling: scheduler)
             try await database.write { connection throws(ISO.`9075`.Error) in
                 try #sql(#"INSERT INTO "note" VALUES ('unrelated')"#).execute(connection)
             }
@@ -119,7 +119,7 @@
                 deliveries.count += 1
                 change()
             }
-            let store = SQLite.FetchStore(value: Count(rows: 0), Counting(), database: database, scheduling: scheduler)
+            let store = SQLite.Observed.Store(value: Count(rows: 0), Counting(), database: database, scheduling: scheduler)
             #expect(store.value.rows == 1)
             try await database.write { connection throws(ISO.`9075`.Error) in
                 try #sql(#"INSERT INTO "note" VALUES ('unrelated')"#).execute(connection)
@@ -137,20 +137,20 @@
 
         @Test func `a failing fetch keeps the last value, reports the error, and is followed until it reads`() async throws {
             let database = try await reminders()
-            let store = SQLite.FetchStore(value: ["kept"], Late(), database: database)
+            let store = SQLite.Observed.Store(value: ["kept"], Late(), database: database)
             #expect(store.value == ["kept"])
-            #expect(store.loadError != nil)
+            #expect(store.failure != nil)
             try await database.write { connection throws(ISO.`9075`.Error) in
                 try #sql(#"CREATE TABLE "late" ("title" TEXT NOT NULL)"#).execute(connection)
                 try #sql(#"INSERT INTO "late" VALUES ('Arrived')"#).execute(connection)
             }
             #expect(store.value == ["Arrived"])
-            #expect(store.loadError == nil)
+            #expect(store.failure == nil)
         }
 
         @Test func `a cancelled store stops following writes, and holds no write back`() async throws {
             let database = try await reminders()
-            let store = SQLite.FetchStore(value: [], Titles(), database: database)
+            let store = SQLite.Observed.Store(value: [], Titles(), database: database)
             store.cancel()
             try await insert("Late", into: database)
             #expect(store.value == ["Groceries"])
@@ -159,7 +159,7 @@
         @Test func `a store that is gone holds no write back`() async throws {
             let database = try await reminders()
             do {
-                let store = SQLite.FetchStore(value: [], Titles(), database: database)
+                let store = SQLite.Observed.Store(value: [], Titles(), database: database)
                 #expect(store.value == ["Groceries"])
             }
             try await insert("Late", into: database)
@@ -167,7 +167,7 @@
 
         @Test func `a store that starts again follows its new request only`() async throws {
             let database = try await reminders()
-            let store = SQLite.FetchStore<[String]>(value: [])
+            let store = SQLite.Observed.Store<[String]>(value: [])
             try await store.load(Titles(), database: database)
             try await database.write { connection throws(ISO.`9075`.Error) in
                 try #sql(#"CREATE TABLE "late" ("title" TEXT NOT NULL)"#).execute(connection)
@@ -181,7 +181,7 @@
         @Test(arguments: [true, false])
         func `an awaited load returns once the first value is in and keeps following`(file: Bool) async throws {
             let database = try await reminders(file: file)
-            let store = SQLite.FetchStore<[String]>(value: [])
+            let store = SQLite.Observed.Store<[String]>(value: [])
             try await store.load(Titles(), database: database)
             #expect(store.value == ["Groceries"])
             #expect(!store.isLoading)
@@ -191,19 +191,19 @@
 
         @Test func `an awaited load throws the request's error and keeps the last value`() async throws {
             let database = try await reminders()
-            let store = SQLite.FetchStore(value: ["kept"])
+            let store = SQLite.Observed.Store(value: ["kept"])
             await #expect(throws: ISO.`9075`.Error.self) { try await store.load(Late(), database: database) }
             #expect(store.value == ["kept"])
-            #expect(store.loadError != nil)
+            #expect(store.failure != nil)
         }
 
         @Test func `cancelling the subscription's task ends the observation`() async throws {
             let database = try await reminders()
-            let store = SQLite.FetchStore<[String]>(value: [])
+            let store = SQLite.Observed.Store<[String]>(value: [])
             let subscription = try await store.load(Titles(), database: database)
             let following = Task { try await subscription.task }
             following.cancel()
-            await #expect(throws: CancellationError.self) { try await following.value }
+            await #expect(throws: ISO.`9075`.Error.self) { try await following.value }
             try await insert("Late", into: database)
             #expect(store.value == ["Groceries"])
         }
@@ -211,7 +211,7 @@
         #if canImport(SwiftUI)
             @Test func `an animated store holds each change when its write returns`() async throws {
                 let database = try await reminders()
-                let store = SQLite.FetchStore(value: [], Titles(), database: database, scheduling: .animation(.default))
+                let store = SQLite.Observed.Store(value: [], Titles(), database: database, scheduling: .animation(.default))
                 #expect(store.value == ["Groceries"])
                 try await insert("Dentist", into: database)
                 #expect(store.value == ["Dentist", "Groceries"])

@@ -68,7 +68,7 @@ extension `Pragma Tests`.Integration {
     @Test func `scalar pragmas round trip typed values`() async throws {
         let database = try SQLite.Database()
 
-        try await database.writeWithoutTransaction { connection throws(ISO.`9075`.Error) in
+        try await database.write(transaction: .omitted) { connection throws(ISO.`9075`.Error) in
             try SQLite.Pragma.Foreign.Key.Enforcement.set(.enabled).execute(connection)
             let foreignKeys = try SQLite.Pragma.Foreign.Key.Enforcement.get.fetch.one(connection)
             #expect(foreignKeys == true)

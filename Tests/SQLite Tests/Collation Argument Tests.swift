@@ -41,8 +41,8 @@ private enum Collations {
     }
 }
 
-private func ordered(by collation: some SQLite_SQL::SQLite.Collation & Sendable) async throws -> [String] {
-    let database = try SQLite.Database()
+private func ordered(by collation: some SQLite_SQL::SQLite.Collation & Sendable) async throws(ISO.`9075`.Error) -> [String] {
+    let database = try Scratch.database()
     try await database.write { connection throws(ISO.`9075`.Error) in
         try #sql(#"CREATE TABLE "word" ("text" TEXT NOT NULL)"#).execute(connection)
         for text in ["a", "c", "b"] {

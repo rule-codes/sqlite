@@ -17,14 +17,14 @@ private func thread() -> UInt {
     UInt(bitPattern: ObjectIdentifier(Thread.current).hashValue)
 }
 
-private func items(in database: SQLite.Database) async throws -> SQLite.Database {
+private func items(in database: SQLite.Database) async throws(ISO.`9075`.Error) -> SQLite.Database {
     try await database.write { connection throws(ISO.`9075`.Error) in
         try connection.execute(sql: "CREATE TABLE item (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE)")
     }
     return database
 }
 
-private func count(_ database: SQLite.Database) async throws -> Int? {
+private func count(_ database: SQLite.Database) async throws(ISO.`9075`.Error) -> Int? {
     try await database.read { connection throws(ISO.`9075`.Error) in
         try Int.fetchOne(connection, sql: "SELECT COUNT(*) FROM item")
     }
@@ -142,7 +142,7 @@ extension `Driver Tests`.Integration {
     @Test func `a write outside a transaction commits statement by statement, and opens its own transaction`() async throws {
         let database = try await items(in: SQLite.Database(path: Scratch.path()))
         await #expect(throws: ISO.`9075`.Failure<Refused>.self) {
-            try await database.writeWithoutTransaction { connection throws(Refused) in
+            try await database.write(transaction: .omitted) { connection throws(Refused) in
                 let outside = !connection.isInsideTransaction
                 #expect(outside)
                 do throws(ISO.`9075`.Error) {
@@ -479,7 +479,7 @@ extension `Driver Tests`.Integration {
 
     @Test func `every connection is prepared as it opens, readers included`() async throws {
         var configuration = SQLite.Configuration()
-        configuration.prepareDatabase { connection throws(ISO.`9075`.Error) in
+        configuration.prepare { connection throws(ISO.`9075`.Error) in
             try connection.execute(script: "PRAGMA cache_size = 1234")
         }
         let database = try SQLite.Database(path: Scratch.path(), configuration: configuration)
@@ -515,7 +515,7 @@ extension `Driver Tests`.Integration {
             }
         }
         #expect(error?.state == .integrityConstraintViolation)
-        #expect(error.flatMap(SQLite.Error.Code.init) == .uniqueConstraint)
+        #expect(error.flatMap(SQLite.Error.Code.init) == .constraint(.unique))
         #expect(try await count(database) == 0)
     }
 
@@ -579,7 +579,7 @@ extension `Driver Tests`.Integration {
             try await database.write { connection throws(ISO.`9075`.Error) in try connection.execute(sql: "DELETE FROM item") }
         }
         let bare = await #expect(throws: ISO.`9075`.Error.self) {
-            try await database.writeWithoutTransaction { connection throws(ISO.`9075`.Error) in
+            try await database.write(transaction: .omitted) { connection throws(ISO.`9075`.Error) in
                 try connection.execute(sql: "DELETE FROM item")
             }
         }

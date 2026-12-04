@@ -105,7 +105,7 @@
             @Test func `a metadatabase attached for another container is a schema error`() async throws {
                 let error = await #expect(throws: SQLite.SyncEngine.SchemaError.self) {
                     var configuration = SQLite.Configuration()
-                    configuration.prepareDatabase { (db: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in
+                    configuration.prepare { (db: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in
                         try db.attachMetadatabase(containerIdentifier: "iCloud.org.swiftinstitute")
                     }
                     let path = "/tmp/\(ProcessInfo.processInfo.globallyUniqueString).sqlite"

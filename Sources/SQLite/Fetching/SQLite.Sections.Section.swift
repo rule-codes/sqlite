@@ -1,7 +1,8 @@
 import SQLite_SQL
 
-extension SQLite {
-    public struct ResultsSection<Element, SectionName: Hashable>: Identifiable {
+extension SQLite.Sections {
+    /// The rows of one name, in the rows' order.
+    public struct Section: Identifiable {
         public let name: SectionName
 
         private let base: [Element]
@@ -15,29 +16,32 @@ extension SQLite {
     }
 }
 
-extension SQLite.ResultsSection {
+extension SQLite.Sections.Section {
     public var id: SectionName {
         name
     }
 }
 
-extension SQLite.ResultsSection: RandomAccessCollection {
-    public var startIndex: Int {
+extension SQLite.Sections.Section: RandomAccessCollection {
+    /// An element's position in its section, from zero.
+    public typealias Index = Int
+
+    public var startIndex: Index {
         0
     }
 
-    public var endIndex: Int {
+    public var endIndex: Index {
         elementIndices.count
     }
 
-    public subscript(position: Int) -> Element {
+    public subscript(position: Index) -> Element {
         base[elementIndices[position]]
     }
 }
 
-extension SQLite.ResultsSection: Sendable where Element: Sendable, SectionName: Sendable {}
+extension SQLite.Sections.Section: Sendable where Element: Sendable, SectionName: Sendable {}
 
-extension SQLite.ResultsSection: Equatable where Element: Equatable {
+extension SQLite.Sections.Section: Equatable where Element: Equatable {
     public static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.name == rhs.name && lhs.elementsEqual(rhs)
     }

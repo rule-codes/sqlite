@@ -602,7 +602,7 @@
                 }
                 try await syncEngine.processPendingRecordZoneChanges(scope: .private)
 
-                @SQLite.FetchAll(
+                @SQLite.Observed.All(
                     SQLite.SyncMetadata
                         .select {
                             RecordNameAndIsShared.Columns(
@@ -628,7 +628,7 @@
                 }
                 try await syncEngine.processPendingRecordZoneChanges(scope: .private)
 
-                @SQLite.FetchAll(
+                @SQLite.Observed.All(
                     SQLite.SyncMetadata
                         .select {
                             RecordNameAndIsShared.Columns(

@@ -12,7 +12,7 @@ import Testing
 
 private struct Refused: Swift.Error, Equatable {}
 
-private func items(in database: SQLite.Database) async throws -> SQLite.Database {
+private func items(in database: SQLite.Database) async throws(ISO.`9075`.Error) -> SQLite.Database {
     try await database.write { connection throws(ISO.`9075`.Error) in
         try connection.execute(script: "CREATE TABLE item (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE); CREATE TABLE other (id INTEGER PRIMARY KEY)")
     }
@@ -24,11 +24,25 @@ private func names(_ connection: borrowing SQLite.Connection) throws(ISO.`9075`.
 }
 
 /// A read from code with no asynchronous context.
-private func namesNow(_ database: SQLite.Database) throws -> [String] {
+private func namesNow(_ database: SQLite.Database) throws(ISO.`9075`.Error) -> [String] {
     try database.read { connection throws(ISO.`9075`.Error) in try names(connection) }
 }
 
-private func add(_ name: String, to database: SQLite.Database) async throws {
+/// Opens the database at `path`, writes and reads it, and closes it, `rounds` times.
+private func reopen(at path: Path::Path, rounds: Int) async throws(ISO.`9075`.Error) {
+    for round in 0..<rounds {
+        let database = try Scratch.database(at: path)
+        try await database.write { connection throws(ISO.`9075`.Error) in
+            try connection.execute(sql: "CREATE TABLE IF NOT EXISTS item (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE)")
+            try connection.execute(sql: "INSERT INTO item (name) VALUES (?)", arguments: ["\(round)"])
+        }
+        _ = try await database.read { connection throws(ISO.`9075`.Error) in try names(connection) }
+        _ = try namesNow(database)
+        database.close()
+    }
+}
+
+private func add(_ name: String, to database: SQLite.Database) async throws(ISO.`9075`.Error) {
     try await database.write { connection throws(ISO.`9075`.Error) in
         try connection.execute(sql: "INSERT INTO item (name) VALUES (?)", arguments: [name])
     }
@@ -56,7 +70,7 @@ extension `Caller Tests`.Integration {
             try await database.withRollback { _ in throw Refused() }
         }
         await #expect(throws: Refused()) {
-            try await database.writeWithoutTransaction { _ in throw Refused() }
+            try await database.write(transaction: .omitted) { _ in throw Refused() }
         }
         #expect(try await database.read { connection in try names(connection) }.isEmpty)
     }
@@ -280,17 +294,7 @@ extension `Caller Tests`.Integration {
     }
 
     @Test func `a file opens again right after its database closed`() async throws {
-        let path = try Scratch.path()
-        for round in 0..<40 {
-            let database = try SQLite.Database(path: path)
-            try await database.write { connection throws(ISO.`9075`.Error) in
-                try connection.execute(sql: "CREATE TABLE IF NOT EXISTS item (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE)")
-                try connection.execute(sql: "INSERT INTO item (name) VALUES (?)", arguments: ["\(round)"])
-            }
-            _ = try await database.read { connection throws(ISO.`9075`.Error) in try names(connection) }
-            _ = try namesNow(database)
-            database.close()
-        }
+        try await reopen(at: try Scratch.path(), rounds: 40)
     }
 }
 
