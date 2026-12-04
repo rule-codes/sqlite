@@ -1,31 +1,21 @@
 public import ISO_9075_Foundation
 public import SQL
 
-extension SQL.Table {
-    public static func createTemporaryView<Selection: SQL.PartialSelectStatement>(
-        ifNotExists: Bool = false,
-        as select: Selection
-    ) -> SQLite.TemporaryView<Self, Selection>
-    where Selection.QueryValue == Columns.QueryValue {
-        SQLite.TemporaryView(ifNotExists: ifNotExists, select: select)
-    }
-}
-
-extension SQLite {
-    public struct TemporaryView<View: SQL.Table, Selection: SQL.PartialSelectStatement>: SQL.Statement
+extension SQLite.Temporary {
+    public struct View<View: SQL.Table, Selection: SQL.PartialSelectStatement>: SQL.Statement
     where Selection.QueryValue == View {
-        fileprivate let ifNotExists: Bool
-        fileprivate let select: Selection
+        let existing: SQLite.Handling
+        let select: Selection
     }
 }
 
-extension SQLite.TemporaryView {
+extension SQLite.Temporary.View {
     public typealias QueryValue = ()
     public typealias From = Never
 
-    public func drop(ifExists: Bool = false) -> some SQL.Statement<()> {
+    public func drop(missing: SQLite.Handling = .rejected) -> some SQL.Statement<()> {
         var query: ISO.`9075`.Fragment = "DROP VIEW"
-        if ifExists {
+        if missing == .ignored {
             query.append(" IF EXISTS")
         }
         query.append(" ")
@@ -38,7 +28,7 @@ extension SQLite.TemporaryView {
 
     public var query: ISO.`9075`.Fragment {
         var query: ISO.`9075`.Fragment = "CREATE TEMPORARY VIEW"
-        if ifNotExists {
+        if existing == .ignored {
             query.append(" IF NOT EXISTS")
         }
         query.append(.newlineOrSpace)
@@ -53,4 +43,17 @@ extension SQLite.TemporaryView {
         query.append("\(.newlineOrSpace)\(select)")
         return query.compiled(statementType: "CREATE TEMPORARY VIEW")
     }
+}
+
+extension SQLite.Temporary.View {
+    @available(*, deprecated, message: "rewrite: drop(missing: $0 ? .ignored : .rejected)")
+    public func drop(ifExists: Bool) -> some SQL.Statement<()> {
+        drop(missing: ifExists ? .ignored : .rejected)
+    }
+}
+
+extension SQLite {
+    @available(*, deprecated, renamed: "Temporary.View")
+    public typealias TemporaryView<View: SQL.Table, Selection: SQL.PartialSelectStatement> =
+        Temporary.View<View, Selection> where Selection.QueryValue == View
 }

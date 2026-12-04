@@ -2,7 +2,7 @@ public import ISO_9075_Foundation
 public import SQL
 public import Time
 
-extension SQLite.TemporaryTrigger {
+extension SQLite.Temporary.Trigger {
     public struct Operation: Sendable, SQL.QueryExpression {
         private let kind: Kind
         private let when: ISO.`9075`.Fragment?
@@ -20,11 +20,11 @@ extension SQLite.TemporaryTrigger {
     }
 }
 
-extension SQLite.TemporaryTrigger.Operation {
+extension SQLite.Temporary.Trigger.Operation {
     public typealias QueryValue = ()
 
-    public typealias Old = SQL.TableAlias<On, SQLite.TemporaryTrigger<On>._Old>.TableColumns
-    public typealias New = SQL.TableAlias<On, SQLite.TemporaryTrigger<On>._New>.TableColumns
+    public typealias Old = SQL.TableAlias<On, SQLite.Temporary.Trigger<On>._Old>.TableColumns
+    public typealias New = SQL.TableAlias<On, SQLite.Temporary.Trigger<On>._New>.TableColumns
 
     fileprivate enum Kind {
         case insert(operations: [ISO.`9075`.Fragment])
@@ -38,8 +38,8 @@ extension SQLite.TemporaryTrigger.Operation {
         when condition: ((_ new: New) -> any SQL.QueryExpression<Bool>)? = nil
     ) -> Self {
         Self(
-            kind: .insert(operations: perform(On.as(SQLite.TemporaryTrigger<On>._New.self).columns)),
-            when: condition?(On.as(SQLite.TemporaryTrigger<On>._New.self).columns)
+            kind: .insert(operations: perform(On.as(SQLite.Temporary.Trigger<On>._New.self).columns)),
+            when: condition?(On.as(SQLite.Temporary.Trigger<On>._New.self).columns)
         )
     }
 
@@ -102,7 +102,7 @@ extension SQLite.TemporaryTrigger.Operation {
     ) -> Self {
         Self(
             kind: .update(
-                operations: perform(On.as(SQLite.TemporaryTrigger<On>._Old.self).columns, On.as(SQLite.TemporaryTrigger<On>._New.self).columns),
+                operations: perform(On.as(SQLite.Temporary.Trigger<On>._Old.self).columns, On.as(SQLite.Temporary.Trigger<On>._New.self).columns),
                 columnNames: {
                     var columnNames: [String] = []
                     for column in repeat each columns(On.columns) {
@@ -111,7 +111,7 @@ extension SQLite.TemporaryTrigger.Operation {
                     return columnNames
                 }()
             ),
-            when: condition?(On.as(SQLite.TemporaryTrigger<On>._Old.self).columns, On.as(SQLite.TemporaryTrigger<On>._New.self).columns)
+            when: condition?(On.as(SQLite.Temporary.Trigger<On>._Old.self).columns, On.as(SQLite.Temporary.Trigger<On>._New.self).columns)
         )
     }
 
@@ -205,8 +205,8 @@ extension SQLite.TemporaryTrigger.Operation {
         when condition: ((_ old: Old) -> any SQL.QueryExpression<Bool>)? = nil
     ) -> Self {
         Self(
-            kind: .delete(operations: perform(On.as(SQLite.TemporaryTrigger<On>._Old.self).columns)),
-            when: condition?(On.as(SQLite.TemporaryTrigger<On>._Old.self).columns)
+            kind: .delete(operations: perform(On.as(SQLite.Temporary.Trigger<On>._Old.self).columns)),
+            when: condition?(On.as(SQLite.Temporary.Trigger<On>._Old.self).columns)
         )
     }
 

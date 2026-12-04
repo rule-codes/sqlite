@@ -138,7 +138,7 @@
                         processExitsWith: .failure,
                         observing: [\.standardErrorContent]
                     ) {
-                        _ = Reminder.createTemporaryTrigger(
+                        _ = Reminder.trigger(
                             after: .insert { _ in
                                 SQL.Select(SQLite.SyncEngine.isSynchronizing)
                             }
@@ -152,7 +152,7 @@
                             """
                         )
                     )
-                    _ = Reminder.createTemporaryTrigger(
+                    _ = Reminder.trigger(
                         after: .insert { _ in
                             SQL.Select(SQLite.SyncEngine.$isSynchronizing)
                         }
