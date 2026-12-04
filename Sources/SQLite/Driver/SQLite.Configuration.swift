@@ -43,13 +43,15 @@ extension SQLite {
         var preparations: [@Sendable (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Void] = []
 
         public init() {}
+    }
+}
 
-        /// Runs `body` on each connection as it opens, before any other statement: to add functions and collations
-        /// or attach databases.
-        public mutating func prepareDatabase(
-            _ body: @escaping @Sendable (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Void
-        ) {
-            preparations.append(body)
-        }
+extension SQLite.Configuration {
+    /// Runs `body` on each connection as it opens, before any other statement: to add functions and collations
+    /// or attach databases.
+    public mutating func prepareDatabase(
+        _ body: @escaping @Sendable (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Void
+    ) {
+        preparations.append(body)
     }
 }

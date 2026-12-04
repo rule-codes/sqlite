@@ -25,12 +25,6 @@ extension SQLite.Connection {
         /// The prepared statements, by their text. A statement in use is not handed out twice.
         private var statements: [String: Kept]
 
-        /// A prepared statement that is kept, and what it reads and writes.
-        struct Kept {
-            let pointer: OpaquePointer
-            var footprint: SQLite.Footprint
-        }
-
         /// What SQLite reported since it was last taken: filled while a statement compiles.
         private var pending = SQLite.Footprint()
 
@@ -48,9 +42,6 @@ extension SQLite.Connection {
 
         /// The page count at which an attached database's log is copied back, once ``followLog(attachedAt:)`` was called.
         private var attachedThreshold: Int32 = 1_000
-
-        /// The lowest SQLite the driver runs on: 3.29.0, the first that can refuse double-quoted string literals.
-        static let lowestVersion: Int32 = 3_029_000
 
         /// True while a statement runs that a cancelled task must not interrupt: the end of a transaction.
         private var shielded = false
@@ -138,6 +129,15 @@ extension SQLite.Connection {
 }
 
 extension SQLite.Connection.Core {
+    /// The lowest SQLite the driver runs on: 3.29.0, the first that can refuse double-quoted string literals.
+    static let lowestVersion: Int32 = 3_029_000
+
+    /// A prepared statement that is kept, and what it reads and writes.
+    struct Kept {
+        let pointer: OpaquePointer
+        var footprint: SQLite.Footprint
+    }
+
     var isInsideTransaction: Bool { unsafe sqlite3_get_autocommit(pointer) == 0 }
 
     var changes: Int { Int(unsafe sqlite3_changes(pointer)) }

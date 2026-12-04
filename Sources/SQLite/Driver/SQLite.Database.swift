@@ -13,7 +13,6 @@ extension SQLite {
     /// A body is lent the connection: it cannot keep it. A body is `sending` and so is its result, so neither has to be
     /// Sendable; a body returns values it made, not ones it captured.
     public struct Database: ISO.`9075`.Database, Sendable {
-        public typealias Connection = SQLite.Connection
 
         let writer: SQLite.Worker
 
@@ -120,6 +119,8 @@ extension SQLite {
 }
 
 extension SQLite.Database {
+    public typealias Connection = SQLite.Connection
+
     @_disfavoredOverload
     nonisolated(nonsending) public func read<Value, Thrown: Swift.Error>(
         _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value

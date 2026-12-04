@@ -131,25 +131,6 @@ private final class AggregateDatabaseFunctionDefinition {
 }
 
 private final class AggregateDatabaseFunctionContext {
-    static subscript(context: OpaquePointer?) -> Unmanaged<AggregateDatabaseFunctionContext>? {
-        let size = unsafe MemoryLayout<Unmanaged<AggregateDatabaseFunctionContext>>.size
-        guard let pointer = unsafe sqlite3_aggregate_context(context, Int32(size)) else { return nil }
-        guard unsafe pointer.load(as: Int.self) == 0 else {
-            return
-                unsafe pointer
-                .assumingMemoryBound(to: Unmanaged<AggregateDatabaseFunctionContext>.self)
-                .pointee
-        }
-        let definition = unsafe Unmanaged<AggregateDatabaseFunctionDefinition>
-            .fromOpaque(sqlite3_user_data(context))
-            .takeUnretainedValue()
-        let context = AggregateDatabaseFunctionContext(definition.function)
-        let unmanagedContext = unsafe Unmanaged.passRetained(context)
-        unsafe pointer
-            .assumingMemoryBound(to: Unmanaged<AggregateDatabaseFunctionContext>.self)
-            .pointee = unsafe unmanagedContext
-        return unsafe unmanagedContext
-    }
     let iterator: any AggregateDatabaseFunctionIteratorProtocol
     var decoder: SQLiteFunctionDecoder
     init(_ body: some SQLite_SQL::SQLite.AggregateDatabaseFunction) {
@@ -173,16 +154,6 @@ private final class AggregateDatabaseFunctionIterator<
     var elements: [Body.Element] = []
     init(_ body: Body) {
         self.body = body
-    }
-    func step(_ decoder: inout some SQL.QueryDecoder) throws {
-        elements.append(try body.step(&decoder))
-    }
-    var result: ISO.`9075`.Value {
-        do {
-            return try body.invoke(elements)
-        } catch {
-            return .invalid(ISO.`9075`.Value.Failure(error))
-        }
     }
 }
 
@@ -246,3 +217,39 @@ extension String {
 }
 
 let SQLITE_TRANSIENT = unsafe unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+
+extension AggregateDatabaseFunctionContext {
+    static subscript(context: OpaquePointer?) -> Unmanaged<AggregateDatabaseFunctionContext>? {
+        let size = unsafe MemoryLayout<Unmanaged<AggregateDatabaseFunctionContext>>.size
+        guard let pointer = unsafe sqlite3_aggregate_context(context, Int32(size)) else { return nil }
+        guard unsafe pointer.load(as: Int.self) == 0 else {
+            return
+                unsafe pointer
+                .assumingMemoryBound(to: Unmanaged<AggregateDatabaseFunctionContext>.self)
+                .pointee
+        }
+        let definition = unsafe Unmanaged<AggregateDatabaseFunctionDefinition>
+            .fromOpaque(sqlite3_user_data(context))
+            .takeUnretainedValue()
+        let context = AggregateDatabaseFunctionContext(definition.function)
+        let unmanagedContext = unsafe Unmanaged.passRetained(context)
+        unsafe pointer
+            .assumingMemoryBound(to: Unmanaged<AggregateDatabaseFunctionContext>.self)
+            .pointee = unsafe unmanagedContext
+        return unsafe unmanagedContext
+    }
+}
+
+extension AggregateDatabaseFunctionIterator {
+    var result: ISO.`9075`.Value {
+        do {
+            return try body.invoke(elements)
+        } catch {
+            return .invalid(ISO.`9075`.Value.Failure(error))
+        }
+    }
+
+    func step(_ decoder: inout some SQL.QueryDecoder) throws {
+        elements.append(try body.step(&decoder))
+    }
+}

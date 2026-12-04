@@ -412,12 +412,14 @@ extension DatabaseCollationMacro {
                 return nil
             }
         }
+    }
+}
 
-        var isNonEscapable: Bool {
-            switch self {
-            case .string, .unsafeRawBufferPointer: false
-            case .utf8Span, .byteSpan: true
-            }
+extension DatabaseCollationMacro.ArgumentType {
+    var isNonEscapable: Bool {
+        switch self {
+        case .string, .unsafeRawBufferPointer: false
+        case .utf8Span, .byteSpan: true
         }
     }
 }

@@ -67,31 +67,31 @@ extension SQLite.Connection {
             }
             self.core = Mutex(core)
         }
-
-        enum Journal {
-            /// Sets the write-ahead log, where readers do not wait for the writer.
-            case writeAheadLog
-            /// Leaves the journal mode as the file has it: a read-only connection cannot change it.
-            case asFound
-        }
-
-        /// What a scope does around its body.
-        enum Scope {
-            /// A deferred transaction on a connection that only reads.
-            case read
-            /// A deferred transaction on a connection that can write, which refuses writes for as long as it runs.
-            case guardedRead
-            /// An immediate transaction, committed when the body returns and rolled back when it throws.
-            case write
-            /// An immediate transaction that is always rolled back.
-            case rollback
-            /// No transaction.
-            case bare
-        }
     }
 }
 
 extension SQLite.Connection.Slot {
+    enum Journal {
+        /// Sets the write-ahead log, where readers do not wait for the writer.
+        case writeAheadLog
+        /// Leaves the journal mode as the file has it: a read-only connection cannot change it.
+        case asFound
+    }
+
+    /// What a scope does around its body.
+    enum Scope {
+        /// A deferred transaction on a connection that only reads.
+        case read
+        /// A deferred transaction on a connection that can write, which refuses writes for as long as it runs.
+        case guardedRead
+        /// An immediate transaction, committed when the body returns and rolled back when it throws.
+        case write
+        /// An immediate transaction that is always rolled back.
+        case rollback
+        /// No transaction.
+        case bare
+    }
+
     /// Lends the connection to `body` inside `scope`. The body comes in by `sending` and its result leaves by
     /// `sending`: neither has to be Sendable, and neither can keep the connection.
     ///

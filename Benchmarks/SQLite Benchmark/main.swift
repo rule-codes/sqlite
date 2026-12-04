@@ -69,22 +69,11 @@ func scratch() throws -> Path::Path {
 /// How often the bodies of the followed reads ran.
 final class Runs: Sendable {
     private let count = Atomic<Int>(0)
-    func add() { count.add(1, ordering: .relaxed) }
-    var value: Int { count.load(ordering: .relaxed) }
 }
 
 /// A listener on an actor of its own that follows the number of rows of `followed`.
 actor Listener {
     var last = -1
-
-    func listen(to database: SQLite.Database, counting runs: Runs, started: AsyncStream<Void>.Continuation) async throws {
-        let answers = try await database.observe { connection throws(ISO.`9075`.Error) -> Int in
-            runs.add()
-            return try Int.fetchOne(connection, sql: "SELECT count(*) FROM followed") ?? -1
-        }
-        started.yield()
-        for try await answer in answers { last = answer }
-    }
 }
 
 func followedReads(listeners count: Int, writes: Int) async throws {
@@ -359,14 +348,6 @@ struct Stamps: Sendable {
     var out = Duration.zero
     var body = Duration.zero
     var back = Duration.zero
-    var whole: Duration { out + body + back }
-
-    mutating func add(_ before: ContinuousClock.Instant, _ inside: (ContinuousClock.Instant, ContinuousClock.Instant)) {
-        let after = clock.now
-        out += inside.0 - before
-        body += inside.1 - inside.0
-        back += after - inside.1
-    }
 }
 
 func hops(_ count: Int, in database: SQLite.Database, write: Bool, fetching: Bool = false) async throws -> Stamps {
@@ -406,11 +387,6 @@ func hops(_ count: Int, in database: SQLite.Database, write: Bool, fetching: Boo
 /// An actor on the cooperative pool that counts.
 actor Pooled {
     var count = 0
-    func work(_ rounds: Int) -> Int {
-        count = (0..<rounds).reduce(count) { ($0 &* 31) &+ $1 }
-        count &+= 1
-        return count
-    }
 }
 
 /// How many rounds of the actors' loop take about as long as one small read: 3 µs.
@@ -501,5 +477,41 @@ if runs("tail") {
         try await writeTail(5_000, "no checkpoint full sync", pragmas: "PRAGMA checkpoint_fullfsync = 0", bursts: bursts)
         try await writeTail(5_000, "no automatic checkpoint", checkpoint: .automatic(pages: 0), bursts: bursts)
         try await writeTail(5_000, "checkpoint beside the writer, from 1,000 pages", checkpoint: beside, bursts: bursts)
+    }
+}
+
+extension Runs {
+    var value: Int { count.load(ordering: .relaxed) }
+
+    func add() { count.add(1, ordering: .relaxed) }
+}
+
+extension Listener {
+    func listen(to database: SQLite.Database, counting runs: Runs, started: AsyncStream<Void>.Continuation) async throws {
+        let answers = try await database.observe { connection throws(ISO.`9075`.Error) -> Int in
+            runs.add()
+            return try Int.fetchOne(connection, sql: "SELECT count(*) FROM followed") ?? -1
+        }
+        started.yield()
+        for try await answer in answers { last = answer }
+    }
+}
+
+extension Stamps {
+    mutating func add(_ before: ContinuousClock.Instant, _ inside: (ContinuousClock.Instant, ContinuousClock.Instant)) {
+        let after = clock.now
+        out += inside.0 - before
+        body += inside.1 - inside.0
+        back += after - inside.1
+    }
+
+    var whole: Duration { out + body + back }
+}
+
+extension Pooled {
+    func work(_ rounds: Int) -> Int {
+        count = (0..<rounds).reduce(count) { ($0 &* 31) &+ $1 }
+        count &+= 1
+        return count
     }
 }
