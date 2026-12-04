@@ -31,16 +31,12 @@ private func count(_ database: SQLite.Database) async throws -> Int? {
 }
 
 @Suite struct `Driver Tests` {
-    @Suite struct Scopes {}
-    @Suite struct Threads {}
-    @Suite struct Synchronous {}
-    @Suite struct Statements {}
-    @Suite struct Closing {}
-    @Suite struct Failures {}
-    @Suite struct Copies {}
+    @Suite struct Integration {}
 }
 
-extension `Driver Tests`.Scopes {
+// MARK: - Scopes
+
+extension `Driver Tests`.Integration {
     @Test func `a write commits what its body ran, and a read sees it`() async throws {
         for database in [try SQLite.Database(), try SQLite.Database(path: Scratch.path())] {
             _ = try await items(in: database)
@@ -197,7 +193,9 @@ extension `Driver Tests`.Scopes {
     }
 }
 
-extension `Driver Tests`.Threads {
+// MARK: - Threads
+
+extension `Driver Tests`.Integration {
     @Test @MainActor func `a write runs off the caller's thread and returns to the caller's actor`() async throws {
         let database = try await items(in: SQLite.Database(path: Scratch.path()))
         let caller = thread()
@@ -318,14 +316,16 @@ extension `Driver Tests`.Threads {
     }
 }
 
-extension `Driver Tests`.Synchronous {
+// MARK: - Synchronous
+
+extension `Driver Tests`.Integration {
     @Test func `a synchronous read sees committed work, in memory and in a file`() async throws {
         for database in [try SQLite.Database(), try SQLite.Database(path: Scratch.path())] {
             _ = try await items(in: database)
             try await database.write { connection throws(ISO.`9075`.Error) in
                 try connection.execute(sql: "INSERT INTO item (name) VALUES ('a')")
             }
-            #expect(Self.count(database) == 1)
+            #expect(Self.synchronousCount(database) == 1)
         }
     }
 
@@ -342,13 +342,13 @@ extension `Driver Tests`.Synchronous {
             try connection.execute(sql: "INSERT INTO item (name) VALUES ('a')")
         }
         let answers = await withTaskGroup(of: Int?.self) { group in
-            for _ in 0..<64 { group.addTask { Self.count(database) } }
+            for _ in 0..<64 { group.addTask { Self.synchronousCount(database) } }
             return await group.reduce(into: [Int?]()) { $0.append($1) }
         }
         #expect(answers == Array(repeating: 1, count: 64))
     }
 
-    static func count(_ database: SQLite.Database) -> Int? {
+    static func synchronousCount(_ database: SQLite.Database) -> Int? {
         integer(database, "SELECT COUNT(*) FROM item")
     }
 
@@ -362,7 +362,9 @@ extension `Driver Tests`.Synchronous {
     }
 }
 
-extension `Driver Tests`.Statements {
+// MARK: - Statements
+
+extension `Driver Tests`.Integration {
     @Test func `rows that are kept beyond their decode call each keep their own values`() async throws {
         let database = try await items(in: SQLite.Database())
         let rows = try await database.write { connection throws(ISO.`9075`.Error) -> [SQLite.Row] in
@@ -487,7 +489,7 @@ extension `Driver Tests`.Statements {
         let read = try await database.read { connection throws(ISO.`9075`.Error) in
             try Int.fetchOne(connection, sql: "PRAGMA cache_size")
         }
-        let direct = `Driver Tests`.Synchronous.integer(database, "PRAGMA cache_size")
+        let direct = `Driver Tests`.Integration.integer(database, "PRAGMA cache_size")
         #expect([written, read, direct] == [1234, 1234, 1234])
     }
 
@@ -501,7 +503,9 @@ extension `Driver Tests`.Statements {
     }
 }
 
-extension `Driver Tests`.Failures {
+// MARK: - Failures
+
+extension `Driver Tests`.Integration {
     @Test func `a constraint violation is a diagnostic with SQLite's extended code`() async throws {
         let database = try await items(in: SQLite.Database())
         let error = await #expect(throws: ISO.`9075`.Error.self) {
@@ -545,7 +549,7 @@ extension `Driver Tests`.Failures {
         configuration.readonly = true
         let database = try SQLite.Database(path: path, configuration: configuration)
         #expect(try await count(database) == 1)
-        #expect(`Driver Tests`.Synchronous.count(database) == 1)
+        #expect(`Driver Tests`.Integration.synchronousCount(database) == 1)
         let error = await #expect(throws: ISO.`9075`.Error.self) {
             try await database.write { connection throws(ISO.`9075`.Error) in
                 try connection.execute(sql: "INSERT INTO item (name) VALUES ('b')")
@@ -555,7 +559,9 @@ extension `Driver Tests`.Failures {
     }
 }
 
-extension `Driver Tests`.Closing {
+// MARK: - Closing
+
+extension `Driver Tests`.Integration {
     static func closed(file: Bool) async throws -> SQLite.Database {
         let database = try await items(in: file ? SQLite.Database(path: Scratch.path()) : SQLite.Database())
         _ = try await count(database)
@@ -577,7 +583,7 @@ extension `Driver Tests`.Closing {
                 try connection.execute(sql: "DELETE FROM item")
             }
         }
-        let direct = #expect(throws: ISO.`9075`.Error.self) { try `Driver Tests`.Synchronous.reading(database, "SELECT 1") }
+        let direct = #expect(throws: ISO.`9075`.Error.self) { try `Driver Tests`.Integration.reading(database, "SELECT 1") }
         for error in [read, write, bare, direct] {
             #expect(error.flatMap(SQLite.Error.Code.init) == .misuse)
             #expect(error.map { "\($0)" }?.contains("Connection is closed") == true)
@@ -607,7 +613,7 @@ extension `Driver Tests`.Closing {
                                     try connection.execute(sql: "INSERT INTO item (name) VALUES (?)", arguments: ["\(index)"])
                                 }
                             } else if index.isMultiple(of: 2) {
-                                _ = try `Driver Tests`.Synchronous.reading(database, "SELECT COUNT(*) FROM item")
+                                _ = try `Driver Tests`.Integration.reading(database, "SELECT COUNT(*) FROM item")
                             } else {
                                 _ = try await database.read { connection throws(ISO.`9075`.Error) in
                                     try Int.fetchOne(connection, sql: "SELECT COUNT(*) FROM item")
@@ -638,7 +644,9 @@ extension `Driver Tests`.Closing {
     }
 }
 
-extension `Driver Tests`.Copies {
+// MARK: - Copies
+
+extension `Driver Tests`.Integration {
     @Test func `a backup copies every row into the destination, replacing what it held`() async throws {
         for (source, destination) in [
             (try SQLite.Database(), try SQLite.Database(path: Scratch.path())),

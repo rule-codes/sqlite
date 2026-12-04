@@ -35,14 +35,12 @@ private func add(_ name: String, to database: SQLite.Database) async throws {
 }
 
 @Suite struct `Caller Tests` {
-    @Suite struct Errors {}
-    @Suite struct Opening {}
-    @Suite struct Streams {}
-    @Suite struct Trace {}
-    @Suite struct Files {}
+    @Suite struct Integration {}
 }
 
-extension `Caller Tests`.Errors {
+// MARK: - Errors
+
+extension `Caller Tests`.Integration {
     @Test func `a body that throws any error has it thrown as it threw it`() async throws {
         let database = try await items(in: SQLite.Database())
         await #expect(throws: Refused()) {
@@ -127,7 +125,9 @@ extension `Caller Tests`.Errors {
     }
 }
 
-extension `Caller Tests`.Opening {
+// MARK: - Opening
+
+extension `Caller Tests`.Integration {
     @Test func `a database that is still opening answers once it is open`() async throws {
         let path = try Scratch.path()
         let opening = SQLite.Database.Opening { () async throws(ISO.`9075`.Error) -> SQLite.Database in
@@ -163,7 +163,9 @@ extension `Caller Tests`.Opening {
     }
 }
 
-extension `Caller Tests`.Streams {
+// MARK: - Streams
+
+extension `Caller Tests`.Integration {
     @Test func `a followed stream gives the answer now and after each commit that changes it`() async throws {
         let database = try await items(in: SQLite.Database())
         var answers = database.following { connection throws(ISO.`9075`.Error) in try names(connection) }.makeAsyncIterator()
@@ -220,7 +222,9 @@ extension `Caller Tests`.Streams {
     }
 }
 
-extension `Caller Tests`.Trace {
+// MARK: - Trace
+
+extension `Caller Tests`.Integration {
     @Test func `the trace names each statement, the driver's transactions among them, on the thread that runs it`() async throws {
         let seen = Mutex<[String]>([])
         let main = Mutex<[Bool]>([])
@@ -250,7 +254,9 @@ extension `Caller Tests`.Trace {
     }
 }
 
-extension `Caller Tests`.Files {
+// MARK: - Files
+
+extension `Caller Tests`.Integration {
     @Test func `the path of a database in memory gives one database, not one for each connection`() async throws {
         let database = try await items(in: SQLite.Database(path: ":memory:"))
         try await add("a", to: database)
@@ -288,7 +294,9 @@ extension `Caller Tests`.Files {
     }
 }
 
-extension `Caller Tests`.Errors {
+// MARK: - Errors
+
+extension `Caller Tests`.Integration {
     @Test func `a statement's rows are kept, each column by name`() async throws {
         let database = try await items(in: SQLite.Database())
         try await add("a", to: database)

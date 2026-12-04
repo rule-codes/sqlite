@@ -19,11 +19,12 @@ private func fill(_ database: SQLite.Database) async throws {
 }
 
 @Suite struct `Configuration Tests` {
-    @Suite struct Settings {}
-    @Suite struct Checkpoints {}
+    @Suite struct Integration {}
 }
 
-extension `Configuration Tests`.Settings {
+// MARK: - Settings
+
+extension `Configuration Tests`.Integration {
     @Test func `every connection has the cache and the memory mapping that were asked for`() async throws {
         var configuration = SQLite.Configuration()
         configuration.cache = .pages(321)
@@ -74,7 +75,9 @@ extension `Configuration Tests`.Settings {
     }
 }
 
-extension `Configuration Tests`.Checkpoints {
+// MARK: - Checkpoints
+
+extension `Configuration Tests`.Integration {
     @Test func `the log is copied back beside the writer after a write that fills it`() async throws {
         var never = SQLite.Configuration()
         never.checkpoint = .automatic(pages: 0)
