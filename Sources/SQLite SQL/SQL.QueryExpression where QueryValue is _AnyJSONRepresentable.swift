@@ -611,7 +611,7 @@ where
 
 extension SQL.QueryExpression where QueryValue: _AnyJSONRepresentable {
     public func json<Context: _JSONPathElementContext, Member: SQL.QueryBindable>(
-        insert path: KeyPath<
+        splice path: KeyPath<
             SQLite.JSON.Path<_JSONPathRoot, SQLite.JSON.Representation<QueryValue.QueryOutput>>,
             SQLite.JSON.Path<Context, Member>
         >,
@@ -624,7 +624,7 @@ extension SQL.QueryExpression where QueryValue: _AnyJSONRepresentable {
         )
     }
 
-    @available(*, deprecated, renamed: "json(insert:_:)")
+    @available(*, deprecated, renamed: "json(splice:_:)")
     public func jsonArrayInsert<Context: _JSONPathElementContext, Member: SQL.QueryBindable>(
         _ path: KeyPath<
             SQLite.JSON.Path<_JSONPathRoot, SQLite.JSON.Representation<QueryValue.QueryOutput>>,
@@ -632,7 +632,7 @@ extension SQL.QueryExpression where QueryValue: _AnyJSONRepresentable {
         >,
         _ value: some SQL.QueryExpression<Member>
     ) -> _JSONArrayInsertExpression<SQLite.JSON.Representation<QueryValue.QueryOutput>> {
-        self.json(insert: path, value)
+        self.json(splice: path, value)
     }
 }
 
@@ -1019,7 +1019,7 @@ where
 
 extension SQL.QueryExpression where QueryValue: _AnyJSONRepresentable {
     public func jsonb<Context: _JSONPathElementContext, Member: SQL.QueryBindable>(
-        insert path: KeyPath<
+        splice path: KeyPath<
             SQLite.JSON.Path<_JSONPathRoot, SQLite.JSONB.Representation<QueryValue.QueryOutput>>,
             SQLite.JSON.Path<Context, Member>
         >,
@@ -1032,7 +1032,7 @@ extension SQL.QueryExpression where QueryValue: _AnyJSONRepresentable {
         )
     }
 
-    @available(*, deprecated, renamed: "jsonb(insert:_:)")
+    @available(*, deprecated, renamed: "jsonb(splice:_:)")
     public func jsonbArrayInsert<Context: _JSONPathElementContext, Member: SQL.QueryBindable>(
         _ path: KeyPath<
             SQLite.JSON.Path<_JSONPathRoot, SQLite.JSONB.Representation<QueryValue.QueryOutput>>,
@@ -1040,7 +1040,7 @@ extension SQL.QueryExpression where QueryValue: _AnyJSONRepresentable {
         >,
         _ value: some SQL.QueryExpression<Member>
     ) -> _JSONArrayInsertExpression<SQLite.JSONB.Representation<QueryValue.QueryOutput>> {
-        self.jsonb(insert: path, value)
+        self.jsonb(splice: path, value)
     }
 }
 

@@ -9,34 +9,34 @@ public struct _JSONArrayInsertExpression<QueryValue: SQL.QueryRepresentable>: _J
 
 extension _JSONArrayInsertExpression where QueryValue: _JSONRepresentable {
     public func json<Context: _JSONPathElementContext, Member: SQL.QueryBindable>(
-        insert path: KeyPath<SQLite.JSON.Path<_JSONPathRoot, QueryValue>, SQLite.JSON.Path<Context, Member>>,
+        splice path: KeyPath<SQLite.JSON.Path<_JSONPathRoot, QueryValue>, SQLite.JSON.Path<Context, Member>>,
         _ value: some SQL.QueryExpression<Member>
     ) -> _JSONArrayInsertExpression<QueryValue> {
         appending(.jsonArguments(path, .jsonEncoded(value)))
     }
 
-    @available(*, deprecated, renamed: "json(insert:_:)")
+    @available(*, deprecated, renamed: "json(splice:_:)")
     public func jsonArrayInsert<Context: _JSONPathElementContext, Member: SQL.QueryBindable>(
         _ path: KeyPath<SQLite.JSON.Path<_JSONPathRoot, QueryValue>, SQLite.JSON.Path<Context, Member>>,
         _ value: some SQL.QueryExpression<Member>
     ) -> _JSONArrayInsertExpression<QueryValue> {
-        self.json(insert: path, value)
+        self.json(splice: path, value)
     }
 }
 
 extension _JSONArrayInsertExpression where QueryValue: _JSONBRepresentable {
     public func jsonb<Context: _JSONPathElementContext, Member: SQL.QueryBindable>(
-        insert path: KeyPath<SQLite.JSON.Path<_JSONPathRoot, QueryValue>, SQLite.JSON.Path<Context, Member>>,
+        splice path: KeyPath<SQLite.JSON.Path<_JSONPathRoot, QueryValue>, SQLite.JSON.Path<Context, Member>>,
         _ value: some SQL.QueryExpression<Member>
     ) -> _JSONArrayInsertExpression<QueryValue> {
         appending(.jsonArguments(path, .jsonEncoded(value)))
     }
 
-    @available(*, deprecated, renamed: "jsonb(insert:_:)")
+    @available(*, deprecated, renamed: "jsonb(splice:_:)")
     public func jsonbArrayInsert<Context: _JSONPathElementContext, Member: SQL.QueryBindable>(
         _ path: KeyPath<SQLite.JSON.Path<_JSONPathRoot, QueryValue>, SQLite.JSON.Path<Context, Member>>,
         _ value: some SQL.QueryExpression<Member>
     ) -> _JSONArrayInsertExpression<QueryValue> {
-        self.jsonb(insert: path, value)
+        self.jsonb(splice: path, value)
     }
 }
