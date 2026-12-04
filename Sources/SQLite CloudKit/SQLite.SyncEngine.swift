@@ -283,15 +283,15 @@
                             ) throws -> (String, [ForeignKey]) {
                                 (
                                     T.tableName,
-                                    try SQLite.Pragma.ForeignKey.List<T>
+                                    try SQLite.Pragma.Foreign.Key.List<T>
                                         .join(SQLite.Pragma.Table.Info<T>.all) { $0.from.eq($1.name) }
                                         .select {
                                             ForeignKey.Columns(
                                                 table: $0.table,
                                                 from: $0.from,
                                                 to: $0.to,
-                                                onUpdate: $0.onUpdate,
-                                                onDelete: $0.onDelete,
+                                                onUpdate: $0.update,
+                                                onDelete: $0.delete,
                                                 isNotNull: $1.isNotNull
                                             )
                                         }
@@ -826,7 +826,7 @@
                         String,
                         String,
                         String,
-                        SQLite.JSONRepresentation<[String]>?
+                        SQLite.JSON.Representation<[String]>?
                     ) -> Void).self
                 )
                 func didUpdate(
@@ -2499,7 +2499,7 @@
                     [:]
                 for table in tables {
                     func open<T>(_: some SynchronizableTable<T>, _ db: borrowing SQLite.Connection) throws -> [String] {
-                        try SQLite.Pragma.ForeignKey.List<T>
+                        try SQLite.Pragma.Foreign.Key.List<T>
                             .order(by: \.table)
                             .select(\.table)
                             .fetch.all(db)

@@ -1,5 +1,6 @@
 import ISO_9075_Foundation
 public import SQL
+public import Time
 
 extension SQLite {
     public protocol FTS5: SQL.Table {}
@@ -85,7 +86,7 @@ where
         _ open: some StringProtocol,
         _ close: some StringProtocol,
         _ ellipsis: some StringProtocol,
-        _ tokens: Int
+        _ tokens: Cardinal
     ) -> some SQL.QueryExpression<Value> {
         SQL.Expression(
             """
@@ -95,10 +96,21 @@ where
             \(text: "\(open)"), \
             \(text: "\(close)"), \
             \(text: "\(ellipsis)"), \
-            \(raw: tokens)\
+            \(raw: tokens.description)\
             )
             """
         )
+    }
+
+    @_disfavoredOverload
+    @available(*, deprecated, message: "rewrite: snippet($0, $1, $2, Cardinal(UInt($3)))")
+    public func snippet(
+        _ open: some StringProtocol,
+        _ close: some StringProtocol,
+        _ ellipsis: some StringProtocol,
+        _ tokens: some BinaryInteger
+    ) -> some SQL.QueryExpression<Value> {
+        snippet(open, close, ellipsis, Cardinal(UInt(tokens)))
     }
 }
 
