@@ -93,7 +93,7 @@
         attachMetadatabase: Bool
     ) async throws -> SQLite.Database {
         var configuration = SQLite.Configuration()
-        configuration.prepareDatabase { (db: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in
+        configuration.prepare { (db: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in
             if attachMetadatabase {
                 try db.attachMetadatabase(containerIdentifier: containerIdentifier)
             }

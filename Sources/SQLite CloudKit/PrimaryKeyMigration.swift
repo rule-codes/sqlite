@@ -13,7 +13,7 @@
                 tables: repeat (each T).Type,
                 dropUniqueConstraints: Bool = false,
                 uuid uuidFunction: (any SQLite.ScalarDatabaseFunction<(), IETF.RFC.`4122`.UUID>)? = nil,
-                randomUUID: () -> IETF.RFC.`4122`.UUID = systemRandomUUID
+                randomUUID: () -> IETF.RFC.`4122`.UUID = IETF.RFC.`4122`.UUID.random
             ) throws
             where
                 repeat (each T).PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible,
