@@ -9,29 +9,6 @@ extension SQLite {
     /// (rule-codes/sqlite#25).
     final class Hub: Sendable {
         private let state = Mutex(State())
-
-        struct State {
-            /// The number of the last publication. Each commit that is published gets the next one.
-            var number = 0
-            var followers: [any Follower] = []
-        }
-
-        /// What one commit published, for the wait that follows it.
-        final class Receipt: Sendable {
-            let hub: Hub
-            private let settlements = Mutex<[any Settlement]>([])
-
-            init(hub: Hub) { self.hub = hub }
-
-            func add(_ settlement: some Settlement) { settlements.withLock { $0.append(settlement) } }
-
-            func take() -> [any Settlement] {
-                settlements.withLock { settlements in
-                    defer { settlements = [] }
-                    return settlements
-                }
-            }
-        }
     }
 
     /// One followed read, with its value type erased.
@@ -57,6 +34,33 @@ extension SQLite {
         /// Whether the listener waited for an answer when the commit was published. Otherwise it was busy: on its way
         /// back to its actor, or in a body that has suspended.
         var isAwaited: Bool { get }
+    }
+}
+
+extension SQLite.Hub {
+    struct State {
+        /// The number of the last publication. Each commit that is published gets the next one.
+        var number = 0
+        var followers: [any SQLite.Follower] = []
+    }
+
+    /// What one commit published, for the wait that follows it.
+    final class Receipt: Sendable {
+        let hub: SQLite.Hub
+        private let settlements = Mutex<[any SQLite.Settlement]>([])
+
+        init(hub: SQLite.Hub) { self.hub = hub }
+    }
+}
+
+extension SQLite.Hub.Receipt {
+    func add(_ settlement: some SQLite.Settlement) { settlements.withLock { $0.append(settlement) } }
+
+    func take() -> [any SQLite.Settlement] {
+        settlements.withLock { settlements in
+            defer { settlements = [] }
+            return settlements
+        }
     }
 }
 
@@ -152,14 +156,6 @@ extension SQLite.Hub {
 extension SQLite {
     /// One listener of one followed read: the latest answer it has not taken, and the writes that wait for it.
     final class Subscription<Value: Sendable>: Follower {
-        typealias Element = Result<Value, ISO.`9075`.Error>
-
-        /// An answer and the number of its publication.
-        struct Delivery: Sendable {
-            let number: Int
-            let element: Element
-        }
-
         /// The listener's actor, known from `observe` on.
         let isolation: any Actor
         let body: @Sendable (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Value
@@ -168,26 +164,6 @@ extension SQLite {
         /// Whether the tables are the ones the body read last. False for a listener that named its tables itself.
         let measures: Bool
         private let state: Mutex<State>
-
-        struct State {
-            /// The answer of the last publication, to compare the next with.
-            var last: Value?
-            /// The tables the read took its last answer from. Empty for a read that named none, such as one of a
-            /// pragma: that one is read again after every write.
-            var region: SQLite.Region
-            /// The latest publication that the listener has not taken yet.
-            var latest: (number: Int, element: Element)?
-            /// The highest publication that the listener took.
-            var taken = 0
-            var waiter: CheckedContinuation<Delivery?, Never>?
-            /// The waiter was taken out to be resumed, and its `next` is not yet back on the listener's actor.
-            var transit = false
-            /// Writes that wait, each until the listener has taken a publication that is not below `need`.
-            var acknowledgements: [(need: Int, continuation: CheckedContinuation<Void, Never>)] = []
-            var gone = false
-            /// The task that iterates: the one that called `next` last.
-            var task: UInt = 0
-        }
 
         /// `first` is the answer at registration. With `yieldsFirst` it is the sequence's first element; without, the
         /// one that registers has it already, and the sequence starts at the next answer.
@@ -209,36 +185,69 @@ extension SQLite {
             if yieldsFirst { state.latest = (0, .success(first)) }
             self.state = Mutex(state)
         }
+    }
+}
 
-        /// What `publish` found, for the wait that follows it.
-        enum Published: Sendable {
-            /// The listener waited for an answer. This continuation is its `next`.
-            case waiter(CheckedContinuation<Delivery?, Never>)
-            /// The listener did not wait. The answer is kept as the latest.
-            case kept
-        }
+extension SQLite.Subscription {
+    typealias Element = Result<Value, ISO.`9075`.Error>
 
-        struct Publication: SQLite.Settlement {
-            let subscription: Subscription
-            let published: Published
-            let number: Int
-            let element: Element
+    /// An answer and the number of its publication.
+    struct Delivery: Sendable {
+        let number: Int
+        let element: Element
+    }
 
-            var isolation: any Actor { subscription.isolation }
+    struct State {
+        /// The answer of the last publication, to compare the next with.
+        var last: Value?
+        /// The tables the read took its last answer from. Empty for a read that named none, such as one of a
+        /// pragma: that one is read again after every write.
+        var region: SQLite.Region
+        /// The latest publication that the listener has not taken yet.
+        var latest: (number: Int, element: Element)?
+        /// The highest publication that the listener took.
+        var taken = 0
+        var waiter: CheckedContinuation<Delivery?, Never>?
+        /// The waiter was taken out to be resumed, and its `next` is not yet back on the listener's actor.
+        var transit = false
+        /// Writes that wait, each until the listener has taken a publication that is not below `need`.
+        var acknowledgements: [(need: Int, continuation: CheckedContinuation<Void, Never>)] = []
+        var gone = false
+        /// The task that iterates: the one that called `next` last.
+        var task: UInt = 0
+    }
 
-            var isAwaited: Bool {
-                if case .waiter = published { true } else { false }
-            }
+    /// What `publish` found, for the wait that follows it.
+    enum Published: Sendable {
+        /// The listener waited for an answer. This continuation is its `next`.
+        case waiter(CheckedContinuation<Delivery?, Never>)
+        /// The listener did not wait. The answer is kept as the latest.
+        case kept
+    }
 
-            nonisolated(nonsending) func settle() async {
-                await subscription.settle(published, number, element, on: subscription.isolation)
-            }
+    struct Publication: SQLite.Settlement {
+        let subscription: SQLite.Subscription<Value>
+        let published: Published
+        let number: Int
+        let element: Element
 
-            func deliver() {
-                if case .waiter(let waiter) = published {
-                    waiter.resume(returning: subscription.isGone ? nil : Delivery(number: number, element: element))
-                }
-            }
+    }
+}
+
+extension SQLite.Subscription.Publication {
+    var isolation: any Actor { subscription.isolation }
+
+    var isAwaited: Bool {
+        if case .waiter = published { true } else { false }
+    }
+
+    nonisolated(nonsending) func settle() async {
+        await subscription.settle(published, number, element, on: subscription.isolation)
+    }
+
+    func deliver() {
+        if case .waiter(let waiter) = published {
+            waiter.resume(returning: subscription.isGone ? nil : SQLite.Subscription<Value>.Delivery(number: number, element: element))
         }
     }
 }

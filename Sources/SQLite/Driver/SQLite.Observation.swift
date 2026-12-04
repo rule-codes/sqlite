@@ -10,52 +10,58 @@ extension SQLite {
     /// A sequence for one listener, on the actor that asked for it: it is not Sendable. The observation ends when the
     /// iterating task is cancelled, or when the sequence and its iterators are gone.
     public struct Observation<Value: Sendable>: AsyncSequence {
-        public typealias Element = Value
-        public typealias Failure = ISO.`9075`.Error
-
         let token: Token
+    }
+}
 
-        public func makeAsyncIterator() -> Iterator { Iterator(token: token) }
+extension SQLite.Observation {
+    public typealias Element = Value
+    public typealias Failure = ISO.`9075`.Error
 
-        public struct Iterator: AsyncIteratorProtocol {
-            let token: Token
+    public func makeAsyncIterator() -> Iterator { Iterator(token: token) }
 
-            public mutating func next() async throws(ISO.`9075`.Error) -> Value? {
-                try await token.subscription.next(isolation: #isolation)?.get()
-            }
+    public struct Iterator: AsyncIteratorProtocol {
+        let token: Token
+    }
 
-            public mutating func next(isolation actor: isolated (any Actor)?) async throws(ISO.`9075`.Error) -> Value? {
-                try await token.subscription.next(isolation: actor)?.get()
-            }
-        }
+    /// Lives as long as the sequence and its iterators. Not Sendable, which keeps the sequence on its actor.
+    final class Token {
+        let lease: Lease
 
-        /// Lives as long as the sequence and its iterators. Not Sendable, which keeps the sequence on its actor.
-        final class Token {
-            let lease: Lease
-
-            var subscription: SQLite.Subscription<Value> { lease.subscription }
-
-            init(_ subscription: SQLite.Subscription<Value>, hub: SQLite.Hub) {
-                self.lease = Lease(subscription, hub: hub)
-            }
-        }
-
-        /// The registration of one followed read: it ends when this is gone.
-        final class Lease: Sendable {
-            let subscription: SQLite.Subscription<Value>
-            let hub: SQLite.Hub
-
-            init(_ subscription: SQLite.Subscription<Value>, hub: SQLite.Hub) {
-                self.subscription = subscription
-                self.hub = hub
-            }
-
-            deinit {
-                subscription.leave()
-                hub.remove(subscription)
-            }
+        init(_ subscription: SQLite.Subscription<Value>, hub: SQLite.Hub) {
+            self.lease = Lease(subscription, hub: hub)
         }
     }
+
+    /// The registration of one followed read: it ends when this is gone.
+    final class Lease: Sendable {
+        let subscription: SQLite.Subscription<Value>
+        let hub: SQLite.Hub
+
+        init(_ subscription: SQLite.Subscription<Value>, hub: SQLite.Hub) {
+            self.subscription = subscription
+            self.hub = hub
+        }
+
+        deinit {
+            subscription.leave()
+            hub.remove(subscription)
+        }
+    }
+}
+
+extension SQLite.Observation.Iterator {
+    public mutating func next() async throws(ISO.`9075`.Error) -> Value? {
+        try await token.subscription.next(isolation: #isolation)?.get()
+    }
+
+    public mutating func next(isolation actor: isolated (any Actor)?) async throws(ISO.`9075`.Error) -> Value? {
+        try await token.subscription.next(isolation: actor)?.get()
+    }
+}
+
+extension SQLite.Observation.Token {
+    var subscription: SQLite.Subscription<Value> { lease.subscription }
 }
 
 extension SQLite.Database {
@@ -209,13 +215,15 @@ extension SQLite.Database {
 
 extension SQLite {
     /// The actor the stream of ``SQLite/Database/commits(to:)`` listens on.
-    actor Listener {
-        func forward(_ lease: SQLite.Observation<Void>.Lease, into continuation: AsyncStream<Void>.Continuation) async {
-            while let element = await lease.subscription.next(isolation: self) {
-                if case .success = element { continuation.yield(()) }
-            }
-            continuation.finish()
+    actor Listener {}
+}
+
+extension SQLite.Listener {
+    func forward(_ lease: SQLite.Observation<Void>.Lease, into continuation: AsyncStream<Void>.Continuation) async {
+        while let element = await lease.subscription.next(isolation: self) {
+            if case .success = element { continuation.yield(()) }
         }
+        continuation.finish()
     }
 }
 

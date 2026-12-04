@@ -19,7 +19,9 @@ struct SQLiteFunctionDecoder: SQL.QueryDecoder {
     init(name: String) {
         self.name = name
     }
+}
 
+extension SQLiteFunctionDecoder {
     mutating func reset(argumentCount: Int32, arguments: UnsafeMutablePointer<OpaquePointer?>?) {
         self.argumentCount = argumentCount
         unsafe self.arguments = arguments

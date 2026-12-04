@@ -28,44 +28,46 @@ extension SQLite {
             self.slot = slot
             self.checkpointer = checkpointer
         }
+    }
+}
 
-        nonisolated var unownedExecutor: UnownedSerialExecutor {
-            unsafe executor.asUnownedSerialExecutor()
-        }
+extension SQLite.Worker {
+nonisolated var unownedExecutor: UnownedSerialExecutor {
+    unsafe executor.asUnownedSerialExecutor()
+}
 
-        func run<Value, Thrown: Swift.Error>(
-            _ scope: SQLite.Connection.Slot.Scope,
-            publishing receipt: SQLite.Hub.Receipt? = nil,
-            _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
-        ) throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
-            defer {
-                if let checkpointer, let threshold = slot.threshold, copying == nil {
-                    let logged = slot.logged.load(ordering: .relaxed)
-                    let logRestarted = logged < copied
-                    if logRestarted { copied = 0 }
-                    if logged - copied >= threshold {
-                        copied = logged
-                        copying = Task {
-                            await checkpointer.checkpoint()
-                            self.copying = nil
-                        }
-                    }
+func run<Value, Thrown: Swift.Error>(
+    _ scope: SQLite.Connection.Slot.Scope,
+    publishing receipt: SQLite.Hub.Receipt? = nil,
+    _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
+) throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
+    defer {
+        if let checkpointer, let threshold = slot.threshold, copying == nil {
+            let logged = slot.logged.load(ordering: .relaxed)
+            let logRestarted = logged < copied
+            if logRestarted { copied = 0 }
+            if logged - copied >= threshold {
+                copied = logged
+                copying = Task {
+                    await checkpointer.checkpoint()
+                    self.copying = nil
                 }
             }
-            return try slot.run(scope, publishing: receipt, body)
-        }
-
-        private func checkpoint() {
-            slot.checkpoint()
-        }
-
-        /// Returns when no copy of the log that a write on this worker started is running.
-        func settled() async {
-            while let copying { await copying.value }
-        }
-
-        func restore(from source: SQLite.Connection.Slot) throws(SQLite.Error) {
-            try slot.restore(from: source)
         }
     }
+    return try slot.run(scope, publishing: receipt, body)
+}
+
+private func checkpoint() {
+    slot.checkpoint()
+}
+
+/// Returns when no copy of the log that a write on this worker started is running.
+func settled() async {
+    while let copying { await copying.value }
+}
+
+func restore(from source: SQLite.Connection.Slot) throws(SQLite.Error) {
+    try slot.restore(from: source)
+}
 }

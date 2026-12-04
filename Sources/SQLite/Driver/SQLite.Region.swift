@@ -6,18 +6,6 @@ extension SQLite {
 
         /// What has no table to name: a change to the schema, a pragma that sets a value, an attached database.
         var everything = false
-
-        var isEmpty: Bool { !everything && tables.isEmpty }
-
-        mutating func formUnion(_ other: Region) {
-            everything = everything || other.everything
-            if !other.tables.isEmpty { tables.formUnion(other.tables) }
-        }
-
-        func intersects(_ other: Region) -> Bool {
-            if isEmpty || other.isEmpty { return false }
-            return everything || other.everything || !tables.isDisjoint(with: other.tables)
-        }
     }
 
     /// What statements read and what they write, as SQLite reports it while it compiles them: a table that a
@@ -26,12 +14,28 @@ extension SQLite {
     struct Footprint: Sendable {
         var reads = Region()
         var writes = Region()
+    }
+}
 
-        var isEmpty: Bool { reads.isEmpty && writes.isEmpty }
+extension SQLite.Region {
+    var isEmpty: Bool { !everything && tables.isEmpty }
 
-        mutating func formUnion(_ other: Footprint) {
-            reads.formUnion(other.reads)
-            writes.formUnion(other.writes)
-        }
+    mutating func formUnion(_ other: Self) {
+        everything = everything || other.everything
+        if !other.tables.isEmpty { tables.formUnion(other.tables) }
+    }
+
+    func intersects(_ other: Self) -> Bool {
+        if isEmpty || other.isEmpty { return false }
+        return everything || other.everything || !tables.isDisjoint(with: other.tables)
+    }
+}
+
+extension SQLite.Footprint {
+    var isEmpty: Bool { reads.isEmpty && writes.isEmpty }
+
+    mutating func formUnion(_ other: Self) {
+        reads.formUnion(other.reads)
+        writes.formUnion(other.writes)
     }
 }
