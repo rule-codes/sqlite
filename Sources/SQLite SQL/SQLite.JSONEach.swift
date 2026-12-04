@@ -227,43 +227,11 @@ extension SQLite.JSONEach {
 
     public static var _columnWidth: Int { 2 }
 
-    fileprivate static func select(from tableReference: ISO.`9075`.Fragment) -> SQL.SelectOf<Self> {
+    static func select(from tableReference: ISO.`9075`.Fragment) -> SQL.SelectOf<Self> {
         var select = all.asSelect()
         select.tableReference = tableReference
         return select
     }
-
-    public struct TableColumns: SQL.TableDefinition, Sendable {}
-
-    public struct Selection: SQL.TableExpression {
-        public let allColumns: [ISO.`9075`.Fragment]
-
-        public init(allColumns: [ISO.`9075`.Fragment]) {
-            self.allColumns = allColumns
-        }
-    }
-}
-
-extension SQLite.JSONEach.TableColumns {
-    public typealias QueryValue = SQLite.JSONEach<Key, Value>
-
-    public static var allColumns: [SQL.Column<QueryValue>] {
-        Self().key._columns + Self().value._columns
-    }
-
-    public static var writableColumns: [SQL.Column<QueryValue>] { [] }
-
-    public var key: SQL.GeneratedColumn<QueryValue, Key> {
-        SQL.GeneratedColumn("key", keyPath: \QueryValue.key)
-    }
-
-    public var value: SQL.GeneratedColumn<QueryValue, Value> {
-        SQL.GeneratedColumn("value", keyPath: \QueryValue.value)
-    }
-}
-
-extension SQLite.JSONEach.Selection {
-    public typealias QueryValue = SQLite.JSONEach<Key, Value>
 }
 
 extension SQLite.JSONEach: SQL.QueryRepresentable {
@@ -280,78 +248,6 @@ extension SQLite.JSONEach: SQL.QueryDecodable {
 extension SQLite.JSONEach: Sendable where Key.QueryOutput: Sendable, Value.QueryOutput: Sendable {}
 
 extension SQLite.JSONEach: Equatable where Key.QueryOutput: Equatable, Value.QueryOutput: Equatable {}
-
-extension SQLite {
-    public struct JSONBEach<
-        Key: SQL.QueryRepresentable & SQL.QueryBindable,
-        Value: SQL.QueryRepresentable & SQL.QueryBindable
-    >: SQL.Table {
-        public let key: Key.QueryOutput
-
-        public let value: Value.QueryOutput
-    }
-}
-
-extension SQLite.JSONBEach {
-    public static var tableName: String { "jsonb_each" }
-
-    public static var columns: TableColumns { TableColumns() }
-
-    public static var _columnWidth: Int { 2 }
-
-    fileprivate static func select(from tableReference: ISO.`9075`.Fragment) -> SQL.SelectOf<Self> {
-        var select = all.asSelect()
-        select.tableReference = tableReference
-        return select
-    }
-
-    public struct TableColumns: SQL.TableDefinition, Sendable {}
-
-    public struct Selection: SQL.TableExpression {
-        public let allColumns: [ISO.`9075`.Fragment]
-
-        public init(allColumns: [ISO.`9075`.Fragment]) {
-            self.allColumns = allColumns
-        }
-    }
-}
-
-extension SQLite.JSONBEach.TableColumns {
-    public typealias QueryValue = SQLite.JSONBEach<Key, Value>
-
-    public static var allColumns: [SQL.Column<QueryValue>] {
-        Self().key._columns + Self().value._columns
-    }
-
-    public static var writableColumns: [SQL.Column<QueryValue>] { [] }
-
-    public var key: SQL.GeneratedColumn<QueryValue, Key> {
-        SQL.GeneratedColumn("key", keyPath: \QueryValue.key)
-    }
-
-    public var value: SQL.GeneratedColumn<QueryValue, Value> {
-        SQL.GeneratedColumn("value", keyPath: \QueryValue.value)
-    }
-}
-
-extension SQLite.JSONBEach.Selection {
-    public typealias QueryValue = SQLite.JSONBEach<Key, Value>
-}
-
-extension SQLite.JSONBEach: SQL.QueryRepresentable {
-    public typealias QueryOutput = SQLite.JSONBEach
-}
-
-extension SQLite.JSONBEach: SQL.QueryDecodable {
-    public init(decoder: inout some SQL.QueryDecoder & ~Escapable) throws(SQL.QueryDecodingError) {
-        self.key = try Key(decoder: &decoder).queryOutput
-        self.value = try Value(decoder: &decoder).queryOutput
-    }
-}
-
-extension SQLite.JSONBEach: Sendable where Key.QueryOutput: Sendable, Value.QueryOutput: Sendable {}
-
-extension SQLite.JSONBEach: Equatable where Key.QueryOutput: Equatable, Value.QueryOutput: Equatable {}
 
 extension SQL.QueryExpression {
     fileprivate var argumentFragment: ISO.`9075`.Fragment {

@@ -45,24 +45,6 @@ extension SQLite {
     }
 }
 
-extension SQLite {
-    public struct TypeAffinity: RawRepresentable, Sendable {
-        public let rawValue: ISO.`9075`.Fragment
-
-        public init(rawValue: ISO.`9075`.Fragment) {
-            self.rawValue = rawValue
-        }
-    }
-}
-
-extension SQLite.TypeAffinity {
-    public static let blob = Self(rawValue: "BLOB")
-    public static let integer = Self(rawValue: "INTEGER")
-    public static let numeric = Self(rawValue: "NUMERIC")
-    public static let real = Self(rawValue: "REAL")
-    public static let text = Self(rawValue: "TEXT")
-}
-
 extension SQLite.ColumnType where Self: BinaryInteger {
     public static var typeAffinity: SQLite.TypeAffinity { .integer }
 }
