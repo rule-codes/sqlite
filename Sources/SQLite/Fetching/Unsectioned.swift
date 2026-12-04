@@ -6,11 +6,11 @@ struct Unsectioned<QueryValue: SQL.QueryRepresentable> where QueryValue.QueryOut
     let query: ISO.`9075`.Fragment
 }
 
-extension Unsectioned: SQLite.FetchKeyRequest {
+extension Unsectioned: SQLite.Request {
     func fetch(
         _ connection: borrowing SQLite.Connection
-    ) throws(ISO.`9075`.Error) -> SQLite.ResultsSectionCollection<QueryValue.QueryOutput, String?> {
-        SQLite.ResultsSectionCollection(
+    ) throws(ISO.`9075`.Error) -> SQLite.Sections<QueryValue.QueryOutput, String?> {
+        SQLite.Sections(
             elements: try SQL.Expression(query, as: QueryValue.self).fetch.all(connection),
             sectionName: nil
         )
