@@ -15,18 +15,6 @@ struct ParentDrivenQueryCaseStudy: SwiftUICaseStudy {
 
     @State private var isFavoritesOnly = false
     @State private var rerenderCount = 0
-
-    var body: some View {
-        List {
-            Section {
-                Toggle("Favorites only", isOn: $isFavoritesOnly)
-                Button("Re-render parent: \(rerenderCount)") {
-                    rerenderCount += 1
-                }
-            }
-            FactsListView(isFavoritesOnly: isFavoritesOnly)
-        }
-    }
 }
 
 private struct FactsListView: View {
@@ -38,21 +26,6 @@ private struct FactsListView: View {
             _facts = FetchAll(Fact.where(\.isFavorite))
         } else {
             _facts = FetchAll(Fact.all)
-        }
-    }
-
-    var body: some View {
-        Section {
-            ForEach(facts) { fact in
-                HStack {
-                    Text(fact.body)
-                    Spacer()
-                    if fact.isFavorite {
-                        Image(systemName: "star.fill")
-                            .foregroundStyle(.yellow)
-                    }
-                }
-            }
         }
     }
 }
@@ -109,6 +82,39 @@ extension DatabaseWriter where Self == DatabaseQueue {
     NavigationStack {
         CaseStudyView {
             ParentDrivenQueryCaseStudy()
+        }
+    }
+}
+
+extension ParentDrivenQueryCaseStudy {
+
+    var body: some View {
+        List {
+            Section {
+                Toggle("Favorites only", isOn: $isFavoritesOnly)
+                Button("Re-render parent: \(rerenderCount)") {
+                    rerenderCount += 1
+                }
+            }
+            FactsListView(isFavoritesOnly: isFavoritesOnly)
+        }
+    }
+}
+
+extension FactsListView {
+
+    var body: some View {
+        Section {
+            ForEach(facts) { fact in
+                HStack {
+                    Text(fact.body)
+                    Spacer()
+                    if fact.isFavorite {
+                        Image(systemName: "star.fill")
+                            .foregroundStyle(.yellow)
+                    }
+                }
+            }
         }
     }
 }

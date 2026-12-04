@@ -4,6 +4,17 @@ import SwiftUI
 struct TagRow: View {
     let tag: Tag
     @Dependency(\.defaultDatabase) var database
+}
+
+#Preview {
+    NavigationStack {
+        List {
+            TagRow(tag: Tag(title: "optional"))
+        }
+    }
+}
+
+extension TagRow {
     var body: some View {
         HStack {
             Image(systemName: "number.circle.fill")
@@ -27,14 +38,6 @@ struct TagRow: View {
                 Image(systemName: "trash")
             }
             .tint(.red)
-        }
-    }
-}
-
-#Preview {
-    NavigationStack {
-        List {
-            TagRow(tag: Tag(title: "optional"))
         }
     }
 }

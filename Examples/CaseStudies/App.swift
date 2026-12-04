@@ -3,6 +3,9 @@ import SwiftUI
 
 @main
 struct CaseStudiesApp: App {
+}
+
+extension CaseStudiesApp {
     var body: some Scene {
         WindowGroup {
             Form {

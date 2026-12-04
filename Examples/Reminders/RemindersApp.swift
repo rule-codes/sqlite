@@ -11,7 +11,6 @@ struct RemindersApp: App {
     @UIApplicationDelegateAdaptor var delegate: AppDelegate
     @Dependency(\.context) var context
     @Dependency(\.defaultSyncEngine) var syncEngine
-    static let model = RemindersListsModel()
 
     @State var syncEngineDelegate = RemindersSyncEngineDelegate()
 
@@ -23,33 +22,6 @@ struct RemindersApp: App {
                 }
             } catch {
                 fatalError("\(error)")
-            }
-        }
-    }
-
-    var body: some Scene {
-        WindowGroup {
-            if context == .live {
-                NavigationStack {
-                    RemindersListsView(model: Self.model)
-                }
-                .alert(
-                    "Reset local data?",
-                    isPresented: $syncEngineDelegate.isDeleteLocalDataAlertPresented
-                ) {
-                    Button("Reset", role: .destructive) {
-                        _ = Task {
-                            try await syncEngine.deleteLocalData()
-                        }
-                    }
-                } message: {
-                    Text(
-                        """
-                        You are no longer logged into iCloud. Would you like to reset your local data to the \
-                        defaults? This will not affect your data in iCloud.
-                        """
-                    )
-                }
             }
         }
     }
@@ -79,6 +51,45 @@ class RemindersSyncEngineDelegate: SyncEngineDelegate {
 }
 
 class AppDelegate: UIResponder, UIApplicationDelegate, ObservableObject {
+}
+
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+    @Dependency(\.defaultSyncEngine) var syncEngine
+    var window: UIWindow?
+}
+
+extension RemindersApp {
+    static let model = RemindersListsModel()
+
+    var body: some Scene {
+        WindowGroup {
+            if context == .live {
+                NavigationStack {
+                    RemindersListsView(model: Self.model)
+                }
+                .alert(
+                    "Reset local data?",
+                    isPresented: $syncEngineDelegate.isDeleteLocalDataAlertPresented
+                ) {
+                    Button("Reset", role: .destructive) {
+                        _ = Task {
+                            try await syncEngine.deleteLocalData()
+                        }
+                    }
+                } message: {
+                    Text(
+                        """
+                        You are no longer logged into iCloud. Would you like to reset your local data to the \
+                        defaults? This will not affect your data in iCloud.
+                        """
+                    )
+                }
+            }
+        }
+    }
+}
+
+extension AppDelegate {
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -100,9 +111,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, ObservableObject {
     }
 }
 
-class SceneDelegate: UIResponder, UIWindowSceneDelegate {
-    @Dependency(\.defaultSyncEngine) var syncEngine
-    var window: UIWindow?
+extension SceneDelegate {
 
     func windowScene(
         _ windowScene: UIWindowScene,

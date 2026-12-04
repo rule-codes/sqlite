@@ -102,7 +102,6 @@
                     .select(\.sql)
                     .where { $0.type.eq(#bind(.table)) && $0.tableName.eq(tableName) }
                     .fetch.one(db)
-                    ?? nil
 
                 guard let schema
                 else {

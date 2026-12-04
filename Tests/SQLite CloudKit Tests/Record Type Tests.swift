@@ -372,7 +372,7 @@
                 try await userDatabase.userWrite { db in
                     try #sql(
                         """
-                        ALTER TABLE "reminders" ADD COLUMN "newFeature" INTEGER NOT NULL 
+                        ALTER TABLE "reminders" ADD COLUMN "newFeature" INTEGER NOT NULL
                         """
                     )
                     .execute(db)
@@ -470,7 +470,7 @@
                         """
                         CREATE TABLE "foos" (
                           "id" INTEGER PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT (uuid())
-                        ) 
+                        )
                         """
                     )
                     .execute(db)

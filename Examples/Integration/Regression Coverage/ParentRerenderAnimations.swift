@@ -15,45 +15,11 @@ struct ParentRerenderAnimationsCaseStudy: SwiftUICaseStudy {
 
     @State private var rerenderCount = 0
     @Dependency(\.defaultDatabase) var database
-
-    var body: some View {
-        List {
-            Section {
-                Button("Re-render parent: \(rerenderCount)") {
-                    rerenderCount += 1
-                }
-                Button("Add fact") {
-                    withErrorReporting {
-                        try database.write { db in
-                            try Fact.insert {
-                                Fact.Draft(body: Date.now.formatted(date: .omitted, time: .standard))
-                            }
-                            .execute(db)
-                        }
-                    }
-                }
-            }
-            FactsListView()
-        }
-    }
 }
 
 private struct FactsListView: View {
     @FetchAll(Fact.order { $0.id.desc() })
     private var facts
-
-    var body: some View {
-        Section {
-            ForEach(facts) { fact in
-                Text(fact.body)
-            }
-        }
-        .task {
-            await withErrorReporting {
-                try await $facts.load(Fact.order { $0.id.desc() }, animation: .default).task
-            }
-        }
-    }
 }
 
 @Table
@@ -93,6 +59,46 @@ extension DatabaseWriter where Self == DatabaseQueue {
     NavigationStack {
         CaseStudyView {
             ParentRerenderAnimationsCaseStudy()
+        }
+    }
+}
+
+extension ParentRerenderAnimationsCaseStudy {
+
+    var body: some View {
+        List {
+            Section {
+                Button("Re-render parent: \(rerenderCount)") {
+                    rerenderCount += 1
+                }
+                Button("Add fact") {
+                    withErrorReporting {
+                        try database.write { db in
+                            try Fact.insert {
+                                Fact.Draft(body: Date.now.formatted(date: .omitted, time: .standard))
+                            }
+                            .execute(db)
+                        }
+                    }
+                }
+            }
+            FactsListView()
+        }
+    }
+}
+
+extension FactsListView {
+
+    var body: some View {
+        Section {
+            ForEach(facts) { fact in
+                Text(fact.body)
+            }
+        }
+        .task {
+            await withErrorReporting {
+                try await $facts.load(Fact.order { $0.id.desc() }, animation: .default).task
+            }
         }
     }
 }

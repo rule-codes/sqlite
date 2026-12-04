@@ -103,6 +103,91 @@ final class SyncUpDetailModel: HashableObject {
 struct SyncUpDetailView: View {
     @Environment(\.dismiss) var dismiss
     @State var model: SyncUpDetailModel
+}
+
+extension AlertState where Action == SyncUpDetailModel.AlertAction {
+    static let deleteSyncUp = Self {
+        TextState("Delete?")
+    } actions: {
+        ButtonState(role: .destructive, action: .confirmDeletion) {
+            TextState("Yes")
+        }
+        ButtonState(role: .cancel) {
+            TextState("Nevermind")
+        }
+    } message: {
+        TextState("Are you sure you want to delete this sync-up?")
+    }
+
+    static let speechRecognitionDenied = Self {
+        TextState("Speech recognition denied")
+    } actions: {
+        ButtonState(action: .continueWithoutRecording) {
+            TextState("Continue without recording")
+        }
+        ButtonState(action: .openSettings) {
+            TextState("Open settings")
+        }
+        ButtonState(role: .cancel) {
+            TextState("Cancel")
+        }
+    } message: {
+        TextState(
+            """
+            You previously denied speech recognition and so your meeting meeting will not be \
+            recorded. You can enable speech recognition in settings, or you can continue without \
+            recording.
+            """
+        )
+    }
+
+    static let speechRecognitionRestricted = Self {
+        TextState("Speech recognition restricted")
+    } actions: {
+        ButtonState(action: .continueWithoutRecording) {
+            TextState("Continue without recording")
+        }
+        ButtonState(role: .cancel) {
+            TextState("Cancel")
+        }
+    } message: {
+        TextState(
+            """
+            Your device does not support speech recognition and so your meeting will not be recorded.
+            """
+        )
+    }
+}
+
+struct MeetingView: View {
+    let meeting: Meeting
+    let attendees: [Attendee]
+}
+
+#Preview {
+    let syncUp = previewSyncUp()
+    NavigationStack {
+        SyncUpDetailView(model: SyncUpDetailModel(syncUp: syncUp))
+    }
+}
+
+private func previewSyncUp() -> SyncUp {
+    do {
+        return try prepareDependencies {
+            try $0.bootstrapDatabase()
+            try? $0.defaultDatabase.seedSampleData()
+            return try $0.defaultDatabase.read { db in
+                guard let syncUp = try SyncUp.fetch.one(db)
+                else { fatalError("The preview database has no sync-up.") }
+                return syncUp
+            }
+        }
+    } catch {
+        fatalError("\(error)")
+    }
+}
+
+extension SyncUpDetailView {
 
     var body: some View {
         List {
@@ -191,63 +276,7 @@ struct SyncUpDetailView: View {
     }
 }
 
-extension AlertState where Action == SyncUpDetailModel.AlertAction {
-    static let deleteSyncUp = Self {
-        TextState("Delete?")
-    } actions: {
-        ButtonState(role: .destructive, action: .confirmDeletion) {
-            TextState("Yes")
-        }
-        ButtonState(role: .cancel) {
-            TextState("Nevermind")
-        }
-    } message: {
-        TextState("Are you sure you want to delete this sync-up?")
-    }
-
-    static let speechRecognitionDenied = Self {
-        TextState("Speech recognition denied")
-    } actions: {
-        ButtonState(action: .continueWithoutRecording) {
-            TextState("Continue without recording")
-        }
-        ButtonState(action: .openSettings) {
-            TextState("Open settings")
-        }
-        ButtonState(role: .cancel) {
-            TextState("Cancel")
-        }
-    } message: {
-        TextState(
-            """
-            You previously denied speech recognition and so your meeting meeting will not be \
-            recorded. You can enable speech recognition in settings, or you can continue without \
-            recording.
-            """
-        )
-    }
-
-    static let speechRecognitionRestricted = Self {
-        TextState("Speech recognition restricted")
-    } actions: {
-        ButtonState(action: .continueWithoutRecording) {
-            TextState("Continue without recording")
-        }
-        ButtonState(role: .cancel) {
-            TextState("Cancel")
-        }
-    } message: {
-        TextState(
-            """
-            Your device does not support speech recognition and so your meeting will not be recorded.
-            """
-        )
-    }
-}
-
-struct MeetingView: View {
-    let meeting: Meeting
-    let attendees: [Attendee]
+extension MeetingView {
 
     var body: some View {
         ScrollView {
@@ -267,28 +296,5 @@ struct MeetingView: View {
         }
         .navigationTitle(Text(meeting.date, style: .date))
         .padding()
-    }
-}
-
-#Preview {
-    let syncUp = previewSyncUp()
-    NavigationStack {
-        SyncUpDetailView(model: SyncUpDetailModel(syncUp: syncUp))
-    }
-}
-
-private func previewSyncUp() -> SyncUp {
-    do {
-        return try prepareDependencies {
-            try $0.bootstrapDatabase()
-            try? $0.defaultDatabase.seedSampleData()
-            return try $0.defaultDatabase.read { db in
-                guard let syncUp = try SyncUp.fetch.one(db)
-                else { fatalError("The preview database has no sync-up.") }
-                return syncUp
-            }
-        }
-    } catch {
-        fatalError("\(error)")
     }
 }

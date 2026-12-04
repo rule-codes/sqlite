@@ -37,7 +37,7 @@ extension Color {
 
         public var queryBinding: QueryBinding {
             guard let hexValue else {
-                struct InvalidColor: Error {}
+                struct InvalidColor: Swift.Error {}
                 return .invalid(InvalidColor())
             }
             return .int(hexValue)

@@ -18,16 +18,6 @@ extension SQLite {
 }
 
 extension SQLite.Readers {
-    struct State {
-        var workers: [SQLite.Worker] = []
-        var load: [Int] = []
-        var closed = false
-    }
-
-    struct Lease {
-        let worker: SQLite.Worker
-        let index: Int
-    }
 
     static func slot(path: String, configuration: SQLite.Configuration) throws(SQLite.Error) -> SQLite.Connection.Slot {
         try SQLite.Connection.Slot(path: path, flags: SQLITE_OPEN_READONLY, configuration: configuration, journal: .asFound)

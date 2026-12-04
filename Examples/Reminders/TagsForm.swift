@@ -10,6 +10,26 @@ struct TagsView: View {
 
     @Dependency(\.defaultDatabase) var database
     @Environment(\.dismiss) var dismiss
+}
+
+private struct TagView: View {
+    let isSelected: Bool
+    @Binding var selectedTags: [Tag]
+    let tag: Tag
+}
+
+#Preview {
+    @Previewable @State var tags: [Tag] = []
+    let _ = withErrorReporting {
+        try prepareDependencies {
+            try $0.bootstrapDatabase()
+            try? $0.defaultDatabase.seedSampleData()
+        }
+    }
+    TagsView(selectedTags: $tags)
+}
+
+extension TagsView {
 
     var body: some View {
         Form {
@@ -140,10 +160,7 @@ struct TagsView: View {
     }
 }
 
-private struct TagView: View {
-    let isSelected: Bool
-    @Binding var selectedTags: [Tag]
-    let tag: Tag
+extension TagView {
 
     var body: some View {
         Button {
@@ -162,15 +179,4 @@ private struct TagView: View {
         }
         .tint(isSelected ? .accentColor : .primary)
     }
-}
-
-#Preview {
-    @Previewable @State var tags: [Tag] = []
-    let _ = withErrorReporting {
-        try prepareDependencies {
-            try $0.bootstrapDatabase()
-            try? $0.defaultDatabase.seedSampleData()
-        }
-    }
-    TagsView(selectedTags: $tags)
 }

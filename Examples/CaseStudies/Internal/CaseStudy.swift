@@ -42,51 +42,11 @@ enum CaseStudyViewBuilder {
 struct SwiftUICaseStudyButton<C: SwiftUICaseStudy>: View {
     let caseStudy: C
     @State var isPresented = false
-    var body: some View {
-        if caseStudy.isPresentedInSheet {
-            Button(caseStudy.caseStudyTitle) {
-                isPresented = true
-            }
-            .sheet(isPresented: $isPresented) {
-                CaseStudyView {
-                    caseStudy
-                }
-            }
-        } else {
-            NavigationLink(caseStudy.caseStudyTitle) {
-                CaseStudyView {
-                    caseStudy
-                }
-            }
-        }
-    }
 }
 
 struct UIKitCaseStudyButton<C: UIKitCaseStudy>: View {
     let caseStudy: C
     @State var isPresented = false
-    var body: some View {
-        if caseStudy.isPresentedInSheet {
-            Button(caseStudy.caseStudyTitle) {
-                isPresented = true
-            }
-            .sheet(isPresented: $isPresented) {
-                UIViewControllerRepresenting {
-                    ((caseStudy as? UINavigationController)
-                        ?? UINavigationController(rootViewController: caseStudy))
-                        .setUp(caseStudy: caseStudy)
-                }
-                .modifier(CaseStudyModifier(caseStudy: caseStudy))
-            }
-        } else {
-            NavigationLink(caseStudy.caseStudyTitle) {
-                UIViewControllerRepresenting {
-                    caseStudy
-                }
-                .modifier(CaseStudyModifier(caseStudy: caseStudy))
-            }
-        }
-    }
 }
 
 extension UINavigationController {
@@ -120,45 +80,16 @@ extension UINavigationController {
 struct CaseStudyModifier<C: CaseStudy>: ViewModifier {
     let caseStudy: C
     @State var isAboutPresented = false
-    func body(content: Content) -> some View {
-        content
-            .navigationTitle(caseStudy.caseStudyNavigationTitle)
-            .toolbar {
-                ToolbarItem {
-                    Button("About") { isAboutPresented = true }
-                }
-            }
-            .sheet(isPresented: $isAboutPresented) {
-                Form {
-                    Text(template: caseStudy.readMe)
-                }
-                .presentationDetents([.medium])
-            }
-    }
 }
 
 struct CaseStudyView<C: SwiftUICaseStudy>: View {
     @ViewBuilder let caseStudy: C
     @State var isAboutPresented = false
-    var body: some View {
-        VStack {
-            caseStudy
-        }
-        .modifier(CaseStudyModifier(caseStudy: caseStudy))
-    }
 }
 
 struct CaseStudyGroupView<Title: View, Content: View>: View {
     @CaseStudyViewBuilder let content: Content
     @ViewBuilder let title: Title
-
-    var body: some View {
-        Section {
-            content
-        } header: {
-            title
-        }
-    }
 }
 
 extension CaseStudyGroupView where Title == Text {
@@ -192,9 +123,6 @@ private struct DemoCaseStudy: SwiftUICaseStudy {
 
         Enjoy!
         """
-    var body: some View {
-        Text("Hello!")
-    }
 }
 
 private class DemoCaseStudyController: UIViewController, UIKitCaseStudy {
@@ -204,4 +132,94 @@ private class DemoCaseStudyController: UIViewController, UIKitCaseStudy {
 
         Enjoy!
         """
+}
+
+extension SwiftUICaseStudyButton {
+    var body: some View {
+        if caseStudy.isPresentedInSheet {
+            Button(caseStudy.caseStudyTitle) {
+                isPresented = true
+            }
+            .sheet(isPresented: $isPresented) {
+                CaseStudyView {
+                    caseStudy
+                }
+            }
+        } else {
+            NavigationLink(caseStudy.caseStudyTitle) {
+                CaseStudyView {
+                    caseStudy
+                }
+            }
+        }
+    }
+}
+
+extension UIKitCaseStudyButton {
+    var body: some View {
+        if caseStudy.isPresentedInSheet {
+            Button(caseStudy.caseStudyTitle) {
+                isPresented = true
+            }
+            .sheet(isPresented: $isPresented) {
+                UIViewControllerRepresenting {
+                    ((caseStudy as? UINavigationController)
+                        ?? UINavigationController(rootViewController: caseStudy))
+                        .setUp(caseStudy: caseStudy)
+                }
+                .modifier(CaseStudyModifier(caseStudy: caseStudy))
+            }
+        } else {
+            NavigationLink(caseStudy.caseStudyTitle) {
+                UIViewControllerRepresenting {
+                    caseStudy
+                }
+                .modifier(CaseStudyModifier(caseStudy: caseStudy))
+            }
+        }
+    }
+}
+
+extension CaseStudyModifier {
+    func body(content: Content) -> some View {
+        content
+            .navigationTitle(caseStudy.caseStudyNavigationTitle)
+            .toolbar {
+                ToolbarItem {
+                    Button("About") { isAboutPresented = true }
+                }
+            }
+            .sheet(isPresented: $isAboutPresented) {
+                Form {
+                    Text(template: caseStudy.readMe)
+                }
+                .presentationDetents([.medium])
+            }
+    }
+}
+
+extension CaseStudyView {
+    var body: some View {
+        VStack {
+            caseStudy
+        }
+        .modifier(CaseStudyModifier(caseStudy: caseStudy))
+    }
+}
+
+extension CaseStudyGroupView {
+
+    var body: some View {
+        Section {
+            content
+        } header: {
+            title
+        }
+    }
+}
+
+extension DemoCaseStudy {
+    var body: some View {
+        Text("Hello!")
+    }
 }

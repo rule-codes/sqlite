@@ -182,7 +182,7 @@ func appDatabase() throws -> any DatabaseWriter {
         try #sql(
             """
             CREATE TABLE "remindersListAssets" (
-              "remindersListID" TEXT PRIMARY KEY NOT NULL 
+              "remindersListID" TEXT PRIMARY KEY NOT NULL
                 REFERENCES "remindersLists"("id") ON DELETE CASCADE,
               "coverImage" BLOB
             ) STRICT
@@ -372,7 +372,7 @@ func appDatabase() throws -> any DatabaseWriter {
     return database
 }
 
-nonisolated let reminderStatusMutex = Mutex<Task<Void, any Error>?>(nil)
+nonisolated let reminderStatusMutex = Mutex<Task<Void, any Swift.Error>?>(nil)
 @DatabaseFunction
 nonisolated func handleReminderStatusUpdate() {
     reminderStatusMutex.withLock {

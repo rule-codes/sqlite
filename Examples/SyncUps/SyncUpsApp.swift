@@ -3,7 +3,6 @@ import SwiftUI
 
 @main
 struct SyncUpsApp: App {
-    static let model = AppModel()
 
     init() {
         if !isTesting {
@@ -16,6 +15,10 @@ struct SyncUpsApp: App {
             }
         }
     }
+}
+
+extension SyncUpsApp {
+    static let model = AppModel()
 
     var body: some Scene {
         WindowGroup {

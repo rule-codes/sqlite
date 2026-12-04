@@ -84,7 +84,7 @@ nonisolated struct SpeechClient: DependencyKey {
                         do {
                             for try await result in await Self.previewValue.startTask() {
                                 if ContinuousClock.now - start > duration {
-                                    struct SpeechRecognitionFailed: Error {}
+                                    struct SpeechRecognitionFailed: Swift.Error {}
                                     continuation.finish(throwing: SpeechRecognitionFailed())
                                     break
                                 } else {
@@ -135,6 +135,9 @@ private actor Speech {
     private var audioEngine: AVAudioEngine? = nil
     private var recognitionTask: SFSpeechRecognitionTask? = nil
     private var recognitionContinuation: AsyncThrowingStream<SpeechRecognitionResult, Error>.Continuation?
+}
+
+extension Speech {
 
     func startTask() -> AsyncThrowingStream<SpeechRecognitionResult, Error> {
         let request = SFSpeechAudioBufferRecognitionRequest()
@@ -152,7 +155,7 @@ private actor Speech {
             audioEngine = AVAudioEngine()
             guard let speechRecognizer = SFSpeechRecognizer(locale: Locale(identifier: "en-US"))
             else {
-                struct SpeechRecognizerUnavailable: Error {}
+                struct SpeechRecognizerUnavailable: Swift.Error {}
                 continuation.finish(throwing: SpeechRecognizerUnavailable())
                 return
             }

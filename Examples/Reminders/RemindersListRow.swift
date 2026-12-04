@@ -11,6 +11,23 @@ struct RemindersListRow: View {
 
     @Dependency(\.defaultDatabase) private var database
     @Dependency(\.defaultSyncEngine) private var syncEngine
+}
+
+#Preview {
+    NavigationStack {
+        List {
+            RemindersListRow(
+                remindersCount: 10,
+                remindersList: RemindersList(
+                    id: UUID(),
+                    title: "Personal"
+                )
+            )
+        }
+    }
+}
+
+extension RemindersListRow {
 
     var body: some View {
         HStack {
@@ -75,20 +92,6 @@ struct RemindersListRow: View {
             return "Shared from \(ownerName)"
         } else {
             return nil
-        }
-    }
-}
-
-#Preview {
-    NavigationStack {
-        List {
-            RemindersListRow(
-                remindersCount: 10,
-                remindersList: RemindersList(
-                    id: UUID(),
-                    title: "Personal"
-                )
-            )
         }
     }
 }

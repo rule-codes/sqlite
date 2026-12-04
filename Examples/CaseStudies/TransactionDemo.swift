@@ -20,6 +20,51 @@ struct TransactionDemo: SwiftUICaseStudy {
     private var facts = Facts.Value()
 
     @Dependency(\.defaultDatabase) var database
+}
+
+@Table
+nonisolated private struct Fact: Identifiable {
+    static let databaseTableName = "facts"
+    let id: Int
+    var body: String
+}
+
+extension DatabaseWriter where Self == DatabaseQueue {
+    static var transactionDemoDatabase: Self {
+        do {
+            let databaseQueue = try DatabaseQueue()
+            var migrator = DatabaseMigrator()
+            migrator.registerMigration("Create 'facts' table") { db in
+                try #sql(
+                    """
+                    CREATE TABLE "facts" (
+                      "id" INTEGER PRIMARY KEY AUTOINCREMENT,
+                      "body" TEXT NOT NULL
+                    ) STRICT
+                    """
+                )
+                .execute(db)
+            }
+            try migrator.migrate(databaseQueue)
+            return databaseQueue
+        } catch {
+            fatalError("\(error)")
+        }
+    }
+}
+
+#Preview {
+    let _ = prepareDependencies {
+        $0.defaultDatabase = .transactionDemoDatabase
+    }
+    NavigationStack {
+        CaseStudyView {
+            TransactionDemo()
+        }
+    }
+}
+
+extension TransactionDemo {
 
     var body: some View {
         List {
@@ -67,48 +112,6 @@ struct TransactionDemo: SwiftUICaseStudy {
                 facts: Fact.order { $0.id.desc() }.fetch.all(db),
                 count: Fact.fetch.count(db)
             )
-        }
-    }
-}
-
-@Table
-nonisolated private struct Fact: Identifiable {
-    static let databaseTableName = "facts"
-    let id: Int
-    var body: String
-}
-
-extension DatabaseWriter where Self == DatabaseQueue {
-    static var transactionDemoDatabase: Self {
-        do {
-            let databaseQueue = try DatabaseQueue()
-            var migrator = DatabaseMigrator()
-            migrator.registerMigration("Create 'facts' table") { db in
-                try #sql(
-                    """
-                    CREATE TABLE "facts" (
-                      "id" INTEGER PRIMARY KEY AUTOINCREMENT,
-                      "body" TEXT NOT NULL
-                    ) STRICT
-                    """
-                )
-                .execute(db)
-            }
-            try migrator.migrate(databaseQueue)
-            return databaseQueue
-        } catch {
-            fatalError("\(error)")
-        }
-    }
-}
-
-#Preview {
-    let _ = prepareDependencies {
-        $0.defaultDatabase = .transactionDemoDatabase
-    }
-    NavigationStack {
-        CaseStudyView {
-            TransactionDemo()
         }
     }
 }

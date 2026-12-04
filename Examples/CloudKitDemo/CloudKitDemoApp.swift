@@ -18,6 +18,17 @@ struct CloudKitDemoApp: App {
             }
         }
     }
+}
+
+class AppDelegate: UIResponder, UIApplicationDelegate, ObservableObject {
+}
+
+class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+    @Dependency(\.defaultSyncEngine) var syncEngine
+    var window: UIWindow?
+}
+
+extension CloudKitDemoApp {
 
     var body: some Scene {
         WindowGroup {
@@ -30,7 +41,7 @@ struct CloudKitDemoApp: App {
     }
 }
 
-class AppDelegate: UIResponder, UIApplicationDelegate, ObservableObject {
+extension AppDelegate {
     func application(
         _ application: UIApplication,
         configurationForConnecting connectingSceneSession: UISceneSession,
@@ -45,9 +56,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, ObservableObject {
     }
 }
 
-class SceneDelegate: UIResponder, UIWindowSceneDelegate {
-    @Dependency(\.defaultSyncEngine) var syncEngine
-    var window: UIWindow?
+extension SceneDelegate {
 
     func windowScene(
         _ windowScene: UIWindowScene,

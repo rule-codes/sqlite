@@ -556,12 +556,12 @@
                         if context == .preview {
                             previewTimerTask.withLock {
                                 $0?.cancel()
-                                $0 = Task { @Sendable [weak self, clock = self.clock] in
+                                $0 = Task { @Sendable [weak self, clock = clock] in
                                     do {
                                         while true {
                                             guard let self else { break }
                                             try await clock.sleep(for: .seconds(1))
-                                            try await self.syncChanges()
+                                            try await syncChanges()
                                         }
                                     } catch is CancellationError {
                                     } catch {
@@ -1975,7 +1975,7 @@
                         .where(\.isShared)
                         .select { ($0.share, $0.recordName, $0.zoneName, $0.ownerName) }
                         .fetch.all(db)
-                        .first(where: { share, _, _, _ in share?.recordID == shareRecordID }) ?? nil
+                        .first(where: { share, _, _, _ in share?.recordID == shareRecordID })
                 }
                 guard let (_, recordName, zoneName, ownerName) = shareAndRecordNameAndZone
                 else { return }
@@ -2417,7 +2417,7 @@
                                     \(tableName.debugDescription).\(invalidForeignKey.from.debugDescription) \
                                     references table \(invalidForeignKey.table.debugDescription) that is not \
                                     synchronized. Update 'SyncEngine.init' to synchronize \
-                                    \(invalidForeignKey.table.debugDescription). 
+                                    \(invalidForeignKey.table.debugDescription).
                                     """
                             )
                         }

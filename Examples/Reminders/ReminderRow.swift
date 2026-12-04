@@ -34,6 +34,12 @@ struct ReminderRow: View {
         self.tags = tags
         self.title = title
     }
+}
+
+struct ReminderRowPreview: PreviewProvider {
+}
+
+extension ReminderRow {
 
     var body: some View {
         HStack {
@@ -155,7 +161,7 @@ struct ReminderRow: View {
     }
 }
 
-struct ReminderRowPreview: PreviewProvider {
+extension ReminderRowPreview {
     static var previews: some View {
         var reminder: Reminder!
         var remindersList: RemindersList!

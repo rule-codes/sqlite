@@ -10,6 +10,48 @@ struct SwiftDataTemplateView: SwiftUICaseStudy {
 
     @Dependency(\.defaultDatabase) private var database
     @FetchAll(Item.all, animation: .default) private var items
+}
+
+@Table
+nonisolated private struct Item: Identifiable {
+    let id: Int
+    var timestamp: Date
+}
+
+extension DatabaseWriter where Self == DatabaseQueue {
+    static var swiftDataTemplateDatabase: Self {
+        do {
+            let databaseQueue = try DatabaseQueue()
+            var migrator = DatabaseMigrator()
+            migrator.registerMigration("Create items table") { db in
+                try #sql(
+                    """
+                    CREATE TABLE "items" (
+                      "id" INTEGER PRIMARY KEY AUTOINCREMENT,
+                      "timestamp" TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                    ) STRICT
+                    """
+                )
+                .execute(db)
+            }
+            try migrator.migrate(databaseQueue)
+            return databaseQueue
+        } catch {
+            fatalError("\(error)")
+        }
+    }
+}
+
+#Preview {
+    let _ = prepareDependencies {
+        $0.defaultDatabase = .swiftDataTemplateDatabase
+    }
+    CaseStudyView {
+        SwiftDataTemplateView()
+    }
+}
+
+extension SwiftDataTemplateView {
 
     var body: some View {
         NavigationStack {
@@ -52,44 +94,5 @@ struct SwiftDataTemplateView: SwiftUICaseStudy {
                 try Item.where { $0.id.in(offsets.map { items[$0].id }) }.delete().execute(db)
             }
         }
-    }
-}
-
-@Table
-nonisolated private struct Item: Identifiable {
-    let id: Int
-    var timestamp: Date
-}
-
-extension DatabaseWriter where Self == DatabaseQueue {
-    static var swiftDataTemplateDatabase: Self {
-        do {
-            let databaseQueue = try DatabaseQueue()
-            var migrator = DatabaseMigrator()
-            migrator.registerMigration("Create items table") { db in
-                try #sql(
-                    """
-                    CREATE TABLE "items" (
-                      "id" INTEGER PRIMARY KEY AUTOINCREMENT,
-                      "timestamp" TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-                    ) STRICT
-                    """
-                )
-                .execute(db)
-            }
-            try migrator.migrate(databaseQueue)
-            return databaseQueue
-        } catch {
-            fatalError("\(error)")
-        }
-    }
-}
-
-#Preview {
-    let _ = prepareDependencies {
-        $0.defaultDatabase = .swiftDataTemplateDatabase
-    }
-    CaseStudyView {
-        SwiftDataTemplateView()
     }
 }

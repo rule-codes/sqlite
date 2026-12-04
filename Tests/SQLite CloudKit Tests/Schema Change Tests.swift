@@ -53,14 +53,14 @@
                     try await userDatabase.userWrite { db in
                         try #sql(
                             """
-                            ALTER TABLE "remindersLists" 
+                            ALTER TABLE "remindersLists"
                             ADD COLUMN "position" INTEGER NOT NULL ON CONFLICT REPLACE DEFAULT 0
                             """
                         )
                         .execute(db)
                         try #sql(
                             """
-                            ALTER TABLE "reminders" 
+                            ALTER TABLE "reminders"
                             ADD COLUMN "position" INTEGER NOT NULL ON CONFLICT REPLACE DEFAULT 0
                             """
                         )
@@ -199,7 +199,7 @@
                 try await userDatabase.userWrite { db in
                     try #sql(
                         """
-                        ALTER TABLE "remindersLists" 
+                        ALTER TABLE "remindersLists"
                         ADD COLUMN "position" INTEGER NOT NULL ON CONFLICT REPLACE DEFAULT 42
                         """
                     )
@@ -238,7 +238,7 @@
                 try await userDatabase.userWrite { db in
                     try #sql(
                         """
-                        ALTER TABLE "remindersLists" 
+                        ALTER TABLE "remindersLists"
                         ADD COLUMN "color" INTEGER DEFAULT 42
                         """
                     )
@@ -268,7 +268,7 @@
                 try await userDatabase.userWrite { db in
                     try #sql(
                         """
-                        ALTER TABLE "remindersLists" 
+                        ALTER TABLE "remindersLists"
                         ADD COLUMN "color" INTEGER DEFAULT 42
                         """
                     )
@@ -335,7 +335,7 @@
                 try await userDatabase.userWrite { db in
                     try #sql(
                         """
-                        ALTER TABLE "remindersLists" 
+                        ALTER TABLE "remindersLists"
                         ADD COLUMN "color" INTEGER DEFAULT 42
                         """
                     )
@@ -657,7 +657,7 @@
                     try await userDatabase.userWrite { db in
                         try #sql(
                             """
-                            ALTER TABLE "remindersLists" 
+                            ALTER TABLE "remindersLists"
                             ADD COLUMN "image" BLOB NOT NULL ON CONFLICT REPLACE DEFAULT X''
                             """
                         )
@@ -734,7 +734,7 @@
                     try await userDatabase.userWrite { db in
                         try #sql(
                             """
-                            ALTER TABLE "remindersLists" 
+                            ALTER TABLE "remindersLists"
                             ADD COLUMN "image" BLOB NOT NULL ON CONFLICT REPLACE DEFAULT X''
                             """
                         )

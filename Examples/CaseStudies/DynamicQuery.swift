@@ -18,6 +18,50 @@ struct DynamicQueryDemo: SwiftUICaseStudy {
     @State var query = ""
 
     @Dependency(\.defaultDatabase) var database
+}
+
+@Table
+nonisolated private struct Fact: Identifiable {
+    let id: Int
+    var body: String
+}
+
+extension DatabaseWriter where Self == DatabaseQueue {
+    static var dynamicQueryDatabase: Self {
+        do {
+            let databaseQueue = try DatabaseQueue()
+            var migrator = DatabaseMigrator()
+            migrator.registerMigration("Create 'facts' table") { db in
+                try #sql(
+                    """
+                    CREATE TABLE "facts" (
+                      "id" INTEGER PRIMARY KEY AUTOINCREMENT,
+                      "body" TEXT NOT NULL
+                    ) STRICT
+                    """
+                )
+                .execute(db)
+            }
+            try migrator.migrate(databaseQueue)
+            return databaseQueue
+        } catch {
+            fatalError("\(error)")
+        }
+    }
+}
+
+#Preview {
+    let _ = prepareDependencies {
+        $0.defaultDatabase = .dynamicQueryDatabase
+    }
+    NavigationStack {
+        CaseStudyView {
+            DynamicQueryDemo()
+        }
+    }
+}
+
+extension DynamicQueryDemo {
 
     var body: some View {
         List {
@@ -96,47 +140,6 @@ struct DynamicQueryDemo: SwiftUICaseStudy {
                 searchCount: search.fetch.count(db),
                 totalCount: Fact.fetch.count(db)
             )
-        }
-    }
-}
-
-@Table
-nonisolated private struct Fact: Identifiable {
-    let id: Int
-    var body: String
-}
-
-extension DatabaseWriter where Self == DatabaseQueue {
-    static var dynamicQueryDatabase: Self {
-        do {
-            let databaseQueue = try DatabaseQueue()
-            var migrator = DatabaseMigrator()
-            migrator.registerMigration("Create 'facts' table") { db in
-                try #sql(
-                    """
-                    CREATE TABLE "facts" (
-                      "id" INTEGER PRIMARY KEY AUTOINCREMENT,
-                      "body" TEXT NOT NULL
-                    ) STRICT
-                    """
-                )
-                .execute(db)
-            }
-            try migrator.migrate(databaseQueue)
-            return databaseQueue
-        } catch {
-            fatalError("\(error)")
-        }
-    }
-}
-
-#Preview {
-    let _ = prepareDependencies {
-        $0.defaultDatabase = .dynamicQueryDatabase
-    }
-    NavigationStack {
-        CaseStudyView {
-            DynamicQueryDemo()
         }
     }
 }

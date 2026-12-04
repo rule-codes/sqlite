@@ -17,42 +17,6 @@ struct SwiftUIDemo: SwiftUICaseStudy {
     var factsCount = 0
 
     @Dependency(\.defaultDatabase) var database
-
-    var body: some View {
-        List {
-            Section {
-                Text("Facts: \(factsCount)")
-                    .font(.largeTitle)
-                    .bold()
-                    .contentTransition(.numericText(value: Double(factsCount)))
-            }
-            Section {
-                ForEach(facts) { fact in
-                    Text(fact.body)
-                }
-            }
-        }
-        .task {
-            do {
-                var number = 0
-                while true {
-                    try await Task.sleep(for: .seconds(1))
-                    number += 1
-                    guard let url = URL(string: "http://numberapi.com/\(number)") else { continue }
-                    let fact = try await String(
-                        decoding: URLSession.shared.data(from: url).0,
-                        as: UTF8.self
-                    )
-                    try await database.write { db in
-                        try Fact.insert {
-                            Fact.Draft(body: fact)
-                        }
-                        .execute(db)
-                    }
-                }
-            } catch {}
-        }
-    }
 }
 
 @Table
@@ -92,6 +56,45 @@ extension DatabaseWriter where Self == DatabaseQueue {
     NavigationStack {
         CaseStudyView {
             SwiftUIDemo()
+        }
+    }
+}
+
+extension SwiftUIDemo {
+
+    var body: some View {
+        List {
+            Section {
+                Text("Facts: \(factsCount)")
+                    .font(.largeTitle)
+                    .bold()
+                    .contentTransition(.numericText(value: Double(factsCount)))
+            }
+            Section {
+                ForEach(facts) { fact in
+                    Text(fact.body)
+                }
+            }
+        }
+        .task {
+            do {
+                var number = 0
+                while true {
+                    try await Task.sleep(for: .seconds(1))
+                    number += 1
+                    guard let url = URL(string: "http://numberapi.com/\(number)") else { continue }
+                    let fact = try await String(
+                        decoding: URLSession.shared.data(from: url).0,
+                        as: UTF8.self
+                    )
+                    try await database.write { db in
+                        try Fact.insert {
+                            Fact.Draft(body: fact)
+                        }
+                        .execute(db)
+                    }
+                }
+            } catch {}
         }
     }
 }
