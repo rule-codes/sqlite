@@ -151,7 +151,7 @@ extension RemindersListForm {
                     try RemindersListAsset
                         .where { $0.remindersListID.eq(remindersListID) }
                         .select(\.coverImage)
-                        .fetch.one(db)
+                        .fetch.one(db) ?? nil
                 }
             } catch is CancellationError {
             } catch {
