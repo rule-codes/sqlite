@@ -46,54 +46,58 @@ import Testing
         }
     }
 
+    @Suite struct Integration {}
+}
+
+extension `Read Only Tests`.Integration {
     @Test func `a restored store in WAL mode reads`() async throws {
-        let path = try await Self.restoredStore(in: Self.folder())
-        let database = try SQLite.Database(path: try Path::Path(validating: path), configuration: Self.readonly)
-        #expect(try await Self.count(database) == 1)
+        let path = try await `Read Only Tests`.restoredStore(in: `Read Only Tests`.folder())
+        let database = try SQLite.Database(path: try Path::Path(validating: path), configuration: `Read Only Tests`.readonly)
+        #expect(try await `Read Only Tests`.count(database) == 1)
     }
 
     @Test func `a read-only database refuses a write`() async throws {
-        let path = try await Self.restoredStore(in: Self.folder())
-        let database = try SQLite.Database(path: try Path::Path(validating: path), configuration: Self.readonly)
+        let path = try await `Read Only Tests`.restoredStore(in: `Read Only Tests`.folder())
+        let database = try SQLite.Database(path: try Path::Path(validating: path), configuration: `Read Only Tests`.readonly)
         await #expect(throws: ISO.`9075`.Error.self) {
-            try await Self.insert(2, into: database)
+            try await `Read Only Tests`.insert(2, into: database)
         }
-        #expect(try await Self.count(database) == 1)
+        #expect(try await `Read Only Tests`.count(database) == 1)
     }
 
     @Test func `a read-only database still refuses a write after a read`() async throws {
-        let path = try await Self.restoredStore(in: Self.folder())
-        let database = try SQLite.Database(path: try Path::Path(validating: path), configuration: Self.readonly)
+        let path = try await `Read Only Tests`.restoredStore(in: `Read Only Tests`.folder())
+        let database = try SQLite.Database(path: try Path::Path(validating: path), configuration: `Read Only Tests`.readonly)
         let first = await #expect(throws: ISO.`9075`.Error.self) {
-            try await Self.insert(2, into: database)
+            try await `Read Only Tests`.insert(2, into: database)
         }
         #expect(first.flatMap(SQLite.Error.Code.init).map(SQLite.Error.Code.init(primary:)) == .readonly)
-        #expect(try await Self.count(database) == 1)
+        #expect(try await `Read Only Tests`.count(database) == 1)
         let second = await #expect(throws: ISO.`9075`.Error.self) {
-            try await Self.insert(3, into: database)
+            try await `Read Only Tests`.insert(3, into: database)
         }
         #expect(second.flatMap(SQLite.Error.Code.init).map(SQLite.Error.Code.init(primary:)) == .readonly)
-        #expect(try await Self.count(database) == 1)
+        #expect(try await `Read Only Tests`.count(database) == 1)
     }
 
     @Test func `a store with its shm file still opens read-only`() async throws {
-        let path = try Self.folder().appending(path: "live.sqlite").path(percentEncoded: false)
+        let path = try `Read Only Tests`.folder().appending(path: "live.sqlite").path(percentEncoded: false)
         let writer = try SQLite.Database(path: try Path::Path(validating: path))
         try await writer.write { connection throws(ISO.`9075`.Error) in
             try connection.execute(sql: "CREATE TABLE item (id INTEGER PRIMARY KEY)")
         }
         #expect(FileManager.default.fileExists(atPath: path + "-shm"))
-        let database = try SQLite.Database(path: try Path::Path(validating: path), configuration: Self.readonly)
-        #expect(try await Self.count(database) == 0)
+        let database = try SQLite.Database(path: try Path::Path(validating: path), configuration: `Read Only Tests`.readonly)
+        #expect(try await `Read Only Tests`.count(database) == 0)
         await #expect(throws: ISO.`9075`.Error.self) {
-            try await Self.insert(2, into: database)
+            try await `Read Only Tests`.insert(2, into: database)
         }
     }
 
     @Test func `a read-only open creates nothing`() throws {
-        let path = try Self.folder().appending(path: "absent.sqlite").path(percentEncoded: false)
+        let path = try `Read Only Tests`.folder().appending(path: "absent.sqlite").path(percentEncoded: false)
         #expect(throws: SQLite.Error.self) {
-            _ = try SQLite.Database(path: try Path::Path(validating: path), configuration: Self.readonly)
+            _ = try SQLite.Database(path: try Path::Path(validating: path), configuration: `Read Only Tests`.readonly)
         }
         #expect(!FileManager.default.fileExists(atPath: path))
     }

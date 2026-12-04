@@ -18,18 +18,22 @@ private struct Source {
 }
 
 @Suite(.timeLimit(.minutes(5))) struct `A single column` {
-    let database: SQLite.Database
+    @Suite struct Integration {
+        let database: SQLite.Database
 
-    init() async throws {
-        database = try SQLite.Database()
-        try await database.write { connection throws(ISO.`9075`.Error) in
-            try #sql(#"CREATE TABLE "reading" ("id" INTEGER PRIMARY KEY, "value" INTEGER NOT NULL)"#).execute(connection)
-            try #sql(#"CREATE TABLE "source" ("id" INTEGER PRIMARY KEY, "reading" INTEGER NOT NULL, "origin" TEXT)"#).execute(connection)
-            try Reading.insert { Reading(id: 7, value: 3) }.execute(connection)
-            try Source.insert { Source(id: 1, reading: 7, origin: "a") }.execute(connection)
+        init() async throws {
+            database = try SQLite.Database()
+            try await database.write { connection throws(ISO.`9075`.Error) in
+                try #sql(#"CREATE TABLE "reading" ("id" INTEGER PRIMARY KEY, "value" INTEGER NOT NULL)"#).execute(connection)
+                try #sql(#"CREATE TABLE "source" ("id" INTEGER PRIMARY KEY, "reading" INTEGER NOT NULL, "origin" TEXT)"#).execute(connection)
+                try Reading.insert { Reading(id: 7, value: 3) }.execute(connection)
+                try Source.insert { Source(id: 1, reading: 7, origin: "a") }.execute(connection)
+            }
         }
     }
+}
 
+extension `A single column`.Integration {
     @Test func `fetched and converted in one chain keeps its value`() async throws {
         let maximum = try await database.read { connection throws(ISO.`9075`.Error) in
             return try Reading.select { $0.id.max() }.fetch.one(connection).flatMap { $0 }.map(Int64.init)

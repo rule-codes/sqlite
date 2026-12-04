@@ -15,26 +15,30 @@ private struct Record: Equatable {
 }
 
 @Suite(.timeLimit(.minutes(5))) struct `An asserted query` {
-    let database: SQLite.Database
+    @Suite struct Integration {
+        let database: SQLite.Database
 
-    init() async throws {
-        database = try SQLite.Database()
-        try await database.write { db in
-            try #sql(
-                """
-                CREATE TABLE "record" (
-                  "id" INTEGER PRIMARY KEY AUTOINCREMENT,
-                  "date" TEXT NOT NULL
+        init() async throws {
+            database = try SQLite.Database()
+            try await database.write { db in
+                try #sql(
+                    """
+                    CREATE TABLE "record" (
+                      "id" INTEGER PRIMARY KEY AUTOINCREMENT,
+                      "date" TEXT NOT NULL
+                    )
+                    """
                 )
-                """
-            )
-            .execute(db)
-            for _ in 1...3 {
-                try Record.insert { Record.Draft() }.execute(db)
+                .execute(db)
+                for _ in 1...3 {
+                    try Record.insert { Record.Draft() }.execute(db)
+                }
             }
         }
     }
+}
 
+extension `An asserted query`.Integration {
     @Test func `snapshots the rows of a selection`() async {
         await snapshot(as: .rows(in: database)) {
             Record.all.select(\.id)

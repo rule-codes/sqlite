@@ -71,6 +71,10 @@ private func write(_ database: SQLite.Database, _ script: String) async throws {
 }
 
 @Suite struct `Followed Region Tests` {
+    @Suite struct Integration {}
+}
+
+extension `Followed Region Tests`.Integration {
     @Test @MainActor func `a write to another table does not read a followed read again`() async throws {
         let database = try await library()
         let (runs, seen) = (Runs(), Seen())

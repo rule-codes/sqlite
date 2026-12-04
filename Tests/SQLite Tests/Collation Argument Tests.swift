@@ -56,6 +56,10 @@ private func ordered(by collation: some SQLite_SQL::SQLite.DatabaseCollation & S
 }
 
 @Suite(.timeLimit(.minutes(5))) struct `A collation expansion` {
+    @Suite struct Unit {}
+}
+
+extension `A collation expansion`.Unit {
     @Test func `compares String arguments`() async throws {
         #expect(try await ordered(by: $reversedStrings) == ["c", "b", "a"])
     }
