@@ -9,10 +9,6 @@ extension SQLite {
         public init(queryOutput: QueryOutput) {
             self.queryOutput = queryOutput
         }
-
-        public static func _queryFragment(jsonEncoding queryFragment: ISO.`9075`.Fragment) -> ISO.`9075`.Fragment {
-            "json(\(queryFragment))"
-        }
     }
 }
 
@@ -42,6 +38,10 @@ extension SQLite.JSONRepresentation: SQL.QueryDecodable {
 }
 
 extension SQLite.JSONRepresentation {
+    public static func _queryFragment(jsonEncoding queryFragment: ISO.`9075`.Fragment) -> ISO.`9075`.Fragment {
+        "json(\(queryFragment))"
+    }
+
     static var encoder: JSONEncoder {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
