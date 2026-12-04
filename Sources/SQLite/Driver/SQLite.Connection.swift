@@ -21,8 +21,6 @@ extension SQLite {
 extension SQLite.Connection {
     public var dialect: SQLite { SQLite() }
 
-    // swift-linter:disable:next int public parameter
-    // REASON: the count of changed rows is an `Int` in `ISO.9075.Connection.execute(_:)`, the requirement this witnesses.
     public func execute(_ statement: ISO.`9075`.Rendering) throws(ISO.`9075`.Error) -> Int {
         try core.step(statement) { _ in }
         return core.changes

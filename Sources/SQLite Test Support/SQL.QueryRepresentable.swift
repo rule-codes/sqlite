@@ -10,8 +10,6 @@ extension SQL.QueryRepresentable {
     public static func fetchAll(
         _ connection: borrowing SQLite.Connection,
         sql: String,
-        // swift-linter:disable:next existential parameter
-        // REASON: the values of one statement differ in type (text, integers, reals, blobs), as the `?` of its text do.
         arguments: [any SQL.QueryBindable] = []
     ) throws(ISO.`9075`.Error) -> [QueryOutput] {
         try SQL.Expression<Self>(ISO.`9075`.Fragment(text: sql, arguments: arguments.map(\.queryBinding))).fetch.all(connection)
@@ -23,8 +21,6 @@ extension SQL.QueryRepresentable {
     public static func fetchOne(
         _ connection: borrowing SQLite.Connection,
         sql: String,
-        // swift-linter:disable:next existential parameter
-        // REASON: the values of one statement differ in type (text, integers, reals, blobs), as the `?` of its text do.
         arguments: [any SQL.QueryBindable] = []
     ) throws(ISO.`9075`.Error) -> QueryOutput? {
         try SQL.Expression<Self>(ISO.`9075`.Fragment(text: sql, arguments: arguments.map(\.queryBinding))).fetch.one(connection)

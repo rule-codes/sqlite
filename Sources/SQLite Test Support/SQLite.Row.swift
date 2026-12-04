@@ -11,8 +11,6 @@ extension SQLite.Row {
     public static func fetchAll(
         _ connection: borrowing SQLite.Connection,
         sql: String,
-        // swift-linter:disable:next existential parameter
-        // REASON: the values of one statement differ in type (text, integers, reals, blobs), as the `?` of its text do.
         arguments: [any SQL.QueryBindable] = []
     ) throws(ISO.`9075`.Error) -> [SQLite.Row] {
         try connection.fetchAll(ISO.`9075`.Fragment(text: sql, arguments: arguments.map(\.queryBinding))) { row in SQLite.Row(row) }
@@ -24,8 +22,6 @@ extension SQLite.Row {
     public static func fetchOne(
         _ connection: borrowing SQLite.Connection,
         sql: String,
-        // swift-linter:disable:next existential parameter
-        // REASON: the values of one statement differ in type (text, integers, reals, blobs), as the `?` of its text do.
         arguments: [any SQL.QueryBindable] = []
     ) throws(ISO.`9075`.Error) -> SQLite.Row? {
         try fetchAll(connection, sql: sql, arguments: arguments).first
