@@ -65,11 +65,11 @@ private actor Listener {
     }
 }
 
-@Suite struct `Followed Read Tests` {
+@Suite struct `Observation Tests` {
     @Suite struct Integration {}
 }
 
-extension `Followed Read Tests`.Integration {
+extension `Observation Tests`.Integration {
     @Test(arguments: [true, false]) @MainActor
     func `observe returns with the current answer as its first element`(file: Bool) async throws {
         let database = try await counters(file: file)

@@ -32,12 +32,12 @@ private func follow<Database: SQL.FollowingDatabase>(
 }
 
 @MainActor
-@Suite(.timeLimit(.minutes(1))) struct `Following Database Tests` {
+@Suite(.timeLimit(.minutes(1))) struct `Following Tests` {
     @Suite struct Integration {}
 }
 
 @MainActor
-extension `Following Database Tests`.Integration {
+extension `Following Tests`.Integration {
     @Test(arguments: [true, false])
     func `the first element is the answer when the read was followed`(file: Bool) async throws {
         let database = try file ? SQLite.Database(path: Scratch.path()) : SQLite.Database()

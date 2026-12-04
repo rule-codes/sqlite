@@ -206,6 +206,8 @@ extension SQLite.Connection.Slot.Scope {
     fileprivate func abandon(_ core: SQLite.Connection.Core) {
         core.guarded = false
         if case .bare = self { return }
-        if core.isInsideTransaction { try? core.transact("ROLLBACK TRANSACTION") }
+        if core.isInsideTransaction {
+            do throws(SQLite.Error) { try core.transact("ROLLBACK TRANSACTION") } catch {}
+        }
     }
 }

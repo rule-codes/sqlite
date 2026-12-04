@@ -17,7 +17,7 @@ private struct Source {
     var origin: String?
 }
 
-@Suite(.timeLimit(.minutes(5))) struct `A single column` {
+@Suite(.timeLimit(.minutes(5))) struct `Column Tests` {
     @Suite struct Integration {
         let database: SQLite.Database
 
@@ -33,7 +33,7 @@ private struct Source {
     }
 }
 
-extension `A single column`.Integration {
+extension `Column Tests`.Integration {
     @Test func `fetched and converted in one chain keeps its value`() async throws {
         let maximum = try await database.read { connection throws(ISO.`9075`.Error) in
             return try Reading.select { $0.id.max() }.fetch.one(connection).flatMap { $0 }.map(Int64.init)

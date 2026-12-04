@@ -14,7 +14,7 @@ private struct Record: Equatable {
     var date = Time.Instant(secondsSinceUnixEpoch: 42)
 }
 
-@Suite(.timeLimit(.minutes(5))) struct `An asserted query` {
+@Suite(.timeLimit(.minutes(5))) struct `Assertion Tests` {
     @Suite struct Integration {
         let database: SQLite.Database
 
@@ -38,7 +38,7 @@ private struct Record: Equatable {
     }
 }
 
-extension `An asserted query`.Integration {
+extension `Assertion Tests`.Integration {
     @Test func `snapshots the rows of a selection`() async {
         await snapshot(as: .rows(in: database)) {
             Record.all.select(\.id)

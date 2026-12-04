@@ -107,7 +107,9 @@ extension SQLite.Connection {
         do throws(Thrown) {
             completion = try body()
         } catch {
-            if core.isInsideTransaction { try? core.control(rollback) }
+            if core.isInsideTransaction {
+                do throws(SQLite.Error) { try core.control(rollback) } catch {}
+            }
             throw .body(error)
         }
         do throws(SQLite.Error) {
@@ -116,7 +118,9 @@ extension SQLite.Connection {
             case .rollback: try core.control(rollback)
             }
         } catch {
-            if core.isInsideTransaction { try? core.control(rollback) }
+            if core.isInsideTransaction {
+                do throws(SQLite.Error) { try core.control(rollback) } catch {}
+            }
             throw .database(ISO.`9075`.Error(error))
         }
     }
