@@ -42,7 +42,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/time", branch: "main"),
         .package(url: "https://github.com/rule-codes/dependencies", branch: "main"),
         .package(url: "https://github.com/rule-codes/test", branch: "main"),
-        .package(url: "https://github.com/rule-codes/tests", branch: "main"),
+        .package(url: "https://github.com/rule-codes/tests", branch: "main", traits: ["SwiftSyntax"]),
     ],
     targets: [
         // SQLite's dialect as statements and expressions: functions, FTS5, JSON, dates, pragmas, triggers, views and the
