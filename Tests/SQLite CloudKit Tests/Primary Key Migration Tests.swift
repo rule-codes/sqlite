@@ -2,7 +2,7 @@
     import CloudKit
     import Foundation
     import ISO_9075_Call_Level_Interface
-    import RFC_4122
+    import IETF_RFC_4122
     import SQL
     import SQL_Macros
     import SQLite
@@ -1112,12 +1112,12 @@
             try await migrate(tables: Parent.self, Child.self, Tag.self)
         }
 
-        private func migrate<each T: SQL.PrimaryKeyedTable>(
+        private func migrate<each T: SQL.Keyed.Table>(
             tables: repeat (each T).Type
         ) async throws
         where
             repeat (each T).PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible,
-            repeat (each T).TableColumns.PrimaryColumn: SQL.TableColumnExpression
+            repeat (each T).TableColumns.PrimaryColumn: SQL.Columns.Expression
         {
             // What the migration throws comes out as it was thrown.
             try await database.write(transaction: .omitted) { db in

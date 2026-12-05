@@ -48,7 +48,7 @@
 
                 await snapshot(as: .rows(writing: userDatabase.sqliteDatabase, drawing: State.draw)) {
                     RemindersList
-                        .leftJoin(SQLite.SyncMetadata.all) { $0.syncMetadataID.eq($1.id) }
+                        .join(left: SQLite.SyncMetadata.all) { $0.syncMetadataID.eq($1.id) }
                 } matches: {
                     """
                     ┌─────────────────────┬────────────────────────────────────────────────────────────────────┐

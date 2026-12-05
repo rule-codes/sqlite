@@ -3,12 +3,12 @@
         public import SQLite
         import CryptoKit
         public import Foundation
-        public import RFC_4122
+        public import IETF_RFC_4122
         public import SQL
         import SQL_Macros
 
         extension SQLite.SyncEngine {
-            public static func migratePrimaryKeys<each T: SQL.PrimaryKeyedTable>(
+            public static func migratePrimaryKeys<each T: SQL.Keyed.Table>(
                 _ db: borrowing SQLite.Connection,
                 tables: repeat (each T).Type,
                 dropUniqueConstraints: Bool = false,
@@ -17,7 +17,7 @@
             ) throws
             where
                 repeat (each T).PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible,
-                repeat (each T).TableColumns.PrimaryColumn: SQL.TableColumnExpression
+                repeat (each T).TableColumns.PrimaryColumn: SQL.Columns.Expression
             {
                 let salt = String(
                     try uuidFunction.flatMap { uuid -> IETF.RFC.`4122`.UUID? in
@@ -89,7 +89,7 @@
             }
         }
 
-        extension SQL.PrimaryKeyedTable where Self: Copyable, TableColumns.PrimaryColumn: SQL.TableColumnExpression {
+        extension SQL.Keyed.Table where Self: Copyable, TableColumns.PrimaryColumn: SQL.Columns.Expression {
             fileprivate static func migratePrimaryKeyToUUID(
                 db: borrowing SQLite.Connection,
                 dropUniqueConstraints: Bool,

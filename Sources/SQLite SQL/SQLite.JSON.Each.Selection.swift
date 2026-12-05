@@ -2,11 +2,11 @@ public import ISO_9075_Foundation
 public import SQL
 
 extension SQLite.JSON.Each {
-    public struct Selection: SQL.TableExpression {
-        public let allColumns: [ISO.`9075`.Fragment]
+    public struct Selection: SQL.Selection {
+        public let all: [ISO.`9075`.Fragment]
 
-        public init(allColumns: [ISO.`9075`.Fragment]) {
-            self.allColumns = allColumns
+        public init(all: [ISO.`9075`.Fragment]) {
+            self.all = all
         }
     }
 }

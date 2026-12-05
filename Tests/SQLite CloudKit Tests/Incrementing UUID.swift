@@ -1,6 +1,6 @@
 #if CloudKit && canImport(CloudKit)
     import CloudKit
-    import RFC_4122
+    import IETF_RFC_4122
     import Synchronization
 
     final class IncrementingUUID: Sendable {

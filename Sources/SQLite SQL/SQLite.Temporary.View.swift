@@ -2,7 +2,7 @@ public import ISO_9075_Foundation
 public import SQL
 
 extension SQLite.Temporary {
-    public struct View<View: SQL.Table, Selection: SQL.PartialSelectStatement>: SQL.Statement
+    public struct View<View: SQL.Table, Selection: SQL.Query.Partial>: SQL.Statement
     where Selection.QueryValue == View {
         let existing: SQLite.Handling
         let select: Selection
@@ -31,16 +31,16 @@ extension SQLite.Temporary.View {
         if existing == .ignored {
             query.append(" IF NOT EXISTS")
         }
-        query.append(.newlineOrSpace)
+        query.append(.newline)
         if let schemaName = View.schemaName {
             query.append("\(quote: schemaName).")
         }
         query.append(View.tableFragment)
-        let columnNames: [ISO.`9075`.Fragment] = View.TableColumns.allColumns
+        let columnNames: [ISO.`9075`.Fragment] = View.TableColumns.all
             .map { "\(quote: $0.name)" }
-        query.append("\(.newlineOrSpace)(\(columnNames.joined(separator: ", ")))")
-        query.append("\(.newlineOrSpace)AS")
-        query.append("\(.newlineOrSpace)\(select)")
+        query.append("\(.newline)(\(columnNames.joined(separator: ", ")))")
+        query.append("\(.newline)AS")
+        query.append("\(.newline)\(select)")
         return query.compiled(statementType: "CREATE TEMPORARY VIEW")
     }
 }

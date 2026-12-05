@@ -154,7 +154,7 @@ extension SQL.Fetching where Base: SQL::SQL.Statement & Copyable {
 
 extension SQLite.Connection {
     /// Inserts the rows `build` lists, in order.
-    public borrowing func seed(@SQL.SeedsBuilder _ build: () -> [SQL.Seed]) throws(ISO.`9075`.Error) {
+    public borrowing func seed(@SQL.Seeds.Builder _ build: () -> [SQL.Seed]) throws(ISO.`9075`.Error) {
         for insert in SQL.Seeds(build) {
             try insert.execute(self)
         }

@@ -57,7 +57,7 @@ let package = Package(
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Order", package: "order"),
                 .product(name: "Time", package: "time"),
-                .product(name: "RFC 4122", package: "ietf-rfc-4122"),
+                .product(name: "IETF RFC 4122", package: "ietf-rfc-4122"),
                 .product(name: "Tagged", package: "tagged"),
             ]
         ),
@@ -95,7 +95,7 @@ let package = Package(
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Order", package: "order"),
                 .product(name: "Time", package: "time"),
-                .product(name: "RFC 4122", package: "ietf-rfc-4122"),
+                .product(name: "IETF RFC 4122", package: "ietf-rfc-4122"),
                 .product(name: "Tagged", package: "tagged"),
                 .product(name: "Dependencies", package: "dependencies"),
             ]
@@ -111,7 +111,7 @@ let package = Package(
                 .product(name: "Path", package: "path"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Time", package: "time"),
-                .product(name: "RFC 4122", package: "ietf-rfc-4122"),
+                .product(name: "IETF RFC 4122", package: "ietf-rfc-4122"),
                 .product(name: "OrderedCollections", package: "swift-collections"),
                 .product(name: "Tagged", package: "tagged"),
             ],
@@ -132,8 +132,8 @@ let package = Package(
                 .target(name: "SQLite"),
                 .product(name: "SQL Test Support", package: "sql"),
                 .product(name: "SQL Foundation Integration", package: "sql"),
-                .product(name: "Byte Test Support", package: "byte"),
-                .product(name: "Time Test Support", package: "time"),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "Time", package: "time"),
                 .product(name: "Test", package: "test"),
             ]
         ),
@@ -226,4 +226,11 @@ for target in package.targets where ![.system, .binary, .plugin, .macro].contain
             .enableExperimentalFeature("Lifetimes"),
             .treatAllWarnings(as: .error),
         ]
+}
+
+// rule-codes/sqlite#3: in SQLite CloudKit the compiler reports a package import as unused where a
+// macro expansion or a package declaration uses it. Until that issue closes, that one diagnostic
+// stays a warning in that target; this block goes when the issue closes.
+for target in package.targets where target.name == "SQLite CloudKit" {
+    target.swiftSettings = (target.swiftSettings ?? []) + [.treatWarning("UnusedImportAccess", as: .warning)]
 }

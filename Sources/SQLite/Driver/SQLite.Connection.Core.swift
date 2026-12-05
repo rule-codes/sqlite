@@ -1,6 +1,6 @@
 internal import Byte
 internal import ISO_9075_Call_Level_Interface
-internal import RFC_4122
+internal import IETF_RFC_4122
 internal import SQLite_SQL
 internal import SQLite_Shims
 

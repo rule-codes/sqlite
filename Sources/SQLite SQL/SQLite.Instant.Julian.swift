@@ -3,7 +3,7 @@ public import SQL
 public import Time
 
 extension SQLite.Instant {
-    public struct Julian: SQL.QueryRepresentable, Sendable {
+    public struct Julian: SQL.Query.Representable, Sendable {
         // swift-linter:disable:next compound identifier
         // REASON: witness of SQL.QueryRepresentable.queryOutput, a requirement the sql package names.
         public var queryOutput: Time.Instant
@@ -24,7 +24,7 @@ extension SQLite.Instant.Julian {
     }
 }
 
-extension SQLite.Instant.Julian: SQL.QueryBindable {
+extension SQLite.Instant.Julian: SQL.Query.Bindable {
     public var queryBinding: ISO.`9075`.Value {
         .double(
             2_440_587.5
@@ -34,8 +34,8 @@ extension SQLite.Instant.Julian: SQL.QueryBindable {
     }
 }
 
-extension SQLite.Instant.Julian: SQL.QueryDecodable {
-    public init(decoder: inout some SQL.QueryDecoder & ~Escapable) throws(SQL.QueryDecodingError) {
+extension SQLite.Instant.Julian: SQL.Query.Decodable {
+    public init(decoder: inout some SQL.Query.Decoder & ~Escapable) throws(SQL.Query.Decoding.Error) {
         self.init(queryOutput: Time.Instant(secondsSinceUnixEpoch: (try Double(decoder: &decoder) - 2_440_587.5) * 86_400))
     }
 }

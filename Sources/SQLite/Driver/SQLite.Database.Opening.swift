@@ -117,11 +117,11 @@ extension SQLite.Database.Opening {
     }
 }
 
-extension SQLite.Database.Opening: SQL.FollowingDatabase {
+extension SQLite.Database.Opening: SQL.Follow.Database {
     public func follow<Value: Equatable & Sendable>(
         on isolation: isolated any Actor,
         _ body: @escaping @Sendable (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Value
-    ) async throws(ISO.`9075`.Error) -> SQL.FollowedRead<Value> {
+    ) async throws(ISO.`9075`.Error) -> SQL.Follow.Read<Value> {
         try await database.follow(on: isolation, body)
     }
 

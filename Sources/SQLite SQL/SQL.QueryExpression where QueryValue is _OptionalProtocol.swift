@@ -1,15 +1,15 @@
 public import SQL
 
-extension SQL.QueryExpression where QueryValue: SQL::_OptionalProtocol {
+extension SQL.Query.Expression where QueryValue: SQL::_OptionalProtocol {
     public func ifnull<W>(
-        _ other: some SQL.QueryExpression<W>
-    ) -> some SQL.QueryExpression<W> where W == QueryValue.Wrapped {
-        SQL.QueryFunction<W>("ifnull", self, other)
+        _ other: some SQL.Query.Expression<W>
+    ) -> some SQL.Query.Expression<W> where W == QueryValue.Wrapped {
+        SQL.Query.Function<W>("ifnull", self, other)
     }
 
     public func ifnull(
-        _ other: some SQL.QueryExpression<QueryValue>
-    ) -> some SQL.QueryExpression<QueryValue> {
-        SQL.QueryFunction<QueryValue>("ifnull", self, other)
+        _ other: some SQL.Query.Expression<QueryValue>
+    ) -> some SQL.Query.Expression<QueryValue> {
+        SQL.Query.Function<QueryValue>("ifnull", self, other)
     }
 }

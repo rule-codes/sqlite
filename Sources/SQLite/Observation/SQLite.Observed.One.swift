@@ -19,7 +19,7 @@
                 projectedValue = SQLite.Observed.Store(value: wrappedValue)
             }
 
-            public init<QueryValue: SQL.QueryRepresentable>(
+            public init<QueryValue: SQL.Query.Representable>(
                 wrappedValue: Value,
                 _ statement: some SQL::SQL.Statement<QueryValue>,
                 database: SQLite.Database,
@@ -33,7 +33,7 @@
                 )
             }
 
-            public init<Wrapped, QueryValue: SQL.QueryRepresentable>(
+            public init<Wrapped, QueryValue: SQL.Query.Representable>(
                 wrappedValue: Wrapped? = nil,
                 _ statement: some SQL::SQL.Statement<QueryValue>,
                 database: SQLite.Database,

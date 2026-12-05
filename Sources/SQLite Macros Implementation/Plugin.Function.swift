@@ -5,11 +5,11 @@ public import SwiftSyntax
 import SwiftSyntaxBuilder
 public import SwiftSyntaxMacros
 
-extension Expansion {
+extension Plugin {
     public enum Function {}
 }
 
-extension Expansion.Function: PeerMacro {
+extension Plugin.Function: PeerMacro {
     public static func expansion<D: DeclSyntaxProtocol, C: MacroExpansionContext>(
         of node: AttributeSyntax,
         providingPeersOf declaration: D,
@@ -224,7 +224,7 @@ extension Expansion.Function: PeerMacro {
                 """
                 \(attributes)\(access)\(nonisolated)struct \(functionTypeName): \
                 SQLite_SQL::SQLite.Function.Scalar, \
-                SQL::SQL.QueryExpression {
+                SQL::SQL.Query.Expression {
                 public typealias Input = ()
                 public typealias Output = \(raw: representableOutputType)
                 public typealias QueryValue = Output
@@ -237,7 +237,7 @@ extension Expansion.Function: PeerMacro {
                 }
                 \(raw: storage)
                 public func invoke(
-                _ decoder: inout some SQL::SQL.QueryDecoder
+                _ decoder: inout some SQL::SQL.Query.Decoder
                 ) throws -> ISO.`9075`.Value {
                 \(raw: invocation)
                 }
@@ -491,7 +491,7 @@ extension Expansion.Function: PeerMacro {
                 FunctionParameterSyntax(
                     firstName: "order",
                     colon: .colonToken(),
-                    type: "(some SQL::SQL.QueryExpression)?" as TypeSyntax,
+                    type: "(some SQL::SQL.Query.Expression)?" as TypeSyntax,
                     defaultValue: InitializerClauseSyntax(
                         equal: .equalToken(leadingTrivia: .space, trailingTrivia: .space),
                         value: "Swift.Bool?.none" as ExprSyntax
@@ -504,7 +504,7 @@ extension Expansion.Function: PeerMacro {
                 FunctionParameterSyntax(
                     firstName: "filter",
                     colon: .colonToken(trailingTrivia: .space),
-                    type: "(some SQL::SQL.QueryExpression<Swift.Bool>)?" as TypeSyntax,
+                    type: "(some SQL::SQL.Query.Expression<Swift.Bool>)?" as TypeSyntax,
                     defaultValue: InitializerClauseSyntax(
                         equal: .equalToken(leadingTrivia: .space, trailingTrivia: .space),
                         value: "Swift.Bool?.none" as ExprSyntax
@@ -655,7 +655,7 @@ extension Expansion.Function: PeerMacro {
                 return """
                     \(raw: availability)public func callAsFunction\(signature.trimmed) {
                     SQL::$_isSelecting.withValue(false) {
-                    SQL::SQL.AggregateFunctionExpression(
+                    SQL::SQL.Query.Aggregate(
                     self.name, \
                     \(raw: arguments)
                     )
@@ -667,7 +667,7 @@ extension Expansion.Function: PeerMacro {
             let optionalFilterParameter = FunctionParameterSyntax(
                 firstName: "filter",
                 colon: .colonToken(trailingTrivia: .space),
-                type: "(some SQL::SQL.QueryExpression<Swift.Bool>)?" as TypeSyntax,
+                type: "(some SQL::SQL.Query.Expression<Swift.Bool>)?" as TypeSyntax,
                 defaultValue: InitializerClauseSyntax(
                     equal: .equalToken(leadingTrivia: .space, trailingTrivia: .space),
                     value: "Swift.Bool?.none" as ExprSyntax
@@ -677,7 +677,7 @@ extension Expansion.Function: PeerMacro {
             let defaultedOrderParameter = FunctionParameterSyntax(
                 firstName: "order",
                 colon: .colonToken(trailingTrivia: .space),
-                type: "(some SQL::SQL.QueryExpression)?" as TypeSyntax,
+                type: "(some SQL::SQL.Query.Expression)?" as TypeSyntax,
                 defaultValue: InitializerClauseSyntax(
                     equal: .equalToken(leadingTrivia: .space, trailingTrivia: .space),
                     value: "Swift.Bool?.none" as ExprSyntax
@@ -701,7 +701,7 @@ extension Expansion.Function: PeerMacro {
             methods.append(
                 """
                 public func step(
-                _ decoder: inout some SQL::SQL.QueryDecoder
+                _ decoder: inout some SQL::SQL.Query.Decoder
                 ) throws -> \(raw: rowType) {
                 \(raw: (decodings + decodingUnwrappings).map { "\($0)\n" }.joined())\
                 \(raw: stepReturnClause)\
@@ -795,7 +795,7 @@ extension Expansion.Function: PeerMacro {
             methods.append(
                 """
                 public func invoke(
-                _ decoder: inout some SQL::SQL.QueryDecoder
+                _ decoder: inout some SQL::SQL.Query.Decoder
                 ) throws -> ISO.`9075`.Value {
                 \(raw: (decodings + decodingUnwrappings).map { "\($0)\n" }.joined())\
                 \(raw: baseGuard)\(raw: invocationBody)
@@ -932,7 +932,7 @@ extension TypeSyntaxProtocol {
     fileprivate func asQueryExpression(any: Bool = false) -> TypeSyntax {
         """
         \(raw: `any` ? "any" : "some") \
-        SQL::SQL.QueryExpression<\(trimmed)>\(trailingTrivia)
+        SQL::SQL.Query.Expression<\(trimmed)>\(trailingTrivia)
         """
     }
 }

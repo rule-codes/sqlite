@@ -2,7 +2,7 @@ public import SQL
 
 public protocol _JSONArrayRepresentation<_Element, _ElementRepresentation> {
     associatedtype _Element: Codable
-    associatedtype _ElementRepresentation: SQL.QueryRepresentable
+    associatedtype _ElementRepresentation: SQL.Query.Representable
 }
 
 extension SQLite.JSON.Representation: _JSONArrayRepresentation

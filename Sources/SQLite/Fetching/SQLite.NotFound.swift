@@ -18,24 +18,24 @@ extension ISO.`9075`.Diagnostic {
     }
 }
 
-extension SQL.SelectStatement where QueryValue == (), From: SQL::SQL.PrimaryKeyedTable, Joins == () {
+extension SQL.Query.Select where QueryValue == (), From: SQL::SQL.Keyed.Table, Joins == () {
     /// The row with `primaryKey`; throws a diagnostic with SQLSTATE `02000`, no data, when there is none.
     public func find(
         _ connection: borrowing SQLite.Connection,
-        key primaryKey: some SQL.QueryExpression<From.PrimaryKey>
+        key primaryKey: some SQL.Query.Expression<From.PrimaryKey>
     ) throws(ISO.`9075`.Error) -> From.QueryOutput {
-        guard let record = try asSelect().find(primaryKey).fetch.one(connection) else {
+        guard let record = try select().find(primaryKey).fetch.one(connection) else {
             throw .diagnostic(.absent)
         }
         return record
     }
 }
 
-extension SQL::SQL.PrimaryKeyedTable {
+extension SQL::SQL.Keyed.Table {
     /// The row with `primaryKey`; throws a diagnostic with SQLSTATE `02000`, no data, when there is none.
     public static func find(
         _ connection: borrowing SQLite.Connection,
-        key primaryKey: some SQL.QueryExpression<PrimaryKey>
+        key primaryKey: some SQL.Query.Expression<PrimaryKey>
     ) throws(ISO.`9075`.Error) -> QueryOutput {
         try all.find(connection, key: primaryKey)
     }

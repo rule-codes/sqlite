@@ -3,9 +3,9 @@ public import SQL
 import Time
 
 extension SQLite.Temporary.Trigger {
-    public enum _New: SQL.AliasName {}
+    public enum _New: SQL.Alias {}
 }
 
 extension SQLite.Temporary.Trigger._New {
-    public static var aliasName: String { "new" }
+    public static var name: String { "new" }
 }

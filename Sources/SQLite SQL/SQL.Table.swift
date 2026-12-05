@@ -116,7 +116,7 @@ extension SQL.Table {
         )
     }
 
-    public static func view<Selection: SQL.PartialSelectStatement>(
+    public static func view<Selection: SQL.Query.Partial>(
         existing: SQLite.Handling = .rejected,
         as select: Selection
     ) -> SQLite.Temporary.View<Self, Selection>

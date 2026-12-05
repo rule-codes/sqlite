@@ -1,8 +1,8 @@
 import ISO_9075_Foundation
 public import SQL
 
-protocol _JSONMutationExpression: SQL.QueryExpression
-where QueryValue: SQL.QueryRepresentable {
+protocol _JSONMutationExpression: SQL.Query.Expression
+where QueryValue: SQL.Query.Representable {
     var function: ISO.`9075`.Fragment { get }
     var base: ISO.`9075`.Fragment { get }
     var arguments: [ISO.`9075`.Fragment] { get }

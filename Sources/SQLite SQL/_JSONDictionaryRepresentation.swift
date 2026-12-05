@@ -1,9 +1,9 @@
 public import SQL
 
 public protocol _JSONDictionaryRepresentation<_Key, _Value> {
-    associatedtype _Key: SQL.QueryRepresentable
+    associatedtype _Key: SQL.Query.Representable
     associatedtype _Value: Codable
-    associatedtype _ValueRepresentation: SQL.QueryRepresentable
+    associatedtype _ValueRepresentation: SQL.Query.Representable
 }
 
 extension SQLite.JSON.Representation: _JSONDictionaryRepresentation

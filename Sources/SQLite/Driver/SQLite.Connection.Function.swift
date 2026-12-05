@@ -1,6 +1,6 @@
 internal import Byte
 import ISO_9075_Foundation
-internal import RFC_4122
+internal import IETF_RFC_4122
 import SQL
 public import SQLite_SQL
 internal import SQLite_Shims
@@ -153,7 +153,7 @@ private protocol AggregateDatabaseFunctionIteratorProtocol<Body> {
     associatedtype Body: SQLite_SQL::SQLite.Function.Aggregate
 
     var body: Body { get }
-    func step(_ decoder: inout some SQL.QueryDecoder) throws(ISO.`9075`.Value.Failure)
+    func step(_ decoder: inout some SQL.Query.Decoder) throws(ISO.`9075`.Value.Failure)
     var result: ISO.`9075`.Value { get }
 }
 
@@ -270,7 +270,7 @@ extension AggregateDatabaseFunctionIterator {
     }
 
     /// One step's element. The function throws any error: it is the failure of the step, as SQLite reports it.
-    func step(_ decoder: inout some SQL.QueryDecoder) throws(ISO.`9075`.Value.Failure) {
+    func step(_ decoder: inout some SQL.Query.Decoder) throws(ISO.`9075`.Value.Failure) {
         do {
             elements.append(try body.step(&decoder))
         } catch {

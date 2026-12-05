@@ -7,11 +7,11 @@ extension SQLite {
 }
 
 @_transparent
-public func _columnWidth<T: SQL.QueryExpression>(_: T.Type) -> Int {
+public func _columnWidth<T: SQL.Query.Expression>(_: T.Type) -> Int {
     T._columnWidth
 }
 
 @_transparent
-public func _requireQueryRepresentable<T: SQL.QueryRepresentable>(_: T.Type) -> T.Type {
+public func _requireQueryRepresentable<T: SQL.Query.Representable>(_: T.Type) -> T.Type {
     T.self
 }

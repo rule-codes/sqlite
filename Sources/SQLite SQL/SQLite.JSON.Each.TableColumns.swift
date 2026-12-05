@@ -2,27 +2,23 @@ import ISO_9075_Foundation
 public import SQL
 
 extension SQLite.JSON.Each {
-    public struct TableColumns: SQL.TableDefinition, Sendable {}
+    public struct TableColumns: SQL.Definition, Sendable {}
 }
 
 extension SQLite.JSON.Each.TableColumns {
     public typealias QueryValue = SQLite.JSON.Each<Key, Value>
 
-    // swift-linter:disable:next compound identifier
-    // REASON: witness of SQL.TableDefinition.allColumns, a requirement the sql package names.
-    public static var allColumns: [SQL.Column<QueryValue>] {
+    public static var all: [SQL.Column<QueryValue>] {
         Self().key._columns + Self().value._columns
     }
 
-    // swift-linter:disable:next compound identifier
-    // REASON: witness of SQL.TableDefinition.writableColumns, a requirement the sql package names.
-    public static var writableColumns: [SQL.Column<QueryValue>] { [] }
+    public static var writable: [SQL.Column<QueryValue>] { [] }
 
-    public var key: SQL.GeneratedColumn<QueryValue, Key> {
-        SQL.GeneratedColumn("key", keyPath: \QueryValue.key)
+    public var key: SQL.Columns.Generated<QueryValue, Key> {
+        SQL.Columns.Generated("key", keyPath: \QueryValue.key)
     }
 
-    public var value: SQL.GeneratedColumn<QueryValue, Value> {
-        SQL.GeneratedColumn("value", keyPath: \QueryValue.value)
+    public var value: SQL.Columns.Generated<QueryValue, Value> {
+        SQL.Columns.Generated("value", keyPath: \QueryValue.value)
     }
 }

@@ -5,7 +5,7 @@
         import Byte
         import OrderedCollections
         public import OSLog
-        public import RFC_4122
+        public import IETF_RFC_4122
         import Observation
         public import SQL
         import SQL_Macros
@@ -108,8 +108,8 @@
                     "org.swift-institute.SQLite.CloudKit.invalid-record-name-error"
 
                 public convenience init<
-                    each T1: SQL.PrimaryKeyedTable & _SendableMetatype,
-                    each T2: SQL.PrimaryKeyedTable & _SendableMetatype
+                    each T1: SQL.Keyed.Table & _SendableMetatype,
+                    each T2: SQL.Keyed.Table & _SendableMetatype
                 >(
                     for database: SQLite.Database,
                     tables: repeat (each T1).Type,
@@ -128,9 +128,9 @@
                 ) async throws
                 where
                     repeat (each T1).PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible,
-                    repeat (each T1).TableColumns.PrimaryColumn: SQL.WritableTableColumnExpression,
+                    repeat (each T1).TableColumns.PrimaryColumn: SQL.Columns.Writable,
                     repeat (each T2).PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible,
-                    repeat (each T2).TableColumns.PrimaryColumn: SQL.WritableTableColumnExpression
+                    repeat (each T2).TableColumns.PrimaryColumn: SQL.Columns.Writable
                 {
                     let containerIdentifier =
                         containerIdentifier
@@ -334,7 +334,7 @@
                         uniqueKeysWithValues: self.tables.map { ($0.base.tableName, $0) }
                     )
                     self.foreignKeysByTableName = foreignKeysByTableName
-                    tablesByOrder = try await topologicalOrder(
+                    tablesByOrder = try topologicalOrder(
                         userDatabase: userDatabase,
                         tables: allTables,
                         tablesByName: tablesByName
@@ -753,7 +753,7 @@
                                 let query = try await updateQuery(
                                     for: table,
                                     record: lastKnownServerRecord,
-                                    columnNames: T.TableColumns.writableColumns.map(\.name),
+                                    columnNames: T.TableColumns.writable.map(\.name),
                                     changedColumnNames: changedColumns
                                 )
                                 try await userDatabase.write { db in
@@ -984,7 +984,7 @@
             }
         }
 
-        extension SQL.PrimaryKeyedTable {
+        extension SQL.Keyed.Table {
             fileprivate static func createTriggers(
                 foreignKeysByTableName: [String: [ForeignKey]],
                 tablesByName: [String: any SynchronizableTable],
@@ -1494,7 +1494,7 @@
                     for (recordType, primaryKeys) in recordTypes {
                         guard let table = tablesByName[recordType]
                         else { continue }
-                        func open<T: SQL.PrimaryKeyedTable>(
+                        func open<T: SQL.Keyed.Table>(
                             _: some SynchronizableTable<T>,
                             _ db: borrowing SQLite.Connection
                         ) {
@@ -2061,7 +2061,7 @@
                     serverRecord.userModificationTime = metadata.userModificationTime
 
                     func open<T>(_ table: some SynchronizableTable<T>, _ db: borrowing SQLite.Connection) throws {
-                        var columnNames: [String] = T.TableColumns.writableColumns.map(\.name)
+                        var columnNames: [String] = T.TableColumns.writable.map(\.name)
                         if !force,
                             let allFields = metadata._lastKnownServerRecordAllFields,
                             let row = try T.unscoped.find(#sql("\(bind: metadata.recordPrimaryKey)")).fetch.one(db)
@@ -2458,19 +2458,19 @@
         }
 
         package protocol SynchronizableTable<Base>: Hashable, Sendable {
-            associatedtype Base: SQL.PrimaryKeyedTable & _SendableMetatype
+            associatedtype Base: SQL.Keyed.Table & _SendableMetatype
             where
                 Base.PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible,
-                Base.TableColumns.PrimaryColumn: SQL.WritableTableColumnExpression
+                Base.TableColumns.PrimaryColumn: SQL.Columns.Writable
             var base: Base.Type { get }
         }
 
         package struct SynchronizedTable<
-            Base: SQL.PrimaryKeyedTable & _SendableMetatype
+            Base: SQL.Keyed.Table & _SendableMetatype
         >: SynchronizableTable
         where
             Base.PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible,
-            Base.TableColumns.PrimaryColumn: SQL.WritableTableColumnExpression
+            Base.TableColumns.PrimaryColumn: SQL.Columns.Writable
         {
             package init(for table: Base.Type = Base.self) {}
             package var base: Base.Type { Base.self }
@@ -2567,7 +2567,7 @@
             columnNames: some Swift.Collection<String>,
             dataManager: some SQLite.DataManager
         ) -> ISO.`9075`.Fragment {
-            let setColumnNames = T.TableColumns.writableColumns.map(\.name)
+            let setColumnNames = T.TableColumns.writable.map(\.name)
                 .filter { record.hasSet(key: $0) }
             guard !setColumnNames.isEmpty
             else {

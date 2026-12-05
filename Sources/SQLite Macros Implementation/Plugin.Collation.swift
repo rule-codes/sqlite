@@ -4,11 +4,11 @@ public import SwiftSyntax
 import SwiftSyntaxBuilder
 public import SwiftSyntaxMacros
 
-extension Expansion {
+extension Plugin {
     public enum Collation {}
 }
 
-extension Expansion.Collation: PeerMacro {
+extension Plugin.Collation: PeerMacro {
     public static func expansion<D: DeclSyntaxProtocol, C: MacroExpansionContext>(
         of node: AttributeSyntax,
         providingPeersOf declaration: D,
@@ -395,7 +395,7 @@ extension Expansion.Collation: PeerMacro {
     }
 }
 
-extension Expansion.Collation {
+extension Plugin.Collation {
     fileprivate enum ArgumentType {
         case string
         case unsafeRawBufferPointer
@@ -423,7 +423,7 @@ extension Expansion.Collation {
     }
 }
 
-extension Expansion.Collation.ArgumentType {
+extension Plugin.Collation.ArgumentType {
     var isNonEscapable: Bool {
         switch self {
         case .string, .unsafeRawBufferPointer: false

@@ -15,7 +15,7 @@ private func assertCollationMacro(
     assertMacroExpansion(
         source(),
         expandedSource: expansion(),
-        macroSpecs: ["DatabaseCollation": MacroSpec(type: Expansion.Collation.self)],
+        macroSpecs: ["DatabaseCollation": MacroSpec(type: Plugin.Collation.self)],
         indentationWidth: .spaces(2),
         failureHandler: { failure in
             Issue.record(

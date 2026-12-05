@@ -12,8 +12,8 @@ extension ISO.`9075`.Fragment {
 }
 
 extension ISO.`9075`.Fragment {
-    static func jsonEncoded<V: SQL.QueryRepresentable>(
-        _ value: some SQL.QueryExpression<V>
+    static func jsonEncoded<V: SQL.Query.Representable>(
+        _ value: some SQL.Query.Expression<V>
     ) -> ISO.`9075`.Fragment {
         V._queryFragment(jsonEncoding: value.argumentFragment)
     }

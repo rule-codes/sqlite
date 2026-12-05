@@ -1,13 +1,13 @@
 import ISO_9075_Foundation
 public import SQL
 
-extension SQL.TableDefinition where QueryValue: Codable {
+extension SQL.Definition where QueryValue: Codable {
     @_disfavoredOverload
     public func json(
         group duplicates: SQLite.Duplicates,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> some SQL.QueryExpression<SQLite.JSON.Representation<[QueryValue]>> {
-        SQL.AggregateFunctionExpression(
+        filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
+    ) -> some SQL.Query.Expression<SQLite.JSON.Representation<[QueryValue]>> {
+        SQL.Query.Aggregate(
             "json_group_array",
             distinct: duplicates.isDistinct,
             [json.queryFragment],
@@ -27,10 +27,10 @@ extension SQL.TableDefinition where QueryValue: Codable {
     @_disfavoredOverload
     public func json(
         group duplicates: SQLite.Duplicates,
-        order: some SQL.QueryExpression,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> some SQL.QueryExpression<SQLite.JSON.Representation<[QueryValue]>> {
-        SQL.AggregateFunctionExpression(
+        order: some SQL.Query.Expression,
+        filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
+    ) -> some SQL.Query.Expression<SQLite.JSON.Representation<[QueryValue]>> {
+        SQL.Query.Aggregate(
             "json_group_array",
             distinct: duplicates.isDistinct,
             [json.queryFragment],
@@ -50,13 +50,13 @@ extension SQL.TableDefinition where QueryValue: Codable {
     }
 }
 
-extension SQL.TableDefinition where QueryValue: Codable {
+extension SQL.Definition where QueryValue: Codable {
     @_disfavoredOverload
     public func jsonb(
         group duplicates: SQLite.Duplicates,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> some SQL.QueryExpression<SQLite.JSONB.Representation<[QueryValue]>> {
-        SQL.AggregateFunctionExpression(
+        filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
+    ) -> some SQL.Query.Expression<SQLite.JSONB.Representation<[QueryValue]>> {
+        SQL.Query.Aggregate(
             "jsonb_group_array",
             distinct: duplicates.isDistinct,
             [jsonb.queryFragment],
@@ -76,10 +76,10 @@ extension SQL.TableDefinition where QueryValue: Codable {
     @_disfavoredOverload
     public func jsonb(
         group duplicates: SQLite.Duplicates,
-        order: some SQL.QueryExpression,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> some SQL.QueryExpression<SQLite.JSONB.Representation<[QueryValue]>> {
-        SQL.AggregateFunctionExpression(
+        order: some SQL.Query.Expression,
+        filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
+    ) -> some SQL.Query.Expression<SQLite.JSONB.Representation<[QueryValue]>> {
+        SQL.Query.Aggregate(
             "jsonb_group_array",
             distinct: duplicates.isDistinct,
             [jsonb.queryFragment],
@@ -99,11 +99,11 @@ extension SQL.TableDefinition where QueryValue: Codable {
     }
 }
 
-extension SQL.TableDefinition where QueryValue: SQL::_OptionalProtocol & Codable {
+extension SQL.Definition where QueryValue: SQL::_OptionalProtocol & Codable {
     public func json<Wrapped: Codable>(
         group duplicates: SQLite.Duplicates,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> some SQL.QueryExpression<SQLite.JSON.Representation<[Wrapped]>>
+        filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
+    ) -> some SQL.Query.Expression<SQLite.JSON.Representation<[Wrapped]>>
     where QueryValue == Wrapped? {
         let rowFilter = rowid.isNot(nil)
         let filterQueryFragment =
@@ -126,9 +126,9 @@ extension SQL.TableDefinition where QueryValue: SQL::_OptionalProtocol & Codable
 
     public func json<Wrapped: Codable>(
         group duplicates: SQLite.Duplicates,
-        order: some SQL.QueryExpression,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> some SQL.QueryExpression<SQLite.JSON.Representation<[Wrapped]>>
+        order: some SQL.Query.Expression,
+        filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
+    ) -> some SQL.Query.Expression<SQLite.JSON.Representation<[Wrapped]>>
     where QueryValue == Wrapped? {
         let rowFilter = rowid.isNot(nil)
         let filterQueryFragment =
@@ -158,9 +158,9 @@ extension SQL.TableDefinition where QueryValue: SQL::_OptionalProtocol & Codable
         isDistinct: Bool,
         order: ISO.`9075`.Fragment?,
         filter: ISO.`9075`.Fragment?
-    ) -> SQL.AggregateFunctionExpression<SQLite.JSON.Representation<[Wrapped]>>
+    ) -> SQL.Query.Aggregate<SQLite.JSON.Representation<[Wrapped]>>
     where QueryValue == Wrapped? {
-        SQL.AggregateFunctionExpression(
+        SQL.Query.Aggregate(
             "json_group_array",
             distinct: isDistinct,
             [QueryValue.columns.json.queryFragment],
@@ -170,11 +170,11 @@ extension SQL.TableDefinition where QueryValue: SQL::_OptionalProtocol & Codable
     }
 }
 
-extension SQL.TableDefinition where QueryValue: SQL::_OptionalProtocol & Codable {
+extension SQL.Definition where QueryValue: SQL::_OptionalProtocol & Codable {
     public func jsonb<Wrapped: Codable>(
         group duplicates: SQLite.Duplicates,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> some SQL.QueryExpression<SQLite.JSONB.Representation<[Wrapped]>>
+        filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
+    ) -> some SQL.Query.Expression<SQLite.JSONB.Representation<[Wrapped]>>
     where QueryValue == Wrapped? {
         let rowFilter = rowid.isNot(nil)
         let filterQueryFragment =
@@ -197,9 +197,9 @@ extension SQL.TableDefinition where QueryValue: SQL::_OptionalProtocol & Codable
 
     public func jsonb<Wrapped: Codable>(
         group duplicates: SQLite.Duplicates,
-        order: some SQL.QueryExpression,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> some SQL.QueryExpression<SQLite.JSONB.Representation<[Wrapped]>>
+        order: some SQL.Query.Expression,
+        filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
+    ) -> some SQL.Query.Expression<SQLite.JSONB.Representation<[Wrapped]>>
     where QueryValue == Wrapped? {
         let rowFilter = rowid.isNot(nil)
         let filterQueryFragment =
@@ -229,9 +229,9 @@ extension SQL.TableDefinition where QueryValue: SQL::_OptionalProtocol & Codable
         isDistinct: Bool,
         order: ISO.`9075`.Fragment?,
         filter: ISO.`9075`.Fragment?
-    ) -> SQL.AggregateFunctionExpression<SQLite.JSONB.Representation<[Wrapped]>>
+    ) -> SQL.Query.Aggregate<SQLite.JSONB.Representation<[Wrapped]>>
     where QueryValue == Wrapped? {
-        SQL.AggregateFunctionExpression(
+        SQL.Query.Aggregate(
             "jsonb_group_array",
             distinct: isDistinct,
             [QueryValue.columns.jsonb.queryFragment],
@@ -241,10 +241,10 @@ extension SQL.TableDefinition where QueryValue: SQL::_OptionalProtocol & Codable
     }
 }
 
-extension SQL.TableDefinition where QueryValue: Codable {
+extension SQL.Definition where QueryValue: Codable {
     /// The row as a JSON object (`json_object`), one member per column.
-    public var json: some SQL.QueryExpression<SQLite.JSON.Representation<QueryValue>> {
-        SQL.QueryFunction("json_object", SQL.Expression(_jsonObjectArguments))
+    public var json: some SQL.Query.Expression<SQLite.JSON.Representation<QueryValue>> {
+        SQL.Query.Function("json_object", SQL.Expression(_jsonObjectArguments))
     }
 
     @available(*, deprecated, renamed: "json")
@@ -254,17 +254,17 @@ extension SQL.TableDefinition where QueryValue: Codable {
 
     fileprivate var _jsonObjectArguments: ISO.`9075`.Fragment {
         $_isSelecting.withValue(false) {
-            Self.allColumns
+            Self.all
                 .map { "\(text: $0.name), \($0.jsonEncoding($0.queryFragment))" as ISO.`9075`.Fragment }
                 .joined(separator: ", ")
         }
     }
 }
 
-extension SQL.TableDefinition where QueryValue: Codable {
+extension SQL.Definition where QueryValue: Codable {
     /// The row as a JSONB object (`jsonb_object`), one member per column.
-    public var jsonb: some SQL.QueryExpression<SQLite.JSONB.Representation<QueryValue>> {
-        SQL.QueryFunction("jsonb_object", SQL.Expression(_jsonObjectArguments))
+    public var jsonb: some SQL.Query.Expression<SQLite.JSONB.Representation<QueryValue>> {
+        SQL.Query.Function("jsonb_object", SQL.Expression(_jsonObjectArguments))
     }
 
     @available(*, deprecated, renamed: "jsonb")

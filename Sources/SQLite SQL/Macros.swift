@@ -4,7 +4,7 @@ public import SQL
 public macro DatabaseCollation(_ name: String = "") =
     #externalMacro(
         module: "SQLite_Macros_Implementation",
-        type: "Expansion.Collation"
+        type: "Plugin.Collation"
     )
 
 @attached(peer, names: overloaded, prefixed(`$`))
@@ -14,62 +14,62 @@ public macro DatabaseFunction(
 ) =
     #externalMacro(
         module: "SQLite_Macros_Implementation",
-        type: "Expansion.Function"
+        type: "Plugin.Function"
     )
 
 @attached(peer, names: overloaded, prefixed(`$`))
-public macro DatabaseFunction<each T: SQL.QueryRepresentable & SQL.QueryExpression, R: SQL.QueryBindable>(
+public macro DatabaseFunction<each T: SQL.Query.Representable & SQL.Query.Expression, R: SQL.Query.Bindable>(
     _ name: String = "",
     as representableFunctionType: ((repeat each T) -> R).Type,
     isDeterministic: Bool = false
 ) =
     #externalMacro(
         module: "SQLite_Macros_Implementation",
-        type: "Expansion.Function"
+        type: "Plugin.Function"
     )
 
 @attached(peer, names: overloaded, prefixed(`$`))
-public macro DatabaseFunction<each T: SQL.QueryRepresentable & SQL.QueryExpression>(
+public macro DatabaseFunction<each T: SQL.Query.Representable & SQL.Query.Expression>(
     _ name: String = "",
     as representableFunctionType: ((repeat each T) -> Void).Type,
     isDeterministic: Bool = false
 ) =
     #externalMacro(
         module: "SQLite_Macros_Implementation",
-        type: "Expansion.Function"
+        type: "Plugin.Function"
     )
 
 @attached(peer, names: overloaded, prefixed(`$`))
-public macro DatabaseFunction<each T: SQL.QueryRepresentable & SQL.QueryExpression, R: SQL.QueryBindable>(
+public macro DatabaseFunction<each T: SQL.Query.Representable & SQL.Query.Expression, R: SQL.Query.Bindable>(
     _ name: String = "",
     as representableFunctionType: ((any Swift.Sequence<(repeat each T)>) -> R).Type,
     isDeterministic: Bool = false
 ) =
     #externalMacro(
         module: "SQLite_Macros_Implementation",
-        type: "Expansion.Function"
+        type: "Plugin.Function"
     )
 
 @attached(peer, names: overloaded, prefixed(`$`))
-public macro DatabaseFunction<each T: SQL.QueryRepresentable & SQL.QueryExpression>(
+public macro DatabaseFunction<each T: SQL.Query.Representable & SQL.Query.Expression>(
     _ name: String = "",
     as representableFunctionType: ((any Swift.Sequence<(repeat each T)>) -> Void).Type,
     isDeterministic: Bool = false
 ) =
     #externalMacro(
         module: "SQLite_Macros_Implementation",
-        type: "Expansion.Function"
+        type: "Plugin.Function"
     )
 
 @attached(peer, names: overloaded, prefixed(`$`))
-public macro DatabaseFunction<R: SQL.QueryBindable>(
+public macro DatabaseFunction<R: SQL.Query.Bindable>(
     _ name: String = "",
     as representableType: R.Type,
     isDeterministic: Bool = false
 ) =
     #externalMacro(
         module: "SQLite_Macros_Implementation",
-        type: "Expansion.Function"
+        type: "Plugin.Function"
     )
 
 @_documentation(visibility: private)
@@ -81,7 +81,7 @@ public macro SQLiteIsolationCheck<each Input, Output>(
 ) =
     #externalMacro(
         module: "SQLite_Macros_Implementation",
-        type: "Expansion.Isolation"
+        type: "Plugin.Isolation"
     )
 
 @_documentation(visibility: private)
@@ -93,7 +93,7 @@ public macro SQLiteIsolationCheck<each Input, Output>(
 ) =
     #externalMacro(
         module: "SQLite_Macros_Implementation",
-        type: "Expansion.Isolation.Main"
+        type: "Plugin.Isolation.Main"
     )
 
 @_documentation(visibility: private)
@@ -105,7 +105,7 @@ public macro SQLiteIsolationCheck<each Input, Output>(
 ) =
     #externalMacro(
         module: "SQLite_Macros_Implementation",
-        type: "Expansion.Isolation"
+        type: "Plugin.Isolation"
     )
 
 @_documentation(visibility: private)
@@ -117,7 +117,7 @@ public macro SQLiteIsolationCheck<each Input, Output>(
 ) =
     #externalMacro(
         module: "SQLite_Macros_Implementation",
-        type: "Expansion.Isolation.Main"
+        type: "Plugin.Isolation.Main"
     )
 
 @_documentation(visibility: private)
@@ -127,7 +127,7 @@ public macro SQLiteIsolationCheck(
 ) =
     #externalMacro(
         module: "SQLite_Macros_Implementation",
-        type: "Expansion.Isolation"
+        type: "Plugin.Isolation"
     )
 
 @_documentation(visibility: private)
@@ -137,5 +137,5 @@ public macro SQLiteIsolationCheck(
 ) =
     #externalMacro(
         module: "SQLite_Macros_Implementation",
-        type: "Expansion.Isolation.Main"
+        type: "Plugin.Isolation.Main"
     )

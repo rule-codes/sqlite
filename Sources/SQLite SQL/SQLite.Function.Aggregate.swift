@@ -8,7 +8,7 @@ extension SQLite.Function {
 
         // swift-linter:disable:next untyped throws
         // REASON: the requirement is witnessed by @DatabaseFunction code that calls the user's function, which may throw any error; SQLite reports it as text.
-        func step(_ decoder: inout some SQL.QueryDecoder) throws -> Element
+        func step(_ decoder: inout some SQL.Query.Decoder) throws -> Element
 
         // swift-linter:disable:next untyped throws
         // REASON: the requirement is witnessed by @DatabaseFunction code that calls the user's function, which may throw any error; SQLite reports it as text.
@@ -19,13 +19,13 @@ extension SQLite.Function {
 extension SQLite.Function.Aggregate {
     @_disfavoredOverload
     public func callAsFunction(
-        _ input: some SQL.QueryExpression<Input>,
+        _ input: some SQL.Query.Expression<Input>,
         duplicates: SQLite.Duplicates = .kept,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> some SQL.QueryExpression<Output>
-    where Input: SQL.QueryBindable {
+        filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
+    ) -> some SQL.Query.Expression<Output>
+    where Input: SQL.Query.Bindable {
         $_isSelecting.withValue(false) {
-            SQL.AggregateFunctionExpression<Output>(name, distinct: duplicates.isDistinct, input, filter: filter)
+            SQL.Query.Aggregate<Output>(name, distinct: duplicates.isDistinct, input, filter: filter)
         }
     }
 
@@ -42,14 +42,14 @@ extension SQLite.Function.Aggregate {
 
     @_disfavoredOverload
     public func callAsFunction(
-        _ input: some SQL.QueryExpression<Input>,
+        _ input: some SQL.Query.Expression<Input>,
         duplicates: SQLite.Duplicates = .kept,
-        order: some SQL.QueryExpression,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> some SQL.QueryExpression<Output>
-    where Input: SQL.QueryBindable {
+        order: some SQL.Query.Expression,
+        filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
+    ) -> some SQL.Query.Expression<Output>
+    where Input: SQL.Query.Bindable {
         $_isSelecting.withValue(false) {
-            SQL.AggregateFunctionExpression<Output>(
+            SQL.Query.Aggregate<Output>(
                 name,
                 distinct: duplicates.isDistinct,
                 input,
@@ -76,25 +76,25 @@ extension SQLite.Function.Aggregate {
     }
 
     @_disfavoredOverload
-    public func callAsFunction<each T: SQL.QueryExpression>(
+    public func callAsFunction<each T: SQL.Query.Expression>(
         _ input: repeat each T,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> some SQL.QueryExpression<Output>
+        filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
+    ) -> some SQL.Query.Expression<Output>
     where Input == (repeat (each T).QueryValue) {
         $_isSelecting.withValue(false) {
-            SQL.AggregateFunctionExpression<Output>(name, repeat each input, filter: filter)
+            SQL.Query.Aggregate<Output>(name, repeat each input, filter: filter)
         }
     }
 
     @_disfavoredOverload
-    public func callAsFunction<each T: SQL.QueryExpression>(
+    public func callAsFunction<each T: SQL.Query.Expression>(
         _ input: repeat each T,
-        order: some SQL.QueryExpression,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> some SQL.QueryExpression<Output>
+        order: some SQL.Query.Expression,
+        filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
+    ) -> some SQL.Query.Expression<Output>
     where Input == (repeat (each T).QueryValue) {
         $_isSelecting.withValue(false) {
-            SQL.AggregateFunctionExpression<Output>(name, repeat each input, order: order, filter: filter)
+            SQL.Query.Aggregate<Output>(name, repeat each input, order: order, filter: filter)
         }
     }
 }

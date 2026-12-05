@@ -3,7 +3,7 @@
     import CloudKit
     import Foundation
     import OSLog
-    import RFC_4122
+    import IETF_RFC_4122
     import SQL
     import SQLite
     public import SQLite_CloudKit
@@ -188,8 +188,8 @@
         nonisolated static let defaultTestZone = CKRecordZone(zoneName: "zone")
 
         convenience init<
-            each T1: SQL.PrimaryKeyedTable & SendableMetatype,
-            each T2: SQL.PrimaryKeyedTable & SendableMetatype
+            each T1: SQL.Keyed.Table & SendableMetatype,
+            each T2: SQL.Keyed.Table & SendableMetatype
         >(
             container: MockCloudContainer,
             userDatabase: UserDatabase,
@@ -206,9 +206,9 @@
         ) async throws
         where
             repeat (each T1).PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible,
-            repeat (each T1).TableColumns.PrimaryColumn: SQL.WritableTableColumnExpression,
+            repeat (each T1).TableColumns.PrimaryColumn: SQL.Columns.Writable,
             repeat (each T2).PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible,
-            repeat (each T2).TableColumns.PrimaryColumn: SQL.WritableTableColumnExpression
+            repeat (each T2).TableColumns.PrimaryColumn: SQL.Columns.Writable
         {
             var allTables: [any SynchronizableTable] = []
             var allPrivateTables: [any SynchronizableTable] = []

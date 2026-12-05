@@ -6,7 +6,7 @@
         import SQL
         import SQL_Macros
 
-        extension SQL.PrimaryKeyedTable {
+        extension SQL.Keyed.Table {
             static func metadataTriggers(
                 parentForeignKey: ForeignKey?,
                 defaultZone: CKRecordZone,
@@ -170,8 +170,8 @@
         }
 
         extension SQLite.SyncMetadata {
-            fileprivate static func insert<T: SQL.PrimaryKeyedTable, Name>(
-                new: SQL::SQL.TableAlias<T, Name>.TableColumns,
+            fileprivate static func insert<T: SQL.Keyed.Table, Name>(
+                new: SQL::SQL.Aliased<T, Name>.TableColumns,
                 parentForeignKey: ForeignKey?,
                 defaultZone: CKRecordZone,
                 privateTables: [any SynchronizableTable]
@@ -212,8 +212,8 @@
                 }
             }
 
-            fileprivate static func update<T: SQL.PrimaryKeyedTable, Name>(
-                new: SQL::SQL.TableAlias<T, Name>.TableColumns,
+            fileprivate static func update<T: SQL.Keyed.Table, Name>(
+                new: SQL::SQL.Aliased<T, Name>.TableColumns,
                 parentForeignKey: ForeignKey?,
                 defaultZone: CKRecordZone,
                 privateTables: [any SynchronizableTable]
@@ -367,7 +367,7 @@
         }
 
         private func parentFields<Base, Name>(
-            alias: SQL::SQL.TableAlias<Base, Name>.TableColumns,
+            alias: SQL::SQL.Aliased<Base, Name>.TableColumns,
             parentForeignKey: ForeignKey?,
             defaultZone: CKRecordZone,
             privateTables: [any SynchronizableTable]
@@ -418,7 +418,7 @@
         }
 
         private func validate(
-            recordName: some SQL.QueryExpression<String>
+            recordName: some SQL.Query.Expression<String>
         ) -> some SQL::SQL.Statement<Never> {
             #sql(
                 """
@@ -430,7 +430,7 @@
         }
 
         private func checkWritePermissions<Base, Name>(
-            alias: SQL::SQL.TableAlias<Base, Name>.TableColumns,
+            alias: SQL::SQL.Aliased<Base, Name>.TableColumns,
             parentForeignKey: ForeignKey?,
             defaultZone: CKRecordZone,
             privateTables: [any SynchronizableTable]
@@ -474,7 +474,7 @@
         }
 
         private func descendantRecordNames<T>(
-            recordName: some SQL.QueryExpression<String>,
+            recordName: some SQL.Query.Expression<String>,
             includeSelf: Bool,
             select: (SQL.Where<DescendantMetadata>) -> SQL.Select<T, DescendantMetadata, ()>
         ) -> some SQL.Statement<T> {
@@ -507,8 +507,8 @@
         }
 
         private func rootServerRecord(
-            recordName: some SQL.QueryExpression<String>
-        ) -> some SQL.QueryExpression<_SystemFieldsRepresentation<CKRecord>?> {
+            recordName: some SQL.Query.Expression<String>
+        ) -> some SQL.Query.Expression<_SystemFieldsRepresentation<CKRecord>?> {
             SQL.With {
                 SQLite.SyncMetadata
                     .where { $0.recordName.eq(recordName) }
@@ -527,9 +527,9 @@
         }
 
         private func parentLastKnownServerRecord(
-            parentRecordPrimaryKey: some SQL.QueryExpression<String?>,
-            parentRecordType: some SQL.QueryExpression<String?>
-        ) -> some SQL.QueryExpression<_SystemFieldsRepresentation<CKRecord>?> {
+            parentRecordPrimaryKey: some SQL.Query.Expression<String?>,
+            parentRecordType: some SQL.Query.Expression<String?>
+        ) -> some SQL.Query.Expression<_SystemFieldsRepresentation<CKRecord>?> {
             SQLite.SyncMetadata
                 .select(\.lastKnownServerRecord)
                 .where {
@@ -548,9 +548,9 @@
             }
         }
 
-        extension SQL.QueryExpression<String> {
-            fileprivate var isValidCloudKitRecordName: some SQL.QueryExpression<Bool> {
-                substr(1, 1).neq("_") && octetLength().lte(255) && octetLength().eq(length())
+        extension SQL.Query.Expression<String> {
+            fileprivate var isValidCloudKitRecordName: some SQL.Query.Expression<Bool> {
+                substr(1, 1).neq("_") && octets().lte(255) && octets().eq(length())
             }
         }
 

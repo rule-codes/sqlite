@@ -2,7 +2,7 @@ public import ISO_9075_Foundation
 public import SQL
 public import Time
 
-public protocol _SQLiteDateRepresentation: SQL.QueryRepresentable where QueryOutput == Time.Instant {
+public protocol _SQLiteDateRepresentation: SQL.Query.Representable where QueryOutput == Time.Instant {
     static var _timeValueModifiers: [ISO.`9075`.Fragment] { get }
     static func _dateStorage(_ arguments: [ISO.`9075`.Fragment]) -> ISO.`9075`.Fragment
 }

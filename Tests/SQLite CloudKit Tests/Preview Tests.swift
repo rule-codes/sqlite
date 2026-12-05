@@ -56,7 +56,7 @@
                 }
 
                 await testClock.cycle(by: .seconds(1))
-                try await $remindersLists.load(RemindersList.all.selectStar() as SQL.Select<RemindersList, RemindersList, ()>, database: userDatabase.sqliteDatabase)
+                try await $remindersLists.load(RemindersList.all.star() as SQL.Select<RemindersList, RemindersList, ()>, database: userDatabase.sqliteDatabase)
                 #expect(remindersLists.count == 1)
                 await snapshot(as: .state) {
                     container
@@ -87,11 +87,11 @@
                 try await userDatabase.userWrite { db in
                     try RemindersList.delete().execute(db)
                 }
-                try await $remindersLists.load(RemindersList.all.selectStar() as SQL.Select<RemindersList, RemindersList, ()>, database: userDatabase.sqliteDatabase)
+                try await $remindersLists.load(RemindersList.all.star() as SQL.Select<RemindersList, RemindersList, ()>, database: userDatabase.sqliteDatabase)
                 #expect(remindersLists.count == 0)
 
                 await testClock.cycle(by: .seconds(1))
-                try await $remindersLists.load(RemindersList.all.selectStar() as SQL.Select<RemindersList, RemindersList, ()>, database: userDatabase.sqliteDatabase)
+                try await $remindersLists.load(RemindersList.all.star() as SQL.Select<RemindersList, RemindersList, ()>, database: userDatabase.sqliteDatabase)
                 #expect(remindersLists.count == 0)
                 await snapshot(as: .state) {
                     container

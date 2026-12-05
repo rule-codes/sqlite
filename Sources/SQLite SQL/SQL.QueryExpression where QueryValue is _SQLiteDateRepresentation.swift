@@ -2,29 +2,29 @@ import ISO_9075_Foundation
 public import SQL
 import Time
 
-extension SQL.QueryExpression where QueryValue: _SQLiteDateRepresentation {
-    public func strftime(_ format: String) -> some SQL.QueryExpression<String?> {
+extension SQL.Query.Expression where QueryValue: _SQLiteDateRepresentation {
+    public func strftime(_ format: String) -> some SQL.Query.Expression<String?> {
         SQL.Expression("strftime(\(bind: format), \(timeValueArguments.joined(separator: ", ")))")
     }
 
-    public var year: some SQL.QueryExpression<Int> { component("%Y") }
+    public var year: some SQL.Query.Expression<Int> { component("%Y") }
 
-    public var month: some SQL.QueryExpression<Int> { component("%m") }
+    public var month: some SQL.Query.Expression<Int> { component("%m") }
 
-    public var day: some SQL.QueryExpression<Int> { component("%d") }
+    public var day: some SQL.Query.Expression<Int> { component("%d") }
 
-    public var hour: some SQL.QueryExpression<Int> { component("%H") }
+    public var hour: some SQL.Query.Expression<Int> { component("%H") }
 
-    public var minute: some SQL.QueryExpression<Int> { component("%M") }
+    public var minute: some SQL.Query.Expression<Int> { component("%M") }
 
-    public var second: some SQL.QueryExpression<Int> { component("%S") }
+    public var second: some SQL.Query.Expression<Int> { component("%S") }
 
-    public var fractionalSecond: some SQL.QueryExpression<Double> { component("%f") }
+    public var fractionalSecond: some SQL.Query.Expression<Double> { component("%f") }
 
-    public var weekday: some SQL.QueryExpression<Int> { component("%w") }
+    public var weekday: some SQL.Query.Expression<Int> { component("%w") }
 
     /// The day's number within its month (1–31) or year (1–366).
-    public func day(of period: SQLite.Period) -> some SQL.QueryExpression<Int> {
+    public func day(of period: SQLite.Period) -> some SQL.Query.Expression<Int> {
         let format: ISO.`9075`.Fragment =
             switch period {
             case .month: "%d"

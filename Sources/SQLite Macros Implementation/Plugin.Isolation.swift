@@ -2,11 +2,11 @@ import SwiftDiagnostics
 public import SwiftSyntax
 public import SwiftSyntaxMacros
 
-extension Expansion {
+extension Plugin {
     public enum Isolation {}
 }
 
-extension Expansion.Isolation: DeclarationMacro {
+extension Plugin.Isolation: DeclarationMacro {
     public static func expansion(
         of node: some FreestandingMacroExpansionSyntax,
         in context: some MacroExpansionContext

@@ -38,8 +38,8 @@ extension SQLite.Temporary.Trigger {
         if existing == .ignored {
             query.append(" IF NOT EXISTS")
         }
-        query.append("\(.newlineOrSpace)\(triggerName.indented())")
-        query.append("\(.newlineOrSpace)\(when.fragment) \(operation)")
+        query.append("\(.newline)\(triggerName.indented())")
+        query.append("\(.newline)\(when.fragment) \(operation)")
         return query.compiled(statementType: "CREATE TEMPORARY TRIGGER")
     }
 

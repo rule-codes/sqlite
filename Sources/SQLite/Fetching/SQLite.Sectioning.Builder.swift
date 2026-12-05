@@ -8,7 +8,7 @@ extension SQLite.Sectioning {
 }
 
 extension SQLite.Sectioning.Builder {
-    public static func buildExpression(_ expression: some SQL.QueryExpression<Key>) -> SQLite.Sectioning<Key> {
+    public static func buildExpression(_ expression: some SQL.Query.Expression<Key>) -> SQLite.Sectioning<Key> {
         SQLite.Sectioning(expression)
     }
 

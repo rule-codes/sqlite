@@ -1,10 +1,10 @@
 import Byte
 public import ISO_9075_Foundation
-public import RFC_4122
+public import IETF_RFC_4122
 public import SQL
 
 extension SQLite.Identifier {
-    public struct Bytes: SQL.QueryRepresentable, Sendable {
+    public struct Bytes: SQL.Query.Representable, Sendable {
         // swift-linter:disable:next compound identifier
         // REASON: witness of SQL.QueryRepresentable.queryOutput, a requirement the sql package names.
         public var queryOutput: IETF.RFC.`4122`.UUID
@@ -15,12 +15,12 @@ extension SQLite.Identifier {
     }
 }
 
-extension SQLite.Identifier.Bytes: SQL.QueryBindable {
+extension SQLite.Identifier.Bytes: SQL.Query.Bindable {
     public var queryBinding: ISO.`9075`.Value { .blob(queryOutput.byteArray.map(Byte.init(bitPattern:))) }
 }
 
-extension SQLite.Identifier.Bytes: SQL.QueryDecodable {
-    public init(decoder: inout some SQL.QueryDecoder & ~Escapable) throws(SQL.QueryDecodingError) {
+extension SQLite.Identifier.Bytes: SQL.Query.Decodable {
+    public init(decoder: inout some SQL.Query.Decoder & ~Escapable) throws(SQL.Query.Decoding.Error) {
         let bytes = try [Byte](decoder: &decoder)
         do {
             self.init(queryOutput: try IETF.RFC.`4122`.UUID(bytes.map(\.bitPattern)))

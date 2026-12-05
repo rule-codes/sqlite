@@ -1,13 +1,13 @@
 import ISO_9075_Foundation
 public import SQL
 
-extension SQL.QueryExpression where QueryValue: Codable & SQL.QueryBindable {
+extension SQL.Query.Expression where QueryValue: Codable & SQL.Query.Bindable {
     @_disfavoredOverload
     public func json(
         group duplicates: SQLite.Duplicates,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> some SQL.QueryExpression<SQLite.JSON.Representation<[QueryValue]>> {
-        SQL.AggregateFunctionExpression(
+        filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
+    ) -> some SQL.Query.Expression<SQLite.JSON.Representation<[QueryValue]>> {
+        SQL.Query.Aggregate(
             "json_group_array",
             distinct: duplicates.isDistinct,
             [queryFragment],
@@ -26,10 +26,10 @@ extension SQL.QueryExpression where QueryValue: Codable & SQL.QueryBindable {
 
     public func json(
         group duplicates: SQLite.Duplicates,
-        order: some SQL.QueryExpression,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> some SQL.QueryExpression<SQLite.JSON.Representation<[QueryValue]>> {
-        SQL.AggregateFunctionExpression(
+        order: some SQL.Query.Expression,
+        filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
+    ) -> some SQL.Query.Expression<SQLite.JSON.Representation<[QueryValue]>> {
+        SQL.Query.Aggregate(
             "json_group_array",
             distinct: duplicates.isDistinct,
             [queryFragment],
@@ -48,13 +48,13 @@ extension SQL.QueryExpression where QueryValue: Codable & SQL.QueryBindable {
     }
 }
 
-extension SQL.QueryExpression where QueryValue: Codable & SQL.QueryBindable {
+extension SQL.Query.Expression where QueryValue: Codable & SQL.Query.Bindable {
     @_disfavoredOverload
     public func jsonb(
         group duplicates: SQLite.Duplicates,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> some SQL.QueryExpression<SQLite.JSONB.Representation<[QueryValue]>> {
-        SQL.AggregateFunctionExpression(
+        filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
+    ) -> some SQL.Query.Expression<SQLite.JSONB.Representation<[QueryValue]>> {
+        SQL.Query.Aggregate(
             "jsonb_group_array",
             distinct: duplicates.isDistinct,
             [queryFragment],
@@ -73,10 +73,10 @@ extension SQL.QueryExpression where QueryValue: Codable & SQL.QueryBindable {
 
     public func jsonb(
         group duplicates: SQLite.Duplicates,
-        order: some SQL.QueryExpression,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> some SQL.QueryExpression<SQLite.JSONB.Representation<[QueryValue]>> {
-        SQL.AggregateFunctionExpression(
+        order: some SQL.Query.Expression,
+        filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
+    ) -> some SQL.Query.Expression<SQLite.JSONB.Representation<[QueryValue]>> {
+        SQL.Query.Aggregate(
             "jsonb_group_array",
             distinct: duplicates.isDistinct,
             [queryFragment],

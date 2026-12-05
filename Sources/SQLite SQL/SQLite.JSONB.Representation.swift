@@ -2,7 +2,7 @@ public import ISO_9075_Foundation
 public import SQL
 
 extension SQLite.JSONB {
-    public struct Representation<QueryOutput: Codable>: Codable, SQL.QueryRepresentable {
+    public struct Representation<QueryOutput: Codable>: Codable, SQL.Query.Representable {
         // swift-linter:disable:next compound identifier
         // REASON: witness of SQL.QueryRepresentable.queryOutput, a requirement the sql package names.
         public var queryOutput: QueryOutput
@@ -17,7 +17,7 @@ extension SQLite.JSONB.Representation: Equatable where QueryOutput: Equatable {}
 extension SQLite.JSONB.Representation: Hashable where QueryOutput: Hashable {}
 extension SQLite.JSONB.Representation: Sendable where QueryOutput: Sendable {}
 
-extension SQLite.JSONB.Representation: SQL.QueryBindable {
+extension SQLite.JSONB.Representation: SQL.Query.Bindable {
     public var queryBinding: ISO.`9075`.Value {
         SQLite.JSON.Representation(queryOutput: queryOutput).queryBinding
     }
@@ -27,8 +27,8 @@ extension SQLite.JSONB.Representation: SQL.QueryBindable {
     }
 }
 
-extension SQLite.JSONB.Representation: SQL.QueryDecodable {
-    public init(decoder: inout some SQL.QueryDecoder & ~Escapable) throws(SQL.QueryDecodingError) {
+extension SQLite.JSONB.Representation: SQL.Query.Decodable {
+    public init(decoder: inout some SQL.Query.Decoder & ~Escapable) throws(SQL.Query.Decoding.Error) {
         self.init(queryOutput: try SQLite.JSON.Representation<QueryOutput>(decoder: &decoder).queryOutput)
     }
 }

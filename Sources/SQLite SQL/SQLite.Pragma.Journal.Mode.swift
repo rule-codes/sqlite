@@ -2,7 +2,7 @@ public import SQL
 
 extension SQLite.Pragma.Journal {
     /// A database's rollback-journal or write-ahead-log mode.
-    public enum Mode: String, SQL.QueryBindable, Sendable {
+    public enum Mode: String, SQL.Query.Bindable, Sendable {
         /// Deletes the rollback journal at the conclusion of each transaction.
         case delete
 

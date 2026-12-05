@@ -1,8 +1,8 @@
 public import Byte
 public import SQL
 
-extension SQL.QueryExpression where QueryValue == [Byte] {
-    public func hex() -> some SQL.QueryExpression<String> {
-        SQL.QueryFunction<String>("hex", self)
+extension SQL.Query.Expression where QueryValue == [Byte] {
+    public func hex() -> some SQL.Query.Expression<String> {
+        SQL.Query.Function<String>("hex", self)
     }
 }

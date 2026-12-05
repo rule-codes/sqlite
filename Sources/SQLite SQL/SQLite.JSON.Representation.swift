@@ -3,7 +3,7 @@ public import ISO_9075_Foundation
 public import SQL
 
 extension SQLite.JSON {
-    public struct Representation<QueryOutput: Codable>: Codable, SQL.QueryRepresentable {
+    public struct Representation<QueryOutput: Codable>: Codable, SQL.Query.Representable {
         // swift-linter:disable:next compound identifier
         // REASON: witness of SQL.QueryRepresentable.queryOutput, a requirement the sql package names.
         public var queryOutput: QueryOutput
@@ -18,7 +18,7 @@ extension SQLite.JSON.Representation: Equatable where QueryOutput: Equatable {}
 extension SQLite.JSON.Representation: Hashable where QueryOutput: Hashable {}
 extension SQLite.JSON.Representation: Sendable where QueryOutput: Sendable {}
 
-extension SQLite.JSON.Representation: SQL.QueryBindable {
+extension SQLite.JSON.Representation: SQL.Query.Bindable {
     public var queryBinding: ISO.`9075`.Value {
         // swift-linter:disable:next untyped throws
         // REASON: Foundation's JSONEncoder.encode throws an untyped error; the catch turns it into a value failure.
@@ -30,8 +30,8 @@ extension SQLite.JSON.Representation: SQL.QueryBindable {
     }
 }
 
-extension SQLite.JSON.Representation: SQL.QueryDecodable {
-    public init(decoder: inout some SQL.QueryDecoder & ~Escapable) throws(SQL.QueryDecodingError) {
+extension SQLite.JSON.Representation: SQL.Query.Decodable {
+    public init(decoder: inout some SQL.Query.Decoder & ~Escapable) throws(SQL.Query.Decoding.Error) {
         let text = try String(decoder: &decoder)
         do {
             self.init(queryOutput: try Self.decoder.decode(QueryOutput.self, from: Data(text.utf8)))

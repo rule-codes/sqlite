@@ -1,7 +1,7 @@
 public import ISO_9075_Foundation
 public import SQL
 
-public struct _JSONRemoveExpression<QueryValue: SQL.QueryRepresentable>: _JSONMutationExpression {
+public struct _JSONRemoveExpression<QueryValue: SQL.Query.Representable>: _JSONMutationExpression {
     let function: ISO.`9075`.Fragment
     let base: ISO.`9075`.Fragment
     let arguments: [ISO.`9075`.Fragment]

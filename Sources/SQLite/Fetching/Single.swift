@@ -2,7 +2,7 @@ internal import ISO_9075_Call_Level_Interface
 internal import SQL
 internal import SQLite_SQL
 
-struct Single<QueryValue: SQL.QueryRepresentable> {
+struct Single<QueryValue: SQL.Query.Representable> {
     let query: ISO.`9075`.Fragment
 }
 

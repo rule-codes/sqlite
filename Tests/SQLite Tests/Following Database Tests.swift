@@ -12,7 +12,7 @@ private final class Handled {
     var values: [Int] = []
 }
 
-private func prepare<Database: SQL.FollowingDatabase>(_ database: Database) async throws(ISO.`9075`.Error) {
+private func prepare<Database: SQL.Follow.Database>(_ database: Database) async throws(ISO.`9075`.Error) {
     _ = try await database.execute("CREATE TABLE counter (id INTEGER PRIMARY KEY, value INTEGER NOT NULL)")
     _ = try await database.execute("INSERT INTO counter VALUES (1, 0)")
     _ = try await database.execute("CREATE TABLE other (id INTEGER PRIMARY KEY)")
@@ -25,9 +25,9 @@ private func value<Connection: ISO.`9075`.Connection & ~Copyable & ~Escapable>(
 }
 
 @MainActor
-private func follow<Database: SQL.FollowingDatabase>(
+private func follow<Database: SQL.Follow.Database>(
     _ database: Database
-) async throws(ISO.`9075`.Error) -> SQL.FollowedRead<Int> {
+) async throws(ISO.`9075`.Error) -> SQL.Follow.Read<Int> {
     try await database.observe { connection throws(ISO.`9075`.Error) in try value(connection) }
 }
 

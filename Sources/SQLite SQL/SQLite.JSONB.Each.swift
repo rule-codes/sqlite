@@ -3,8 +3,8 @@ public import SQL
 
 extension SQLite.JSONB {
     public struct Each<
-        Key: SQL.QueryRepresentable & SQL.QueryBindable,
-        Value: SQL.QueryRepresentable & SQL.QueryBindable
+        Key: SQL.Query.Representable & SQL.Query.Bindable,
+        Value: SQL.Query.Representable & SQL.Query.Bindable
     >: SQL.Table {
         public let key: Key.QueryOutput
 
@@ -20,18 +20,18 @@ extension SQLite.JSONB.Each {
     public static var _columnWidth: Int { 2 }
 
     static func select(from tableReference: ISO.`9075`.Fragment) -> SQL.SelectOf<Self> {
-        var select = all.asSelect()
+        var select = all.select()
         select.tableReference = tableReference
         return select
     }
 }
 
-extension SQLite.JSONB.Each: SQL.QueryRepresentable {
+extension SQLite.JSONB.Each: SQL.Query.Representable {
     public typealias QueryOutput = SQLite.JSONB.Each
 }
 
-extension SQLite.JSONB.Each: SQL.QueryDecodable {
-    public init(decoder: inout some SQL.QueryDecoder & ~Escapable) throws(SQL.QueryDecodingError) {
+extension SQLite.JSONB.Each: SQL.Query.Decodable {
+    public init(decoder: inout some SQL.Query.Decoder & ~Escapable) throws(SQL.Query.Decoding.Error) {
         self.key = try Key(decoder: &decoder).queryOutput
         self.value = try Value(decoder: &decoder).queryOutput
     }

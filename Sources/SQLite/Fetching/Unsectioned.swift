@@ -2,7 +2,7 @@ internal import ISO_9075_Call_Level_Interface
 internal import SQL
 internal import SQLite_SQL
 
-struct Unsectioned<QueryValue: SQL.QueryRepresentable> where QueryValue.QueryOutput: Sendable {
+struct Unsectioned<QueryValue: SQL.Query.Representable> where QueryValue.QueryOutput: Sendable {
     let query: ISO.`9075`.Fragment
 }
 

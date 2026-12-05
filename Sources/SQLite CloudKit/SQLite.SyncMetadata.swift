@@ -126,23 +126,23 @@
         }
 
         extension SQLite.SyncMetadata.TableColumns {
-            public var recordPrimaryKey: SQL.TableColumn<SQLite.SyncMetadata, String> {
+            public var recordPrimaryKey: SQL.Columns.Stored<SQLite.SyncMetadata, String> {
                 id.recordPrimaryKey
             }
 
-            public var recordType: SQL.TableColumn<SQLite.SyncMetadata, String> {
+            public var recordType: SQL.Columns.Stored<SQLite.SyncMetadata, String> {
                 id.recordType
             }
 
-            public var parentRecordPrimaryKey: SQL.TableColumn<SQLite.SyncMetadata, String?> {
+            public var parentRecordPrimaryKey: SQL.Columns.Stored<SQLite.SyncMetadata, String?> {
                 parentRecordID.parentRecordPrimaryKey
             }
 
-            public var parentRecordType: SQL.TableColumn<SQLite.SyncMetadata, String?> {
+            public var parentRecordType: SQL.Columns.Stored<SQLite.SyncMetadata, String?> {
                 parentRecordID.parentRecordType
             }
 
-            public var hasLastKnownServerRecord: some SQL.QueryExpression<Bool> {
+            public var hasLastKnownServerRecord: some SQL.Query.Expression<Bool> {
                 #sql(
                     """
                     ((\(self._hasLastKnownServerRecord) = 1) AND (\(self.lastKnownServerRecord) OR 1))
@@ -150,7 +150,7 @@
                 )
             }
 
-            public var isShared: some SQL.QueryExpression<Bool> {
+            public var isShared: some SQL.Query.Expression<Bool> {
                 #sql(
                     """
                     ((\(self._isShared) = 1) AND (\(self.share) OR 1))
@@ -214,7 +214,7 @@
             }
         }
 
-        extension SQL.PrimaryKeyedTable where PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible {
+        extension SQL.Keyed.Table where PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible {
             /// A query for finding the metadata associated with a record.
             ///
             /// - Parameter primaryKey: The primary key of the record whose metadata to look up.
@@ -247,7 +247,7 @@
             }
         }
 
-        extension SQL.PrimaryKeyedTableDefinition where PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible {
+        extension SQL.Keyed.Definition where PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible {
             /// A query expression for whether or not this row has associated sync metadata.
             ///
             /// This helper can be useful when joining your tables to the ``SQLite/SyncMetadata`` table:
@@ -276,13 +276,13 @@
             /// RemindersList
             ///   .leftJoin(SyncMetadata.all) { $0.syncMetadataID.eq($1.id) }
             /// ```
-            public var syncMetadataID: some SQL.QueryExpression<SQLite.SyncMetadata.ID> {
+            public var syncMetadataID: some SQL.Query.Expression<SQLite.SyncMetadata.ID> {
                 #sql("\(primaryKey), \(bind: QueryValue.tableName)")
             }
         }
 
-        extension SQL.PrimaryKeyedTableDefinition {
-            var _recordName: some SQL.QueryExpression<String> {
+        extension SQL.Keyed.Definition {
+            var _recordName: some SQL.Query.Expression<String> {
                 #sql("\(primaryKey) || ':' || \(text: QueryValue.tableName)")
             }
         }

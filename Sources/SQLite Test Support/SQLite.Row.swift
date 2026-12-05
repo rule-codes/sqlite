@@ -11,7 +11,7 @@ extension SQLite.Row {
     public static func fetchAll(
         _ connection: borrowing SQLite.Connection,
         sql: String,
-        arguments: [any SQL.QueryBindable] = []
+        arguments: [any SQL.Query.Bindable] = []
     ) throws(ISO.`9075`.Error) -> [SQLite.Row] {
         try connection.fetchAll(ISO.`9075`.Fragment(text: sql, arguments: arguments.map(\.queryBinding))) { row in SQLite.Row(row) }
     }
@@ -22,7 +22,7 @@ extension SQLite.Row {
     public static func fetchOne(
         _ connection: borrowing SQLite.Connection,
         sql: String,
-        arguments: [any SQL.QueryBindable] = []
+        arguments: [any SQL.Query.Bindable] = []
     ) throws(ISO.`9075`.Error) -> SQLite.Row? {
         try fetchAll(connection, sql: sql, arguments: arguments).first
     }
@@ -44,9 +44,9 @@ extension SQLite.Row {
     }
 
     /// The value of the column named `name`, decoded as `Value`; a value of another type is a test's mistake and stops it.
-    public subscript<Value: SQL.QueryDecodable>(_ name: String) -> Value {
+    public subscript<Value: SQL.Query.Decodable>(_ name: String) -> Value {
         var decoder = SQLite.Row.Decoder(value: self[name])
-        do throws(SQL.QueryDecodingError) {
+        do throws(SQL.Query.Decoding.Error) {
             return try Value(decoder: &decoder)
         } catch {
             preconditionFailure("column \(name) is not a \(Value.self): \(error)")

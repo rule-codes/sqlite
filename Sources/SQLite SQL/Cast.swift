@@ -2,18 +2,18 @@ public import Byte
 import ISO_9075_Foundation
 public import SQL
 
-extension SQL.QueryExpression where QueryValue: SQL.QueryBindable {
+extension SQL.Query.Expression where QueryValue: SQL.Query.Bindable {
     public func cast<Other: SQLite.Affinity.`Protocol`>(
         as _: Other.Type = Other.self
-    ) -> some SQL.QueryExpression<Other> {
+    ) -> some SQL.Query.Expression<Other> {
         Cast(base: self)
     }
 }
 
-extension SQL.QueryExpression where QueryValue: SQL.QueryBindable & _OptionalProtocol {
+extension SQL.Query.Expression where QueryValue: SQL.Query.Bindable & _OptionalProtocol {
     public func cast<Other: _OptionalPromotable & SQLite.Affinity.`Protocol`>(
         as _: Other.Type = Other.self
-    ) -> some SQL.QueryExpression<Other._Optionalized>
+    ) -> some SQL.Query.Expression<Other._Optionalized>
     where Other._Optionalized: SQLite.Affinity.`Protocol` {
         Cast(base: self)
     }
@@ -30,7 +30,7 @@ extension SQL.QueryExpression where QueryValue: SQL.QueryBindable & _OptionalPro
     }
 }
 
-extension SQL.QueryExpression where QueryValue: SQLite.Affinity.`Protocol` {
+extension SQL.Query.Expression where QueryValue: SQLite.Affinity.`Protocol` {
     @available(*, deprecated, message: "Cast to same query value type always succeeds")
     public func cast(
         as _: QueryValue.Type = QueryValue.self
@@ -76,7 +76,7 @@ extension Optional: SQLite.Affinity.`Protocol` where Wrapped: SQLite.Affinity.`P
     public static var affinity: SQLite.Affinity { Wrapped.affinity }
 }
 
-private struct Cast<QueryValue: SQLite.Affinity.`Protocol`, Base: SQL.QueryExpression>: SQL.QueryExpression {
+private struct Cast<QueryValue: SQLite.Affinity.`Protocol`, Base: SQL.Query.Expression>: SQL.Query.Expression {
     let base: Base
 }
 

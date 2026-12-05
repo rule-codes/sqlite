@@ -1,4 +1,4 @@
-public import RFC_4122
+public import IETF_RFC_4122
 
 extension IETF.RFC.`4122`.UUID {
     /// A version 4 UUID from the system's random number generator.

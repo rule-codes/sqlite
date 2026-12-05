@@ -143,16 +143,16 @@ extension SQLite.Database {
     }
 }
 
-extension SQLite.Database: SQL.FollowingDatabase {
+extension SQLite.Database: SQL.Follow.Database {
     /// A followed read for the engine. The registration lasts as long as the sequence that holds the returned closure,
     /// which is not Sendable. The closure is the engine's own `next`, called in the task that iterates and on its
     /// actor: the hub knows the listener by both.
     public func follow<Value: Equatable & Sendable>(
         on isolation: isolated any Actor,
         _ body: @escaping @Sendable (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Value
-    ) async throws(ISO.`9075`.Error) -> SQL.FollowedRead<Value> {
+    ) async throws(ISO.`9075`.Error) -> SQL.Follow.Read<Value> {
         let lease = try await follow(isolation: isolation, same: { $0 == $1 }, body).token.lease
-        return SQL.FollowedRead { (actor: isolated (any Actor)?) async throws(ISO.`9075`.Error) -> Value? in
+        return SQL.Follow.Read { (actor: isolated (any Actor)?) async throws(ISO.`9075`.Error) -> Value? in
             try await lease.subscription.next(isolation: actor)?.get()
         }
     }

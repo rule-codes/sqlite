@@ -2,15 +2,15 @@ import ISO_9075_Foundation
 public import SQL
 import Time
 
-public protocol _DateTimeModifiable<QueryValue>: SQL.QueryExpression
+public protocol _DateTimeModifiable<QueryValue>: SQL.Query.Expression
 where QueryValue: _SQLiteDateRepresentation {}
 
-extension SQL.TableColumn: _DateTimeModifiable where Value: _SQLiteDateRepresentation {}
-extension SQL.GeneratedColumn: _DateTimeModifiable where Value: _SQLiteDateRepresentation {}
+extension SQL.Columns.Stored: _DateTimeModifiable where Value: _SQLiteDateRepresentation {}
+extension SQL.Columns.Generated: _DateTimeModifiable where Value: _SQLiteDateRepresentation {}
 extension SQL.Expression: _DateTimeModifiable where QueryValue: _SQLiteDateRepresentation {}
-extension SQL.AggregateFunctionExpression: _DateTimeModifiable
+extension SQL.Query.Aggregate: _DateTimeModifiable
 where QueryValue: _SQLiteDateRepresentation {}
-extension SQL.CoalesceFunction: _DateTimeModifiable where QueryValue: _SQLiteDateRepresentation {}
+extension SQL.Query.Coalesce: _DateTimeModifiable where QueryValue: _SQLiteDateRepresentation {}
 extension _ModifiedDate: _DateTimeModifiable {}
 
 extension _DateTimeModifiable {

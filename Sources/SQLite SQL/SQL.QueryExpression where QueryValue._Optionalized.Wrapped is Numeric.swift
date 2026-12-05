@@ -1,12 +1,12 @@
 public import SQL
 
-extension SQL.QueryExpression
+extension SQL.Query.Expression
 where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped: Numeric {
     public func total(
         duplicates: SQLite.Duplicates = .kept,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> some SQL.QueryExpression<Double> {
-        SQL.AggregateFunctionExpression<Double>(
+        filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
+    ) -> some SQL.Query.Expression<Double> {
+        SQL.Query.Aggregate<Double>(
             "total",
             distinct: duplicates.isDistinct,
             [queryFragment],
@@ -23,9 +23,9 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped: Numeric
     }
 }
 
-extension SQL.QueryExpression
+extension SQL.Query.Expression
 where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped: Numeric {
-    public func sign() -> some SQL.QueryExpression<QueryValue> {
-        SQL.QueryFunction<QueryValue>("sign", self)
+    public func sign() -> some SQL.Query.Expression<QueryValue> {
+        SQL.Query.Function<QueryValue>("sign", self)
     }
 }

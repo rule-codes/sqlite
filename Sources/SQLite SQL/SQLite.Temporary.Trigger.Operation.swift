@@ -3,13 +3,13 @@ public import SQL
 public import Time
 
 extension SQLite.Temporary.Trigger {
-    public struct Operation: Sendable, SQL.QueryExpression {
+    public struct Operation: Sendable, SQL.Query.Expression {
         private let kind: Kind
         private let when: ISO.`9075`.Fragment?
 
         private init(
             kind: @autoclosure () -> Kind,
-            when: @autoclosure () -> (any SQL.QueryExpression<Bool>)?
+            when: @autoclosure () -> (any SQL.Query.Expression<Bool>)?
         ) {
             let (kind, when) = $_isCreatingTemporaryTrigger.withValue(true) {
                 (kind(), when()?.queryFragment)
@@ -23,8 +23,8 @@ extension SQLite.Temporary.Trigger {
 extension SQLite.Temporary.Trigger.Operation {
     public typealias QueryValue = ()
 
-    public typealias Old = SQL.TableAlias<On, SQLite.Temporary.Trigger<On>._Old>.TableColumns
-    public typealias New = SQL.TableAlias<On, SQLite.Temporary.Trigger<On>._New>.TableColumns
+    public typealias Old = SQL.Aliased<On, SQLite.Temporary.Trigger<On>._Old>.TableColumns
+    public typealias New = SQL.Aliased<On, SQLite.Temporary.Trigger<On>._New>.TableColumns
 
     fileprivate enum Kind {
         case insert(operations: [ISO.`9075`.Fragment])
@@ -33,9 +33,9 @@ extension SQLite.Temporary.Trigger.Operation {
     }
 
     public static func insert(
-        @SQL.QueryFragmentBuilder<_StatementClause>
+        @SQL.Query.Builder<_StatementClause>
         forEachRow perform: (_ new: New) -> [ISO.`9075`.Fragment],
-        when condition: ((_ new: New) -> any SQL.QueryExpression<Bool>)? = nil
+        when condition: ((_ new: New) -> any SQL.Query.Expression<Bool>)? = nil
     ) -> Self {
         Self(
             kind: .insert(operations: perform(On.as(SQLite.Temporary.Trigger<On>._New.self).columns)),
@@ -46,7 +46,7 @@ extension SQLite.Temporary.Trigger.Operation {
     @_disfavoredOverload
     public static func insert(
         touch updates: (inout SQL.Updates<On>) -> Void,
-        when condition: ((_ new: New) -> any SQL.QueryExpression<Bool>)? = nil
+        when condition: ((_ new: New) -> any SQL.Query.Expression<Bool>)? = nil
     ) -> Self {
         insert(
             forEachRow: { new in
@@ -60,8 +60,8 @@ extension SQLite.Temporary.Trigger.Operation {
 
     @_disfavoredOverload
     public static func insert<D: _OptionalPromotable<Time.Instant?>>(
-        touch dateColumn: KeyPath<On.TableColumns, SQL.TableColumn<On, D>>,
-        when condition: ((_ new: New) -> any SQL.QueryExpression<Bool>)? = nil
+        touch dateColumn: KeyPath<On.TableColumns, SQL.Columns.Stored<On, D>>,
+        when condition: ((_ new: New) -> any SQL.Query.Expression<Bool>)? = nil
     ) -> Self {
         insert(
             touch: dateColumn,
@@ -72,9 +72,9 @@ extension SQLite.Temporary.Trigger.Operation {
 
     @_disfavoredOverload
     public static func insert<D: _OptionalPromotable<Time.Instant?>>(
-        touch dateColumn: KeyPath<On.TableColumns, SQL.TableColumn<On, D>>,
-        date dateFunction: some SQL.QueryExpression<D>,
-        when condition: ((_ new: New) -> any SQL.QueryExpression<Bool>)? = nil
+        touch dateColumn: KeyPath<On.TableColumns, SQL.Columns.Stored<On, D>>,
+        date dateFunction: some SQL.Query.Expression<D>,
+        when condition: ((_ new: New) -> any SQL.Query.Expression<Bool>)? = nil
     ) -> Self {
         insert(
             touch: { $0[dynamicMember: dateColumn] = dateFunction },
@@ -83,9 +83,9 @@ extension SQLite.Temporary.Trigger.Operation {
     }
 
     public static func update(
-        @SQL.QueryFragmentBuilder<_StatementClause>
+        @SQL.Query.Builder<_StatementClause>
         forEachRow perform: (_ old: Old, _ new: New) -> [ISO.`9075`.Fragment],
-        when condition: ((_ old: Old, _ new: New) -> any SQL.QueryExpression<Bool>)? = nil
+        when condition: ((_ old: Old, _ new: New) -> any SQL.Query.Expression<Bool>)? = nil
     ) -> Self {
         update(
             of: { _ in },
@@ -96,9 +96,9 @@ extension SQLite.Temporary.Trigger.Operation {
 
     public static func update<each Column: _TableColumnExpression>(
         of columns: (On.TableColumns) -> (repeat each Column),
-        @SQL.QueryFragmentBuilder<_StatementClause>
+        @SQL.Query.Builder<_StatementClause>
         forEachRow perform: (_ old: Old, _ new: New) -> [ISO.`9075`.Fragment],
-        when condition: ((_ old: Old, _ new: New) -> any SQL.QueryExpression<Bool>)? = nil
+        when condition: ((_ old: Old, _ new: New) -> any SQL.Query.Expression<Bool>)? = nil
     ) -> Self {
         Self(
             kind: .update(
@@ -118,7 +118,7 @@ extension SQLite.Temporary.Trigger.Operation {
     @_disfavoredOverload
     public static func update(
         touch updates: (inout SQL.Updates<On>) -> Void,
-        when condition: ((_ old: Old, _ new: New) -> any SQL.QueryExpression<Bool>)? = nil
+        when condition: ((_ old: Old, _ new: New) -> any SQL.Query.Expression<Bool>)? = nil
     ) -> Self {
         update(
             forEachRow: { _, new in
@@ -132,8 +132,8 @@ extension SQLite.Temporary.Trigger.Operation {
 
     @_disfavoredOverload
     public static func update<D: _OptionalPromotable<Time.Instant?>>(
-        touch dateColumn: KeyPath<On.TableColumns, SQL.TableColumn<On, D>>,
-        when condition: ((_ old: Old, _ new: New) -> any SQL.QueryExpression<Bool>)? = nil
+        touch dateColumn: KeyPath<On.TableColumns, SQL.Columns.Stored<On, D>>,
+        when condition: ((_ old: Old, _ new: New) -> any SQL.Query.Expression<Bool>)? = nil
     ) -> Self {
         update(
             touch: dateColumn,
@@ -144,9 +144,9 @@ extension SQLite.Temporary.Trigger.Operation {
 
     @_disfavoredOverload
     public static func update<D: _OptionalPromotable<Time.Instant?>>(
-        touch dateColumn: KeyPath<On.TableColumns, SQL.TableColumn<On, D>>,
-        date dateFunction: some SQL.QueryExpression<D>,
-        when condition: ((_ old: Old, _ new: New) -> any SQL.QueryExpression<Bool>)? = nil
+        touch dateColumn: KeyPath<On.TableColumns, SQL.Columns.Stored<On, D>>,
+        date dateFunction: some SQL.Query.Expression<D>,
+        when condition: ((_ old: Old, _ new: New) -> any SQL.Query.Expression<Bool>)? = nil
     ) -> Self {
         update(
             touch: { $0[dynamicMember: dateColumn] = dateFunction },
@@ -158,7 +158,7 @@ extension SQLite.Temporary.Trigger.Operation {
     public static func update<each Column: _TableColumnExpression>(
         of columns: (On.TableColumns) -> (repeat each Column),
         touch updates: (inout SQL.Updates<On>) -> Void,
-        when condition: ((_ old: Old, _ new: New) -> any SQL.QueryExpression<Bool>)? = nil
+        when condition: ((_ old: Old, _ new: New) -> any SQL.Query.Expression<Bool>)? = nil
     ) -> Self {
         update(
             of: columns,
@@ -174,8 +174,8 @@ extension SQLite.Temporary.Trigger.Operation {
     @_disfavoredOverload
     public static func update<each Column: _TableColumnExpression, D: _OptionalPromotable<Time.Instant?>>(
         of columns: (On.TableColumns) -> (repeat each Column),
-        touch dateColumn: KeyPath<On.TableColumns, SQL.TableColumn<On, D>>,
-        when condition: ((_ old: Old, _ new: New) -> any SQL.QueryExpression<Bool>)? = nil
+        touch dateColumn: KeyPath<On.TableColumns, SQL.Columns.Stored<On, D>>,
+        when condition: ((_ old: Old, _ new: New) -> any SQL.Query.Expression<Bool>)? = nil
     ) -> Self {
         update(
             of: columns,
@@ -188,9 +188,9 @@ extension SQLite.Temporary.Trigger.Operation {
     @_disfavoredOverload
     public static func update<each Column: _TableColumnExpression, D: _OptionalPromotable<Time.Instant?>>(
         of columns: (On.TableColumns) -> (repeat each Column),
-        touch dateColumn: KeyPath<On.TableColumns, SQL.TableColumn<On, D>>,
-        date dateFunction: some SQL.QueryExpression<D>,
-        when condition: ((_ old: Old, _ new: New) -> any SQL.QueryExpression<Bool>)? = nil
+        touch dateColumn: KeyPath<On.TableColumns, SQL.Columns.Stored<On, D>>,
+        date dateFunction: some SQL.Query.Expression<D>,
+        when condition: ((_ old: Old, _ new: New) -> any SQL.Query.Expression<Bool>)? = nil
     ) -> Self {
         update(
             of: columns,
@@ -200,9 +200,9 @@ extension SQLite.Temporary.Trigger.Operation {
     }
 
     public static func delete(
-        @SQL.QueryFragmentBuilder<_StatementClause>
+        @SQL.Query.Builder<_StatementClause>
         forEachRow perform: (_ old: Old) -> [ISO.`9075`.Fragment],
-        when condition: ((_ old: Old) -> any SQL.QueryExpression<Bool>)? = nil
+        when condition: ((_ old: Old) -> any SQL.Query.Expression<Bool>)? = nil
     ) -> Self {
         Self(
             kind: .delete(operations: perform(On.as(SQLite.Temporary.Trigger<On>._Old.self).columns)),
@@ -231,15 +231,15 @@ extension SQLite.Temporary.Trigger.Operation {
             query.append("DELETE")
             statements = begin
         }
-        query.append(" ON \(On.self)\(.newlineOrSpace)FOR EACH ROW")
+        query.append(" ON \(On.self)\(.newline)FOR EACH ROW")
         if let when {
             query.append(" WHEN \(when)")
         }
         query.append(" BEGIN")
         for statement in statements {
-            query.append("\(.newlineOrSpace)\(statement.indented());")
+            query.append("\(.newline)\(statement.indented());")
         }
-        query.append("\(.newlineOrSpace)END")
+        query.append("\(.newline)END")
         return query
     }
 

@@ -1,6 +1,6 @@
 public import SQL
 
-extension SQL.Collation where Self == SQL.NamedCollation {
+extension SQL.Collation where Self == SQL.Collations.Named {
     public static var binary: Self { Self("BINARY") }
 
     public static var nocase: Self { Self("NOCASE") }
