@@ -1,9 +1,9 @@
 public import Byte
-public import ISO_9075_Foundation
+import ISO_9075_Foundation
 public import SQL
 
 extension SQL.QueryExpression where QueryValue: SQL.QueryBindable {
-    public func cast<Other: SQLite.ColumnType>(
+    public func cast<Other: SQLite.Affinity.`Protocol`>(
         as _: Other.Type = Other.self
     ) -> some SQL.QueryExpression<Other> {
         Cast(base: self)
@@ -11,10 +11,10 @@ extension SQL.QueryExpression where QueryValue: SQL.QueryBindable {
 }
 
 extension SQL.QueryExpression where QueryValue: SQL.QueryBindable & _OptionalProtocol {
-    public func cast<Other: _OptionalPromotable & SQLite.ColumnType>(
+    public func cast<Other: _OptionalPromotable & SQLite.Affinity.`Protocol`>(
         as _: Other.Type = Other.self
     ) -> some SQL.QueryExpression<Other._Optionalized>
-    where Other._Optionalized: SQLite.ColumnType {
+    where Other._Optionalized: SQLite.Affinity.`Protocol` {
         Cast(base: self)
     }
 
@@ -23,14 +23,14 @@ extension SQL.QueryExpression where QueryValue: SQL.QueryBindable & _OptionalPro
         deprecated,
         message: "Cast optional to non-optional produces invalid query expression"
     )
-    public func cast<Other: SQLite.ColumnType>(
+    public func cast<Other: SQLite.Affinity.`Protocol`>(
         as _: Other.Type = Other.self
     ) -> some SQL.QueryExpression<Other> {
         Cast(base: self)
     }
 }
 
-extension SQL.QueryExpression where QueryValue: SQLite.ColumnType {
+extension SQL.QueryExpression where QueryValue: SQLite.Affinity.`Protocol` {
     @available(*, deprecated, message: "Cast to same query value type always succeeds")
     public func cast(
         as _: QueryValue.Type = QueryValue.self
@@ -39,65 +39,59 @@ extension SQL.QueryExpression where QueryValue: SQLite.ColumnType {
     }
 }
 
-extension SQLite {
-    public protocol ColumnType: SQL.QueryBindable {
-        static var typeAffinity: SQLite.TypeAffinity { get }
-    }
+extension SQLite.Affinity.`Protocol` where Self: BinaryInteger {
+    public static var affinity: SQLite.Affinity { .integer }
 }
 
-extension SQLite.ColumnType where Self: BinaryInteger {
-    public static var typeAffinity: SQLite.TypeAffinity { .integer }
+extension Int: SQLite.Affinity.`Protocol` {}
+extension Int8: SQLite.Affinity.`Protocol` {}
+extension Int16: SQLite.Affinity.`Protocol` {}
+extension Int32: SQLite.Affinity.`Protocol` {}
+extension Int64: SQLite.Affinity.`Protocol` {}
+
+extension UInt8: SQLite.Affinity.`Protocol` {}
+extension UInt16: SQLite.Affinity.`Protocol` {}
+extension UInt32: SQLite.Affinity.`Protocol` {}
+
+extension SQLite.Affinity.`Protocol` where Self: FloatingPoint {
+    public static var affinity: SQLite.Affinity { .real }
 }
 
-extension Int: SQLite.ColumnType {}
-extension Int8: SQLite.ColumnType {}
-extension Int16: SQLite.ColumnType {}
-extension Int32: SQLite.ColumnType {}
-extension Int64: SQLite.ColumnType {}
+extension Double: SQLite.Affinity.`Protocol` {}
+extension Float: SQLite.Affinity.`Protocol` {}
 
-extension UInt8: SQLite.ColumnType {}
-extension UInt16: SQLite.ColumnType {}
-extension UInt32: SQLite.ColumnType {}
-
-extension SQLite.ColumnType where Self: FloatingPoint {
-    public static var typeAffinity: SQLite.TypeAffinity { .real }
+extension Bool: SQLite.Affinity.`Protocol` {
+    public static var affinity: SQLite.Affinity { Int.affinity }
 }
 
-extension Double: SQLite.ColumnType {}
-extension Float: SQLite.ColumnType {}
-
-extension Bool: SQLite.ColumnType {
-    public static var typeAffinity: SQLite.TypeAffinity { Int.typeAffinity }
+extension String: SQLite.Affinity.`Protocol` {
+    public static var affinity: SQLite.Affinity { .text }
 }
 
-extension String: SQLite.ColumnType {
-    public static var typeAffinity: SQLite.TypeAffinity { .text }
+extension [Byte]: SQLite.Affinity.`Protocol` {
+    public static var affinity: SQLite.Affinity { .blob }
 }
 
-extension [Byte]: SQLite.ColumnType {
-    public static var typeAffinity: SQLite.TypeAffinity { .blob }
+extension Optional: SQLite.Affinity.`Protocol` where Wrapped: SQLite.Affinity.`Protocol` {
+    public static var affinity: SQLite.Affinity { Wrapped.affinity }
 }
 
-extension Optional: SQLite.ColumnType where Wrapped: SQLite.ColumnType {
-    public static var typeAffinity: SQLite.TypeAffinity { Wrapped.typeAffinity }
-}
-
-private struct Cast<QueryValue: SQLite.ColumnType, Base: SQL.QueryExpression>: SQL.QueryExpression {
+private struct Cast<QueryValue: SQLite.Affinity.`Protocol`, Base: SQL.QueryExpression>: SQL.QueryExpression {
     let base: Base
 }
 
 extension Cast {
     var queryFragment: ISO.`9075`.Fragment {
-        "CAST(\(base.queryFragment) AS \(QueryValue.typeAffinity.rawValue))"
+        "CAST(\(base.queryFragment) AS \(QueryValue.affinity.rawValue))"
     }
 }
 
-extension RawRepresentable where RawValue: SQLite.ColumnType {
-    public static var typeAffinity: SQLite.TypeAffinity { RawValue.typeAffinity }
+extension RawRepresentable where RawValue: SQLite.Affinity.`Protocol` {
+    public static var affinity: SQLite.Affinity { RawValue.affinity }
 }
 
-extension SQLite.JSONRepresentation: SQLite.ColumnType {
-    public static var typeAffinity: SQLite.TypeAffinity {
+extension SQLite.JSON.Representation: SQLite.Affinity.`Protocol` {
+    public static var affinity: SQLite.Affinity {
         .text
     }
 }
@@ -105,9 +99,9 @@ extension SQLite.JSONRepresentation: SQLite.ColumnType {
 #if Tagged
     public import Tagged
 
-    extension Tagged: SQLite.ColumnType where Tag: ~Copyable & ~Escapable, Underlying: SQLite.ColumnType {
-        public static var typeAffinity: SQLite.TypeAffinity {
-            Underlying.typeAffinity
+    extension Tagged: SQLite.Affinity.`Protocol` where Tag: ~Copyable & ~Escapable, Underlying: SQLite.Affinity.`Protocol` {
+        public static var affinity: SQLite.Affinity {
+            Underlying.affinity
         }
     }
 #endif

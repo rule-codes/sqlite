@@ -27,6 +27,28 @@ struct CountersListView: View {
         let counter: Counter
         let isShared: Bool
     }
+}
+
+struct CounterRow: View {
+    let row: CountersListView.Row
+    let onShare: () -> Void
+    @Dependency(\.defaultDatabase) var database
+    @Dependency(\.defaultSyncEngine) var syncEngine
+}
+
+#Preview {
+    let _ = withErrorReporting {
+        try prepareDependencies {
+            try $0.bootstrapDatabase()
+            try? $0.defaultDatabase.seedSampleData()
+        }
+    }
+    NavigationStack {
+        CountersListView()
+    }
+}
+
+extension CountersListView {
 
     var body: some View {
         List {
@@ -86,11 +108,7 @@ struct CountersListView: View {
     }
 }
 
-struct CounterRow: View {
-    let row: CountersListView.Row
-    let onShare: () -> Void
-    @Dependency(\.defaultDatabase) var database
-    @Dependency(\.defaultSyncEngine) var syncEngine
+extension CounterRow {
 
     var body: some View {
         VStack {
@@ -135,17 +153,5 @@ struct CounterRow: View {
                 .execute(db)
             }
         }
-    }
-}
-
-#Preview {
-    let _ = withErrorReporting {
-        try prepareDependencies {
-            try $0.bootstrapDatabase()
-            try? $0.defaultDatabase.seedSampleData()
-        }
-    }
-    NavigationStack {
-        CountersListView()
     }
 }

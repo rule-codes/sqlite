@@ -15,8 +15,7 @@ extension SQLite.Database {
                 guard case .text(let table) = try row.value(at: 0), case .text(let name) = try row.value(at: 1),
                     case .int(let notNull) = try row.value(at: 3), case .int(let key) = try row.value(at: 4)
                 else { throw .decoding("a table_info row") }
-                let declared: String
-                if case .text(let text) = try row.value(at: 2) { declared = text } else { declared = "" }
+                let declared = if case .text(let text) = try row.value(at: 2) { text } else { "" }
                 return Column(table: table, column: ISO.`9075`.Schema.Column(name: name, kind: Self.kind(declared), nullable: notNull == 0 && key == 0))
             }
         }

@@ -9,8 +9,8 @@
             let table: String
             let from: String
             let to: String
-            let onUpdate: SQLite.Pragma.ForeignKey.Action
-            let onDelete: SQLite.Pragma.ForeignKey.Action
+            let onUpdate: SQLite.Pragma.Foreign.Key.Action
+            let onDelete: SQLite.Pragma.Foreign.Key.Action
             let isNotNull: Bool
         }
     #endif

@@ -1,3 +1,4 @@
+import Cardinal
 import Foundation
 import ISO_9075_Call_Level_Interface
 import Path
@@ -5,12 +6,17 @@ import SQLite
 import SQLite_Test_Support
 import Testing
 
-private func size(_ path: Path::Path) throws -> Int {
-    try FileManager.default.attributesOfItem(atPath: path.string)[.size] as? Int ?? 0
+/// The size of the file at `path`, in bytes. A file whose attributes cannot be read is a failed execution.
+private func size(_ path: Path::Path) throws(ISO.`9075`.Error) -> Int {
+    do {
+        return try FileManager.default.attributesOfItem(atPath: path.string)[.size] as? Int ?? 0
+    } catch {
+        throw .execution("no size of \(path.string): \(error)")
+    }
 }
 
 /// One write of 100 rows of 2 KB: some fifty pages of log.
-private func fill(_ database: SQLite.Database) async throws {
+private func fill(_ database: SQLite.Database) async throws(ISO.`9075`.Error) {
     let body = String(repeating: "y", count: 2_048)
     try await database.write { connection throws(ISO.`9075`.Error) in
         try connection.execute(sql: "CREATE TABLE entry (id INTEGER PRIMARY KEY, body TEXT)")
@@ -28,7 +34,7 @@ extension `Configuration Tests`.Integration {
     @Test func `every connection has the cache and the memory mapping that were asked for`() async throws {
         var configuration = SQLite.Configuration()
         configuration.cache = .pages(321)
-        configuration.memoryMappedByteCount = 1 << 20
+        configuration.mapping = 1_048_576
         let database = try SQLite.Database(path: Scratch.path(), configuration: configuration)
         defer { database.close() }
         let writer = try await database.write { connection throws(ISO.`9075`.Error) in
@@ -89,7 +95,7 @@ extension `Configuration Tests`.Integration {
         )
         try await fill(keeping)
         try await fill(copying)
-        await copying.checkpointsSettled()
+        await copying.settled()
         #expect(try size(kept) <= 8_192)
         #expect(try size(copied) >= 200_000)
         keeping.close()
@@ -104,7 +110,7 @@ extension `Configuration Tests`.Integration {
         let (path, attached) = (try Scratch.path(), try Scratch.path("attached.sqlite"))
         let database = try SQLite.Database(path: path, configuration: configuration)
         defer { database.close() }
-        try await database.writeWithoutTransaction { connection throws(ISO.`9075`.Error) in
+        try await database.write(transaction: .omitted) { connection throws(ISO.`9075`.Error) in
             try connection.execute(script: "ATTACH DATABASE '\(attached.string)' AS other; PRAGMA other.journal_mode = WAL")
         }
         let body = String(repeating: "y", count: 2_048)
@@ -112,7 +118,7 @@ extension `Configuration Tests`.Integration {
             try connection.execute(sql: "CREATE TABLE other.entry (id INTEGER PRIMARY KEY, body TEXT)")
             for _ in 0..<100 { try connection.execute(sql: "INSERT INTO other.entry (body) VALUES (?)", arguments: [body]) }
         }
-        await database.checkpointsSettled()
+        await database.settled()
         #expect(try size(attached) >= 200_000)
         // The attached log is not counted as the main one: nothing was written to the main database.
         #expect(try size(path) <= 8_192)

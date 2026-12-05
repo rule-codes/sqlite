@@ -36,7 +36,7 @@
                 _ updates: @Sendable (borrowing SQLite.Connection) throws -> T
             ) async throws -> T {
                 try await $_isSynchronizingChanges.withValue(true) {
-                    try await database.writeWithoutTransaction {
+                    try await database.write(transaction: .omitted) {
                         (connection: borrowing SQLite.Connection) throws -> T in
                         try updates(connection)
                     }

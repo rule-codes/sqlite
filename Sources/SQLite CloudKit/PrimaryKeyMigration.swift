@@ -12,8 +12,8 @@
                 _ db: borrowing SQLite.Connection,
                 tables: repeat (each T).Type,
                 dropUniqueConstraints: Bool = false,
-                uuid uuidFunction: (any SQLite.ScalarDatabaseFunction<(), IETF.RFC.`4122`.UUID>)? = nil,
-                randomUUID: () -> IETF.RFC.`4122`.UUID = systemRandomUUID
+                uuid uuidFunction: (any SQLite.Function.Scalar<(), IETF.RFC.`4122`.UUID>)? = nil,
+                randomUUID: () -> IETF.RFC.`4122`.UUID = IETF.RFC.`4122`.UUID.random
             ) throws
             where
                 repeat (each T).PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible,
@@ -56,7 +56,7 @@
                     try #sql(ISO.`9075`.Fragment(sql)).execute(db)
                 }
 
-                let foreignKeyChecks = try SQLite.Pragma.ForeignKey.Check.all.fetch.all(db)
+                let foreignKeyChecks = try SQLite.Pragma.Foreign.Key.Check.all.fetch.all(db)
                 if !foreignKeyChecks.isEmpty {
                     throw ForeignKeyCheckError(checks: foreignKeyChecks)
                 }
@@ -93,7 +93,7 @@
             fileprivate static func migratePrimaryKeyToUUID(
                 db: borrowing SQLite.Connection,
                 dropUniqueConstraints: Bool,
-                uuidFunction: (any SQLite.ScalarDatabaseFunction<(), IETF.RFC.`4122`.UUID>)? = nil,
+                uuidFunction: (any SQLite.Function.Scalar<(), IETF.RFC.`4122`.UUID>)? = nil,
                 migratedTableNames: [String],
                 salt: String
             ) throws {
@@ -122,7 +122,7 @@
                     throw MigrationError(reason: .invalidPrimaryKey)
                 }
 
-                let foreignKeys = try SQLite.Pragma.ForeignKey.List<Self>.all.fetch.all(db)
+                let foreignKeys = try SQLite.Pragma.Foreign.Key.List<Self>.all.fetch.all(db)
                 guard foreignKeys.allSatisfy({ migratedTableNames.contains($0.table) })
                 else {
                     throw MigrationError(reason: .invalidForeignKey)
@@ -547,7 +547,7 @@
         }
 
         struct ForeignKeyCheckError: LocalizedError {
-            let checks: [SQLite.Pragma.ForeignKey.Check]
+            let checks: [SQLite.Pragma.Foreign.Key.Check]
             var errorDescription: String? {
                 checks.map {
                     """

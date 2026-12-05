@@ -17,6 +17,26 @@ struct ReminderFormView: View {
         _remindersList = FetchOne(wrappedValue: remindersList)
         self.reminder = reminder
     }
+}
+
+extension Reminder.Draft {
+    fileprivate var isDateSet: Bool {
+        get { dueDate != nil }
+        set { dueDate = newValue ? Date() : nil }
+    }
+}
+
+extension Optional {
+    fileprivate subscript(coalesce coalesce: Wrapped) -> Wrapped {
+        get { self ?? coalesce }
+        set { self = newValue }
+    }
+}
+
+struct ReminderFormPreview: PreviewProvider {
+}
+
+extension ReminderFormView {
 
     var body: some View {
         Form {
@@ -194,21 +214,7 @@ struct ReminderFormView: View {
     }
 }
 
-extension Reminder.Draft {
-    fileprivate var isDateSet: Bool {
-        get { dueDate != nil }
-        set { dueDate = newValue ? Date() : nil }
-    }
-}
-
-extension Optional {
-    fileprivate subscript(coalesce coalesce: Wrapped) -> Wrapped {
-        get { self ?? coalesce }
-        set { self = newValue }
-    }
-}
-
-struct ReminderFormPreview: PreviewProvider {
+extension ReminderFormPreview {
     static var previews: some View {
         let (remindersList, reminder) = previewValues
         NavigationStack {

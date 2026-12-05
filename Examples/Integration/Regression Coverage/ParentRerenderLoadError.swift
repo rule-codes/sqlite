@@ -15,6 +15,35 @@ struct ParentRerenderLoadErrorCaseStudy: SwiftUICaseStudy {
     let caseStudyTitle = "Load errors with re-rendered parent"
 
     @State private var count = 0
+}
+
+private struct FactsView: View {
+    let count: Int
+    @Fetch private var facts = Facts.Value()
+}
+
+extension DatabaseWriter where Self == DatabaseQueue {
+    static var parentRerenderLoadErrorDatabase: Self {
+        do {
+            return try DatabaseQueue()
+        } catch {
+            fatalError("\(error)")
+        }
+    }
+}
+
+#Preview {
+    let _ = prepareDependencies {
+        $0.defaultDatabase = .parentRerenderLoadErrorDatabase
+    }
+    NavigationStack {
+        CaseStudyView {
+            ParentRerenderLoadErrorCaseStudy()
+        }
+    }
+}
+
+extension ParentRerenderLoadErrorCaseStudy {
 
     var body: some View {
         List {
@@ -26,9 +55,7 @@ struct ParentRerenderLoadErrorCaseStudy: SwiftUICaseStudy {
     }
 }
 
-private struct FactsView: View {
-    let count: Int
-    @Fetch private var facts = Facts.Value()
+extension FactsView {
 
     var body: some View {
         Section("Facts (parent state: \(count))") {
@@ -53,27 +80,6 @@ private struct FactsView: View {
                 var errorDescription: String? { "Something went wrong." }
             }
             throw QueryFailure()
-        }
-    }
-}
-
-extension DatabaseWriter where Self == DatabaseQueue {
-    static var parentRerenderLoadErrorDatabase: Self {
-        do {
-            return try DatabaseQueue()
-        } catch {
-            fatalError("\(error)")
-        }
-    }
-}
-
-#Preview {
-    let _ = prepareDependencies {
-        $0.defaultDatabase = .parentRerenderLoadErrorDatabase
-    }
-    NavigationStack {
-        CaseStudyView {
-            ParentRerenderLoadErrorCaseStudy()
         }
     }
 }

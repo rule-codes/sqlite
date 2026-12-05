@@ -5,7 +5,11 @@ extension SQLite.Pragma.Database {
     /// A row describing a database attached to the current connection.
     @Table
     public struct List {
+        // swift-linter:disable:next compound identifier
+        // REASON: witness of SQL.Table.tableAlias, a requirement the sql package names.
         public static var tableAlias: String? { "databases" }
+        // swift-linter:disable:next compound identifier
+        // REASON: witness of SQL.Table.tableFragment, a requirement the sql package names.
         public static var tableFragment: ISO.`9075`.Fragment { "pragma_database_list()" }
 
         /// The database's position in the connection's attached-database list.

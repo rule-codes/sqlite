@@ -190,6 +190,29 @@ class RemindersListsModel {
 struct RemindersListsView: View {
     @Bindable var model: RemindersListsModel
     @Dependency(\.defaultSyncEngine) var syncEngine
+}
+
+private struct ReminderGridCell: View {
+    let color: Color
+    let count: Int?
+    let iconName: String
+    let title: String
+    let action: () -> Void
+}
+
+#Preview {
+    let _ = withErrorReporting {
+        try prepareDependencies {
+            try $0.bootstrapDatabase()
+            try? $0.defaultDatabase.seedSampleData()
+        }
+    }
+    NavigationStack {
+        RemindersListsView(model: RemindersListsModel())
+    }
+}
+
+extension RemindersListsView {
 
     var body: some View {
         List {
@@ -395,12 +418,7 @@ struct RemindersListsView: View {
     }
 }
 
-private struct ReminderGridCell: View {
-    let color: Color
-    let count: Int?
-    let iconName: String
-    let title: String
-    let action: () -> Void
+extension ReminderGridCell {
 
     var body: some View {
         Button(action: action) {
@@ -432,17 +450,5 @@ private struct ReminderGridCell: View {
             .background(Color(.secondarySystemGroupedBackground))
             .cornerRadius(10)
         }
-    }
-}
-
-#Preview {
-    let _ = withErrorReporting {
-        try prepareDependencies {
-            try $0.bootstrapDatabase()
-            try? $0.defaultDatabase.seedSampleData()
-        }
-    }
-    NavigationStack {
-        RemindersListsView(model: RemindersListsModel())
     }
 }

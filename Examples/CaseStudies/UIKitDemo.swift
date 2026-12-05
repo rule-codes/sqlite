@@ -107,10 +107,6 @@ final class UIKitCaseStudyViewController: UICollectionViewController, UIKitCaseS
             }
         }
     }
-
-    nonisolated enum Section: Hashable {
-        case facts
-    }
 }
 
 @Table
@@ -148,4 +144,11 @@ extension DatabaseWriter where Self == DatabaseQueue {
         $0.defaultDatabase = .uiKitDemoDatabase
     }
     UINavigationController(caseStudy: UIKitCaseStudyViewController())
+}
+
+extension UIKitCaseStudyViewController {
+
+    nonisolated enum Section: Hashable {
+        case facts
+    }
 }

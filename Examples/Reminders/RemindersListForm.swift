@@ -15,6 +15,30 @@ struct RemindersListForm: View {
     init(remindersList: RemindersList.Draft) {
         self.remindersList = remindersList
     }
+}
+
+func resizedAndOptimizedImageData(from data: Data, maxWidth: CGFloat = 1000) -> Data? {
+    guard let image = UIImage(data: data) else { return nil }
+
+    let originalSize = image.size
+    let scaleFactor = min(1, maxWidth / originalSize.width)
+    let newSize = CGSize(
+        width: originalSize.width * scaleFactor,
+        height: originalSize.height * scaleFactor
+    )
+
+    UIGraphicsBeginImageContextWithOptions(newSize, false, 1)
+    image.draw(in: CGRect(origin: .zero, size: newSize))
+    let resizedImage = UIGraphicsGetImageFromCurrentImageContext()
+    UIGraphicsEndImageContext()
+
+    return resizedImage?.jpegData(compressionQuality: 0.8)
+}
+
+struct RemindersListFormPreviews: PreviewProvider {
+}
+
+extension RemindersListForm {
 
     var body: some View {
         Form {
@@ -137,25 +161,7 @@ struct RemindersListForm: View {
     }
 }
 
-func resizedAndOptimizedImageData(from data: Data, maxWidth: CGFloat = 1000) -> Data? {
-    guard let image = UIImage(data: data) else { return nil }
-
-    let originalSize = image.size
-    let scaleFactor = min(1, maxWidth / originalSize.width)
-    let newSize = CGSize(
-        width: originalSize.width * scaleFactor,
-        height: originalSize.height * scaleFactor
-    )
-
-    UIGraphicsBeginImageContextWithOptions(newSize, false, 1)
-    image.draw(in: CGRect(origin: .zero, size: newSize))
-    let resizedImage = UIGraphicsGetImageFromCurrentImageContext()
-    UIGraphicsEndImageContext()
-
-    return resizedImage?.jpegData(compressionQuality: 0.8)
-}
-
-struct RemindersListFormPreviews: PreviewProvider {
+extension RemindersListFormPreviews {
     static var previews: some View {
         let _ = withErrorReporting {
             try prepareDependencies {

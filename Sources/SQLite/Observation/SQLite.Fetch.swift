@@ -1,26 +1,29 @@
-public import SQLite_SQL
-
 #if Observation
+    public import SQLite_SQL
 
     extension SQLite {
         @MainActor
         @propertyWrapper
         public struct Fetch<Value: Sendable> {
-            public let projectedValue: SQLite.FetchStore<Value>
+            // swift-linter:disable:next compound identifier
+            // REASON: Swift names the storage of a property wrapper `wrappedValue` and its projection `projectedValue`.
+            public let projectedValue: SQLite.Observed.Store<Value>
 
+            // swift-linter:disable:next compound identifier
+            // REASON: Swift names the storage of a property wrapper `wrappedValue` and its projection `projectedValue`.
             public var wrappedValue: Value { projectedValue.value }
 
             public init(wrappedValue: Value) {
-                projectedValue = SQLite.FetchStore(value: wrappedValue)
+                projectedValue = SQLite.Observed.Store(value: wrappedValue)
             }
 
             public init(
                 wrappedValue: Value,
-                _ request: some SQLite.FetchKeyRequest<Value>,
+                _ request: some SQLite.Request<Value>,
                 database: SQLite.Database,
                 scheduling scheduler: SQLite.Scheduler = .immediate
             ) {
-                projectedValue = SQLite.FetchStore(value: wrappedValue, request, database: database, scheduling: scheduler)
+                projectedValue = SQLite.Observed.Store(value: wrappedValue, request, database: database, scheduling: scheduler)
             }
         }
     }

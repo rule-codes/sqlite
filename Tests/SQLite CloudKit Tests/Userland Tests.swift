@@ -30,7 +30,7 @@
                         ModelA.Draft(id: 1)
                     }
                 }
-                @SQLite.FetchAll(database: database) var modelAs: [ModelA]
+                @SQLite.Observed.All(database: database) var modelAs: [ModelA]
                 #expect(modelAs == [ModelA(id: 1, isEven: true)])
             }
         }

@@ -179,6 +179,55 @@ struct RemindersDetailView: View {
 
     @State var isNavigationTitleVisible = false
     @State var navigationTitleHeight: CGFloat = 36
+}
+
+extension RemindersDetailModel.DetailType {
+    fileprivate var id: String {
+        switch self {
+        case .all: "all"
+        case .completed: "completed"
+        case .flagged: "flagged"
+        case .remindersList(let list): "list_\(list.id)"
+        case .scheduled: "scheduled"
+        case .tags: "tags"
+        case .today: "today"
+        }
+    }
+    fileprivate var navigationTitle: String {
+        switch self {
+        case .all: "All"
+        case .completed: "Completed"
+        case .flagged: "Flagged"
+        case .remindersList(let list): list.title
+        case .scheduled: "Scheduled"
+
+        case .tags(let tags):
+            switch tags.count {
+            case 0: "Tags"
+            case 1: "#\(tags[0].title)"
+            default: "\(tags.count) tags"
+            }
+
+        case .today: "Today"
+        }
+    }
+    fileprivate var color: Color {
+        switch self {
+        case .all: .black
+        case .completed: .gray
+        case .flagged: .orange
+        case .remindersList(let list): list.color
+        case .scheduled: .red
+        case .tags: .blue
+        case .today: .blue
+        }
+    }
+}
+
+struct RemindersDetailPreview: PreviewProvider {
+}
+
+extension RemindersDetailView {
 
     var body: some View {
         List {
@@ -321,50 +370,7 @@ struct RemindersDetailView: View {
     }
 }
 
-extension RemindersDetailModel.DetailType {
-    fileprivate var id: String {
-        switch self {
-        case .all: "all"
-        case .completed: "completed"
-        case .flagged: "flagged"
-        case .remindersList(let list): "list_\(list.id)"
-        case .scheduled: "scheduled"
-        case .tags: "tags"
-        case .today: "today"
-        }
-    }
-    fileprivate var navigationTitle: String {
-        switch self {
-        case .all: "All"
-        case .completed: "Completed"
-        case .flagged: "Flagged"
-        case .remindersList(let list): list.title
-        case .scheduled: "Scheduled"
-
-        case .tags(let tags):
-            switch tags.count {
-            case 0: "Tags"
-            case 1: "#\(tags[0].title)"
-            default: "\(tags.count) tags"
-            }
-
-        case .today: "Today"
-        }
-    }
-    fileprivate var color: Color {
-        switch self {
-        case .all: .black
-        case .completed: .gray
-        case .flagged: .orange
-        case .remindersList(let list): list.color
-        case .scheduled: .red
-        case .tags: .blue
-        case .today: .blue
-        }
-    }
-}
-
-struct RemindersDetailPreview: PreviewProvider {
+extension RemindersDetailPreview {
     static var previews: some View {
         let (remindersList, tag) = previewValues
         let detailTypes: [RemindersDetailModel.DetailType] = [

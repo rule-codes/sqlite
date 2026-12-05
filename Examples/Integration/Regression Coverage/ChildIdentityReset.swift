@@ -14,48 +14,11 @@ struct ChildIdentityResetCaseStudy: SwiftUICaseStudy {
     let caseStudyTitle = "Resetting child identity"
 
     @State private var resetCount = 0
-
-    var body: some View {
-        List {
-            Section {
-                Button("Reset child identity: \(resetCount)") {
-                    resetCount += 1
-                }
-            }
-            FactsListView()
-                .id(resetCount)
-        }
-    }
 }
 
 private struct FactsListView: View {
     @State private var isFavoritesOnly = false
     @FetchAll(Fact.all) private var facts
-
-    var body: some View {
-        Section {
-            Toggle("Favorites only", isOn: $isFavoritesOnly)
-            ForEach(facts) { fact in
-                HStack {
-                    Text(fact.body)
-                    Spacer()
-                    if fact.isFavorite {
-                        Image(systemName: "star.fill")
-                            .foregroundStyle(.yellow)
-                    }
-                }
-            }
-        }
-        .task(id: isFavoritesOnly) {
-            await withErrorReporting {
-                if isFavoritesOnly {
-                    try await $facts.load(Fact.where(\.isFavorite)).task
-                } else {
-                    try await $facts.load(Fact.all).task
-                }
-            }
-        }
-    }
 }
 
 @Table
@@ -104,6 +67,49 @@ extension DatabaseWriter where Self == DatabaseQueue {
     NavigationStack {
         CaseStudyView {
             ChildIdentityResetCaseStudy()
+        }
+    }
+}
+
+extension ChildIdentityResetCaseStudy {
+
+    var body: some View {
+        List {
+            Section {
+                Button("Reset child identity: \(resetCount)") {
+                    resetCount += 1
+                }
+            }
+            FactsListView()
+                .id(resetCount)
+        }
+    }
+}
+
+extension FactsListView {
+
+    var body: some View {
+        Section {
+            Toggle("Favorites only", isOn: $isFavoritesOnly)
+            ForEach(facts) { fact in
+                HStack {
+                    Text(fact.body)
+                    Spacer()
+                    if fact.isFavorite {
+                        Image(systemName: "star.fill")
+                            .foregroundStyle(.yellow)
+                    }
+                }
+            }
+        }
+        .task(id: isFavoritesOnly) {
+            await withErrorReporting {
+                if isFavoritesOnly {
+                    try await $facts.load(Fact.where(\.isFavorite)).task
+                } else {
+                    try await $facts.load(Fact.all).task
+                }
+            }
         }
     }
 }

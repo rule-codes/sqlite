@@ -2,11 +2,11 @@ import SwiftCompilerPlugin
 import SwiftSyntaxMacros
 
 @main
-struct SQLitePlugin: CompilerPlugin {
+struct Plugin: CompilerPlugin {
     let providingMacros: [any Macro.Type] = [
-        DatabaseCollationMacro.self,
-        DatabaseFunctionMacro.self,
-        IsolationCheckMacro.self,
-        MainActorIsolationCheckMacro.self,
+        Expansion.Collation.self,
+        Expansion.Function.self,
+        Expansion.Isolation.self,
+        Expansion.Isolation.Main.self,
     ]
 }

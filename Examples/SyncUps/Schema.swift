@@ -42,32 +42,6 @@ enum Theme: String, CaseIterable, Hashable, Identifiable, SQL.QueryBindable {
     case seafoam
     case sky
     case tan
-
-    var id: Self { self }
-
-    var accentColor: Color {
-        switch self {
-        case .appOrange, .appTeal, .appYellow, .bubblegum, .buttercup, .lavender, .periwinkle, .poppy,
-            .seafoam, .sky, .tan:
-            return .black
-
-        case .appIndigo, .appMagenta, .appPurple, .navy, .oxblood:
-            return .white
-        }
-    }
-
-    var mainColor: Color { Color(rawValue) }
-
-    var name: String {
-        switch self {
-        case .appIndigo, .appMagenta, .appOrange, .appPurple, .appTeal, .appYellow:
-            rawValue.dropFirst(3).capitalized
-
-        case .bubblegum, .buttercup, .lavender, .navy, .oxblood, .periwinkle, .poppy, .seafoam, .sky,
-            .tan:
-            rawValue.capitalized
-        }
-    }
 }
 
 extension Int {
@@ -189,3 +163,32 @@ private let logger = Logger(subsystem: "SyncUps", category: "Database")
         }
     }
 #endif
+
+extension Theme {
+
+    var id: Self { self }
+
+    var accentColor: Color {
+        switch self {
+        case .appOrange, .appTeal, .appYellow, .bubblegum, .buttercup, .lavender, .periwinkle, .poppy,
+            .seafoam, .sky, .tan:
+            return .black
+
+        case .appIndigo, .appMagenta, .appPurple, .navy, .oxblood:
+            return .white
+        }
+    }
+
+    var mainColor: Color { Color(rawValue) }
+
+    var name: String {
+        switch self {
+        case .appIndigo, .appMagenta, .appOrange, .appPurple, .appTeal, .appYellow:
+            rawValue.dropFirst(3).capitalized
+
+        case .bubblegum, .buttercup, .lavender, .navy, .oxblood, .periwinkle, .poppy, .seafoam, .sky,
+            .tan:
+            rawValue.capitalized
+        }
+    }
+}

@@ -99,6 +99,23 @@ struct SyncUpFormView: View {
     @Environment(\.dismiss) var dismiss
     @FocusState var focus: SyncUpFormModel.Field?
     @Bindable var model: SyncUpFormModel
+}
+
+extension Int {
+    fileprivate var toDouble: Double {
+        get { Double(self) }
+        set { self = Int(newValue) }
+    }
+}
+
+struct ThemePicker: View {
+    @Binding var selection: Theme
+}
+
+struct SyncUpFormPreviews: PreviewProvider {
+}
+
+extension SyncUpFormView {
 
     var body: some View {
         Form {
@@ -151,15 +168,7 @@ struct SyncUpFormView: View {
     }
 }
 
-extension Int {
-    fileprivate var toDouble: Double {
-        get { Double(self) }
-        set { self = Int(newValue) }
-    }
-}
-
-struct ThemePicker: View {
-    @Binding var selection: Theme
+extension ThemePicker {
 
     var body: some View {
         Picker("Theme", selection: $selection) {
@@ -178,7 +187,7 @@ struct ThemePicker: View {
     }
 }
 
-struct SyncUpFormPreviews: PreviewProvider {
+extension SyncUpFormPreviews {
     static var previews: some View {
         NavigationStack {
             SyncUpFormView(

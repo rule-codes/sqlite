@@ -11,7 +11,7 @@ extension SQLite.Database {
 
         init(
             hub: SQLite.Hub,
-            listener: any Actor,
+            listener: some Actor,
             same: (@Sendable (Value, Value) -> Bool)?,
             body: @escaping @Sendable (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Value,
             on connection: borrowing SQLite.Connection

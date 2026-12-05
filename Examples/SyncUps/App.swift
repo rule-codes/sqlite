@@ -58,6 +58,19 @@ class AppModel {
 
 struct AppView: View {
     @Bindable var model: AppModel
+}
+
+#Preview("Happy path") {
+    let _ = withErrorReporting {
+        try prepareDependencies {
+            try $0.bootstrapDatabase()
+            try? $0.defaultDatabase.seedSampleData()
+        }
+    }
+    AppView(model: AppModel())
+}
+
+extension AppView {
 
     var body: some View {
         NavigationStack(path: $model.path) {
@@ -76,14 +89,4 @@ struct AppView: View {
                 }
         }
     }
-}
-
-#Preview("Happy path") {
-    let _ = withErrorReporting {
-        try prepareDependencies {
-            try $0.bootstrapDatabase()
-            try? $0.defaultDatabase.seedSampleData()
-        }
-    }
-    AppView(model: AppModel())
 }

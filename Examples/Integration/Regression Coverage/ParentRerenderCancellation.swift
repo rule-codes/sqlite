@@ -14,17 +14,6 @@ struct ParentRerenderCancellationCaseStudy: SwiftUICaseStudy {
     let caseStudyTitle = "Cancellation with re-rendered parent"
 
     @State private var rerenderCount = 0
-
-    var body: some View {
-        List {
-            Section {
-                Button("Re-render parent: \(rerenderCount)") {
-                    rerenderCount += 1
-                }
-            }
-            FactsListView()
-        }
-    }
 }
 
 private struct FactsListView: View {
@@ -32,34 +21,6 @@ private struct FactsListView: View {
     @FetchAll(Fact.order { $0.id.desc() })
     private var facts
     @Dependency(\.defaultDatabase) var database
-
-    var body: some View {
-        Section {
-            Toggle("Live updates", isOn: $isLive)
-            ForEach(facts) { fact in
-                Text(fact.body)
-            }
-        }
-        .task(id: isLive) {
-            guard isLive else { return }
-            await withErrorReporting {
-                try await $facts.load(Fact.order { $0.id.desc() }).task
-            }
-        }
-        .task {
-            do {
-                while true {
-                    try await Task.sleep(for: .seconds(1))
-                    try await database.write { db in
-                        try Fact.insert {
-                            Fact.Draft(body: Date.now.formatted(date: .omitted, time: .standard))
-                        }
-                        .execute(db)
-                    }
-                }
-            } catch {}
-        }
-    }
 }
 
 @Table
@@ -99,6 +60,51 @@ extension DatabaseWriter where Self == DatabaseQueue {
     NavigationStack {
         CaseStudyView {
             ParentRerenderCancellationCaseStudy()
+        }
+    }
+}
+
+extension ParentRerenderCancellationCaseStudy {
+
+    var body: some View {
+        List {
+            Section {
+                Button("Re-render parent: \(rerenderCount)") {
+                    rerenderCount += 1
+                }
+            }
+            FactsListView()
+        }
+    }
+}
+
+extension FactsListView {
+
+    var body: some View {
+        Section {
+            Toggle("Live updates", isOn: $isLive)
+            ForEach(facts) { fact in
+                Text(fact.body)
+            }
+        }
+        .task(id: isLive) {
+            guard isLive else { return }
+            await withErrorReporting {
+                try await $facts.load(Fact.order { $0.id.desc() }).task
+            }
+        }
+        .task {
+            do {
+                while true {
+                    try await Task.sleep(for: .seconds(1))
+                    try await database.write { db in
+                        try Fact.insert {
+                            Fact.Draft(body: Date.now.formatted(date: .omitted, time: .standard))
+                        }
+                        .execute(db)
+                    }
+                }
+            } catch {}
         }
     }
 }

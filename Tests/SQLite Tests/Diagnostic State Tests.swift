@@ -52,7 +52,7 @@ extension ISO.`9075`.Diagnostic.State.Test.Unit {
     }
 
     @Test func `a file that is not a database is a connection that cannot be established`() {
-        #expect(ISO.`9075`.Diagnostic.State(.notADatabase) == .unableToEstablishConnection)
+        #expect(ISO.`9075`.Diagnostic.State(.unrecognized) == .unableToEstablishConnection)
     }
 
     @Test func `any other result code is a general error`() {
@@ -60,14 +60,14 @@ extension ISO.`9075`.Diagnostic.State.Test.Unit {
     }
 
     @Test func `an extended code takes its primary code's state`() {
-        #expect(ISO.`9075`.Diagnostic.State(SQLite.Error(extendedCode: .primaryKeyConstraint).code) == .integrityConstraintViolation)
+        #expect(ISO.`9075`.Diagnostic.State(SQLite.Error(extendedCode: .constraint(.primary)).code) == .integrityConstraintViolation)
     }
 }
 
 extension SQLite.Error.Code.Test.Unit {
     @Test func `a diagnostic SQLite reported gives back its extended and primary code`() {
-        let error = ISO.`9075`.Error(SQLite.Error(extendedCode: .uniqueConstraint, message: "UNIQUE constraint failed"))
-        #expect(SQLite.Error.Code(error) == .uniqueConstraint)
+        let error = ISO.`9075`.Error(SQLite.Error(extendedCode: .constraint(.unique), message: "UNIQUE constraint failed"))
+        #expect(SQLite.Error.Code(error) == .constraint(.unique))
         #expect(SQLite.Error.Code(error).map(SQLite.Error.Code.init(primary:)) == .constraint)
     }
 

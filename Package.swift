@@ -130,13 +130,10 @@ let package = Package(
             name: "SQLite Test Support",
             dependencies: [
                 .target(name: "SQLite"),
-                .product(name: "SQL", package: "sql"),
                 .product(name: "SQL Test Support", package: "sql"),
                 .product(name: "SQL Foundation Integration", package: "sql"),
-                .product(name: "ISO 9075 Foundation", package: "iso-9075"),
-                .product(name: "Byte", package: "byte"),
-                .product(name: "RFC 4122", package: "ietf-rfc-4122"),
-                .product(name: "Time", package: "time"),
+                .product(name: "Byte Test Support", package: "byte"),
+                .product(name: "Time Test Support", package: "time"),
                 .product(name: "Test", package: "test"),
             ]
         ),
@@ -217,16 +214,16 @@ let package = Package(
     swiftLanguageModes: [.v6]
 )
 
-for target in package.targets where ![.system, .binary, .plugin].contains(target.type) {
-    let ecosystem: [SwiftSetting] = [
-        .strictMemorySafety(),
-        .enableUpcomingFeature("ExistentialAny"),
-        .enableUpcomingFeature("InternalImportsByDefault"),
-        .enableUpcomingFeature("MemberImportVisibility"),
-        .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
-        .enableUpcomingFeature("InferIsolatedConformances"),
-        .enableExperimentalFeature("Lifetimes"),
-    ]
-
-    target.swiftSettings = (target.swiftSettings ?? []) + ecosystem
+for target in package.targets where ![.system, .binary, .plugin, .macro].contains(target.type) {
+    target.swiftSettings =
+        (target.swiftSettings ?? []) + [
+            .strictMemorySafety(),
+            .enableUpcomingFeature("ExistentialAny"),
+            .enableUpcomingFeature("InternalImportsByDefault"),
+            .enableUpcomingFeature("MemberImportVisibility"),
+            .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
+            .enableUpcomingFeature("InferIsolatedConformances"),
+            .enableExperimentalFeature("Lifetimes"),
+            .treatAllWarnings(as: .error),
+        ]
 }

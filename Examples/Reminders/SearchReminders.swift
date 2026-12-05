@@ -40,7 +40,7 @@ class SearchRemindersModel {
         !searchText.isEmpty || !searchTokens.isEmpty
     }
 
-    var searchTask: Task<Void, any Error>? {
+    var searchTask: Task<Void, any Swift.Error>? {
         willSet {
             searchTask?.cancel()
         }
@@ -180,10 +180,64 @@ class SearchRemindersModel {
 
 struct SearchRemindersView: View {
     let model: SearchRemindersModel
+}
 
-    init(model: SearchRemindersModel) {
-        self.model = model
+#Preview {
+    @Previewable @State var searchText = "take"
+    let _ = withErrorReporting {
+        try prepareDependencies {
+            try $0.bootstrapDatabase()
+            try? $0.defaultDatabase.seedSampleData()
+        }
     }
+    NavigationStack {
+        List {
+            if !searchText.isEmpty {
+                SearchRemindersView(model: SearchRemindersModel())
+            } else {
+                Text(#"Tap "Search"..."#)
+            }
+        }
+        .searchable(text: $searchText)
+    }
+}
+
+nonisolated private func baseQuery(
+    searchText: String,
+    searchTokens: [SearchRemindersModel.Token]
+) -> SQL.SelectOf<ReminderText, Reminder> {
+    let searchText = searchText.quoted()
+
+    return
+        ReminderText
+        .where {
+            if !searchText.isEmpty {
+                $0.match(searchText)
+            }
+        }
+        .where {
+            for token in searchTokens {
+                switch token.kind {
+                case .near:
+                    $0.match("NEAR(\(token.rawValue.quoted()))")
+
+                case .tag:
+                    $0.tags.match(token.rawValue)
+                }
+            }
+        }
+        .join(Reminder.all) { $0.rowid.eq($1.rowid) }
+}
+
+extension String {
+    nonisolated fileprivate func quoted() -> String {
+        split(separator: " ")
+            .map { #""\#($0.replacingOccurrences(of: #"""#, with: #""""#))""# }
+            .joined(separator: " ")
+    }
+}
+
+extension SearchRemindersView {
 
     var body: some View {
         if model.searchText.hasPrefix("#"), !model.tags.isEmpty {
@@ -244,60 +298,5 @@ struct SearchRemindersView: View {
                 title: row.title
             )
         }
-    }
-}
-
-#Preview {
-    @Previewable @State var searchText = "take"
-    let _ = withErrorReporting {
-        try prepareDependencies {
-            try $0.bootstrapDatabase()
-            try? $0.defaultDatabase.seedSampleData()
-        }
-    }
-    NavigationStack {
-        List {
-            if !searchText.isEmpty {
-                SearchRemindersView(model: SearchRemindersModel())
-            } else {
-                Text(#"Tap "Search"..."#)
-            }
-        }
-        .searchable(text: $searchText)
-    }
-}
-
-nonisolated private func baseQuery(
-    searchText: String,
-    searchTokens: [SearchRemindersModel.Token]
-) -> SQL.SelectOf<ReminderText, Reminder> {
-    let searchText = searchText.quoted()
-
-    return
-        ReminderText
-        .where {
-            if !searchText.isEmpty {
-                $0.match(searchText)
-            }
-        }
-        .where {
-            for token in searchTokens {
-                switch token.kind {
-                case .near:
-                    $0.match("NEAR(\(token.rawValue.quoted()))")
-
-                case .tag:
-                    $0.tags.match(token.rawValue)
-                }
-            }
-        }
-        .join(Reminder.all) { $0.rowid.eq($1.rowid) }
-}
-
-extension String {
-    nonisolated fileprivate func quoted() -> String {
-        split(separator: " ")
-            .map { #""\#($0.replacingOccurrences(of: #"""#, with: #""""#))""# }
-            .joined(separator: " ")
     }
 }

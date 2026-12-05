@@ -15,45 +15,11 @@ struct ParentRerenderLoadedDataCaseStudy: SwiftUICaseStudy {
     let caseStudyTitle = "Loaded data with re-rendered parent"
 
     @State private var count = 0
-
-    var body: some View {
-        List {
-            Section {
-                Stepper("Parent state: \(count)", value: $count)
-            }
-            FactsListView(count: count)
-        }
-    }
 }
 
 private struct FactsListView: View {
     let count: Int
     @Fetch private var facts = Facts.Value()
-
-    var body: some View {
-        Section("Facts (parent state: \(count))") {
-            if facts.facts.isEmpty {
-                Text("No facts loaded")
-            }
-            ForEach(facts.facts) { fact in
-                Text(fact.body)
-            }
-        }
-        .task {
-            await withErrorReporting {
-                try await $facts.load(Facts()).task
-            }
-        }
-    }
-
-    private struct Facts: FetchKeyRequest {
-        struct Value {
-            var facts: [Fact] = []
-        }
-        func fetch(_ db: Database) throws -> Value {
-            try Value(facts: Fact.order { $0.id.desc() }.fetch.all(db))
-        }
-    }
 }
 
 @Table
@@ -99,6 +65,46 @@ extension DatabaseWriter where Self == DatabaseQueue {
     NavigationStack {
         CaseStudyView {
             ParentRerenderLoadedDataCaseStudy()
+        }
+    }
+}
+
+extension ParentRerenderLoadedDataCaseStudy {
+
+    var body: some View {
+        List {
+            Section {
+                Stepper("Parent state: \(count)", value: $count)
+            }
+            FactsListView(count: count)
+        }
+    }
+}
+
+extension FactsListView {
+
+    var body: some View {
+        Section("Facts (parent state: \(count))") {
+            if facts.facts.isEmpty {
+                Text("No facts loaded")
+            }
+            ForEach(facts.facts) { fact in
+                Text(fact.body)
+            }
+        }
+        .task {
+            await withErrorReporting {
+                try await $facts.load(Facts()).task
+            }
+        }
+    }
+
+    private struct Facts: FetchKeyRequest {
+        struct Value {
+            var facts: [Fact] = []
+        }
+        func fetch(_ db: Database) throws -> Value {
+            try Value(facts: Fact.order { $0.id.desc() }.fetch.all(db))
         }
     }
 }

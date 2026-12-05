@@ -176,6 +176,52 @@ extension AlertState where Action == RecordMeetingModel.AlertAction {
 struct RecordMeetingView: View {
     @Environment(\.dismiss) var dismiss
     @State var model: RecordMeetingModel
+}
+
+struct MeetingHeaderView: View {
+    let secondsElapsed: Int
+    let durationRemaining: Duration
+    let theme: Theme
+}
+
+struct MeetingProgressViewStyle: ProgressViewStyle {
+    var theme: Theme
+}
+
+struct MeetingTimerView: View {
+    let syncUp: SyncUp
+    let attendees: [Attendee]
+    let speakerIndex: Int
+}
+
+nonisolated struct SpeakerArc: Shape {
+    let totalSpeakers: Int
+    let speakerIndex: Int
+}
+
+struct MeetingFooterView: View {
+    let syncUp: SyncUp
+    let attendees: [Attendee]
+    let nextButtonTapped: () -> Void
+    let speakerIndex: Int
+}
+
+#Preview {
+    NavigationStack {
+        RecordMeetingView(
+            model: RecordMeetingModel(
+                syncUp: SyncUp(id: UUID(1), seconds: 60, theme: .bubblegum, title: "Engineering"),
+                attendees: [
+                    Attendee(id: UUID(2), name: "Blob", syncUpID: UUID(1)),
+                    Attendee(id: UUID(3), name: "Blob Jr", syncUpID: UUID(1)),
+                    Attendee(id: UUID(4), name: "Blob Sr", syncUpID: UUID(1)),
+                ]
+            )
+        )
+    }
+}
+
+extension RecordMeetingView {
 
     var body: some View {
         ZStack {
@@ -222,10 +268,7 @@ struct RecordMeetingView: View {
     }
 }
 
-struct MeetingHeaderView: View {
-    let secondsElapsed: Int
-    let durationRemaining: Duration
-    let theme: Theme
+extension MeetingHeaderView {
 
     var body: some View {
         VStack {
@@ -263,8 +306,7 @@ struct MeetingHeaderView: View {
     }
 }
 
-struct MeetingProgressViewStyle: ProgressViewStyle {
-    var theme: Theme
+extension MeetingProgressViewStyle {
 
     func makeBody(configuration: ProgressViewStyleConfiguration) -> some View {
         ZStack {
@@ -280,10 +322,7 @@ struct MeetingProgressViewStyle: ProgressViewStyle {
     }
 }
 
-struct MeetingTimerView: View {
-    let syncUp: SyncUp
-    let attendees: [Attendee]
-    let speakerIndex: Int
+extension MeetingTimerView {
 
     var body: some View {
         Circle()
@@ -318,9 +357,7 @@ struct MeetingTimerView: View {
     }
 }
 
-nonisolated struct SpeakerArc: Shape {
-    let totalSpeakers: Int
-    let speakerIndex: Int
+extension SpeakerArc {
 
     func path(in rect: CGRect) -> Path {
         let diameter = min(rect.size.width, rect.size.height) - 24.0
@@ -348,11 +385,7 @@ nonisolated struct SpeakerArc: Shape {
     }
 }
 
-struct MeetingFooterView: View {
-    let syncUp: SyncUp
-    let attendees: [Attendee]
-    let nextButtonTapped: () -> Void
-    let speakerIndex: Int
+extension MeetingFooterView {
 
     var body: some View {
         VStack {
@@ -369,20 +402,5 @@ struct MeetingFooterView: View {
             }
         }
         .padding([.bottom, .horizontal])
-    }
-}
-
-#Preview {
-    NavigationStack {
-        RecordMeetingView(
-            model: RecordMeetingModel(
-                syncUp: SyncUp(id: UUID(1), seconds: 60, theme: .bubblegum, title: "Engineering"),
-                attendees: [
-                    Attendee(id: UUID(2), name: "Blob", syncUpID: UUID(1)),
-                    Attendee(id: UUID(3), name: "Blob Jr", syncUpID: UUID(1)),
-                    Attendee(id: UUID(4), name: "Blob Sr", syncUpID: UUID(1)),
-                ]
-            )
-        )
     }
 }

@@ -13,33 +13,6 @@ struct ObservableModelDemo: SwiftUICaseStudy {
     let caseStudyTitle = "@Observable Model"
 
     @State private var model = Model()
-
-    var body: some View {
-        List {
-            Section {
-                Text("Facts: \(model.factsCount)")
-                    .font(.largeTitle)
-                    .bold()
-                    .contentTransition(.numericText(value: Double(model.factsCount)))
-            }
-            Section {
-                ForEach(model.facts) { fact in
-                    Text(fact.body)
-                }
-                .onDelete { indices in
-                    model.deleteFact(indices: indices)
-                }
-            }
-        }
-        .task {
-            do {
-                while true {
-                    try await Task.sleep(for: .seconds(1))
-                    await model.increment()
-                }
-            } catch {}
-        }
-    }
 }
 
 @Observable
@@ -123,6 +96,36 @@ extension DatabaseWriter where Self == DatabaseQueue {
     NavigationStack {
         CaseStudyView {
             ObservableModelDemo()
+        }
+    }
+}
+
+extension ObservableModelDemo {
+
+    var body: some View {
+        List {
+            Section {
+                Text("Facts: \(model.factsCount)")
+                    .font(.largeTitle)
+                    .bold()
+                    .contentTransition(.numericText(value: Double(model.factsCount)))
+            }
+            Section {
+                ForEach(model.facts) { fact in
+                    Text(fact.body)
+                }
+                .onDelete { indices in
+                    model.deleteFact(indices: indices)
+                }
+            }
+        }
+        .task {
+            do {
+                while true {
+                    try await Task.sleep(for: .seconds(1))
+                    await model.increment()
+                }
+            } catch {}
         }
     }
 }

@@ -51,6 +51,36 @@ final class SyncUpsListModel {
 struct SyncUpsList: View {
     @State var model = SyncUpsListModel()
     @State private var seedDatabaseTip: SeedDatabaseTip?
+}
+
+struct CardView: View {
+    let syncUp: SyncUp
+    let attendeeCount: Int
+}
+
+struct TrailingIconLabelStyle: LabelStyle {
+}
+
+extension LabelStyle where Self == TrailingIconLabelStyle {
+    static var trailingIcon: Self { Self() }
+}
+
+private struct SeedDatabaseTip: Tip {
+}
+
+#Preview {
+    let _ = withErrorReporting {
+        try prepareDependencies {
+            try $0.bootstrapDatabase()
+            try? $0.defaultDatabase.seedSampleData()
+        }
+    }
+    NavigationStack {
+        SyncUpsList(model: SyncUpsListModel())
+    }
+}
+
+extension SyncUpsList {
 
     var body: some View {
         List {
@@ -104,9 +134,7 @@ struct SyncUpsList: View {
     }
 }
 
-struct CardView: View {
-    let syncUp: SyncUp
-    let attendeeCount: Int
+extension CardView {
 
     var body: some View {
         VStack(alignment: .leading) {
@@ -126,7 +154,7 @@ struct CardView: View {
     }
 }
 
-struct TrailingIconLabelStyle: LabelStyle {
+extension TrailingIconLabelStyle {
     func makeBody(configuration: LabelStyleConfiguration) -> some View {
         HStack {
             configuration.title
@@ -135,11 +163,7 @@ struct TrailingIconLabelStyle: LabelStyle {
     }
 }
 
-extension LabelStyle where Self == TrailingIconLabelStyle {
-    static var trailingIcon: Self { Self() }
-}
-
-private struct SeedDatabaseTip: Tip {
+extension SeedDatabaseTip {
     var title: Text {
         Text("Seed Sample Data")
     }
@@ -148,17 +172,5 @@ private struct SeedDatabaseTip: Tip {
     }
     var image: Image? {
         Image(systemName: "leaf")
-    }
-}
-
-#Preview {
-    let _ = withErrorReporting {
-        try prepareDependencies {
-            try $0.bootstrapDatabase()
-            try? $0.defaultDatabase.seedSampleData()
-        }
-    }
-    NavigationStack {
-        SyncUpsList(model: SyncUpsListModel())
     }
 }
