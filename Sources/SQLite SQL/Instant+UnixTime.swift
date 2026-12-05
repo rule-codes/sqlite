@@ -23,7 +23,7 @@ extension Time.Instant.UnixTimeRepresentation {
 }
 
 extension Time.Instant.UnixTimeRepresentation: SQL.QueryBindable {
-    public var queryBinding: ISO.`9075`.Value { .int(queryOutput.secondsSinceUnixEpoch) }
+    public var queryBinding: ISO.`9075`.Value { .int(queryOutput.seconds) }
 }
 
 extension Time.Instant.UnixTimeRepresentation: SQL.QueryDecodable {

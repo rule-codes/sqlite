@@ -20,7 +20,7 @@ private struct Model {
             return try Model.all.fetch.one(db)?.date
         }
         let date = try #require(instant)
-        #expect(date.secondsSinceUnixEpoch == 123)
-        #expect(date.nanosecondFraction == 456_000_000)
+        #expect(date.seconds == 123)
+        #expect(date.nanoseconds == 456_000_000)
     }
 }

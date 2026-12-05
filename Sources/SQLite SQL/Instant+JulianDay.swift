@@ -26,7 +26,7 @@ extension Time.Instant.JulianDayRepresentation: SQL.QueryBindable {
     public var queryBinding: ISO.`9075`.Value {
         .double(
             2_440_587.5
-                + (Double(queryOutput.secondsSinceUnixEpoch) + Double(queryOutput.nanosecondFraction) / 1_000_000_000)
+                + (Double(queryOutput.seconds) + Double(queryOutput.nanoseconds) / 1_000_000_000)
                 / 86_400
         )
     }
