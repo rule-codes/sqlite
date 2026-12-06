@@ -1,9 +1,9 @@
 #if CloudKit
     #if canImport(CloudKit)
         package import CloudKit
-        public import SQL
+        package import SQL
         import SQL_Macros
-        public import SQLite_SQL
+        package import SQLite_SQL
 
         extension SQLite.Sync {
             /// A change that waits to be sent, kept between launches.

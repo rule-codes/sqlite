@@ -23,7 +23,7 @@
                         sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .shared)
                     ),
                     userDatabase: UserDatabase(database: database),
-                    tables: []
+                    tables: SQLite.Sync.Registry()
                 )
             }
         }

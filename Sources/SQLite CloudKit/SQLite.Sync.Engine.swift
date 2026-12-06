@@ -1204,7 +1204,7 @@
                                                 )
                                             }
                                             .union(
-                                                all: true,
+                                                .all,
                                                 SQLite.Sync.Metadata
                                                     .join(SQLite.Sync.Metadata.Rooted.all) { $1.recordName.is($0.parentRecordName) }
                                                     .select { metadata, tree in

@@ -32,7 +32,7 @@
                         sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .shared)
                     ),
                     userDatabase: UserDatabase(database: try SQLite.Database()),
-                    tables: []
+                    tables: SQLite.Sync.Registry()
                 )
 
                 try await syncEngine.userDatabase.read { db in
@@ -54,7 +54,7 @@
                             sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .shared)
                         ),
                         userDatabase: UserDatabase(database: try SQLite.Database()),
-                        tables: []
+                        tables: SQLite.Sync.Registry()
                     )
                 }
                 let first = try await syncEngine()
@@ -91,7 +91,7 @@
                             sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .shared)
                         ),
                         userDatabase: UserDatabase(database: try SQLite.Database()),
-                        tables: [],
+                        tables: SQLite.Sync.Registry(),
                         context: .live
                     )
                 }
@@ -122,7 +122,7 @@
                             sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .shared)
                         ),
                         userDatabase: UserDatabase(database: database),
-                        tables: []
+                        tables: SQLite.Sync.Registry()
                     )
                 }
 

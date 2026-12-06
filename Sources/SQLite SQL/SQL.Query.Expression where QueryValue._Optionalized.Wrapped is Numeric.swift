@@ -8,7 +8,7 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped: Numeric
     ) -> some SQL.Query.Expression<Double> {
         SQL.Query.Aggregate<Double>(
             "total",
-            distinct: duplicates.isDistinct,
+            quantifier: duplicates.quantifier,
             [queryFragment],
             filter: filter?.queryFragment
         )

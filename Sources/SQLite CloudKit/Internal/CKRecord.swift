@@ -2,7 +2,7 @@
     #if canImport(CloudKit)
         package import Byte
         package import CloudKit
-        public import SQL
+        import SQL
         import IETF_RFC_4122
         import Time
         import Time_Foundation_Integration

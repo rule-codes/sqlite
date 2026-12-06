@@ -1,7 +1,7 @@
 #if CloudKit
     #if canImport(CloudKit)
         import CloudKit
-        public import SQL
+        import SQL
 
         extension SQL::SQL.Table {
             var writableBindings: [(name: String, binding: ISO.`9075`.Value)] {

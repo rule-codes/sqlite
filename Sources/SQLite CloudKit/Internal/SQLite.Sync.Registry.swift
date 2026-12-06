@@ -14,6 +14,11 @@
         }
 
         extension SQLite.Sync.Registry {
+            /// No tables.
+            package init() {
+                self.init(all: [], privates: [], byName: [:])
+            }
+
             /// The tables of `tables` and of `privateTables`, the second kept in the private database.
             package init<
                 each T1: SQL.Keyed.Table & _SendableMetatype,

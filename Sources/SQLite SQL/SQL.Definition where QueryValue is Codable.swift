@@ -9,7 +9,7 @@ extension SQL.Definition where QueryValue: Codable {
     ) -> some SQL.Query.Expression<SQLite.JSON.Representation<[QueryValue]>> {
         SQL.Query.Aggregate(
             "json_group_array",
-            distinct: duplicates.isDistinct,
+            quantifier: duplicates.quantifier,
             [json.queryFragment],
             filter: filter?.queryFragment
         )
@@ -23,7 +23,7 @@ extension SQL.Definition where QueryValue: Codable {
     ) -> some SQL.Query.Expression<SQLite.JSON.Representation<[QueryValue]>> {
         SQL.Query.Aggregate(
             "json_group_array",
-            distinct: duplicates.isDistinct,
+            quantifier: duplicates.quantifier,
             [json.queryFragment],
             order: order.queryFragment,
             filter: filter?.queryFragment
@@ -39,7 +39,7 @@ extension SQL.Definition where QueryValue: Codable {
     ) -> some SQL.Query.Expression<SQLite.JSONB.Representation<[QueryValue]>> {
         SQL.Query.Aggregate(
             "jsonb_group_array",
-            distinct: duplicates.isDistinct,
+            quantifier: duplicates.quantifier,
             [jsonb.queryFragment],
             filter: filter?.queryFragment
         )
@@ -53,7 +53,7 @@ extension SQL.Definition where QueryValue: Codable {
     ) -> some SQL.Query.Expression<SQLite.JSONB.Representation<[QueryValue]>> {
         SQL.Query.Aggregate(
             "jsonb_group_array",
-            distinct: duplicates.isDistinct,
+            quantifier: duplicates.quantifier,
             [jsonb.queryFragment],
             order: order.queryFragment,
             filter: filter?.queryFragment
@@ -74,7 +74,7 @@ extension SQL.Definition where QueryValue: SQL::_OptionalProtocol & Codable {
             } else {
                 rowFilter.queryFragment
             }
-        return _jsonGroupArray(isDistinct: duplicates.isDistinct, order: nil, filter: filterQueryFragment)
+        return _jsonGroupArray(quantifier: duplicates.quantifier, order: nil, filter: filterQueryFragment)
     }
 
     public func json<Wrapped: Codable>(
@@ -91,21 +91,21 @@ extension SQL.Definition where QueryValue: SQL::_OptionalProtocol & Codable {
                 rowFilter.queryFragment
             }
         return _jsonGroupArray(
-            isDistinct: duplicates.isDistinct,
+            quantifier: duplicates.quantifier,
             order: order.queryFragment,
             filter: filterQueryFragment
         )
     }
 
     fileprivate func _jsonGroupArray<Wrapped: Codable>(
-        isDistinct: Bool,
+        quantifier: SQL.Quantifier,
         order: ISO.`9075`.Fragment?,
         filter: ISO.`9075`.Fragment?
     ) -> SQL.Query.Aggregate<SQLite.JSON.Representation<[Wrapped]>>
     where QueryValue == Wrapped? {
         SQL.Query.Aggregate(
             "json_group_array",
-            distinct: isDistinct,
+            quantifier: quantifier,
             [QueryValue.columns.json.queryFragment],
             order: order,
             filter: filter
@@ -126,7 +126,7 @@ extension SQL.Definition where QueryValue: SQL::_OptionalProtocol & Codable {
             } else {
                 rowFilter.queryFragment
             }
-        return _jsonbGroupArray(isDistinct: duplicates.isDistinct, order: nil, filter: filterQueryFragment)
+        return _jsonbGroupArray(quantifier: duplicates.quantifier, order: nil, filter: filterQueryFragment)
     }
 
     public func jsonb<Wrapped: Codable>(
@@ -143,21 +143,21 @@ extension SQL.Definition where QueryValue: SQL::_OptionalProtocol & Codable {
                 rowFilter.queryFragment
             }
         return _jsonbGroupArray(
-            isDistinct: duplicates.isDistinct,
+            quantifier: duplicates.quantifier,
             order: order.queryFragment,
             filter: filterQueryFragment
         )
     }
 
     fileprivate func _jsonbGroupArray<Wrapped: Codable>(
-        isDistinct: Bool,
+        quantifier: SQL.Quantifier,
         order: ISO.`9075`.Fragment?,
         filter: ISO.`9075`.Fragment?
     ) -> SQL.Query.Aggregate<SQLite.JSONB.Representation<[Wrapped]>>
     where QueryValue == Wrapped? {
         SQL.Query.Aggregate(
             "jsonb_group_array",
-            distinct: isDistinct,
+            quantifier: quantifier,
             [QueryValue.columns.jsonb.queryFragment],
             order: order,
             filter: filter

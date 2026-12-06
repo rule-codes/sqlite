@@ -25,7 +25,7 @@ extension SQLite.Function.Aggregate {
     ) -> some SQL.Query.Expression<Output>
     where Input: SQL.Query.Bindable {
         $_isSelecting.withValue(false) {
-            SQL.Query.Aggregate<Output>(name, distinct: duplicates.isDistinct, input, filter: filter)
+            SQL.Query.Aggregate<Output>(name, quantifier: duplicates.quantifier, input, filter: filter)
         }
     }
 
@@ -40,7 +40,7 @@ extension SQLite.Function.Aggregate {
         $_isSelecting.withValue(false) {
             SQL.Query.Aggregate<Output>(
                 name,
-                distinct: duplicates.isDistinct,
+                quantifier: duplicates.quantifier,
                 input,
                 order: order,
                 filter: filter

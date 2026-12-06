@@ -39,7 +39,7 @@
                 accountStatus: CKAccountStatus = .available,
                 attachMetadatabase: Bool = false,
                 startImmediately: Bool = true,
-                delegate: some SQLite.Sync.Engine.Delegate = SQLite.Sync.Engine.Reset(),
+                delegate: any SQLite.Sync.Engine.Delegate = SQLite.Sync.Engine.Reset(),
                 context: SQLite.Sync.Engine.Context = .test,
                 prepareDatabase: @Sendable (UserDatabase) async throws -> Void = { _ in }
             ) async throws {
@@ -197,7 +197,7 @@
         >(
             container: SQLite.Sync.Engine.Mock.Container,
             userDatabase: UserDatabase,
-            delegate: some SQLite.Sync.Engine.Delegate = SQLite.Sync.Engine.Reset(),
+            delegate: any SQLite.Sync.Engine.Delegate = SQLite.Sync.Engine.Reset(),
             tables: repeat (each T1).Type,
             privateTables: repeat (each T2).Type,
             startImmediately: Bool = true,
@@ -236,7 +236,7 @@
         convenience init(
             container: SQLite.Sync.Engine.Mock.Container,
             userDatabase: UserDatabase,
-            delegate: some SQLite.Sync.Engine.Delegate = SQLite.Sync.Engine.Reset(),
+            delegate: any SQLite.Sync.Engine.Delegate = SQLite.Sync.Engine.Reset(),
             tables: SQLite.Sync.Registry,
             startImmediately: Bool = true,
             files: SQLite.Sync.Memory = SQLite.Sync.Memory(),

@@ -1,7 +1,7 @@
 #if CloudKit
     #if canImport(CloudKit)
         package import CloudKit
-        package import SQLite_SQL
+        import SQLite_SQL
 
         extension SQLite.Sync.Engine {
             package enum Event: CustomStringConvertible, Sendable {

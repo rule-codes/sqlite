@@ -1,3 +1,5 @@
+import SQL
+
 extension SQLite {
     /// Whether an aggregate function sees each row's value, or each distinct value once (`DISTINCT`).
     public enum Duplicates: Sendable {
@@ -10,6 +12,11 @@ extension SQLite {
 }
 
 extension SQLite.Duplicates {
-    /// Whether the aggregate's argument list starts with `DISTINCT`.
-    var isDistinct: Bool { self == .removed }
+    /// The set quantifier of the aggregate's argument list.
+    var quantifier: SQL.Quantifier {
+        switch self {
+        case .kept: .all
+        case .removed: .distinct
+        }
+    }
 }

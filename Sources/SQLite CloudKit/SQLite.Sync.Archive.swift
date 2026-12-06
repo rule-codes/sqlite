@@ -1,8 +1,8 @@
 #if CloudKit
     #if canImport(CloudKit)
         import Byte
-        public import CloudKit
-        public import SQL
+        import CloudKit
+        import SQL
         public import SQLite_SQL
 
         extension SQLite.Sync {

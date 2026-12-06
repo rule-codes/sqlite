@@ -2,7 +2,7 @@
     #if canImport(CloudKit)
         import Byte
         import CloudKit
-        public import SQL
+        import SQL
         import Time
         import Time_Foundation_Integration
 

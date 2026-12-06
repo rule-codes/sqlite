@@ -36,7 +36,7 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped == Strin
     ) -> some SQL.Query.Expression<String?> {
         SQL.Query.Aggregate<String?>(
             "group_concat",
-            distinct: duplicates.isDistinct,
+            quantifier: duplicates.quantifier,
             [queryFragment],
             filter: filter?.queryFragment
         )
@@ -50,7 +50,7 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped == Strin
     ) -> some SQL.Query.Expression<String?> {
         SQL.Query.Aggregate<String?>(
             "group_concat",
-            distinct: duplicates.isDistinct,
+            quantifier: duplicates.quantifier,
             [queryFragment],
             order: order.queryFragment,
             filter: filter?.queryFragment

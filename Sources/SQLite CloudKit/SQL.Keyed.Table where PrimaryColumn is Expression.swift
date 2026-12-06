@@ -1,8 +1,8 @@
 #if CloudKit
     #if canImport(CloudKit) && canImport(CryptoKit)
-        public import SQLite
-        public import IETF_RFC_4122
-        public import SQL
+        import SQLite
+        import IETF_RFC_4122
+        import SQL
         import SQL_Macros
 
         extension SQL.Keyed.Table where Self: Copyable, TableColumns.PrimaryColumn: SQL.Columns.Expression {

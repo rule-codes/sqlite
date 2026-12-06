@@ -1,6 +1,6 @@
 #if CloudKit
     #if canImport(CloudKit)
-        public import SQLite_SQL
+        import SQLite_SQL
 
         extension SQLite.Sync.Engine.Schema {
             /// Why a schema cannot be synchronized.

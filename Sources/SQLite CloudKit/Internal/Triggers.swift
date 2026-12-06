@@ -450,7 +450,7 @@
                     }
                     .select { RootShare.Columns(parentRecordName: $0.parentRecordName, share: $0.share) }
                     .union(
-                        all: true,
+                        .all,
                         SQLite.Sync.Metadata
                             .select {
                                 RootShare.Columns(parentRecordName: $0.parentRecordName, share: $0.share)
@@ -485,7 +485,7 @@
                         DescendantMetadata.Columns(recordName: $0.recordName, parentRecordName: #bind(nil))
                     }
                     .union(
-                        all: true,
+                        .all,
                         SQLite.Sync.Metadata
                             .select {
                                 DescendantMetadata.Columns(
@@ -514,7 +514,7 @@
                     .where { $0.recordName.eq(recordName) }
                     .select { AncestorMetadata.Columns($0) }
                     .union(
-                        all: true,
+                        .all,
                         SQLite.Sync.Metadata
                             .select { AncestorMetadata.Columns($0) }
                             .join(AncestorMetadata.all) { $0.recordName.is($1.parentRecordName) }

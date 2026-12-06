@@ -1,6 +1,6 @@
 #if CloudKit
     #if canImport(CloudKit)
-        package import SQLite_SQL
+        import SQLite_SQL
 
         extension SQLite.Sync.Engine {
             /// The private and the shared CloudKit engines, once the engine has made them.

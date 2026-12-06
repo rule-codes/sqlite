@@ -9,7 +9,7 @@ extension SQL.Query.Expression where QueryValue: Codable & SQL.Query.Bindable {
     ) -> some SQL.Query.Expression<SQLite.JSON.Representation<[QueryValue]>> {
         SQL.Query.Aggregate(
             "json_group_array",
-            distinct: duplicates.isDistinct,
+            quantifier: duplicates.quantifier,
             [queryFragment],
             filter: filter?.queryFragment
         )
@@ -22,7 +22,7 @@ extension SQL.Query.Expression where QueryValue: Codable & SQL.Query.Bindable {
     ) -> some SQL.Query.Expression<SQLite.JSON.Representation<[QueryValue]>> {
         SQL.Query.Aggregate(
             "json_group_array",
-            distinct: duplicates.isDistinct,
+            quantifier: duplicates.quantifier,
             [queryFragment],
             order: order.queryFragment,
             filter: filter?.queryFragment
@@ -38,7 +38,7 @@ extension SQL.Query.Expression where QueryValue: Codable & SQL.Query.Bindable {
     ) -> some SQL.Query.Expression<SQLite.JSONB.Representation<[QueryValue]>> {
         SQL.Query.Aggregate(
             "jsonb_group_array",
-            distinct: duplicates.isDistinct,
+            quantifier: duplicates.quantifier,
             [queryFragment],
             filter: filter?.queryFragment
         )
@@ -51,7 +51,7 @@ extension SQL.Query.Expression where QueryValue: Codable & SQL.Query.Bindable {
     ) -> some SQL.Query.Expression<SQLite.JSONB.Representation<[QueryValue]>> {
         SQL.Query.Aggregate(
             "jsonb_group_array",
-            distinct: duplicates.isDistinct,
+            quantifier: duplicates.quantifier,
             [queryFragment],
             order: order.queryFragment,
             filter: filter?.queryFragment

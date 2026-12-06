@@ -3,7 +3,7 @@
         import Byte
         package import CloudKit
         public import SQL
-        public import SQLite_SQL
+        import SQLite_SQL
 
         extension SQLite.Sync.Change {
             /// A pending change as the keyed archive of its record's ID and its kind.

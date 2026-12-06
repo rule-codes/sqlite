@@ -28,7 +28,7 @@ extension SQL.Query.Expression where QueryValue: _AnyJSONRepresentable {
         group duplicates: SQLite.Duplicates,
         filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
     ) -> some SQL.Query.Expression<SQLite.JSON.Representation<[QueryValue.QueryOutput]>> {
-        _jsonGroupArray(isDistinct: duplicates.isDistinct, order: Bool?.none, filter: filter)
+        _jsonGroupArray(quantifier: duplicates.quantifier, order: Bool?.none, filter: filter)
     }
 
     public func json(
@@ -36,7 +36,7 @@ extension SQL.Query.Expression where QueryValue: _AnyJSONRepresentable {
         order: some SQL.Query.Expression,
         filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
     ) -> some SQL.Query.Expression<SQLite.JSON.Representation<[QueryValue.QueryOutput]>> {
-        _jsonGroupArray(isDistinct: duplicates.isDistinct, order: order, filter: filter)
+        _jsonGroupArray(quantifier: duplicates.quantifier, order: order, filter: filter)
     }
 }
 
@@ -67,7 +67,7 @@ extension SQL.Query.Expression where QueryValue: _AnyJSONRepresentable {
         group duplicates: SQLite.Duplicates,
         filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
     ) -> some SQL.Query.Expression<SQLite.JSONB.Representation<[QueryValue.QueryOutput]>> {
-        _jsonbGroupArray(isDistinct: duplicates.isDistinct, order: Bool?.none, filter: filter)
+        _jsonbGroupArray(quantifier: duplicates.quantifier, order: Bool?.none, filter: filter)
     }
 
     public func jsonb(
@@ -75,7 +75,7 @@ extension SQL.Query.Expression where QueryValue: _AnyJSONRepresentable {
         order: some SQL.Query.Expression,
         filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
     ) -> some SQL.Query.Expression<SQLite.JSONB.Representation<[QueryValue.QueryOutput]>> {
-        _jsonbGroupArray(isDistinct: duplicates.isDistinct, order: order, filter: filter)
+        _jsonbGroupArray(quantifier: duplicates.quantifier, order: order, filter: filter)
     }
 }
 
@@ -582,7 +582,7 @@ where QueryValue: SQL::_OptionalProtocol, QueryValue.Wrapped: _AnyJSONRepresenta
         group duplicates: SQLite.Duplicates,
         filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
     ) -> some SQL.Query.Expression<SQLite.JSON.Representation<[QueryValue.Wrapped.QueryOutput?]>> {
-        _jsonGroupArray(isDistinct: duplicates.isDistinct, order: Bool?.none, filter: filter)
+        _jsonGroupArray(quantifier: duplicates.quantifier, order: Bool?.none, filter: filter)
     }
 
     public func json(
@@ -590,7 +590,7 @@ where QueryValue: SQL::_OptionalProtocol, QueryValue.Wrapped: _AnyJSONRepresenta
         order: some SQL.Query.Expression,
         filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
     ) -> some SQL.Query.Expression<SQLite.JSON.Representation<[QueryValue.Wrapped.QueryOutput?]>> {
-        _jsonGroupArray(isDistinct: duplicates.isDistinct, order: order, filter: filter)
+        _jsonGroupArray(quantifier: duplicates.quantifier, order: order, filter: filter)
     }
 }
 
@@ -606,7 +606,7 @@ where QueryValue: SQL::_OptionalProtocol, QueryValue.Wrapped: _AnyJSONRepresenta
         group duplicates: SQLite.Duplicates,
         filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
     ) -> some SQL.Query.Expression<SQLite.JSONB.Representation<[QueryValue.Wrapped.QueryOutput?]>> {
-        _jsonbGroupArray(isDistinct: duplicates.isDistinct, order: Bool?.none, filter: filter)
+        _jsonbGroupArray(quantifier: duplicates.quantifier, order: Bool?.none, filter: filter)
     }
 
     public func jsonb(
@@ -614,7 +614,7 @@ where QueryValue: SQL::_OptionalProtocol, QueryValue.Wrapped: _AnyJSONRepresenta
         order: some SQL.Query.Expression,
         filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
     ) -> some SQL.Query.Expression<SQLite.JSONB.Representation<[QueryValue.Wrapped.QueryOutput?]>> {
-        _jsonbGroupArray(isDistinct: duplicates.isDistinct, order: order, filter: filter)
+        _jsonbGroupArray(quantifier: duplicates.quantifier, order: order, filter: filter)
     }
 }
 
@@ -662,13 +662,13 @@ extension SQL.Query.Expression {
     }
 
     private func _jsonGroupArray<Result>(
-        isDistinct: Bool,
+        quantifier: SQL.Quantifier,
         order: (some SQL.Query.Expression)?,
         filter: (some SQL.Query.Expression<Bool>)?
     ) -> SQL.Query.Aggregate<Result> {
         SQL.Query.Aggregate(
             "json_group_array",
-            distinct: isDistinct,
+            quantifier: quantifier,
             ["json(\(argumentFragment))"],
             order: order?.queryFragment,
             filter: filter?.queryFragment
@@ -676,13 +676,13 @@ extension SQL.Query.Expression {
     }
 
     private func _jsonbGroupArray<Result>(
-        isDistinct: Bool,
+        quantifier: SQL.Quantifier,
         order: (some SQL.Query.Expression)?,
         filter: (some SQL.Query.Expression<Bool>)?
     ) -> SQL.Query.Aggregate<Result> {
         SQL.Query.Aggregate(
             "jsonb_group_array",
-            distinct: isDistinct,
+            quantifier: quantifier,
             ["jsonb(\(argumentFragment))"],
             order: order?.queryFragment,
             filter: filter?.queryFragment
