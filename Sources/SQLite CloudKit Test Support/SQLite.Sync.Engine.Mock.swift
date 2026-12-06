@@ -68,7 +68,7 @@
                 privateTables: repeat (each T2).Type,
                 mock: Mock,
                 defaultZone: CKRecordZone = CKRecordZone(zoneName: "org.swift-institute.SQLite.defaultZone"),
-                delegate: (any SQLite.Sync.Engine.Delegate)? = nil,
+                delegate: some SQLite.Sync.Engine.Delegate = SQLite.Sync.Engine.Reset(),
                 now: @escaping @Sendable () -> Date = Date.init
             ) async throws(SQLite.Sync.Engine.Error)
             where
@@ -77,14 +77,10 @@
                 repeat (each T2).PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
                 repeat (each T2).TableColumns.PrimaryColumn: SQL.Columns.Writable
             {
-                var allTables: [any SQLite.Sync.Table] = []
-                var allPrivateTables: [any SQLite.Sync.Table] = []
-                for table in repeat each tables {
-                    allTables.append(SQLite.Sync.Entry(for: table))
-                }
-                for privateTable in repeat each privateTables {
-                    allPrivateTables.append(SQLite.Sync.Entry(for: privateTable))
-                }
+                let registry = SQLite.Sync.Registry(
+                    tables: repeat each tables,
+                    privateTables: repeat each privateTables
+                )
                 let container = mock.container
                 try await self.init(
                     container: container,
@@ -106,8 +102,7 @@
                     userDatabase: UserDatabase(database: database),
                     logger: Logger(.disabled),
                     delegate: delegate,
-                    tables: allTables,
-                    privateTables: allPrivateTables,
+                    tables: registry,
                     files: mock.files,
                     now: now,
                     context: .test

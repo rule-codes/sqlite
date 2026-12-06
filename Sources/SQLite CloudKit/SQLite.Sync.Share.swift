@@ -39,12 +39,12 @@
                             reason: .syncEngineNotRunning,
                             debugDescription: """
                                 Sync engine is not running. Make sure engine is running by invoking the 'start()' \
-                                method, or using the 'startImmediately' argument when initializing the engine.
+                                method, or using the 'start' argument when initializing the engine.
                                 """
                         )
                     )
                 }
-                guard tablesByName[T.tableName] != nil
+                guard registry[T.tableName] != nil
                 else {
                     throw Error.sharing(
                         Error.Sharing(
@@ -70,7 +70,7 @@
                         )
                     )
                 }
-                guard !privateTables.contains(where: { T.self == $0.base })
+                guard !registry.privates.contains(T.tableName)
                 else {
                     throw Error.sharing(
                         Error.Sharing(

@@ -70,12 +70,7 @@
                     }
 
                     let relaunchedSyncEngine = try await relaunchSyncEngine(
-                        tables: syncEngine.tables
-                            .filter { $0.base != Reminder.self && $0.base != Checklist.self }
-                            + [
-                                SQLite.Sync.Entry(for: ReminderWithPosition.self),
-                                SQLite.Sync.Entry(for: RemindersListWithPosition.self),
-                            ]
+                        tables: syncEngine.registry.removing(Reminder.self).removing(Checklist.self).adding(ReminderWithPosition.self).adding(RemindersListWithPosition.self)
                     )
                     defer { _ = relaunchedSyncEngine }
 
@@ -209,12 +204,7 @@
                 }
 
                 _ = try await relaunchSyncEngine(
-                    tables: syncEngine.tables
-                        .filter { $0.base != Reminder.self && $0.base != Checklist.self }
-                        + [
-                            SQLite.Sync.Entry(for: ReminderWithPosition.self),
-                            SQLite.Sync.Entry(for: RemindersListWithPosition.self),
-                        ]
+                    tables: syncEngine.registry.removing(Reminder.self).removing(Checklist.self).adding(ReminderWithPosition.self).adding(RemindersListWithPosition.self)
                 )
 
                 try await userDatabase.read { db in
@@ -248,11 +238,7 @@
                 }
 
                 _ = try await relaunchSyncEngine(
-                    tables: syncEngine.tables
-                        .filter { $0.base != Checklist.self }
-                        + [
-                            SQLite.Sync.Entry(for: RemindersListWithColor.self)
-                        ]
+                    tables: syncEngine.registry.removing(Checklist.self).adding(RemindersListWithColor.self)
                 )
 
                 try await userDatabase.read { db in
@@ -278,11 +264,7 @@
                 }
 
                 let relaunchedSyncEngine = try await relaunchSyncEngine(
-                    tables: syncEngine.tables
-                        .filter { $0.base != Checklist.self }
-                        + [
-                            SQLite.Sync.Entry(for: RemindersListWithColor.self)
-                        ]
+                    tables: syncEngine.registry.removing(Checklist.self).adding(RemindersListWithColor.self)
                 )
 
                 try await withTime(advancedBy: 1) {
@@ -345,11 +327,7 @@
                 }
 
                 let relaunchedSyncEngine = try await relaunchSyncEngine(
-                    tables: syncEngine.tables
-                        .filter { $0.base != Checklist.self }
-                        + [
-                            SQLite.Sync.Entry(for: RemindersListWithColor.self)
-                        ]
+                    tables: syncEngine.registry.removing(Checklist.self).adding(RemindersListWithColor.self)
                 )
 
                 try await withTime(advancedBy: 1) {
@@ -495,11 +473,7 @@
                     .execute(db)
                 }
                 let newSyncEngine = try await relaunchSyncEngine(
-                    tables: syncEngine.tables
-                        .filter { $0.base != Checklist.self }
-                        + [
-                            SQLite.Sync.Entry(for: RemindersListWithPosition.self)
-                        ]
+                    tables: syncEngine.registry.removing(Checklist.self).adding(RemindersListWithPosition.self)
                 )
                 defer { _ = newSyncEngine }
 
@@ -667,9 +641,7 @@
                     }
 
                     let relaunchedSyncEngine = try await relaunchSyncEngine(
-                        tables: syncEngine.tables
-                            .filter { $0.base != Checklist.self }
-                            + [SQLite.Sync.Entry(for: RemindersListWithData.self)]
+                        tables: syncEngine.registry.removing(Checklist.self).adding(RemindersListWithData.self)
                     )
                     defer { _ = relaunchedSyncEngine }
 
@@ -744,9 +716,7 @@
                     }
 
                     let relaunchedSyncEngine = try await relaunchSyncEngine(
-                        tables: syncEngine.tables
-                            .filter { $0.base != Checklist.self }
-                            + [SQLite.Sync.Entry(for: RemindersListWithData.self)]
+                        tables: syncEngine.registry.removing(Checklist.self).adding(RemindersListWithData.self)
                     )
                     defer { _ = relaunchedSyncEngine }
 
@@ -797,7 +767,7 @@
                     }
 
                     let relaunchedSyncEngine = try await relaunchSyncEngine(
-                        tables: syncEngine.tables + [SQLite.Sync.Entry(for: Image.self)]
+                        tables: syncEngine.registry.adding(Image.self)
                     )
                     defer { _ = relaunchedSyncEngine }
 
@@ -876,12 +846,11 @@
 
             // swift-linter:disable:next untyped throws
             // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
-            private func relaunchSyncEngine(tables: [any SQLite.Sync.Table]) async throws -> SQLite.Sync.Engine {
+            private func relaunchSyncEngine(tables: SQLite.Sync.Registry) async throws -> SQLite.Sync.Engine {
                 try await SQLite.Sync.Engine(
                     container: container,
                     userDatabase: userDatabase,
                     tables: tables,
-                    privateTables: syncEngine.privateTables,
                     files: memory,
                     now: { [time] in time() },
                     uuid: { [uuid] in uuid() },

@@ -372,8 +372,7 @@
                 let relaunchedSyncEngine = try await SQLite.Sync.Engine(
                     container: container,
                     userDatabase: userDatabase,
-                    tables: syncEngine.tables,
-                    privateTables: syncEngine.privateTables,
+                    tables: syncEngine.registry,
                     files: memory,
                     now: time.callAsFunction,
                     uuid: uuid.callAsFunction,

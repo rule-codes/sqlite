@@ -3,7 +3,6 @@
         public import SQLite
         public import CloudKit
         import Byte
-        import OrderedCollections
         public import OSLog
         public import IETF_RFC_4122
         import Observation
@@ -20,16 +19,12 @@
                 package let userDatabase: UserDatabase
                 package let logger: Logger
                 package let metadatabase: UserDatabase
-                package let tables: [any SQLite.Sync.Table]
-                // swift-linter:disable:next compound identifier
-                // REASON: the property keeps the name of the public privateTables parameter it stores.
-                package let privateTables: [any SQLite.Sync.Table]
-                let tablesByName: [String: any SQLite.Sync.Table]
+                package let registry: SQLite.Sync.Registry
                 package let order: [String: Int]
                 let foreignKeysByTableName: [String: [ForeignKey]]
                 package let engines = Mutex<SQLite.Sync.Engine.Pair>(SQLite.Sync.Engine.Pair())
                 package let defaultZone: CKRecordZone
-                let delegate: (any SQLite.Sync.Engine.Delegate)?
+                let delegate: any SQLite.Sync.Engine.Delegate
                 let defaultSyncEngines:
                     @Sendable (UserDatabase, SQLite.Sync.Engine)
                         -> (private: any SyncEngineProtocol, shared: any SyncEngineProtocol)
@@ -62,8 +57,8 @@
                     privateTables: repeat (each T2).Type,
                     containerIdentifier: String? = nil,
                     defaultZone: CKRecordZone = CKRecordZone(zoneName: "org.swift-institute.SQLite.defaultZone"),
-                    startImmediately: Bool? = nil,
-                    delegate: (any SQLite.Sync.Engine.Delegate)? = nil,
+                    start: SQLite.Sync.Engine.Start = .now,
+                    delegate: some SQLite.Sync.Engine.Delegate = SQLite.Sync.Engine.Reset(),
                     logger: Logger = Logger(subsystem: "org.swift-institute.SQLite", category: "CloudKit"),
                     files: some SQLite.Sync.Files = SQLite.Sync.Disk(),
                     now: @escaping @Sendable () -> Date = Date.init,
@@ -79,14 +74,10 @@
                     let containerIdentifier =
                         containerIdentifier
                         ?? ModelConfiguration(groupContainer: .automatic).cloudKitContainerIdentifier
-                    var allTables: [any SQLite.Sync.Table] = []
-                    var allPrivateTables: [any SQLite.Sync.Table] = []
-                    for table in repeat each tables {
-                        allTables.append(SQLite.Sync.Entry(for: table))
-                    }
-                    for privateTable in repeat each privateTables {
-                        allPrivateTables.append(SQLite.Sync.Entry(for: privateTable))
-                    }
+                    let registry = SQLite.Sync.Registry(
+                        tables: repeat each tables,
+                        privateTables: repeat each privateTables
+                    )
                     let userDatabase = UserDatabase(database: database)
 
                     guard let containerIdentifier else {
@@ -132,8 +123,7 @@
                         userDatabase: userDatabase,
                         logger: logger,
                         delegate: delegate,
-                        tables: allTables,
-                        privateTables: allPrivateTables,
+                        tables: registry,
                         files: files,
                         now: now,
                         uuid: uuid,
@@ -141,7 +131,7 @@
                         context: .live
                     )
                     try await install()
-                    if startImmediately ?? true {
+                    if start == .now {
                         _ = try launch()
                     }
                 }
@@ -149,7 +139,7 @@
                 /// A live engine throws for a user database in memory: it keeps what CloudKit told it, and a database in
                 /// memory would lose that at each launch.
                 package init(
-                    container: any CloudContainer,
+                    container: some CloudContainer,
                     defaultZone: CKRecordZone,
                     defaultSyncEngines:
                         @escaping @Sendable (
@@ -158,19 +148,15 @@
                         ) -> (private: any SyncEngineProtocol, shared: any SyncEngineProtocol),
                     userDatabase: UserDatabase,
                     logger: Logger,
-                    delegate: (any SQLite.Sync.Engine.Delegate)?,
-                    tables: [any SQLite.Sync.Table],
-                    privateTables: [any SQLite.Sync.Table] = [],
+                    delegate: some SQLite.Sync.Engine.Delegate,
+                    tables registry: SQLite.Sync.Registry,
                     files: some SQLite.Sync.Files = SQLite.Sync.Disk(),
                     now: @escaping @Sendable () -> Date = Date.init,
                     uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = IETF.RFC.`4122`.UUID.random,
                     clock: some Clock<Duration> = ContinuousClock(),
                     context: Context = .live
                 ) async throws(Error) {
-                    let allTables = OrderedSet((tables + privateTables).map(HashableSynchronizedTable.init))
-                        .map(\.type)
-                    self.tables = allTables
-                    self.privateTables = privateTables
+                    self.registry = registry
                     self.delegate = delegate
 
                     let foreignKeysByTableName = Dictionary(
@@ -199,8 +185,8 @@
                                 )
                             }
                             var foreignKeys: [(String, [ForeignKey])] = []
-                            foreignKeys.reserveCapacity(allTables.count)
-                            for table in allTables {
+                            foreignKeys.reserveCapacity(registry.all.count)
+                            for table in registry.all {
                                 foreignKeys.append(try open(table, db))
                             }
                             return foreignKeys
@@ -230,14 +216,10 @@
                     )
                     try await metadatabase.write { db in try prepare(metadatabase: db) }
                     self.metadatabase = metadatabase
-                    self.tablesByName = Dictionary(
-                        uniqueKeysWithValues: self.tables.map { ($0.base.tableName, $0) }
-                    )
                     self.foreignKeysByTableName = foreignKeysByTableName
                     order = try topologicalOrder(
-                        userDatabase: userDatabase,
-                        tables: allTables,
-                        tablesByName: tablesByName
+                        names: registry.all.map { $0.base.tableName },
+                        foreignKeysByTableName: foreignKeysByTableName
                     )
                     try validateSchema()
                 }
@@ -314,12 +296,11 @@
                     try SQLite.Sync.Engine.Error.lift { try trigger.execute(db) }
                 }
 
-                for table in tables {
+                for table in registry.all {
                     try table.base.createTriggers(
                         foreignKeysByTableName: foreignKeysByTableName,
-                        tablesByName: tablesByName,
                         defaultZone: defaultZone,
-                        privateTables: privateTables,
+                        privates: registry.privates,
                         db: db
                     )
                 }
@@ -395,12 +376,12 @@
                         try SQLiteSchema
                         .where {
                             $0.type.eq(#bind(.table))
-                                && $0.tableName.in(tables.map { $0.base.tableName })
+                                && $0.tableName.in(registry.all.map { $0.base.tableName })
                         }
                         .fetch.all(db)
                     var recordTypes: [RecordType] = []
                     for schema in namesAndSchemas {
-                        guard let sql = schema.sql, let table = tablesByName[schema.name]
+                        guard let sql = schema.sql, let table = registry[schema.name]
                         else { continue }
                         func open<T>(
                             _: some SQLite.Sync.Table<T>,
@@ -613,7 +594,7 @@
             }
 
             private func uploadRecordsToCloudKit(tableName: String, db: borrowing SQLite.Connection) throws(Error) {
-                guard let table = self.tablesByName[tableName]
+                guard let table = self.registry[tableName]
                 else { return }
                 func open<T>(_ table: some SQLite.Sync.Table<T>, _ db: borrowing SQLite.Connection) throws(Error) {
                     try uploadRecordsToCloudKit(table: table, db: db)
@@ -630,7 +611,7 @@
                 }
 
                 for (tableName, currentRecordType) in tablesWithChangedSchemas {
-                    guard let table = tablesByName[tableName]
+                    guard let table = registry[tableName]
                     else { continue }
                     func open<T>(_ table: some SQLite.Sync.Table<T>) async throws(Error) {
                         let previousRecordType = previousRecordTypeByTableName[tableName]
@@ -664,9 +645,9 @@
             /// them again.
             package func uninstall() async throws(Error) {
                 try await userDatabase.write { db in
-                    for table in tables.reversed() {
+                    for table in registry.all.reversed() {
                         try table.base
-                            .dropTriggers(defaultZone: defaultZone, privateTables: privateTables, db: db)
+                            .dropTriggers(defaultZone: defaultZone, privates: registry.privates, db: db)
                     }
                     for trigger in SQLite.Sync.Metadata.callbackTriggers(for: self).reversed() {
                         try trigger.drop().execute(db)
@@ -690,7 +671,7 @@
                 try await uninstall()
                 do throws(Error) {
                     try await userDatabase.write { db in
-                        for table in tables {
+                        for table in registry.all {
                             func open<T>(_: some SQLite.Sync.Table<T>, _ db: borrowing SQLite.Connection) {
                                 do throws(Error) {
                                     try SQLite.Sync.Engine.Error.lift { try T.delete().execute(db) }
@@ -878,9 +859,8 @@
         extension SQL.Keyed.Table {
             fileprivate static func createTriggers(
                 foreignKeysByTableName: [String: [ForeignKey]],
-                tablesByName: [String: any SQLite.Sync.Table],
                 defaultZone: CKRecordZone,
-                privateTables: [any SQLite.Sync.Table],
+                privates: Set<String>,
                 db: borrowing SQLite.Connection
             ) throws(SQLite.Sync.Engine.Error) {
                 let parentForeignKey =
@@ -891,7 +871,7 @@
                 for trigger in metadataTriggers(
                     parentForeignKey: parentForeignKey,
                     defaultZone: defaultZone,
-                    privateTables: privateTables
+                    privates: privates
                 ) {
                     try SQLite.Sync.Engine.Error.lift { try trigger.execute(db) }
                 }
@@ -899,13 +879,13 @@
 
             fileprivate static func dropTriggers(
                 defaultZone: CKRecordZone,
-                privateTables: [any SQLite.Sync.Table],
+                privates: Set<String>,
                 db: borrowing SQLite.Connection
             ) throws(SQLite.Sync.Engine.Error) {
                 for trigger in metadataTriggers(
                     parentForeignKey: nil,
                     defaultZone: defaultZone,
-                    privateTables: privateTables
+                    privates: privates
                 )
                 .reversed() {
                     try SQLite.Sync.Engine.Error.lift { try trigger.drop().execute(db) }
@@ -1109,7 +1089,7 @@
                         }
                     #endif
 
-                    guard let table = tablesByName[metadata.recordType]
+                    guard let table = registry[metadata.recordType]
                     else {
                         syncEngine.state.remove(pendingRecordZoneChanges: [.saveRecord(recordID)])
                         missingTable = recordID
@@ -1145,7 +1125,7 @@
                                 recordID: recordID
                             )
                         if let parentRecordName = metadata.parentRecordName,
-                            !privateTables.contains(where: { $0.base.tableName == metadata.recordType })
+                            !registry.privates.contains(metadata.recordType)
                         {
                             record.parent = CKRecord.Reference(
                                 recordID: CKRecord.ID(
@@ -1299,18 +1279,9 @@
                     } catch {
                         surface(error)
                     }
-                    await delegate?.account(changed: changeType, in: self)
+                    await delegate.account(changed: changeType, in: self)
 
                 case .signOut, .switchAccounts:
-                    guard let delegate
-                    else {
-                        do throws(Error) {
-                            try await removeAll()
-                        } catch {
-                            surface(error)
-                        }
-                        return
-                    }
                     await delegate.account(changed: changeType, in: self)
 
                 @unknown default:
@@ -1386,7 +1357,7 @@
                         $0.map(\.1)
                     }
                     for (recordType, primaryKeys) in recordTypes {
-                        guard let table = tablesByName[recordType]
+                        guard let table = registry[recordType]
                         else { continue }
                         func open<T: SQL.Keyed.Table>(
                             _: some SQLite.Sync.Table<T>,
@@ -1414,7 +1385,7 @@
                     )
                     var pendingRecordZoneChanges: [CKSyncEngine.PendingRecordZoneChange] = []
                     for recordType in recordTypes {
-                        guard let table = tablesByName[recordType]
+                        guard let table = registry[recordType]
                         else { continue }
                         func open<T>(_: some SQLite.Sync.Table<T>, _ db: borrowing SQLite.Connection) {
                             do throws(Error) {
@@ -1440,19 +1411,25 @@
                 deletions: [(recordID: CKRecord.ID, recordType: CKRecord.RecordType)] = [],
                 syncEngine: some SyncEngineProtocol
             ) async {
-                let deletedRecordIDsByRecordType = OrderedDictionary(
-                    grouping: deletions.sorted { lhs, rhs in
-                        topologicallyAscending(
-                            lhsTableName: lhs.recordType,
-                            rhsTableName: rhs.recordType,
-                            rootFirst: false
-                        )
-                    },
-                    by: \.recordType
-                )
-                .mapValues { $0.map(\.recordID) }
+                let sortedDeletions = deletions.sorted { lhs, rhs in
+                    topologicallyAscending(
+                        lhsTableName: lhs.recordType,
+                        rhsTableName: rhs.recordType,
+                        rootFirst: false
+                    )
+                }
+                var deletedRecordIDsByRecordType: [(recordType: String, recordIDs: [CKRecord.ID])] = []
+                var positionByRecordType: [String: Int] = [:]
+                for deletion in sortedDeletions {
+                    if let position = positionByRecordType[deletion.recordType] {
+                        deletedRecordIDsByRecordType[position].recordIDs.append(deletion.recordID)
+                    } else {
+                        positionByRecordType[deletion.recordType] = deletedRecordIDsByRecordType.count
+                        deletedRecordIDsByRecordType.append((deletion.recordType, [deletion.recordID]))
+                    }
+                }
                 for (recordType, recordIDs) in deletedRecordIDsByRecordType {
-                    if let table = tablesByName[recordType] {
+                    if let table = registry[recordType] {
                         func open<T>(_: some SQLite.Sync.Table<T>) async {
                             do throws(Error) {
                                 try await userDatabase.write { db in
@@ -1689,7 +1666,7 @@
                     case .referenceViolation:
                         guard
                             let recordPrimaryKey = failedRecord.recordID.recordPrimaryKey,
-                            let table = tablesByName[failedRecord.recordType],
+                            let table = registry[failedRecord.recordType],
                             foreignKeysByTableName[table.base.tableName]?.count == 1,
                             let foreignKey = foreignKeysByTableName[table.base.tableName]?.first
                         else {
@@ -1757,7 +1734,7 @@
                     case .permissionFailure:
                         guard
                             let recordPrimaryKey = failedRecord.recordID.recordPrimaryKey,
-                            let table = tablesByName[failedRecord.recordType]
+                            let table = registry[failedRecord.recordType]
                         else { continue }
                         func open<T>(_: some SQLite.Sync.Table<T>) async throws(Error) {
                             do throws(Error) {
@@ -1939,7 +1916,7 @@
                         } onConflict: {
                             ($0.recordPrimaryKey, $0.recordType)
                         } doUpdate: {
-                            if tablesByName[serverRecord.recordType] == nil {
+                            if registry[serverRecord.recordType] == nil {
                                 $0.setLastKnownServerRecord(serverRecord)
                             } else {
                                 $0.zoneName = serverRecord.recordID.zoneID.zoneName
@@ -1951,7 +1928,7 @@
 
                     guard
                         let metadata = try Error.lift({ try SQLite.Sync.Metadata.find(serverRecord.recordID).fetch.one(db) }),
-                        let table = tablesByName[serverRecord.recordType]
+                        let table = registry[serverRecord.recordType]
                     else {
                         return
                     }
@@ -2259,7 +2236,7 @@
         extension SQLite.Sync.Engine {
 
             fileprivate func validateSchema() throws(Error) {
-                let tableNames = Set(tables.map { $0.base.tableName })
+                let tableNames = Set(registry.all.map { $0.base.tableName })
                 for tableName in tableNames {
                     if tableName.contains(":") {
                         throw SQLite.Sync.Engine.Error.schema(
@@ -2272,7 +2249,7 @@
                 }
                 try userDatabase.read { db in
                     for (tableName, foreignKeys) in foreignKeysByTableName {
-                        let invalidForeignKey = foreignKeys.first(where: { tablesByName[$0.table] == nil })
+                        let invalidForeignKey = foreignKeys.first(where: { registry[$0.table] == nil })
                         if let invalidForeignKey {
                             throw SQLite.Sync.Engine.Error.schema(
                                 SQLite.Sync.Engine.Schema.Error(
@@ -2304,7 +2281,7 @@
                         }
                     }
 
-                    for table in tables {
+                    for table in registry.all {
                         func open<T>(_: some SQLite.Sync.Table<T>, _ db: borrowing SQLite.Connection) throws(Error) {
                             let columnsWithUniqueConstraints = try SQLite.Sync.Engine.Error.lift {
                                 try SQLite.Pragma.Index.List<T>
@@ -2329,49 +2306,33 @@
             }
         }
 
-        private struct HashableSynchronizedTable: Hashable {
-            let type: any SQLite.Sync.Table
-            init(_ type: any SQLite.Sync.Table) {
-                self.type = type
-            }
-        }
-
+        /// The position of each table that references another synchronized table, after every table it references.
         private func topologicalOrder(
-            userDatabase: UserDatabase,
-            tables: [any SQLite.Sync.Table],
-            tablesByName: [String: any SQLite.Sync.Table]
+            names: [String],
+            foreignKeysByTableName: [String: [ForeignKey]]
         ) throws(SQLite.Sync.Engine.Error) -> [String: Int] {
-            let referencedTablesByTable = try userDatabase.read { db in
-                var dependencies: OrderedDictionary<HashableSynchronizedTable, [any SQLite.Sync.Table]> =
-                    [:]
-                for table in tables {
-                    func open<T>(_: some SQLite.Sync.Table<T>, _ db: borrowing SQLite.Connection) throws(SQLite.Sync.Engine.Error) -> [String] {
-                        try SQLite.Sync.Engine.Error.lift {
-                            try SQLite.Pragma.Foreign.Key.List<T>
-                                .order(by: \.table)
-                                .select(\.table)
-                                .fetch.all(db)
-                        }
-                    }
-                    let toTables = try open(table, db)
-                    for toTable in toTables {
-                        guard let toTableType = tablesByName[toTable]
-                        else { continue }
-                        dependencies[HashableSynchronizedTable(table), default: []].append(toTableType)
-                    }
-                }
-                return dependencies
+            let synchronized = Set(names)
+            var referenced: [String] = []
+            var referencedTablesByTable: [String: [String]] = [:]
+            for name in names {
+                let dependencies = (foreignKeysByTableName[name] ?? [])
+                    .map(\.table)
+                    .sorted()
+                    .filter { synchronized.contains($0) }
+                guard !dependencies.isEmpty else { continue }
+                referenced.append(name)
+                referencedTablesByTable[name] = dependencies
             }
 
-            var visited = Set<HashableSynchronizedTable>()
-            var marked = Set<HashableSynchronizedTable>()
+            var visited = Set<String>()
+            var marked = Set<String>()
             var result: [String: Int] = [:]
-            for table in referencedTablesByTable.keys {
+            for table in referenced {
                 try visit(table: table)
             }
             return result
 
-            func visit(table: HashableSynchronizedTable) throws(SQLite.Sync.Engine.Error) {
+            func visit(table: String) throws(SQLite.Sync.Engine.Error) {
                 guard !visited.contains(table)
                 else { return }
                 guard !marked.contains(table)
@@ -2388,11 +2349,11 @@
 
                 marked.insert(table)
                 for dependency in referencedTablesByTable[table] ?? [] {
-                    try visit(table: HashableSynchronizedTable(dependency))
+                    try visit(table: dependency)
                 }
                 marked.remove(table)
                 visited.insert(table)
-                result[table.type.base.tableName] = result.count
+                result[table] = result.count
             }
         }
 
@@ -2514,14 +2475,6 @@
             }
         #endif
 
-        extension HashableSynchronizedTable {
-            func hash(into hasher: inout Hasher) {
-                hasher.combine(ObjectIdentifier(type.base))
-            }
-            static func == (lhs: Self, rhs: Self) -> Bool {
-                lhs.type.base == rhs.type.base
-            }
-        }
     #endif
 
 #endif

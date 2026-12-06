@@ -28,7 +28,6 @@ let package = Package(
         .trait(name: "Dependencies", description: "The ambient database as a dependency value"),
     ],
     dependencies: [
-        .package(url: "https://github.com/apple/swift-collections.git", from: "1.1.2"),
         .package(
             url: "https://github.com/rule-codes/sql",
             branch: "main",
@@ -90,8 +89,7 @@ let package = Package(
             dependencies: [
                 .target(name: "SQLite SQL"),
                 .target(name: "SQLite Shims"),
-                .product(name: "Thread Executor", package: "thread"),
-                .product(name: "Thread Actor", package: "thread"),
+                .product(name: "Thread", package: "thread"),
                 .product(name: "Path", package: "path"),
                 .product(name: "SQL", package: "sql"),
                 .product(name: "SQL Macros", package: "sql"),
@@ -128,7 +126,6 @@ let package = Package(
                 .product(name: "Time", package: "time"),
                 .product(name: "Time Foundation Integration", package: "time"),
                 .product(name: "IETF RFC 4122", package: "ietf-rfc-4122"),
-                .product(name: "OrderedCollections", package: "swift-collections"),
                 .product(name: "Tagged", package: "tagged"),
             ],
             path: "Sources/SQLite CloudKit"
@@ -173,8 +170,7 @@ let package = Package(
                 .product(name: "File System", package: "file-system"),
                 .product(name: "SQL", package: "sql"),
                 .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
-                .product(name: "Thread Executor", package: "thread"),
-                .product(name: "Thread Actor", package: "thread"),
+                .product(name: "Thread", package: "thread"),
             ],
             path: "Benchmarks/SQLite Benchmark"
         ),
@@ -246,9 +242,3 @@ for target in package.targets where ![.system, .binary, .plugin, .macro].contain
         ]
 }
 
-// rule-codes/sqlite#3: in SQLite CloudKit the compiler reports a package import as unused where a
-// macro expansion or a package declaration uses it. Until that issue closes, that one diagnostic
-// stays a warning in that target; this block goes when the issue closes.
-for target in package.targets where target.name == "SQLite CloudKit" {
-    target.swiftSettings = (target.swiftSettings ?? []) + [.treatWarning("UnusedImportAccess", as: .warning)]
-}

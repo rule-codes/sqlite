@@ -1,15 +1,14 @@
 internal import ISO_9075_Call_Level_Interface
 internal import SQLite_SQL
 internal import Synchronization
-internal import Thread_Actor
-internal import Thread_Executor
+internal import Thread
 
 extension SQLite {
     /// One connection and the one thread that runs asynchronous reads or writes on it: an actor whose executor is a
     /// thread of its own. A read or a write hops here, so SQLite's blocking calls never hold a thread of the
     /// cooperative pool, and the calls on one connection queue in order.
     actor Worker {
-        nonisolated let executor: Kernel.Thread.Executor
+        nonisolated let executor: Thread.Executor
         nonisolated let slot: SQLite.Connection.Slot
 
         /// The worker that copies the log back beside this one, which is then the writer; `nil` when the
@@ -24,7 +23,7 @@ extension SQLite {
         private var copied = 0
 
         init(slot: SQLite.Connection.Slot, checkpointer: Worker? = nil) {
-            self.executor = Kernel.Thread.Executor()
+            self.executor = Thread.Executor()
             self.slot = slot
             self.checkpointer = checkpointer
         }

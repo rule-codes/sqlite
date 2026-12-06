@@ -2,7 +2,6 @@
     #if canImport(CloudKit)
         package import CloudKit
         package import SQLite_CloudKit
-        import OrderedCollections
         package import Synchronization
         package import SQLite_SQL
 

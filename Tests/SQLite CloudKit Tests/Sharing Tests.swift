@@ -63,7 +63,7 @@
                       table: nil,
                       primaryKey: nil,
                       reason: .syncEngineNotRunning,
-                      debugDescription: "Sync engine is not running. Make sure engine is running by invoking the \'start()\' method, or using the \'startImmediately\' argument when initializing the engine."
+                      debugDescription: "Sync engine is not running. Make sure engine is running by invoking the \'start()\' method, or using the \'start\' argument when initializing the engine."
                     ))
                     """#
                 }

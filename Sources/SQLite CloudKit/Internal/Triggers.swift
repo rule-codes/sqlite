@@ -10,29 +10,29 @@
             static func metadataTriggers(
                 parentForeignKey: ForeignKey?,
                 defaultZone: CKRecordZone,
-                privateTables: [any SQLite.Sync.Table]
+                privates: Set<String>
             ) -> [SQLite.Temporary.Trigger<Self>] {
                 [
                     afterInsert(
                         parentForeignKey: parentForeignKey,
                         defaultZone: defaultZone,
-                        privateTables: privateTables
+                        privates: privates
                     ),
                     afterUpdate(
                         parentForeignKey: parentForeignKey,
                         defaultZone: defaultZone,
-                        privateTables: privateTables
+                        privates: privates
                     ),
                     afterDeleteFromUser(
                         parentForeignKey: parentForeignKey,
                         defaultZone: defaultZone,
-                        privateTables: privateTables
+                        privates: privates
                     ),
                     afterDeleteFromSyncEngine,
                     afterPrimaryKeyChange(
                         parentForeignKey: parentForeignKey,
                         defaultZone: defaultZone,
-                        privateTables: privateTables
+                        privates: privates
                     ),
                 ]
             }
@@ -40,7 +40,7 @@
             fileprivate static func afterPrimaryKeyChange(
                 parentForeignKey: ForeignKey?,
                 defaultZone: CKRecordZone,
-                privateTables: [any SQLite.Sync.Table]
+                privates: Set<String>
             ) -> SQLite.Temporary.Trigger<Self> {
                 trigger(
                     "\(String.sqliteCloudKitSchemaName)_after_primary_key_change_on_\(tableName)",
@@ -50,7 +50,7 @@
                             alias: new,
                             parentForeignKey: parentForeignKey,
                             defaultZone: defaultZone,
-                            privateTables: privateTables
+                            privates: privates
                         )
                         SQLite.Sync.Metadata
                             .where {
@@ -67,7 +67,7 @@
             fileprivate static func afterInsert(
                 parentForeignKey: ForeignKey?,
                 defaultZone: CKRecordZone,
-                privateTables: [any SQLite.Sync.Table]
+                privates: Set<String>
             ) -> SQLite.Temporary.Trigger<Self> {
                 trigger(
                     "\(String.sqliteCloudKitSchemaName)_after_insert_on_\(tableName)",
@@ -77,13 +77,13 @@
                             alias: new,
                             parentForeignKey: parentForeignKey,
                             defaultZone: defaultZone,
-                            privateTables: privateTables
+                            privates: privates
                         )
                         SQLite.Sync.Metadata.insert(
                             new: new,
                             parentForeignKey: parentForeignKey,
                             defaultZone: defaultZone,
-                            privateTables: privateTables
+                            privates: privates
                         )
                     }
                 )
@@ -92,7 +92,7 @@
             fileprivate static func afterUpdate(
                 parentForeignKey: ForeignKey?,
                 defaultZone: CKRecordZone,
-                privateTables: [any SQLite.Sync.Table]
+                privates: Set<String>
             ) -> SQLite.Temporary.Trigger<Self> {
                 trigger(
                     "\(String.sqliteCloudKitSchemaName)_after_update_on_\(tableName)",
@@ -102,19 +102,19 @@
                             alias: new,
                             parentForeignKey: parentForeignKey,
                             defaultZone: defaultZone,
-                            privateTables: privateTables
+                            privates: privates
                         )
                         SQLite.Sync.Metadata.insert(
                             new: new,
                             parentForeignKey: parentForeignKey,
                             defaultZone: defaultZone,
-                            privateTables: privateTables
+                            privates: privates
                         )
                         SQLite.Sync.Metadata.update(
                             new: new,
                             parentForeignKey: parentForeignKey,
                             defaultZone: defaultZone,
-                            privateTables: privateTables
+                            privates: privates
                         )
                     }
                 )
@@ -123,7 +123,7 @@
             fileprivate static func afterDeleteFromUser(
                 parentForeignKey: ForeignKey?,
                 defaultZone: CKRecordZone,
-                privateTables: [any SQLite.Sync.Table]
+                privates: Set<String>
             )
                 -> SQLite.Temporary.Trigger<
                     Self
@@ -137,7 +137,7 @@
                             alias: old,
                             parentForeignKey: parentForeignKey,
                             defaultZone: defaultZone,
-                            privateTables: privateTables
+                            privates: privates
                         )
                         SQLite.Sync.Metadata
                             .where {
@@ -174,13 +174,13 @@
                 new: SQL::SQL.Aliased<T, Name>.TableColumns,
                 parentForeignKey: ForeignKey?,
                 defaultZone: CKRecordZone,
-                privateTables: [any SQLite.Sync.Table]
+                privates: Set<String>
             ) -> some SQL::SQL.Statement {
                 let (parentRecordPrimaryKey, parentRecordType, zoneName, ownerName) = parentFields(
                     alias: new,
                     parentForeignKey: parentForeignKey,
                     defaultZone: defaultZone,
-                    privateTables: privateTables
+                    privates: privates
                 )
                 let defaultZoneName = #sql(
                     "\(text: defaultZone.zoneID.zoneName)",
@@ -216,13 +216,13 @@
                 new: SQL::SQL.Aliased<T, Name>.TableColumns,
                 parentForeignKey: ForeignKey?,
                 defaultZone: CKRecordZone,
-                privateTables: [any SQLite.Sync.Table]
+                privates: Set<String>
             ) -> some SQL::SQL.Statement {
                 let (parentRecordPrimaryKey, parentRecordType, zoneName, ownerName) = parentFields(
                     alias: new,
                     parentForeignKey: parentForeignKey,
                     defaultZone: defaultZone,
-                    privateTables: privateTables
+                    privates: privates
                 )
                 return Self.where {
                     $0.recordPrimaryKey.eq(#sql("\(new.primaryKey)"))
@@ -370,7 +370,7 @@
             alias: SQL::SQL.Aliased<Base, Name>.TableColumns,
             parentForeignKey: ForeignKey?,
             defaultZone: CKRecordZone,
-            privateTables: [any SQLite.Sync.Table]
+            privates: Set<String>
         ) -> (
             parentRecordPrimaryKey: SQL.Expression<String>?,
             parentRecordType: SQL.Expression<String>?,
@@ -379,7 +379,7 @@
         ) {
             let zoneNameOverride: SQL.Expression<String?>
             let ownerNameOverride: SQL.Expression<String?>
-            if privateTables.contains(where: { $0.base.tableName == Base.tableName }) {
+            if privates.contains(Base.tableName) {
                 zoneNameOverride = #sql("\(text: defaultZone.zoneID.zoneName)")
                 ownerNameOverride = #sql("\(text: defaultZone.zoneID.ownerName)")
             } else {
@@ -433,13 +433,13 @@
             alias: SQL::SQL.Aliased<Base, Name>.TableColumns,
             parentForeignKey: ForeignKey?,
             defaultZone: CKRecordZone,
-            privateTables: [any SQLite.Sync.Table]
+            privates: Set<String>
         ) -> some SQL::SQL.Statement<Never> {
             let (parentRecordPrimaryKey, parentRecordType, _, _) = parentFields(
                 alias: alias,
                 parentForeignKey: parentForeignKey,
                 defaultZone: defaultZone,
-                privateTables: privateTables
+                privates: privates
             )
 
             return SQL.With {

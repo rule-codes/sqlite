@@ -7,7 +7,6 @@
         public import SQLite
         public import SQLite_CloudKit
         public import SQLite_SQL
-        import OrderedCollections
         import Synchronization
 
         extension SQLite.Sync.Engine {
@@ -34,14 +33,10 @@
                 repeat (each T2).PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
                 repeat (each T2).TableColumns.PrimaryColumn: SQL.Columns.Writable
             {
-                var allTables: [any SQLite.Sync.Table] = []
-                var allPrivateTables: [any SQLite.Sync.Table] = []
-                for table in repeat each tables {
-                    allTables.append(SQLite.Sync.Entry(for: table))
-                }
-                for privateTable in repeat each privateTables {
-                    allPrivateTables.append(SQLite.Sync.Entry(for: privateTable))
-                }
+                let registry = SQLite.Sync.Registry(
+                    tables: repeat each tables,
+                    privateTables: repeat each privateTables
+                )
                 let userDatabase = UserDatabase(database: database)
                 let privateDatabase = SQLite.Sync.Engine.Mock.Database(databaseScope: .private, files: files)
                 let sharedDatabase = SQLite.Sync.Engine.Mock.Database(databaseScope: .shared, files: files)
@@ -71,9 +66,8 @@
                     },
                     userDatabase: userDatabase,
                     logger: logger,
-                    delegate: nil,
-                    tables: allTables,
-                    privateTables: allPrivateTables,
+                    delegate: SQLite.Sync.Engine.Reset(),
+                    tables: registry,
                     files: files,
                     now: now,
                     uuid: uuid,

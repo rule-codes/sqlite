@@ -484,8 +484,7 @@
                     let relaunchedSyncEngine = try await SQLite.Sync.Engine(
                         container: container,
                         userDatabase: userDatabase,
-                        tables: syncEngine.tables,
-                        privateTables: syncEngine.privateTables
+                        tables: syncEngine.registry
                     )
                     let recordTypesAfterMigration = try await syncEngine.metadatabase.read { db in
                         try RecordType.order(by: \.tableName).fetch.all(db)
@@ -515,8 +514,7 @@
                     let relaunchedSyncEngine = try await SQLite.Sync.Engine(
                         container: container,
                         userDatabase: userDatabase,
-                        tables: syncEngine.tables + [SQLite.Sync.Entry(for: Foo.self)],
-                        privateTables: syncEngine.privateTables
+                        tables: syncEngine.registry.adding(Foo.self)
                     )
                     try await relaunchedSyncEngine.process(zoneChangesIn: .private)
                     await snapshot(as: .state) {

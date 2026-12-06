@@ -9,7 +9,7 @@
                 init() {
                     rawValue = nil
                 }
-                init(private: any SyncEngineProtocol, shared: any SyncEngineProtocol) {
+                init(private: some SyncEngineProtocol, shared: some SyncEngineProtocol) {
                     rawValue = (`private`, shared)
                 }
             }

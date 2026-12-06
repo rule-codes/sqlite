@@ -1,9 +1,8 @@
-import Thread_Actor
-import Thread_Executor
+import Thread
 
 /// An actor on a thread of its own, as the driver's connections are, that counts.
 actor Idle {
-    nonisolated let executor = Kernel.Thread.Executor()
+    nonisolated let executor = Thread.Executor()
     var count = 0
 }
 

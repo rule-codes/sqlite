@@ -39,7 +39,7 @@
                 accountStatus: CKAccountStatus = .available,
                 attachMetadatabase: Bool = false,
                 startImmediately: Bool = true,
-                delegate: (any SQLite.Sync.Engine.Delegate)? = nil,
+                delegate: some SQLite.Sync.Engine.Delegate = SQLite.Sync.Engine.Reset(),
                 context: SQLite.Sync.Engine.Context = .test,
                 prepareDatabase: @Sendable (UserDatabase) async throws -> Void = { _ in }
             ) async throws {
@@ -197,7 +197,7 @@
         >(
             container: SQLite.Sync.Engine.Mock.Container,
             userDatabase: UserDatabase,
-            delegate: (any SQLite.Sync.Engine.Delegate)? = nil,
+            delegate: some SQLite.Sync.Engine.Delegate = SQLite.Sync.Engine.Reset(),
             tables: repeat (each T1).Type,
             privateTables: repeat (each T2).Type,
             startImmediately: Bool = true,
@@ -215,20 +215,15 @@
             repeat (each T2).PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
             repeat (each T2).TableColumns.PrimaryColumn: SQL.Columns.Writable
         {
-            var allTables: [any SQLite.Sync.Table] = []
-            var allPrivateTables: [any SQLite.Sync.Table] = []
-            for table in repeat each tables {
-                allTables.append(SQLite.Sync.Entry(for: table))
-            }
-            for privateTable in repeat each privateTables {
-                allPrivateTables.append(SQLite.Sync.Entry(for: privateTable))
-            }
+            let registry = SQLite.Sync.Registry(
+                tables: repeat each tables,
+                privateTables: repeat each privateTables
+            )
             try await self.init(
                 container: container,
                 userDatabase: userDatabase,
                 delegate: delegate,
-                tables: allTables,
-                privateTables: allPrivateTables,
+                tables: registry,
                 startImmediately: startImmediately,
                 files: files,
                 now: now,
@@ -241,9 +236,8 @@
         convenience init(
             container: SQLite.Sync.Engine.Mock.Container,
             userDatabase: UserDatabase,
-            delegate: (any SQLite.Sync.Engine.Delegate)? = nil,
-            tables: [any SQLite.Sync.Table],
-            privateTables: [any SQLite.Sync.Table] = [],
+            delegate: some SQLite.Sync.Engine.Delegate = SQLite.Sync.Engine.Reset(),
+            tables: SQLite.Sync.Registry,
             startImmediately: Bool = true,
             files: SQLite.Sync.Memory = SQLite.Sync.Memory(),
             now: @escaping @Sendable () -> Date = { Date(timeIntervalSince1970: 0) },
@@ -274,7 +268,6 @@
                 logger: Logger(.disabled),
                 delegate: delegate,
                 tables: tables,
-                privateTables: privateTables,
                 files: files,
                 now: now,
                 uuid: uuid,
