@@ -6,6 +6,7 @@
     import SQL_Macros
     import SQLite
     @testable import SQLite_CloudKit
+    @_spi(Testing) import SQLite_CloudKit_Test_Support
     import Testing
 
     @Suite(.timeLimit(.minutes(5))) struct `Metadatabase Tests` {

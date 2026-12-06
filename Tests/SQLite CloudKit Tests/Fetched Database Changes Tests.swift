@@ -3,6 +3,7 @@
     import SQL
     import SQLite
     import SQLite_CloudKit
+    @_spi(Testing) import SQLite_CloudKit_Test_Support
     import Testing
     import Tests_Inline_Snapshot
 
@@ -76,8 +77,8 @@
                     container
                 } matches: {
                     """
-                    MockCloudContainer(
-                      privateCloudDatabase: MockCloudDatabase(
+                    Container(
+                      privateCloudDatabase: Database(
                         databaseScope: .private,
                         storage: [
                           [0]: CKRecord(
@@ -138,7 +139,7 @@
                           )
                         ]
                       ),
-                      sharedCloudDatabase: MockCloudDatabase(
+                      sharedCloudDatabase: Database(
                         databaseScope: .shared,
                         storage: []
                       )

@@ -5,6 +5,7 @@
     import SQL
     import SQLite
     import SQLite_CloudKit
+    @_spi(Testing) import SQLite_CloudKit_Test_Support
     import Testing
 
     extension SQL.Keyed.Table where PrimaryKey.QueryOutput: SQLite.Sync.Identifier {
@@ -113,7 +114,7 @@
         }
     }
 
-    extension MockSyncEngine {
+    extension SQLite.Sync.Engine.Mock.Engine {
         func assertFetchChangesScopes(
             _ scopes: [CKSyncEngine.FetchChangesOptions.Scope],
             sourceLocation: SourceLocation = #_sourceLocation
@@ -135,7 +136,7 @@
         }
     }
 
-    extension MockSyncEngineState {
+    extension SQLite.Sync.Engine.Mock.Engine.State {
         func assertPendingRecordZoneChanges(
             _ changes: Set<CKSyncEngine.PendingRecordZoneChange>,
             sourceLocation: SourceLocation = #_sourceLocation

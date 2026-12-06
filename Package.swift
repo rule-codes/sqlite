@@ -18,6 +18,7 @@ let package = Package(
         .library(name: "SQLite SwiftUI", targets: ["SQLite SwiftUI"]),
         .library(name: "SQLite CloudKit", targets: ["SQLite CloudKit"]),
         .library(name: "SQLite CloudKit UIKit", targets: ["SQLite CloudKit UIKit"]),
+        .library(name: "SQLite CloudKit Test Support", targets: ["SQLite CloudKit Test Support"]),
         .library(name: "SQLite Test Support", targets: ["SQLite Test Support"]),
     ],
     traits: [
@@ -139,6 +140,13 @@ let package = Package(
             ],
             path: "Sources/SQLite CloudKit UIKit"
         ),
+        .target(
+            name: "SQLite CloudKit Test Support",
+            dependencies: [
+                .target(name: "SQLite CloudKit")
+            ],
+            path: "Sources/SQLite CloudKit Test Support"
+        ),
         .macro(
             name: "SQLite Macros Implementation",
             dependencies: [
@@ -176,6 +184,7 @@ let package = Package(
                 .target(name: "SQLite"),
                 .target(name: "SQLite SwiftUI"),
                 .target(name: "SQLite CloudKit", condition: .when(traits: ["CloudKit"])),
+                .target(name: "SQLite CloudKit Test Support", condition: .when(traits: ["CloudKit"])),
                 .product(name: "SQL", package: "sql"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Path", package: "path"),
@@ -200,6 +209,7 @@ let package = Package(
                 .product(name: "Path", package: "path"),
                 .target(name: "SQLite CloudKit"),
                 .target(name: "SQLite CloudKit UIKit"),
+                .target(name: "SQLite CloudKit Test Support"),
                 .target(name: "SQLite Test Support"),
                 .product(name: "SQL Macros", package: "sql"),
                 .product(name: "Tests Inline Snapshot", package: "tests"),

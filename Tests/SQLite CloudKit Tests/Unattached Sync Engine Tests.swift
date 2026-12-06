@@ -4,6 +4,7 @@
     import SQLite
     import Path
     import SQLite_CloudKit
+    @_spi(Testing) import SQLite_CloudKit_Test_Support
     import Testing
 
     @MainActor
@@ -15,10 +16,10 @@
                 )
             )
             _ = try await SQLite.Sync.Engine(
-                container: MockCloudContainer(
+                container: SQLite.Sync.Engine.Mock.Container(
                     containerIdentifier: "iCloud.org.swift-institute.SQLite.Testing",
-                    privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
-                    sharedCloudDatabase: MockCloudDatabase(databaseScope: .shared)
+                    privateCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .private),
+                    sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .shared)
                 ),
                 userDatabase: UserDatabase(database: database),
                 tables: []

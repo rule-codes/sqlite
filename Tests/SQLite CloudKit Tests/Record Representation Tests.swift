@@ -3,6 +3,7 @@
     import SQL
     import SQLite
     import SQLite_CloudKit
+    @_spi(Testing) import SQLite_CloudKit_Test_Support
     import Testing
 
     /// A record's change tag survives its stored representation. Encoded as an integer, the unarchiver refused it as

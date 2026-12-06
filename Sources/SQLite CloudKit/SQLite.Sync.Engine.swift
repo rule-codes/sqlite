@@ -68,8 +68,7 @@
                     files: some SQLite.Sync.Files = SQLite.Sync.Disk(),
                     now: @escaping @Sendable () -> Date = Date.init,
                     uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = IETF.RFC.`4122`.UUID.random,
-                    clock: some Clock<Duration> = ContinuousClock(),
-                    context: Context = .live
+                    clock: some Clock<Duration> = ContinuousClock()
                 ) async throws(Error)
                 where
                     repeat (each T1).PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
@@ -80,7 +79,6 @@
                     let containerIdentifier =
                         containerIdentifier
                         ?? ModelConfiguration(groupContainer: .automatic).cloudKitContainerIdentifier
-                        ?? (context != .live ? "container" : nil)
                     var allTables: [any SQLite.Sync.Table] = []
                     var allPrivateTables: [any SQLite.Sync.Table] = []
                     for table in repeat each tables {
@@ -90,52 +88,6 @@
                         allPrivateTables.append(SQLite.Sync.Entry(for: privateTable))
                     }
                     let userDatabase = UserDatabase(database: database)
-
-                    guard context == .live
-                    else {
-                        let privateDatabase = MockCloudDatabase(databaseScope: .private, files: files)
-                        let sharedDatabase = MockCloudDatabase(databaseScope: .shared, files: files)
-                        let container = MockCloudContainer(
-                            containerIdentifier: containerIdentifier ?? "iCloud.org.swift-institute.SQLite.tests",
-                            privateCloudDatabase: privateDatabase,
-                            sharedCloudDatabase: sharedDatabase
-                        )
-                        privateDatabase.set(container: container)
-                        sharedDatabase.set(container: container)
-                        try await self.init(
-                            container: container,
-                            defaultZone: defaultZone,
-                            defaultSyncEngines: { _, syncEngine in
-                                (
-                                    private: MockSyncEngine(
-                                        database: privateDatabase,
-                                        parent: syncEngine,
-                                        state: MockSyncEngineState()
-                                    ),
-                                    shared: MockSyncEngine(
-                                        database: sharedDatabase,
-                                        parent: syncEngine,
-                                        state: MockSyncEngineState()
-                                    )
-                                )
-                            },
-                            userDatabase: userDatabase,
-                            logger: logger,
-                            delegate: delegate,
-                            tables: allTables,
-                            privateTables: allPrivateTables,
-                            files: files,
-                            now: now,
-                            uuid: uuid,
-                            clock: clock,
-                            context: context
-                        )
-                        try await install()
-                        if startImmediately ?? (context != .test) {
-                            _ = try launch()
-                        }
-                        return
-                    }
 
                     guard let containerIdentifier else {
                         throw SQLite.Sync.Engine.Error.schema(.noCloudKitContainer)
@@ -186,10 +138,10 @@
                         now: now,
                         uuid: uuid,
                         clock: clock,
-                        context: context
+                        context: .live
                     )
                     try await install()
-                    if startImmediately ?? (context != .test) {
+                    if startImmediately ?? true {
                         _ = try launch()
                     }
                 }
@@ -423,7 +375,7 @@
                 }
             }
 
-            private func launch() throws(Error) -> Task<Void, Never> {
+            package func launch() throws(Error) -> Task<Void, Never> {
                 guard !isRunning else { return Task {} }
                 observationRegistrar.withMutation(of: self, keyPath: \.isRunning) {
                     engines.withLock {

@@ -1,6 +1,7 @@
 #if CloudKit
     #if canImport(CloudKit)
         public import CloudKit
+        public import SQLite_CloudKit
         import OSLog
         public import SQL
         import IETF_RFC_4122
@@ -13,15 +14,15 @@
             /// they cannot show two devices converging. For tests only.
             @_spi(Testing)
             public final class Mock: Sendable {
-                package let container: MockCloudContainer
+                package let container: SQLite.Sync.Engine.Mock.Container
                 package let files = SQLite.Sync.Memory()
 
                 /// - Parameter identifier: The container's identifier; a new one of its own when nil.
                 public init(identifier: String? = nil) {
                     let identifier = identifier ?? "iCloud.org.swift-institute.SQLite.Mock.\(IETF.RFC.`4122`.UUID.random())"
-                    let privateDatabase = MockCloudDatabase(databaseScope: .private, files: files)
-                    let sharedDatabase = MockCloudDatabase(databaseScope: .shared, files: files)
-                    container = MockCloudContainer(
+                    let privateDatabase = SQLite.Sync.Engine.Mock.Database(databaseScope: .private, files: files)
+                    let sharedDatabase = SQLite.Sync.Engine.Mock.Database(databaseScope: .shared, files: files)
+                    container = SQLite.Sync.Engine.Mock.Container(
                         containerIdentifier: identifier,
                         privateCloudDatabase: privateDatabase,
                         sharedCloudDatabase: sharedDatabase
@@ -90,15 +91,15 @@
                     defaultZone: defaultZone,
                     defaultSyncEngines: { _, syncEngine in
                         (
-                            private: MockSyncEngine(
+                            private: SQLite.Sync.Engine.Mock.Engine(
                                 database: container.privateCloudDatabase,
                                 parent: syncEngine,
-                                state: MockSyncEngineState()
+                                state: SQLite.Sync.Engine.Mock.Engine.State()
                             ),
-                            shared: MockSyncEngine(
+                            shared: SQLite.Sync.Engine.Mock.Engine(
                                 database: container.sharedCloudDatabase,
                                 parent: syncEngine,
-                                state: MockSyncEngineState()
+                                state: SQLite.Sync.Engine.Mock.Engine.State()
                             )
                         )
                     },

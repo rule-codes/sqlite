@@ -7,6 +7,7 @@
     import SQL
     import SQLite
     public import SQLite_CloudKit
+    @_spi(Testing) import SQLite_CloudKit_Test_Support
     import Testing
 
     /// Raises the limit of open files, once. Every test opens a user database and a metadatabase, and the tests run
@@ -21,7 +22,7 @@
     @Suite(.timeLimit(.minutes(5)))
     class Fixture: @unchecked Sendable {
         let userDatabase: UserDatabase
-        let container: MockCloudContainer
+        let container: SQLite.Sync.Engine.Mock.Container
         let syncEngine: SQLite.Sync.Engine
         let memory: SQLite.Sync.Memory
         let notificationCenter: NotificationCenter
@@ -53,9 +54,9 @@
                 )
             )
             try await prepareDatabase(userDatabase)
-            let privateDatabase = MockCloudDatabase(databaseScope: .private, files: files)
-            let sharedDatabase = MockCloudDatabase(databaseScope: .shared, files: files)
-            let container = MockCloudContainer(
+            let privateDatabase = SQLite.Sync.Engine.Mock.Database(databaseScope: .private, files: files)
+            let sharedDatabase = SQLite.Sync.Engine.Mock.Database(databaseScope: .shared, files: files)
+            let container = SQLite.Sync.Engine.Mock.Container(
                 accountStatus: accountStatus,
                 containerIdentifier: containerIdentifier,
                 privateCloudDatabase: privateDatabase,
@@ -192,7 +193,7 @@
             each T1: SQL.Keyed.Table & SendableMetatype,
             each T2: SQL.Keyed.Table & SendableMetatype
         >(
-            container: MockCloudContainer,
+            container: SQLite.Sync.Engine.Mock.Container,
             userDatabase: UserDatabase,
             delegate: (any SQLite.Sync.Engine.Delegate)? = nil,
             tables: repeat (each T1).Type,
@@ -236,7 +237,7 @@
         }
 
         convenience init(
-            container: MockCloudContainer,
+            container: SQLite.Sync.Engine.Mock.Container,
             userDatabase: UserDatabase,
             delegate: (any SQLite.Sync.Engine.Delegate)? = nil,
             tables: [any SQLite.Sync.Table],
@@ -255,15 +256,15 @@
                 defaultZone: Self.defaultTestZone,
                 defaultSyncEngines: { _, syncEngine in
                     (
-                        private: MockSyncEngine(
+                        private: SQLite.Sync.Engine.Mock.Engine(
                             database: container.privateCloudDatabase,
                             parent: syncEngine,
-                            state: MockSyncEngineState()
+                            state: SQLite.Sync.Engine.Mock.Engine.State()
                         ),
-                        shared: MockSyncEngine(
+                        shared: SQLite.Sync.Engine.Mock.Engine(
                             database: container.sharedCloudDatabase,
                             parent: syncEngine,
-                            state: MockSyncEngineState()
+                            state: SQLite.Sync.Engine.Mock.Engine.State()
                         )
                     )
                 },

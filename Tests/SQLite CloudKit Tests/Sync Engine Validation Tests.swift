@@ -7,6 +7,7 @@
     import SQL_Macros
     import SQLite
     import SQLite_CloudKit
+    @_spi(Testing) import SQLite_CloudKit_Test_Support
     import Testing
     import Tests_Inline_Snapshot
 
@@ -41,10 +42,10 @@
                 await #expect(throws: (any Swift.Error).self) {
                     let database = try SQLite.Database()
                     _ = try await SQLite.Sync.Engine(
-                        container: MockCloudContainer(
+                        container: SQLite.Sync.Engine.Mock.Container(
                             containerIdentifier: "deadbeef",
-                            privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
-                            sharedCloudDatabase: MockCloudDatabase(databaseScope: .shared)
+                            privateCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .private),
+                            sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .shared)
                         ),
                         userDatabase: UserDatabase(database: database),
                         tables: Malformed.self
@@ -87,10 +88,10 @@
                         .execute(db)
                     }
                     _ = try await SQLite.Sync.Engine(
-                        container: MockCloudContainer(
+                        container: SQLite.Sync.Engine.Mock.Container(
                             containerIdentifier: "deadbeef",
-                            privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
-                            sharedCloudDatabase: MockCloudDatabase(databaseScope: .shared)
+                            privateCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .private),
+                            sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .shared)
                         ),
                         userDatabase: UserDatabase(database: database),
                         tables: Child.self,
@@ -141,10 +142,10 @@
                         .execute(db)
                     }
                     _ = try await SQLite.Sync.Engine(
-                        container: MockCloudContainer(
+                        container: SQLite.Sync.Engine.Mock.Container(
                             containerIdentifier: "deadbeef",
-                            privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
-                            sharedCloudDatabase: MockCloudDatabase(databaseScope: .shared)
+                            privateCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .private),
+                            sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .shared)
                         ),
                         userDatabase: UserDatabase(database: database),
                         tables: Parent.self,
@@ -195,10 +196,10 @@
                         .execute(db)
                     }
                     _ = try await SQLite.Sync.Engine(
-                        container: MockCloudContainer(
+                        container: SQLite.Sync.Engine.Mock.Container(
                             containerIdentifier: "deadbeef",
-                            privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
-                            sharedCloudDatabase: MockCloudDatabase(databaseScope: .shared)
+                            privateCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .private),
+                            sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .shared)
                         ),
                         userDatabase: UserDatabase(database: database),
                         tables: Child.self
@@ -264,10 +265,10 @@
                 .execute(db)
             }
             _ = try await SQLite.Sync.Engine(
-                container: MockCloudContainer(
+                container: SQLite.Sync.Engine.Mock.Container(
                     containerIdentifier: "deadbeef",
-                    privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
-                    sharedCloudDatabase: MockCloudDatabase(databaseScope: .shared)
+                    privateCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .private),
+                    sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .shared)
                 ),
                 userDatabase: UserDatabase(database: database),
                 tables: []
@@ -291,10 +292,10 @@
                         .execute(db)
                     }
                     _ = try await SQLite.Sync.Engine(
-                        container: MockCloudContainer(
+                        container: SQLite.Sync.Engine.Mock.Container(
                             containerIdentifier: "deadbeef",
-                            privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
-                            sharedCloudDatabase: MockCloudDatabase(databaseScope: .shared)
+                            privateCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .private),
+                            sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .shared)
                         ),
                         userDatabase: UserDatabase(database: database),
                         tables: Uniqued.self
@@ -329,10 +330,10 @@
                         .execute(db)
                     }
                     _ = try await SQLite.Sync.Engine(
-                        container: MockCloudContainer(
+                        container: SQLite.Sync.Engine.Mock.Container(
                             containerIdentifier: "deadbeef",
-                            privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
-                            sharedCloudDatabase: MockCloudDatabase(databaseScope: .shared)
+                            privateCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .private),
+                            sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .shared)
                         ),
                         userDatabase: UserDatabase(database: database),
                         tables: Recursive.self

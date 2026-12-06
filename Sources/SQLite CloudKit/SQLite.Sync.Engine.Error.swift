@@ -30,7 +30,7 @@
                         }
                 }
 
-                init(_ error: any Swift.Error) {
+                package init(_ error: any Swift.Error) {
                     self =
                         switch error {
                         case let error as SQLite.Sync.Engine.Error: error
@@ -50,7 +50,7 @@
 
         extension SQLite.Sync.Engine.Error {
             /// Runs `body` and throws what it throws as the engine's error.
-            static func lift<T, Thrown>(
+            package static func lift<T, Thrown>(
                 _ body: () throws(Thrown) -> T
             ) throws(SQLite.Sync.Engine.Error) -> T {
                 do throws(Thrown) {
@@ -61,7 +61,7 @@
             }
 
             /// Awaits `body` and keeps what it returns or throws, as the engine's error.
-            static func result<T, Thrown>(
+            package static func result<T, Thrown>(
                 _ body: () async throws(Thrown) -> T
             ) async -> Result<T, SQLite.Sync.Engine.Error> {
                 do throws(SQLite.Sync.Engine.Error) {
@@ -72,7 +72,7 @@
             }
 
             /// Awaits `body` and throws what it throws as the engine's error.
-            static func lift<T, Thrown>(
+            package static func lift<T, Thrown>(
                 _ body: () async throws(Thrown) -> T
             ) async throws(SQLite.Sync.Engine.Error) -> T {
                 do throws(Thrown) {

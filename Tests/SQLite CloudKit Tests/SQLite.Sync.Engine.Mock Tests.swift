@@ -5,6 +5,7 @@
     import SQL_Macros
     import SQLite
     @_spi(Testing) import SQLite_CloudKit
+    @_spi(Testing) import SQLite_CloudKit_Test_Support
     import Testing
 
     /// Several devices on one ``SQLite/SQLite.Sync.Engine/Mock``: what each one writes, and deletes, reaches every other.

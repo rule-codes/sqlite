@@ -1,33 +1,36 @@
 #if CloudKit
     #if canImport(CloudKit)
         package import CloudKit
+        package import SQLite_CloudKit
         package import Synchronization
         package import SQLite_SQL
 
-        package final class MockCloudContainer: CloudContainer {
-            package let _accountStatus: Mutex<CKAccountStatus>
-            package let containerIdentifier: String?
-            package let privateCloudDatabase: MockCloudDatabase
-            package let sharedCloudDatabase: MockCloudDatabase
+        extension SQLite.Sync.Engine.Mock {
+            package final class Container: CloudContainer {
+                package let _accountStatus: Mutex<CKAccountStatus>
+                package let containerIdentifier: String?
+                package let privateCloudDatabase: SQLite.Sync.Engine.Mock.Database
+                package let sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database
 
-            package init(
-                accountStatus: CKAccountStatus = .available,
-                containerIdentifier: String?,
-                privateCloudDatabase: MockCloudDatabase,
-                sharedCloudDatabase: MockCloudDatabase
-            ) {
-                self._accountStatus = Mutex(accountStatus)
-                self.containerIdentifier = containerIdentifier
-                self.privateCloudDatabase = privateCloudDatabase
-                self.sharedCloudDatabase = sharedCloudDatabase
+                package init(
+                    accountStatus: CKAccountStatus = .available,
+                    containerIdentifier: String?,
+                    privateCloudDatabase: SQLite.Sync.Engine.Mock.Database,
+                    sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database
+                ) {
+                    self._accountStatus = Mutex(accountStatus)
+                    self.containerIdentifier = containerIdentifier
+                    self.privateCloudDatabase = privateCloudDatabase
+                    self.sharedCloudDatabase = sharedCloudDatabase
 
-                guard let containerIdentifier else { return }
-                Self.containers.withLock { $0[containerIdentifier] = self }
+                    guard let containerIdentifier else { return }
+                    Self.containers.withLock { $0[containerIdentifier] = self }
+                }
             }
         }
 
-        extension MockCloudContainer {
-            package static let containers = Mutex<[String: MockCloudContainer]>([:])
+        extension SQLite.Sync.Engine.Mock.Container {
+            package static let containers = Mutex<[String: SQLite.Sync.Engine.Mock.Container]>([:])
 
             package func accountStatus() -> CKAccountStatus {
                 _accountStatus.withLock { $0 }
@@ -84,15 +87,15 @@
             package static func container(
                 identifier containerIdentifier: String
             )
-                -> MockCloudContainer
+                -> SQLite.Sync.Engine.Mock.Container
             {
                 containers.withLock { $0[containerIdentifier] }
                     ?? {
-                        let container = MockCloudContainer(
+                        let container = SQLite.Sync.Engine.Mock.Container(
                             accountStatus: .available,
                             containerIdentifier: containerIdentifier,
-                            privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
-                            sharedCloudDatabase: MockCloudDatabase(databaseScope: .shared)
+                            privateCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .private),
+                            sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .shared)
                         )
                         container.privateCloudDatabase.set(container: container)
                         container.sharedCloudDatabase.set(container: container)
@@ -100,7 +103,7 @@
                     }()
             }
 
-            package static func == (lhs: MockCloudContainer, rhs: MockCloudContainer) -> Bool {
+            package static func == (lhs: SQLite.Sync.Engine.Mock.Container, rhs: SQLite.Sync.Engine.Mock.Container) -> Bool {
                 lhs === rhs
             }
 
@@ -109,5 +112,4 @@
             }
         }
     #endif
-
 #endif

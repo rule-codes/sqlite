@@ -1,60 +1,94 @@
 #if CloudKit
     #if canImport(CloudKit)
-        package import CloudKit
-        package import OrderedCollections
-        package import Synchronization
-        package import SQLite_SQL
+        public import CloudKit
+        public import IETF_RFC_4122
+        public import OSLog
+        public import SQL
+        public import SQLite
+        public import SQLite_CloudKit
+        public import SQLite_SQL
+        import OrderedCollections
+        import Synchronization
 
-        package final class MockSyncEngine: SyncEngineProtocol {
-            package let database: MockCloudDatabase
-            package let parent: SQLite.Sync.Engine
-            package let state: MockSyncEngineState
-            package let _fetchChangesScopes = Mutex<[CKSyncEngine.FetchChangesOptions.Scope]>([])
-            package let _acceptedShareMetadata = Mutex<Set<ShareMetadata>>([])
+        extension SQLite.Sync.Engine {
+            /// An engine on mock CloudKit databases, for previews and tests: nothing leaves the device.
+            public convenience init<
+                each T1: SQL.Keyed.Table & _SendableMetatype,
+                each T2: SQL.Keyed.Table & _SendableMetatype
+            >(
+                for database: SQLite.Database,
+                tables: repeat (each T1).Type,
+                privateTables: repeat (each T2).Type,
+                containerIdentifier: String? = nil,
+                defaultZone: CKRecordZone = CKRecordZone(zoneName: "org.swift-institute.SQLite.defaultZone"),
+                logger: Logger = Logger(subsystem: "org.swift-institute.SQLite", category: "CloudKit"),
+                files: some SQLite.Sync.Files = SQLite.Sync.Disk(),
+                now: @escaping @Sendable () -> Date = Date.init,
+                uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = IETF.RFC.`4122`.UUID.random,
+                clock: some Clock<Duration> = ContinuousClock(),
+                context: Context
+            ) async throws(Error)
+            where
+                repeat (each T1).PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
+                repeat (each T1).TableColumns.PrimaryColumn: SQL.Columns.Writable,
+                repeat (each T2).PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
+                repeat (each T2).TableColumns.PrimaryColumn: SQL.Columns.Writable
+            {
+                var allTables: [any SQLite.Sync.Table] = []
+                var allPrivateTables: [any SQLite.Sync.Table] = []
+                for table in repeat each tables {
+                    allTables.append(SQLite.Sync.Entry(for: table))
+                }
+                for privateTable in repeat each privateTables {
+                    allPrivateTables.append(SQLite.Sync.Entry(for: privateTable))
+                }
+                let userDatabase = UserDatabase(database: database)
+                let privateDatabase = SQLite.Sync.Engine.Mock.Database(databaseScope: .private, files: files)
+                let sharedDatabase = SQLite.Sync.Engine.Mock.Database(databaseScope: .shared, files: files)
+                let container = SQLite.Sync.Engine.Mock.Container(
+                    containerIdentifier: containerIdentifier ?? "iCloud.org.swift-institute.SQLite.tests",
+                    privateCloudDatabase: privateDatabase,
+                    sharedCloudDatabase: sharedDatabase
+                )
+                privateDatabase.set(container: container)
+                sharedDatabase.set(container: container)
+                try await self.init(
+                    container: container,
+                    defaultZone: defaultZone,
+                    defaultSyncEngines: { _, syncEngine in
+                        (
+                            private: SQLite.Sync.Engine.Mock.Engine(
+                                database: privateDatabase,
+                                parent: syncEngine,
+                                state: SQLite.Sync.Engine.Mock.Engine.State()
+                            ),
+                            shared: SQLite.Sync.Engine.Mock.Engine(
+                                database: sharedDatabase,
+                                parent: syncEngine,
+                                state: SQLite.Sync.Engine.Mock.Engine.State()
+                            )
+                        )
+                    },
+                    userDatabase: userDatabase,
+                    logger: logger,
+                    delegate: nil,
+                    tables: allTables,
+                    privateTables: allPrivateTables,
+                    files: files,
+                    now: now,
+                    uuid: uuid,
+                    clock: clock,
+                    context: context
+                )
+                try await install()
+                if context != .test {
+                    _ = try launch()
+                }
 
-            package init(
-                database: MockCloudDatabase,
-                parent: SQLite.Sync.Engine,
-                state: MockSyncEngineState
-            ) {
-                self.database = database
-                self.parent = parent
-                self.state = state
-            }
-        }
-
-        package final class MockSyncEngineState: CKSyncEngineStateProtocol {
-            package let changeTag = Mutex(0)
-            package let _pendingRecordZoneChanges = Mutex<
-                OrderedSet<CKSyncEngine.PendingRecordZoneChange>
-            >([]
-            )
-            package let _pendingDatabaseChanges = Mutex<
-                OrderedSet<CKSyncEngine.PendingDatabaseChange>
-            >([])
-            private let fileID: StaticString
-            private let filePath: StaticString
-            private let line: UInt
-            private let column: UInt
-
-            package init(
-                fileID: StaticString = #fileID,
-                filePath: StaticString = #filePath,
-                line: UInt = #line,
-                column: UInt = #column
-            ) {
-                self.fileID = fileID
-                self.filePath = filePath
-                self.line = line
-                self.column = column
             }
         }
 
         extension SQLite.Sync.Engine {
-            package struct SendRecordsCallback {
-                fileprivate let operation: @Sendable () async -> Void
-            }
-
             package func send(
                 options: CKSyncEngine.SendChangesOptions = CKSyncEngine.SendChangesOptions(),
                 zoneChangesIn scope: CKDatabase.Scope,
@@ -291,22 +325,22 @@
                     )
             }
 
-            package var `private`: MockSyncEngine {
-                guard let syncEngine = engines.withLock({ $0.private }) as? MockSyncEngine
+            package var `private`: SQLite.Sync.Engine.Mock.Engine {
+                guard let syncEngine = engines.withLock({ $0.private }) as? SQLite.Sync.Engine.Mock.Engine
                 // swift-linter:disable:next fatal error outside tests
                 // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
-                else { fatalError("The private sync engine is not a MockSyncEngine.") }
+                else { fatalError("The private sync engine is not a SQLite.Sync.Engine.Mock.Engine.") }
                 return syncEngine
             }
-            package var shared: MockSyncEngine {
-                guard let syncEngine = engines.withLock({ $0.shared }) as? MockSyncEngine
+            package var shared: SQLite.Sync.Engine.Mock.Engine {
+                guard let syncEngine = engines.withLock({ $0.shared }) as? SQLite.Sync.Engine.Mock.Engine
                 // swift-linter:disable:next fatal error outside tests
                 // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
-                else { fatalError("The shared sync engine is not a MockSyncEngine.") }
+                else { fatalError("The shared sync engine is not a SQLite.Sync.Engine.Mock.Engine.") }
                 return syncEngine
             }
 
-            package func mock(for scope: CKDatabase.Scope) -> MockSyncEngine {
+            package func mock(for scope: CKDatabase.Scope) -> SQLite.Sync.Engine.Mock.Engine {
                 switch scope {
                 case .public:
                     // swift-linter:disable:next fatal error outside tests
@@ -326,187 +360,5 @@
                 }
             }
         }
-
-        extension MockSyncEngine {
-
-            package var scope: CKDatabase.Scope {
-                database.databaseScope
-            }
-
-            package func accept(_ metadata: ShareMetadata) {
-                _ = _acceptedShareMetadata.withLock { $0.insert(metadata) }
-            }
-
-            package func fetchChanges(_ options: CKSyncEngine.FetchChangesOptions) async throws {
-                let modifications: [CKRecord]
-                let zoneIDs: [CKRecordZone.ID]
-                switch options.scope {
-                case .all:
-                    zoneIDs = database.state.withLock { Array($0.storage.keys) }
-
-                case .allExcluding(let excludedZoneIDs):
-                    zoneIDs = database.state.withLock {
-                        Array(Set($0.storage.keys).subtracting(excludedZoneIDs))
-                    }
-
-                case .zoneIDs(let includedZoneIDs):
-                    zoneIDs = includedZoneIDs
-
-                @unknown default:
-                    // swift-linter:disable:next fatal error outside tests
-                    // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
-                    fatalError("The mock sync engine knows no other zone selection.")
-                }
-
-                modifications = database.state.withLock { state in
-                    zoneIDs.reduce(into: [CKRecord]()) {
-                        accum,
-                        zoneID in
-                        accum += ((state.storage[zoneID]?.records.values).map { Array($0) } ?? [])
-                            .map {
-                                guard let copy = $0.copy() as? CKRecord
-                                // swift-linter:disable:next fatal error outside tests
-                                // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
-                                else { fatalError("Could not copy CKRecord.") }
-                                return copy
-                            }
-                            .filter {
-                                guard let recordChangeTag = $0._recordChangeTag
-                                else {
-                                    preconditionFailure(
-                                        "Records stored in database should have their 'recordChangeTag' assigned."
-                                    )
-                                }
-                                return recordChangeTag > self.state.changeTag.withLock { $0 }
-                            }
-                    }
-                }
-
-                let lastChangeTag = self.state.changeTag.withLock { $0 }
-                let deleted = database.state.withLock { state in
-                    state.deletedRecords.filter { recordID, _, changeTag in
-                        zoneIDs.contains(recordID.zoneID) && changeTag > lastChangeTag
-                            && (state.storage[recordID.zoneID]?.records[recordID]?._recordChangeTag ?? 0) < changeTag
-                    }
-                }
-                let deletions = deleted.map { ($0.0, $0.1) }
-
-                guard !modifications.isEmpty || !deletions.isEmpty
-                else { return }
-
-                state.changeTag.withLock { changeTag in
-                    changeTag = (modifications.compactMap(\._recordChangeTag) + deleted.map(\.changeTag)).max() ?? changeTag
-                }
-
-                await parent.handleEvent(
-                    .fetchedRecordZoneChanges(modifications: modifications, deletions: deletions),
-                    syncEngine: self
-                )
-            }
-
-            package func sendChanges(_ options: CKSyncEngine.SendChangesOptions) async throws {
-
-                if !parent.mock(for: database.databaseScope).state.pendingDatabaseChanges
-                    .isEmpty
-                {
-
-                    try await parent.process(databaseChangesIn: database.databaseScope)
-                }
-                var pending = state.pendingRecordZoneChanges
-                var batches = 0
-                while !pending.isEmpty, batches < 10_000 {
-                    batches += 1
-                    try await parent.process(zoneChangesIn: database.databaseScope)
-                    let next = state.pendingRecordZoneChanges
-                    guard pending.count > 199, next != pending else { break }
-                    pending = next
-                }
-            }
-
-            package func recordZoneChangeBatch(
-                pendingChanges: [CKSyncEngine.PendingRecordZoneChange],
-                recordProvider: @Sendable (CKRecord.ID) async -> CKRecord?
-            ) async -> CKSyncEngine.RecordZoneChangeBatch? {
-                var recordsToSave: [CKRecord] = []
-                var recordIDsSkipped: [CKRecord.ID] = []
-                var recordIDsToDelete: [CKRecord.ID] = []
-                for pendingChange in pendingChanges.prefix(199) {
-                    switch pendingChange {
-                    case .saveRecord(let recordID):
-                        guard let record = await recordProvider(recordID)
-                        else {
-                            recordIDsSkipped.append(recordID)
-                            continue
-                        }
-                        recordsToSave.append(record)
-
-                    case .deleteRecord(let recordID):
-                        recordIDsToDelete.append(recordID)
-
-                    @unknown default:
-                        // swift-linter:disable:next fatal error outside tests
-                        // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
-                        fatalError("The mock sync engine knows no other pending change.")
-                    }
-                }
-
-                state.remove(pendingRecordZoneChanges: recordsToSave.map { .saveRecord($0.recordID) })
-
-                return CKSyncEngine.RecordZoneChangeBatch(
-                    recordsToSave: recordsToSave,
-                    recordIDsToDelete: recordIDsToDelete
-                )
-            }
-
-            package func cancelOperations() async {
-            }
-        }
-
-        extension MockSyncEngineState {
-
-            package var pendingRecordZoneChanges: [CKSyncEngine.PendingRecordZoneChange] {
-                _pendingRecordZoneChanges.withLock { Array($0) }
-            }
-
-            package var pendingDatabaseChanges: [CKSyncEngine.PendingDatabaseChange] {
-                _pendingDatabaseChanges.withLock { Array($0) }
-            }
-
-            package func removeAll() {
-                _pendingDatabaseChanges.withLock { $0.removeAll() }
-                _pendingRecordZoneChanges.withLock { $0.removeAll() }
-            }
-
-            package func add(pendingRecordZoneChanges: [CKSyncEngine.PendingRecordZoneChange]) {
-                self._pendingRecordZoneChanges.withLock {
-                    $0.append(contentsOf: pendingRecordZoneChanges)
-                }
-            }
-
-            package func remove(pendingRecordZoneChanges: [CKSyncEngine.PendingRecordZoneChange]) {
-                self._pendingRecordZoneChanges.withLock {
-                    $0.subtract(pendingRecordZoneChanges)
-                }
-            }
-
-            package func add(pendingDatabaseChanges: [CKSyncEngine.PendingDatabaseChange]) {
-                self._pendingDatabaseChanges.withLock {
-                    $0.append(contentsOf: pendingDatabaseChanges)
-                }
-            }
-
-            package func remove(pendingDatabaseChanges: [CKSyncEngine.PendingDatabaseChange]) {
-                self._pendingDatabaseChanges.withLock {
-                    $0.subtract(pendingDatabaseChanges)
-                }
-            }
-        }
-
-        extension SQLite.Sync.Engine.SendRecordsCallback {
-            package func receive() async {
-                await operation()
-            }
-        }
     #endif
-
 #endif

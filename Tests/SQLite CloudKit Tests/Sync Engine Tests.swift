@@ -7,6 +7,7 @@
     import SQL_Macros
     import SQLite
     @testable import SQLite_CloudKit
+    @_spi(Testing) import SQLite_CloudKit_Test_Support
     import SQL_Foundation_Integration
     import SQLite_Test_Support
     import Testing
@@ -25,10 +26,10 @@
 
             @Test func `an in-memory user database attaches the metadatabase`() async throws {
                 let syncEngine = try await SQLite.Sync.Engine(
-                    container: MockCloudContainer(
+                    container: SQLite.Sync.Engine.Mock.Container(
                         containerIdentifier: "test",
-                        privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
-                        sharedCloudDatabase: MockCloudDatabase(databaseScope: .shared)
+                        privateCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .private),
+                        sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .shared)
                     ),
                     userDatabase: UserDatabase(database: try SQLite.Database()),
                     tables: []
@@ -47,10 +48,10 @@
             @Test func `in-memory user databases do not share a metadatabase`() async throws {
                 func syncEngine() async throws -> SQLite.Sync.Engine {
                     try await SQLite.Sync.Engine(
-                        container: MockCloudContainer(
+                        container: SQLite.Sync.Engine.Mock.Container(
                             containerIdentifier: "test",
-                            privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
-                            sharedCloudDatabase: MockCloudDatabase(databaseScope: .shared)
+                            privateCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .private),
+                            sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .shared)
                         ),
                         userDatabase: UserDatabase(database: try SQLite.Database()),
                         tables: []
@@ -84,10 +85,10 @@
             @Test func `an in-memory user database is rejected in the live context`() async throws {
                 let error = await #expect(throws: (any Swift.Error).self) {
                     try await SQLite.Sync.Engine(
-                        container: MockCloudContainer(
+                        container: SQLite.Sync.Engine.Mock.Container(
                             containerIdentifier: "test",
-                            privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
-                            sharedCloudDatabase: MockCloudDatabase(databaseScope: .shared)
+                            privateCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .private),
+                            sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .shared)
                         ),
                         userDatabase: UserDatabase(database: try SQLite.Database()),
                         tables: [],
@@ -115,10 +116,10 @@
                         configuration: configuration
                     )
                     _ = try await SQLite.Sync.Engine(
-                        container: MockCloudContainer(
+                        container: SQLite.Sync.Engine.Mock.Container(
                             containerIdentifier: "iCloud.org.swift-institute",
-                            privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
-                            sharedCloudDatabase: MockCloudDatabase(databaseScope: .shared)
+                            privateCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .private),
+                            sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .shared)
                         ),
                         userDatabase: UserDatabase(database: database),
                         tables: []

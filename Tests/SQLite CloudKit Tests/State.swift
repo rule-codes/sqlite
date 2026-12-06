@@ -3,6 +3,7 @@
     import Foundation
     import SQLite
     import SQLite_CloudKit
+    @_spi(Testing) import SQLite_CloudKit_Test_Support
     import Synchronization
     import Test
 
@@ -231,7 +232,7 @@
         }
     }
 
-    extension MockSyncEngineState: StateMirroring {
+    extension SQLite.Sync.Engine.Mock.Engine.State: StateMirroring {
         package var stateMirror: Mirror {
             Mirror(
                 self,
@@ -285,7 +286,7 @@
         }
     }
 
-    extension MockCloudContainer: StateMirroring {
+    extension SQLite.Sync.Engine.Mock.Container: StateMirroring {
         package var stateMirror: Mirror {
             Mirror(
                 self,
@@ -298,7 +299,7 @@
         }
     }
 
-    extension MockCloudDatabase: StateMirroring {
+    extension SQLite.Sync.Engine.Mock.Database: StateMirroring {
         package var stateMirror: Mirror {
             Mirror(
                 self,

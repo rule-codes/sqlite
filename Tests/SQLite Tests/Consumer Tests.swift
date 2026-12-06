@@ -12,6 +12,7 @@
     #if CloudKit && canImport(CloudKit)
         import CloudKit
         @_spi(Testing) import SQLite_CloudKit
+        @_spi(Testing) import SQLite_CloudKit_Test_Support
     #endif
 
     @Table("items")

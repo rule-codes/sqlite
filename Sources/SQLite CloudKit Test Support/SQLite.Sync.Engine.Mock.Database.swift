@@ -1,38 +1,41 @@
 #if CloudKit
     #if canImport(CloudKit)
         package import CloudKit
+        package import SQLite_CloudKit
         package import Synchronization
         package import SQLite_SQL
 
-        package final class MockCloudDatabase: CloudDatabase {
-            package let state = Mutex(State())
-            package let databaseScope: CKDatabase.Scope
-            /// The container this database belongs to, held weakly because the container owns the database.
-            private let _container = Mutex(Owner())
-            let files: any SQLite.Sync.Files
+        extension SQLite.Sync.Engine.Mock {
+            package final class Database: CloudDatabase {
+                package let state = Mutex(State())
+                package let databaseScope: CKDatabase.Scope
+                /// The container this database belongs to, held weakly because the container owns the database.
+                private let _container = Mutex(Owner())
+                let files: any SQLite.Sync.Files
 
-            package init(
-                databaseScope: CKDatabase.Scope,
-                files: some SQLite.Sync.Files = SQLite.Sync.Memory()
-            ) {
-                self.databaseScope = databaseScope
-                self.files = files
+                package init(
+                    databaseScope: CKDatabase.Scope,
+                    files: some SQLite.Sync.Files = SQLite.Sync.Memory()
+                ) {
+                    self.databaseScope = databaseScope
+                    self.files = files
+                }
             }
         }
 
-        extension MockCloudDatabase {
-            package func set(container: MockCloudContainer) {
+        extension SQLite.Sync.Engine.Mock.Database {
+            package func set(container: SQLite.Sync.Engine.Mock.Container) {
                 _container.withLock { owner in
                     precondition(owner.container == nil)
                     owner.container = container
                 }
             }
 
-            package var container: MockCloudContainer {
+            package var container: SQLite.Sync.Engine.Mock.Container {
                 guard let container = _container.withLock({ $0.container })
                 // swift-linter:disable:next fatal error outside tests
                 // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
-                else { fatalError("MockCloudDatabase has no container; call set(container:) first.") }
+                else { fatalError("SQLite.Sync.Engine.Mock.Database has no container; call set(container:) first.") }
                 return container
             }
 
@@ -379,7 +382,7 @@
                 }
             }
 
-            package nonisolated static func == (lhs: MockCloudDatabase, rhs: MockCloudDatabase) -> Bool {
+            package nonisolated static func == (lhs: SQLite.Sync.Engine.Mock.Database, rhs: SQLite.Sync.Engine.Mock.Database) -> Bool {
                 lhs === rhs
             }
 
@@ -408,5 +411,4 @@
             }
         }
     #endif
-
 #endif
