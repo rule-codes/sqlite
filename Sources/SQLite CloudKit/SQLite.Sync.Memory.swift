@@ -17,7 +17,7 @@
         extension SQLite.Sync.Memory {
             public func load(_ url: URL) throws(SQLite.Sync.Engine.Error) -> Data {
                 guard let data = storage.withLock({ $0[url] }) else {
-                    throw .underlying(CocoaError(.fileNoSuchFile) as NSError)
+                    throw SQLite.Sync.Engine.Error(CocoaError(.fileNoSuchFile))
                 }
                 return data
             }

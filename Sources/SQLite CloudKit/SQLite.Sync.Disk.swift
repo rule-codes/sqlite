@@ -16,7 +16,7 @@
                 do {
                     return try Data(contentsOf: url)
                 } catch {
-                    throw .underlying(error as NSError)
+                    throw SQLite.Sync.Engine.Error(error)
                 }
             }
 
@@ -24,7 +24,7 @@
                 do {
                     try data.write(to: url)
                 } catch {
-                    throw .underlying(error as NSError)
+                    throw SQLite.Sync.Engine.Error(error)
                 }
             }
 
