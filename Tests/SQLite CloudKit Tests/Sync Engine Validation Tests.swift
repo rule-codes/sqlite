@@ -246,7 +246,7 @@
                     onDelete: .cascade,
                     isNotNull: false
                   )),
-                  debugDescription: "Foreign key \"childs\".\"parentID\" references table \"parents\" that is not synchronized. Update \'SyncEngine.init\' to synchronize \"parents\". "
+                  debugDescription: "Foreign key \"childs\".\"parentID\" references table \"parents\" that is not synchronized. Update \'SyncEngine.init\' to synchronize \"parents\"."
                 )
                 """#
             }

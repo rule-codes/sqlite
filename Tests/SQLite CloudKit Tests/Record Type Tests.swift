@@ -63,7 +63,7 @@
                       ),
                       [2]: RecordType(
                         tableName: "remindersListPrivates",
-                        schema: "CREATE TABLE \"remindersListPrivates\" (\n  \"remindersListID\" INTEGER PRIMARY KEY NOT NULL REFERENCES \"remindersLists\"(\"id\") \n    ON DELETE CASCADE,\n  \"position\" INTEGER NOT NULL ON CONFLICT REPLACE DEFAULT 0\n) STRICT",
+                        schema: "CREATE TABLE \"remindersListPrivates\" (\n  \"remindersListID\" INTEGER PRIMARY KEY NOT NULL REFERENCES \"remindersLists\"(\"id\")\n    ON DELETE CASCADE,\n  \"position\" INTEGER NOT NULL ON CONFLICT REPLACE DEFAULT 0\n) STRICT",
                         tableInfo: [
                           [0]: TableInfo(
                             defaultValue: "0",
@@ -83,7 +83,7 @@
                       ),
                       [3]: RecordType(
                         tableName: "reminders",
-                        schema: "CREATE TABLE \"reminders\" (\n  \"id\" INT PRIMARY KEY NOT NULL,\n  \"dueDate\" TEXT,\n  \"isCompleted\" INTEGER NOT NULL ON CONFLICT REPLACE DEFAULT 0,\n  \"priority\" INTEGER,\n  \"title\" TEXT NOT NULL ON CONFLICT REPLACE DEFAULT \'\',\n  \"remindersListID\" INTEGER NOT NULL,\n  \n  FOREIGN KEY(\"remindersListID\") REFERENCES \"remindersLists\"(\"id\") ON DELETE CASCADE ON UPDATE CASCADE\n) STRICT",
+                        schema: "CREATE TABLE \"reminders\" (\n  \"id\" INT PRIMARY KEY NOT NULL,\n  \"dueDate\" TEXT,\n  \"isCompleted\" INTEGER NOT NULL ON CONFLICT REPLACE DEFAULT 0,\n  \"priority\" INTEGER,\n  \"title\" TEXT NOT NULL ON CONFLICT REPLACE DEFAULT \'\',\n  \"remindersListID\" INTEGER NOT NULL,\n\n  FOREIGN KEY(\"remindersListID\") REFERENCES \"remindersLists\"(\"id\") ON DELETE CASCADE ON UPDATE CASCADE\n) STRICT",
                         tableInfo: [
                           [0]: TableInfo(
                             defaultValue: nil,
@@ -131,7 +131,7 @@
                       ),
                       [4]: RecordType(
                         tableName: "tags",
-                        schema: "CREATE TABLE \"tags\" (\n  \"title\" TEXT PRIMARY KEY NOT NULL COLLATE NOCASE \n) STRICT",
+                        schema: "CREATE TABLE \"tags\" (\n  \"title\" TEXT PRIMARY KEY NOT NULL COLLATE NOCASE\n) STRICT",
                         tableInfo: [
                           [0]: TableInfo(
                             defaultValue: nil,
@@ -204,7 +204,7 @@
                       ),
                       [8]: RecordType(
                         tableName: "childWithOnDeleteSetDefaults",
-                        schema: "CREATE TABLE \"childWithOnDeleteSetDefaults\"(\n  \"id\" INT PRIMARY KEY NOT NULL,\n  \"parentID\" INTEGER NOT NULL DEFAULT 0 \n    REFERENCES \"parents\"(\"id\") ON DELETE SET DEFAULT ON UPDATE SET DEFAULT\n) STRICT",
+                        schema: "CREATE TABLE \"childWithOnDeleteSetDefaults\"(\n  \"id\" INT PRIMARY KEY NOT NULL,\n  \"parentID\" INTEGER NOT NULL DEFAULT 0\n    REFERENCES \"parents\"(\"id\") ON DELETE SET DEFAULT ON UPDATE SET DEFAULT\n) STRICT",
                         tableInfo: [
                           [0]: TableInfo(
                             defaultValue: nil,
@@ -224,7 +224,7 @@
                       ),
                       [9]: RecordType(
                         tableName: "modelAs",
-                        schema: "CREATE TABLE \"modelAs\" (\n  \"id\" INT PRIMARY KEY NOT NULL,\n  \"count\" INTEGER NOT NULL ON CONFLICT REPLACE DEFAULT 0,\n  \"isEven\" INTEGER GENERATED ALWAYS AS (\"count\" % 2 == 0) VIRTUAL \n)",
+                        schema: "CREATE TABLE \"modelAs\" (\n  \"id\" INT PRIMARY KEY NOT NULL,\n  \"count\" INTEGER NOT NULL ON CONFLICT REPLACE DEFAULT 0,\n  \"isEven\" INTEGER GENERATED ALWAYS AS (\"count\" % 2 == 0) VIRTUAL\n)",
                         tableInfo: [
                           [0]: TableInfo(
                             defaultValue: "0",
@@ -401,7 +401,7 @@
                     #"""
                     RecordType(
                       tableName: "reminders",
-                      schema: "CREATE TABLE \"reminders\" (\n  \"id\" INT PRIMARY KEY NOT NULL,\n  \"dueDate\" TEXT,\n  \"isCompleted\" INTEGER NOT NULL ON CONFLICT REPLACE DEFAULT 0,\n  \"priority\" INTEGER,\n  \"title\" TEXT NOT NULL ON CONFLICT REPLACE DEFAULT \'\',\n  \"remindersListID\" INTEGER NOT NULL, \"newFeature\" INTEGER NOT NULL,\n  \n  FOREIGN KEY(\"remindersListID\") REFERENCES \"remindersLists\"(\"id\") ON DELETE CASCADE ON UPDATE CASCADE\n) STRICT",
+                      schema: "CREATE TABLE \"reminders\" (\n  \"id\" INT PRIMARY KEY NOT NULL,\n  \"dueDate\" TEXT,\n  \"isCompleted\" INTEGER NOT NULL ON CONFLICT REPLACE DEFAULT 0,\n  \"priority\" INTEGER,\n  \"title\" TEXT NOT NULL ON CONFLICT REPLACE DEFAULT \'\',\n  \"remindersListID\" INTEGER NOT NULL, \"newFeature\" INTEGER NOT NULL,\n\n  FOREIGN KEY(\"remindersListID\") REFERENCES \"remindersLists\"(\"id\") ON DELETE CASCADE ON UPDATE CASCADE\n) STRICT",
                       tableInfo: [
                         [0]: TableInfo(
                           defaultValue: nil,

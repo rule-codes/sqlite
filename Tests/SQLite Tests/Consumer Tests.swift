@@ -15,7 +15,7 @@
     #endif
 
     @Table("items")
-    struct Item: Equatable, Identifiable {
+    private struct Item: Equatable, Identifiable {
         let id: String
         var title = ""
         var isDone = false
