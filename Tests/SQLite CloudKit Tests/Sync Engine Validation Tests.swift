@@ -40,7 +40,7 @@
             let error = try #require(
                 await #expect(throws: (any Swift.Error).self) {
                     let database = try SQLite.Database()
-                    _ = try await SQLite.SyncEngine(
+                    _ = try await SQLite.Sync.Engine(
                         container: MockCloudContainer(
                             containerIdentifier: "deadbeef",
                             privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
@@ -62,7 +62,7 @@
                 error
             } matches: {
                 #"""
-                SchemaError(
+                Error(
                   reason: .invalidTableName("invalid:table"),
                   debugDescription: "Table name contains invalid character \':\'"
                 )
@@ -93,7 +93,7 @@
                         )
                         .execute(db)
                     }
-                    _ = try await SQLite.SyncEngine(
+                    _ = try await SQLite.Sync.Engine(
                         container: MockCloudContainer(
                             containerIdentifier: "deadbeef",
                             privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
@@ -116,7 +116,7 @@
                 error
             } matches: {
                 #"""
-                SchemaError(
+                Error(
                   reason: .invalidForeignKeyAction(ForeignKey(
                     table: "parents",
                     from: "parentID",
@@ -154,7 +154,7 @@
                         )
                         .execute(db)
                     }
-                    _ = try await SQLite.SyncEngine(
+                    _ = try await SQLite.Sync.Engine(
                         container: MockCloudContainer(
                             containerIdentifier: "deadbeef",
                             privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
@@ -177,7 +177,7 @@
                 error
             } matches: {
                 #"""
-                SchemaError(
+                Error(
                   reason: .invalidForeignKeyAction(ForeignKey(
                     table: "parents",
                     from: "parentID",
@@ -215,7 +215,7 @@
                         )
                         .execute(db)
                     }
-                    _ = try await SQLite.SyncEngine(
+                    _ = try await SQLite.Sync.Engine(
                         container: MockCloudContainer(
                             containerIdentifier: "deadbeef",
                             privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
@@ -237,7 +237,7 @@
                 error
             } matches: {
                 #"""
-                SchemaError(
+                Error(
                   reason: .invalidForeignKey(ForeignKey(
                     table: "parents",
                     from: "parentID",
@@ -246,7 +246,7 @@
                     onDelete: .cascade,
                     isNotNull: false
                   )),
-                  debugDescription: "Foreign key \"childs\".\"parentID\" references table \"parents\" that is not synchronized. Update \'SyncEngine.init\' to synchronize \"parents\"."
+                  debugDescription: "Foreign key \"childs\".\"parentID\" references table \"parents\" that is not synchronized. Update \'SQLite.Sync.Engine.init\' to synchronize \"parents\"."
                 )
                 """#
             }
@@ -291,7 +291,7 @@
                 )
                 .execute(db)
             }
-            _ = try await SQLite.SyncEngine(
+            _ = try await SQLite.Sync.Engine(
                 container: MockCloudContainer(
                     containerIdentifier: "deadbeef",
                     privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
@@ -318,7 +318,7 @@
                         )
                         .execute(db)
                     }
-                    _ = try await SQLite.SyncEngine(
+                    _ = try await SQLite.Sync.Engine(
                         container: MockCloudContainer(
                             containerIdentifier: "deadbeef",
                             privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
@@ -340,7 +340,7 @@
                 error
             } matches: {
                 """
-                SchemaError(
+                Error(
                   reason: .uniquenessConstraint,
                   debugDescription: "Uniqueness constraints are not supported for synchronized tables."
                 )
@@ -363,7 +363,7 @@
                         )
                         .execute(db)
                     }
-                    _ = try await SQLite.SyncEngine(
+                    _ = try await SQLite.Sync.Engine(
                         container: MockCloudContainer(
                             containerIdentifier: "deadbeef",
                             privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
@@ -385,7 +385,7 @@
                 error
             } matches: {
                 """
-                SchemaError(
+                Error(
                   reason: .cycleDetected,
                   debugDescription: "Cycles are not currently permitted in schemas, e.g. a table that references itself."
                 )

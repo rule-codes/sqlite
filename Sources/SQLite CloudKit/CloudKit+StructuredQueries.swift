@@ -131,11 +131,11 @@
                 _ newValue: CKAsset,
                 forKey key: CKRecord.FieldKey,
                 at userModificationTime: Int64,
-                dataManager: some SQLite.DataManager
+                files: some SQLite.Sync.Files
             ) -> Bool {
                 guard
                     let fileURL = newValue.fileURL,
-                    let hash = dataManager.sha256(of: fileURL)
+                    let hash = files.sha256(of: fileURL)
                 else { return false }
                 guard
                     encryptedValues[at: key] <= userModificationTime,
@@ -154,20 +154,20 @@
                 _ newValue: [Byte],
                 forKey key: CKRecord.FieldKey,
                 at userModificationTime: Int64,
-                dataManager: some SQLite.DataManager
+                files: some SQLite.Sync.Files
             ) throws -> Bool {
                 guard encryptedValues[at: key] <= userModificationTime
                 else { return false }
 
                 let hash = newValue.sha256
-                let fileURL = dataManager.temporaryDirectory.appending(
+                let fileURL = files.scratch.appending(
                     component:
                         hash
                         .map { ($0 < 16 ? "0" : "") + String($0, radix: 16) }
                         .joined()
                 )
                 let asset = CKAsset(fileURL: fileURL)
-                try dataManager.save(Data(newValue), to: fileURL)
+                try files.save(Data(newValue), to: fileURL)
                 self[key] = asset
                 encryptedValues[at: key] = userModificationTime
                 encryptedValues[hash: key] = hash
@@ -204,9 +204,9 @@
             func update<T: SQL.Keyed.Table>(
                 with row: T,
                 userModificationTime: Int64,
-                dataManager: some SQLite.DataManager
+                files: some SQLite.Sync.Files
             ) throws {
-                var failures: [String: SQLite.SyncEngine.Error] = [:]
+                var failures: [String: SQLite.Sync.Engine.Error] = [:]
                 for column in row.writableBindings {
                     func open(_ column: (name: String, binding: ISO.`9075`.Value)) throws {
                         switch column.binding {
@@ -215,7 +215,7 @@
                                 value,
                                 forKey: column.name,
                                 at: userModificationTime,
-                                dataManager: dataManager
+                                files: files
                             )
 
                         case .bool(let value):
@@ -256,12 +256,12 @@
                     do {
                         try open(column)
                     } catch {
-                        failures[column.name] = SQLite.SyncEngine.Error(error)
+                        failures[column.name] = SQLite.Sync.Engine.Error(error)
                     }
                 }
                 guard failures.isEmpty
                 else {
-                    throw SQLite.SyncEngine.Error.unencodableColumns(recordName: recordID.recordName, failures)
+                    throw SQLite.Sync.Engine.Error.unencodableColumns(recordName: recordID.recordName, failures)
                 }
             }
 
@@ -270,11 +270,11 @@
                 row: T,
                 columnNames: inout [String],
                 parentForeignKey: ForeignKey?,
-                dataManager: some SQLite.DataManager
+                files: some SQLite.Sync.Files
             ) throws {
                 typealias EquatableCKRecordValueProtocol = CKRecordValueProtocol & Equatable
 
-                var failures: [String: SQLite.SyncEngine.Error] = [:]
+                var failures: [String: SQLite.Sync.Engine.Error] = [:]
                 self.userModificationTime = other.userModificationTime
                 for column in row.writableBindings {
                     func open(_ column: (name: String, binding: ISO.`9075`.Value)) {
@@ -285,7 +285,7 @@
                                 value,
                                 forKey: key,
                                 at: other.encryptedValues[at: key],
-                                dataManager: dataManager
+                                files: files
                             )
                         } else if let value = other.encryptedValues[key] as? any EquatableCKRecordValueProtocol {
                             didSet = setValue(value, forKey: key, at: other.encryptedValues[at: key])
@@ -343,7 +343,7 @@
                 }
                 guard failures.isEmpty
                 else {
-                    throw SQLite.SyncEngine.Error.unencodableColumns(recordName: recordID.recordName, failures)
+                    throw SQLite.Sync.Engine.Error.unencodableColumns(recordName: recordID.recordName, failures)
                 }
             }
 

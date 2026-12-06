@@ -7,20 +7,20 @@
         public import SQLite
         import Synchronization
 
-        extension SQLite.SyncEngine {
+        extension SQLite.Sync.Engine {
             /// One mock CloudKit container that several sync engines share, as the devices signed in to one iCloud
             /// account share a container. Not upstream: sqlite-data's tests give each engine a container of its own, so
             /// they cannot show two devices converging. For tests only.
             @_spi(Testing)
             public final class Mock: Sendable {
                 package let container: MockCloudContainer
-                package let dataManager = SQLite.InMemoryDataManager()
+                package let files = SQLite.Sync.Memory()
 
                 /// - Parameter identifier: The container's identifier; a new one of its own when nil.
                 public init(identifier: String? = nil) {
                     let identifier = identifier ?? "iCloud.org.swift-institute.SQLite.Mock.\(IETF.RFC.`4122`.UUID.random())"
-                    let privateDatabase = MockCloudDatabase(databaseScope: .private, dataManager: dataManager)
-                    let sharedDatabase = MockCloudDatabase(databaseScope: .shared, dataManager: dataManager)
+                    let privateDatabase = MockCloudDatabase(databaseScope: .private, files: files)
+                    let sharedDatabase = MockCloudDatabase(databaseScope: .shared, files: files)
                     container = MockCloudContainer(
                         containerIdentifier: identifier,
                         privateCloudDatabase: privateDatabase,
@@ -32,7 +32,7 @@
             }
         }
 
-        extension SQLite.SyncEngine.Mock {
+        extension SQLite.Sync.Engine.Mock {
             /// The account's status as every engine on this cloud sees it.
             public var account: CKAccountStatus {
                 get { container._accountStatus.withLock { $0 } }
@@ -48,13 +48,13 @@
 
             /// Removes a zone of the private database and every record in it, as deleting an app's data in iCloud
             /// settings or resetting the development environment does. Engines learn of it through
-            /// ``SQLite/SyncEngine/receive(deletion:reason:)``.
+            /// ``SQLite/SQLite.Sync.Engine/receive(deletion:reason:)``.
             public func delete(zone: CKRecordZone.ID) {
                 container.privateCloudDatabase.state.withLock { $0.storage[zone] = nil }
             }
         }
 
-        extension SQLite.SyncEngine {
+        extension SQLite.Sync.Engine {
             /// A sync engine on a shared ``Mock``. It starts stopped; call ``start()`` and then ``receive(_:)`` with
             /// `.signIn`, as CloudKit does on a first launch.
             @_spi(Testing)
@@ -67,22 +67,22 @@
                 privateTables: repeat (each T2).Type,
                 mock: Mock,
                 defaultZone: CKRecordZone = CKRecordZone(zoneName: "org.swift-institute.SQLite.defaultZone"),
-                delegate: (any SQLite.SyncEngineDelegate)? = nil,
+                delegate: (any SQLite.Sync.Engine.Delegate)? = nil,
                 now: @escaping @Sendable () -> Date = Date.init
             ) async throws
             where
-                repeat (each T1).PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible,
+                repeat (each T1).PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
                 repeat (each T1).TableColumns.PrimaryColumn: SQL.Columns.Writable,
-                repeat (each T2).PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible,
+                repeat (each T2).PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
                 repeat (each T2).TableColumns.PrimaryColumn: SQL.Columns.Writable
             {
-                var allTables: [any SynchronizableTable] = []
-                var allPrivateTables: [any SynchronizableTable] = []
+                var allTables: [any SQLite.Sync.Table] = []
+                var allPrivateTables: [any SQLite.Sync.Table] = []
                 for table in repeat each tables {
-                    allTables.append(SynchronizedTable(for: table))
+                    allTables.append(SQLite.Sync.Entry(for: table))
                 }
                 for privateTable in repeat each privateTables {
-                    allPrivateTables.append(SynchronizedTable(for: privateTable))
+                    allPrivateTables.append(SQLite.Sync.Entry(for: privateTable))
                 }
                 let container = mock.container
                 try await self.init(
@@ -108,17 +108,17 @@
                     tables: allTables,
                     privateTables: allPrivateTables,
                     context: .test,
-                    dataManager: mock.dataManager,
+                    files: mock.files,
                     now: now
                 )
-                try await setUpSyncEngine()
+                try await setUp()
             }
 
             /// Delivers an account change to the engine, as CloudKit does. A stopped engine receives nothing, as a
             /// stopped CKSyncEngine does.
             @_spi(Testing)
             public func receive(_ change: CKSyncEngine.Event.AccountChange.ChangeType) async {
-                let (privateSyncEngine, sharedSyncEngine) = syncEngines.withLock { ($0.private, $0.shared) }
+                let (privateSyncEngine, sharedSyncEngine) = engines.withLock { ($0.private, $0.shared) }
                 if let privateSyncEngine { await handleEvent(.accountChange(changeType: change), syncEngine: privateSyncEngine) }
                 if let sharedSyncEngine { await handleEvent(.accountChange(changeType: change), syncEngine: sharedSyncEngine) }
             }

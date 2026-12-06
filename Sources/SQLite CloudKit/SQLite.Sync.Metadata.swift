@@ -5,7 +5,7 @@
         import SQL_Macros
         public import SQLite_SQL
 
-        extension SQLite {
+        extension SQLite.Sync {
             /// A table that tracks metadata related to synchronized data.
             ///
             /// Each row of this table represents a synchronized record across all tables synchronized with
@@ -15,7 +15,7 @@
             ///
             /// See <doc:CloudKitSync#Accessing-CloudKit-metadata> for more info.
             @Table("swiftsqlite_icloud_metadata")
-            public struct SyncMetadata: Hashable, Identifiable, Sendable {
+            public struct Metadata: Hashable, Identifiable, Sendable {
                 /// A selection of columns representing a synchronized record's unique identifier and type.
                 @Selection
                 public struct ID: Hashable, Sendable {
@@ -125,20 +125,20 @@
             }
         }
 
-        extension SQLite.SyncMetadata.TableColumns {
-            public var recordPrimaryKey: SQL.Columns.Stored<SQLite.SyncMetadata, String> {
+        extension SQLite.Sync.Metadata.TableColumns {
+            public var recordPrimaryKey: SQL.Columns.Stored<SQLite.Sync.Metadata, String> {
                 id.recordPrimaryKey
             }
 
-            public var recordType: SQL.Columns.Stored<SQLite.SyncMetadata, String> {
+            public var recordType: SQL.Columns.Stored<SQLite.Sync.Metadata, String> {
                 id.recordType
             }
 
-            public var parentRecordPrimaryKey: SQL.Columns.Stored<SQLite.SyncMetadata, String?> {
+            public var parentRecordPrimaryKey: SQL.Columns.Stored<SQLite.Sync.Metadata, String?> {
                 parentRecordID.parentRecordPrimaryKey
             }
 
-            public var parentRecordType: SQL.Columns.Stored<SQLite.SyncMetadata, String?> {
+            public var parentRecordType: SQL.Columns.Stored<SQLite.Sync.Metadata, String?> {
                 parentRecordID.parentRecordType
             }
 
@@ -159,7 +159,7 @@
             }
         }
 
-        extension SQLite.SyncMetadata {
+        extension SQLite.Sync.Metadata {
             package init(
                 recordPrimaryKey: String,
                 recordType: String,
@@ -214,13 +214,13 @@
             }
         }
 
-        extension SQL.Keyed.Table where PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible {
+        extension SQL.Keyed.Table where PrimaryKey.QueryOutput: SQLite.Sync.Identifier {
             /// A query for finding the metadata associated with a record.
             ///
             /// - Parameter primaryKey: The primary key of the record whose metadata to look up.
-            @available(*, deprecated, message: "Use 'SyncMetadata.find(record.syncMetadataID)', instead")
-            public static func metadata(for primaryKey: PrimaryKey.QueryOutput) -> SQL.Where<SQLite.SyncMetadata> {
-                SQLite.SyncMetadata.where {
+            @available(*, deprecated, message: "Use 'SQLite.Sync.Metadata.find(record.syncMetadataID)', instead")
+            public static func metadata(for primaryKey: PrimaryKey.QueryOutput) -> SQL.Where<SQLite.Sync.Metadata> {
+                SQLite.Sync.Metadata.where {
                     #sql(
                         """
                         \($0.recordPrimaryKey) = \(PrimaryKey(queryOutput: primaryKey)) \
@@ -231,15 +231,15 @@
             }
 
             /// An identifier representing any associated synchronization metadata.
-            public var syncMetadataID: SQLite.SyncMetadata.ID {
-                SQLite.SyncMetadata.ID(
-                    recordPrimaryKey: primaryKey.rawIdentifier,
+            public var syncMetadataID: SQLite.Sync.Metadata.ID {
+                SQLite.Sync.Metadata.ID(
+                    recordPrimaryKey: primaryKey.text,
                     recordType: Self.tableName
                 )
             }
 
             package static func recordName(for id: PrimaryKey.QueryOutput) -> String {
-                "\(id.rawIdentifier):\(tableName)"
+                "\(id.text):\(tableName)"
             }
 
             var recordName: String {
@@ -247,36 +247,36 @@
             }
         }
 
-        extension SQL.Keyed.Definition where PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible {
+        extension SQL.Keyed.Definition where PrimaryKey.QueryOutput: SQLite.Sync.Identifier {
             /// A query expression for whether or not this row has associated sync metadata.
             ///
-            /// This helper can be useful when joining your tables to the ``SQLite/SyncMetadata`` table:
+            /// This helper can be useful when joining your tables to the ``SQLite/SQLite.Sync.Metadata`` table:
             ///
             /// ```swift
             /// RemindersList
-            ///   .leftJoin(SyncMetadata.all) { $0.hasMetadata.in($1) }
+            ///   .leftJoin(SQLite.Sync.Metadata.all) { $0.hasMetadata.in($1) }
             /// ```
             @available(
                 *,
                 deprecated,
                 message: """
-                    Join the 'SyncMetadata' table using 'SyncMetadata.id' and 'Table.syncMetadataID', instead.
+                    Join the 'SQLite.Sync.Metadata' table using 'SQLite.Sync.Metadata.id' and 'Table.syncMetadataID', instead.
                     """
             )
-            public func hasMetadata(in metadata: SQLite.SyncMetadata.TableColumns) -> some SQL.QueryExpression<Bool> {
+            public func hasMetadata(in metadata: SQLite.Sync.Metadata.TableColumns) -> some SQL.QueryExpression<Bool> {
                 metadata.recordType.eq(QueryValue.tableName)
                     && #sql("\(primaryKey)").eq(metadata.recordPrimaryKey)
             }
 
             /// An identifier representing any associated synchronization metadata.
             ///
-            /// This helper can be useful when joining your tables to the ``SQLite/SyncMetadata`` table:
+            /// This helper can be useful when joining your tables to the ``SQLite/SQLite.Sync.Metadata`` table:
             ///
             /// ```swift
             /// RemindersList
-            ///   .leftJoin(SyncMetadata.all) { $0.syncMetadataID.eq($1.id) }
+            ///   .leftJoin(SQLite.Sync.Metadata.all) { $0.syncMetadataID.eq($1.id) }
             /// ```
-            public var syncMetadataID: some SQL.Query.Expression<SQLite.SyncMetadata.ID> {
+            public var syncMetadataID: some SQL.Query.Expression<SQLite.Sync.Metadata.ID> {
                 #sql("\(primaryKey), \(bind: QueryValue.tableName)")
             }
         }

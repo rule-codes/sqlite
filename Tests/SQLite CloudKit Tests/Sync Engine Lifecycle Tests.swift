@@ -26,11 +26,11 @@
                     try await Task.sleep(for: .seconds(1))
 
                     await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                        SQLite.SyncMetadata.all
+                        SQLite.Sync.Metadata.all
                     } matches: {
                         """
                         ┌──────────────────────────────────────────────────────────────────────────────────────────────┐
-                        │ SyncMetadata(                                                                                │
+                        │ Metadata(                                                                                    │
                         │   id: ID(recordPrimaryKey: "1", recordType: "remindersLists"),                               │
                         │   zoneName: "zone",                                                                          │
                         │   ownerName: "__defaultOwner__",                                                             │
@@ -46,7 +46,7 @@
                         │   userModificationTime: 0                                                                    │
                         │ )                                                                                            │
                         ├──────────────────────────────────────────────────────────────────────────────────────────────┤
-                        │ SyncMetadata(                                                                                │
+                        │ Metadata(                                                                                    │
                         │   id: ID(recordPrimaryKey: "1", recordType: "reminders"),                                    │
                         │   zoneName: "zone",                                                                          │
                         │   ownerName: "__defaultOwner__",                                                             │
@@ -281,11 +281,11 @@
 
                     try await Task.sleep(for: .seconds(1))
                     await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                        SQLite.SyncMetadata.all
+                        SQLite.Sync.Metadata.all
                     } matches: {
                         """
                         ┌──────────────────────────────────────────────────────────────────────────────────────────────┐
-                        │ SyncMetadata(                                                                                │
+                        │ Metadata(                                                                                    │
                         │   id: ID(recordPrimaryKey: "1", recordType: "remindersLists"),                               │
                         │   zoneName: "external.zone",                                                                 │
                         │   ownerName: "external.owner",                                                               │
@@ -323,7 +323,7 @@
                         │   userModificationTime: 0                                                                    │
                         │ )                                                                                            │
                         ├──────────────────────────────────────────────────────────────────────────────────────────────┤
-                        │ SyncMetadata(                                                                                │
+                        │ Metadata(                                                                                    │
                         │   id: ID(recordPrimaryKey: "1", recordType: "reminders"),                                    │
                         │   zoneName: "external.zone",                                                                 │
                         │   ownerName: "external.owner",                                                               │
@@ -587,11 +587,11 @@
                     try await Task.sleep(for: .seconds(1))
 
                     await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                        SQLite.SyncMetadata.all
+                        SQLite.Sync.Metadata.all
                     } matches: {
                         """
                         ┌──────────────────────────────────────────────────────────────────────────────────────────────┐
-                        │ SyncMetadata(                                                                                │
+                        │ Metadata(                                                                                    │
                         │   id: ID(recordPrimaryKey: "1", recordType: "remindersLists"),                               │
                         │   zoneName: "zone",                                                                          │
                         │   ownerName: "__defaultOwner__",                                                             │
@@ -607,7 +607,7 @@
                         │   userModificationTime: 0                                                                    │
                         │ )                                                                                            │
                         ├──────────────────────────────────────────────────────────────────────────────────────────────┤
-                        │ SyncMetadata(                                                                                │
+                        │ Metadata(                                                                                    │
                         │   id: ID(recordPrimaryKey: "1", recordType: "reminders"),                                    │
                         │   zoneName: "zone",                                                                          │
                         │   ownerName: "__defaultOwner__",                                                             │
@@ -648,11 +648,11 @@
                     try await syncEngine.processPendingRecordZoneChanges(scope: .private)
 
                     await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                        SQLite.SyncMetadata.all
+                        SQLite.Sync.Metadata.all
                     } matches: {
                         """
                         ┌──────────────────────────────────────────────────────────────────────────────────────────────┐
-                        │ SyncMetadata(                                                                                │
+                        │ Metadata(                                                                                    │
                         │   id: ID(recordPrimaryKey: "1", recordType: "remindersLists"),                               │
                         │   zoneName: "zone",                                                                          │
                         │   ownerName: "__defaultOwner__",                                                             │
@@ -680,7 +680,7 @@
                         │   userModificationTime: 0                                                                    │
                         │ )                                                                                            │
                         ├──────────────────────────────────────────────────────────────────────────────────────────────┤
-                        │ SyncMetadata(                                                                                │
+                        │ Metadata(                                                                                    │
                         │   id: ID(recordPrimaryKey: "1", recordType: "reminders"),                                    │
                         │   zoneName: "zone",                                                                          │
                         │   ownerName: "__defaultOwner__",                                                             │

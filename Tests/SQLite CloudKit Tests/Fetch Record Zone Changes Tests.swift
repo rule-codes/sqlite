@@ -29,7 +29,7 @@
 
                 do {
                     let lastKnownServerRecords = try await syncEngine.metadatabase.read { db in
-                        try SQLite.SyncMetadata
+                        try SQLite.Sync.Metadata
                             .order(by: \.recordName)
                             .select(\._lastKnownServerRecordAllFields)
                             .fetch.all(db)
@@ -74,7 +74,7 @@
 
                     do {
                         let lastKnownServerRecords = try await syncEngine.metadatabase.read { db in
-                            try SQLite.SyncMetadata
+                            try SQLite.Sync.Metadata
                                 .order(by: \.recordName)
                                 .select(\._lastKnownServerRecordAllFields)
                                 .fetch.all(db)
@@ -159,7 +159,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.order(by: \.recordName).select { ($0.recordName, $0.parentRecordName) }
+                    SQLite.Sync.Metadata.order(by: \.recordName).select { ($0.recordName, $0.parentRecordName) }
                 } matches: {
                     """
                     ┌────────────────────┬────────────────────┐
@@ -246,7 +246,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.order(by: \.recordName).select(\.recordName)
+                    SQLite.Sync.Metadata.order(by: \.recordName).select(\.recordName)
                 } matches: {
                     """
                     ┌────────────────────┐
@@ -439,7 +439,7 @@
                 try await syncEngine.processPendingRecordZoneChanges(scope: .private)
 
                 await snapshot(as: .rows(writing: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    SQLite.SyncMetadata.select(\.recordName)
+                    SQLite.Sync.Metadata.select(\.recordName)
                 } matches: {
                     """
                     ┌────────────────────┐
@@ -532,11 +532,11 @@
                     """
                 }
                 await snapshot(as: .rows(writing: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    SQLite.SyncMetadata.all
+                    SQLite.Sync.Metadata.all
                 } matches: {
                     """
                     ┌────────────────────────────────────────────────────────────┐
-                    │ SyncMetadata(                                              │
+                    │ Metadata(                                                  │
                     │   id: ID(recordPrimaryKey: "tag", recordType: "tags"),     │
                     │   zoneName: "zone",                                        │
                     │   ownerName: "__defaultOwner__",                           │
@@ -619,11 +619,11 @@
                     """
                 }
                 await snapshot(as: .rows(writing: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    SQLite.SyncMetadata.all
+                    SQLite.Sync.Metadata.all
                 } matches: {
                     """
                     ┌────────────────────────────────────────────────────────────┐
-                    │ SyncMetadata(                                              │
+                    │ Metadata(                                                  │
                     │   id: ID(recordPrimaryKey: "tag", recordType: "tags"),     │
                     │   zoneName: "zone",                                        │
                     │   ownerName: "__defaultOwner__",                           │
@@ -694,11 +694,11 @@
                     """
                 }
                 await snapshot(as: .rows(writing: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    SQLite.SyncMetadata.all
+                    SQLite.Sync.Metadata.all
                 } matches: {
                     """
                     ┌────────────────────────────────────────────────────────────────┐
-                    │ SyncMetadata(                                                  │
+                    │ Metadata(                                                      │
                     │   id: ID(recordPrimaryKey: "weekend", recordType: "tags"),     │
                     │   zoneName: "zone",                                            │
                     │   ownerName: "__defaultOwner__",                               │
@@ -759,7 +759,7 @@
                         try Tag.insert { Tag(title: "_tag") }.execute(db)
                     }
                 }
-                #expect(error.map { SQLite.Error($0) }?.message == SQLite.SyncEngine.invalidRecordNameError)
+                #expect(error.map { SQLite.Error($0) }?.message == SQLite.Sync.Engine.Abort.name)
             }
 
             @Test func `syncing an invalid record ID`() async throws {

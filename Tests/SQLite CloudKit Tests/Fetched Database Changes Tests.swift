@@ -57,7 +57,7 @@
 
                 await syncEngine
                     .handleEvent(
-                        SQLite.SyncEngine.Event.fetchedDatabaseChanges(
+                        SQLite.Sync.Engine.Event.fetchedDatabaseChanges(
                             modifications: [],
                             deletions: [(syncEngine.defaultZone.zoneID, .encryptedDataReset)]
                         ),

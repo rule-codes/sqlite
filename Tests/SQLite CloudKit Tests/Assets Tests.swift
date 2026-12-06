@@ -65,7 +65,7 @@
                 }
 
                 #expect(
-                    try inMemoryDataManager.load(
+                    try memory.load(
                         #require(URL(string: "file:///tmp/6105d6cc76af400325e94d588ce511be5bfdbb73b437dc51eca43917d7a43e3d"))
                     ) == Data("image".utf8)
                 )
@@ -122,7 +122,7 @@
                 }
 
                 #expect(
-                    try inMemoryDataManager.load(
+                    try memory.load(
                         #require(URL(string: "file:///tmp/97e67a5645969953f1a4cfe2ea75649864ff99789189cdd3f6db03e59f8a8ebf"))
                     ) == Data("new-image".utf8)
                 )
@@ -137,7 +137,7 @@
                 remindersListRecord.setValue("Personal", forKey: "title", at: now)
 
                 let fileURL = URL(fileURLWithPath: ProcessInfo.processInfo.globallyUniqueString)
-                try inMemoryDataManager.save(Data("image".utf8), to: fileURL)
+                try memory.save(Data("image".utf8), to: fileURL)
                 let remindersListAssetRecord = CKRecord(
                     recordType: RemindersListAsset.tableName,
                     recordID: RemindersListAsset.recordID(for: 1)
@@ -147,7 +147,7 @@
                     CKAsset(fileURL: fileURL),
                     forKey: "coverImage",
                     at: now,
-                    dataManager: inMemoryDataManager
+                    files: memory
                 )
                 remindersListAssetRecord.setValue("1", forKey: "remindersListID", at: now)
                 remindersListAssetRecord.parent = CKRecord.Reference(
@@ -180,7 +180,7 @@
 
                 try await withTime(advancedBy: 1) {
                     let fileURL = URL(fileURLWithPath: ProcessInfo.processInfo.globallyUniqueString)
-                    try inMemoryDataManager.save(Data("new-image".utf8), to: fileURL)
+                    try memory.save(Data("new-image".utf8), to: fileURL)
                     let remindersListAssetRecord = try syncEngine.private.database.record(
                         for: RemindersListAsset.recordID(for: 1)
                     )
@@ -188,7 +188,7 @@
                         CKAsset(fileURL: fileURL),
                         forKey: "coverImage",
                         at: now,
-                        dataManager: inMemoryDataManager
+                        files: memory
                     )
                     try await syncEngine.modifyRecords(
                         scope: .private,
@@ -215,7 +215,7 @@
                     remindersListRecord.setValue("Personal", forKey: "title", at: now)
 
                     let fileURL = URL(fileURLWithPath: ProcessInfo.processInfo.globallyUniqueString)
-                    try inMemoryDataManager.save(Data("image".utf8), to: fileURL)
+                    try memory.save(Data("image".utf8), to: fileURL)
                     let remindersListAssetRecord = CKRecord(
                         recordType: RemindersListAsset.tableName,
                         recordID: RemindersListAsset.recordID(for: 1)
@@ -225,7 +225,7 @@
                         CKAsset(fileURL: fileURL),
                         forKey: "coverImage",
                         at: now,
-                        dataManager: inMemoryDataManager
+                        files: memory
                     )
                     remindersListAssetRecord.setValue("1", forKey: "remindersListID", at: now)
                     remindersListAssetRecord.parent = CKRecord.Reference(
@@ -242,7 +242,7 @@
 
                 try await withTime(advancedBy: 1) {
                     let fileURL = URL(fileURLWithPath: ProcessInfo.processInfo.globallyUniqueString)
-                    try inMemoryDataManager.save(Data("new-image".utf8), to: fileURL)
+                    try memory.save(Data("new-image".utf8), to: fileURL)
                     let remindersListAssetRecord = try syncEngine.private.database.record(
                         for: RemindersListAsset.recordID(for: 1)
                     )
@@ -250,7 +250,7 @@
                         CKAsset(fileURL: fileURL),
                         forKey: "coverImage",
                         at: now,
-                        dataManager: inMemoryDataManager
+                        files: memory
                     )
                     try await syncEngine.modifyRecords(
                         scope: .private,
@@ -284,7 +284,7 @@
                     [Byte](utf8: "image"),
                     forKey: "coverImage",
                     at: now,
-                    dataManager: inMemoryDataManager
+                    files: memory
                 )
                 remindersListAssetRecord.setValue(
                     "1",

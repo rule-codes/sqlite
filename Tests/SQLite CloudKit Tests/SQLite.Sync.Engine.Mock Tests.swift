@@ -7,8 +7,8 @@
     @_spi(Testing) import SQLite_CloudKit
     import Testing
 
-    /// Several devices on one ``SQLite/SyncEngine/Mock``: what each one writes, and deletes, reaches every other.
-    extension SQLite.SyncEngine.Mock {
+    /// Several devices on one ``SQLite/SQLite.Sync.Engine/Mock``: what each one writes, and deletes, reaches every other.
+    extension SQLite.Sync.Engine.Mock {
         @Suite(.timeLimit(.minutes(5))) struct Devices {
             @Table("notes") struct Note: Equatable {
                 let id: String
@@ -17,14 +17,14 @@
 
             struct Device {
                 let database: SQLite.Database
-                let engine: SQLite.SyncEngine
+                let engine: SQLite.Sync.Engine
 
-                init(mock: SQLite.SyncEngine.Mock) async throws {
+                init(mock: SQLite.Sync.Engine.Mock) async throws {
                     database = try SQLite.Database()
                     try await database.write {
                         try #sql("CREATE TABLE notes (id TEXT PRIMARY KEY NOT NULL, body TEXT NOT NULL ON CONFLICT REPLACE DEFAULT '') STRICT").execute($0)
                     }
-                    engine = try await SQLite.SyncEngine(for: database, tables: Note.self, mock: mock)
+                    engine = try await SQLite.Sync.Engine(for: database, tables: Note.self, mock: mock)
                 }
 
                 func start() async throws {
@@ -33,8 +33,8 @@
                 }
 
                 func sync() async throws {
-                    try await engine.sendChanges()
-                    try await engine.fetchChanges()
+                    try await engine.send()
+                    try await engine.fetch()
                 }
 
                 func ids() throws -> [String] {
@@ -43,7 +43,7 @@
             }
 
             @Test func `a deletion reaches every device, not only the first to fetch`() async throws {
-                let mock = SQLite.SyncEngine.Mock()
+                let mock = SQLite.Sync.Engine.Mock()
                 var devices: [Device] = []
                 for _ in 0..<3 { devices.append(try await Device(mock: mock)) }
                 for device in devices { try await device.start() }
@@ -62,7 +62,7 @@
             }
 
             @Test func `more changes than one batch holds all reach the cloud in one send`() async throws {
-                let mock = SQLite.SyncEngine.Mock()
+                let mock = SQLite.Sync.Engine.Mock()
                 let device = try await Device(mock: mock)
                 let other = try await Device(mock: mock)
                 try await device.start()

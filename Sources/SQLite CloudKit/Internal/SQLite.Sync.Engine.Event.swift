@@ -3,7 +3,7 @@
         package import CloudKit
         package import SQLite_SQL
 
-        extension SQLite.SyncEngine {
+        extension SQLite.Sync.Engine {
             package enum Event: CustomStringConvertible, Sendable {
                 case stateUpdate(stateSerialization: CKSyncEngine.State.Serialization)
                 case accountChange(changeType: CKSyncEngine.Event.AccountChange.ChangeType)

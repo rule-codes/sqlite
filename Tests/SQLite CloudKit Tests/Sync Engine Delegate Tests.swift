@@ -39,11 +39,11 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.all
+                    SQLite.Sync.Metadata.all
                 } matches: {
                     """
                     ┌────────────────────────────────────────────────────────────────────┐
-                    │ SyncMetadata(                                                      │
+                    │ Metadata(                                                          │
                     │   id: ID(recordPrimaryKey: "1", recordType: "remindersLists"),     │
                     │   zoneName: "zone",                                                │
                     │   ownerName: "__defaultOwner__",                                   │
@@ -116,11 +116,11 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.all
+                    SQLite.Sync.Metadata.all
                 } matches: {
                     """
                     ┌────────────────────────────────────────────────────────────────────┐
-                    │ SyncMetadata(                                                      │
+                    │ Metadata(                                                          │
                     │   id: ID(recordPrimaryKey: "1", recordType: "remindersLists"),     │
                     │   zoneName: "zone",                                                │
                     │   ownerName: "__defaultOwner__",                                   │
@@ -205,7 +205,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.all
+                    SQLite.Sync.Metadata.all
                 } matches: {
                     """
                     (No results)
@@ -240,22 +240,22 @@
         }
     }
 
-    private final class AccountChangeRecordingDelegate: SQLite.SyncEngineDelegate {
+    private final class AccountChangeRecordingDelegate: SQLite.Sync.Engine.Delegate {
         let wasCalled = Mutex(false)
-        func syncEngine(
-            _ syncEngine: SQLite.SyncEngine,
-            accountChanged changeType: CKSyncEngine.Event.AccountChange.ChangeType
+        func account(
+            changed changeType: CKSyncEngine.Event.AccountChange.ChangeType,
+            in syncEngine: SQLite.Sync.Engine
         ) async {
             wasCalled.withLock { $0 = true }
         }
         deinit {
             guard wasCalled.withLock({ $0 }) || Test.current == nil
             else {
-                Issue.record("Delegate method 'syncEngine(_:accountChanged:)' was not called.")
+                Issue.record("Delegate method 'account(changed:in:)' was not called.")
                 return
             }
         }
     }
 
-    private final class DefaultImplementationDelegate: SQLite.SyncEngineDelegate {}
+    private final class DefaultImplementationDelegate: SQLite.Sync.Engine.Delegate {}
 #endif

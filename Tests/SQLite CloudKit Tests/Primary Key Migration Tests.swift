@@ -292,7 +292,7 @@
             try await database.write(transaction: .omitted) { db in
                 try #sql("PRAGMA foreign_keys = OFF").execute(db)
                 try db.transaction {
-                    try SQLite.SyncEngine.migratePrimaryKeys(
+                    try SQLite.Sync.Engine.migratePrimaryKeys(
                         db,
                         tables: User.self,
                         Tag.self,
@@ -349,7 +349,7 @@
             try await database.write(transaction: .omitted) { db in
                 try #sql("PRAGMA foreign_keys = OFF").execute(db)
                 try db.transaction {
-                    try SQLite.SyncEngine.migratePrimaryKeys(
+                    try SQLite.Sync.Engine.migratePrimaryKeys(
                         db,
                         tables: PrimaryKeyNamedUnique.self,
                         dropUniqueConstraints: true,
@@ -1117,14 +1117,14 @@
             tables: repeat (each T).Type
         ) async throws
         where
-            repeat (each T).PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible,
+            repeat (each T).PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
             repeat (each T).TableColumns.PrimaryColumn: SQL.Columns.Expression
         {
             // What the migration throws comes out as it was thrown.
             try await database.write(transaction: .omitted) { db in
                 try #sql("PRAGMA foreign_keys = OFF").execute(db)
                 try db.transaction {
-                    try SQLite.SyncEngine.migratePrimaryKeys(
+                    try SQLite.Sync.Engine.migratePrimaryKeys(
                         db,
                         tables: repeat each tables,
                         uuid: $uuid

@@ -72,8 +72,8 @@
                         tables: syncEngine.tables
                             .filter { $0.base != Reminder.self && $0.base != RemindersList.self }
                             + [
-                                SynchronizedTable(for: ReminderWithPosition.self),
-                                SynchronizedTable(for: RemindersListWithPosition.self),
+                                SQLite.Sync.Entry(for: ReminderWithPosition.self),
+                                SQLite.Sync.Entry(for: RemindersListWithPosition.self),
                             ]
                     )
                     defer { _ = relaunchedSyncEngine }
@@ -123,11 +123,11 @@
                 try await syncEngine.processPendingRecordZoneChanges(scope: .private)
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.all
+                    SQLite.Sync.Metadata.all
                 } matches: {
                     """
                     ┌────────────────────────────────────────────────────────────────────┐
-                    │ SyncMetadata(                                                      │
+                    │ Metadata(                                                          │
                     │   id: ID(recordPrimaryKey: "1", recordType: "remindersLists"),     │
                     │   zoneName: "zone",                                                │
                     │   ownerName: "__defaultOwner__",                                   │
@@ -211,8 +211,8 @@
                     tables: syncEngine.tables
                         .filter { $0.base != Reminder.self && $0.base != RemindersList.self }
                         + [
-                            SynchronizedTable(for: ReminderWithPosition.self),
-                            SynchronizedTable(for: RemindersListWithPosition.self),
+                            SQLite.Sync.Entry(for: ReminderWithPosition.self),
+                            SQLite.Sync.Entry(for: RemindersListWithPosition.self),
                         ]
                 )
 
@@ -250,7 +250,7 @@
                     tables: syncEngine.tables
                         .filter { $0.base != RemindersList.self }
                         + [
-                            SynchronizedTable(for: RemindersListWithColor.self)
+                            SQLite.Sync.Entry(for: RemindersListWithColor.self)
                         ]
                 )
 
@@ -280,7 +280,7 @@
                     tables: syncEngine.tables
                         .filter { $0.base != RemindersList.self }
                         + [
-                            SynchronizedTable(for: RemindersListWithColor.self)
+                            SQLite.Sync.Entry(for: RemindersListWithColor.self)
                         ]
                 )
 
@@ -347,7 +347,7 @@
                     tables: syncEngine.tables
                         .filter { $0.base != RemindersList.self }
                         + [
-                            SynchronizedTable(for: RemindersListWithColor.self)
+                            SQLite.Sync.Entry(for: RemindersListWithColor.self)
                         ]
                 )
 
@@ -417,11 +417,11 @@
                 }
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.all
+                    SQLite.Sync.Metadata.all
                 } matches: {
                     """
                     ┌────────────────────────────────────────────────────────────────────┐
-                    │ SyncMetadata(                                                      │
+                    │ Metadata(                                                          │
                     │   id: ID(recordPrimaryKey: "1", recordType: "remindersLists"),     │
                     │   zoneName: "zone",                                                │
                     │   ownerName: "__defaultOwner__",                                   │
@@ -482,7 +482,7 @@
 
             @Test func `running with the new schema when the old schema saves a record and the new schema updates it`() async throws {
                 syncEngine.stop()
-                try await syncEngine.tearDownSyncEngine()
+                try await syncEngine.tearDown()
 
                 try await userDatabase.userWrite { db in
                     try #sql(
@@ -497,7 +497,7 @@
                     tables: syncEngine.tables
                         .filter { $0.base != RemindersList.self }
                         + [
-                            SynchronizedTable(for: RemindersListWithPosition.self)
+                            SQLite.Sync.Entry(for: RemindersListWithPosition.self)
                         ]
                 )
                 defer { _ = newSyncEngine }
@@ -520,11 +520,11 @@
                 }
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.all
+                    SQLite.Sync.Metadata.all
                 } matches: {
                     """
                     ┌────────────────────────────────────────────────────────────────────┐
-                    │ SyncMetadata(                                                      │
+                    │ Metadata(                                                          │
                     │   id: ID(recordPrimaryKey: "1", recordType: "remindersLists"),     │
                     │   zoneName: "zone",                                                │
                     │   ownerName: "__defaultOwner__",                                   │
@@ -565,11 +565,11 @@
                 try await newSyncEngine.processPendingRecordZoneChanges(scope: .private)
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.all
+                    SQLite.Sync.Metadata.all
                 } matches: {
                     """
                     ┌────────────────────────────────────────────────────────────────────┐
-                    │ SyncMetadata(                                                      │
+                    │ Metadata(                                                          │
                     │   id: ID(recordPrimaryKey: "1", recordType: "remindersLists"),     │
                     │   zoneName: "zone",                                                │
                     │   ownerName: "__defaultOwner__",                                   │
@@ -646,7 +646,7 @@
                         [Byte](utf8: "image"),
                         forKey: "image",
                         at: now,
-                        dataManager: inMemoryDataManager
+                        files: memory
                     )
 
                     try await syncEngine.modifyRecords(
@@ -668,7 +668,7 @@
                     let relaunchedSyncEngine = try await relaunchSyncEngine(
                         tables: syncEngine.tables
                             .filter { $0.base != RemindersList.self }
-                            + [SynchronizedTable(for: RemindersListWithData.self)]
+                            + [SQLite.Sync.Entry(for: RemindersListWithData.self)]
                     )
                     defer { _ = relaunchedSyncEngine }
 
@@ -703,7 +703,7 @@
                         [Byte](utf8: "personal-image"),
                         forKey: "image",
                         at: now,
-                        dataManager: inMemoryDataManager
+                        files: memory
                     )
                     let businessListRecord = try syncEngine.private.database.record(
                         for: RemindersList.recordID(for: 2)
@@ -712,7 +712,7 @@
                         [Byte](utf8: "business-image"),
                         forKey: "image",
                         at: now,
-                        dataManager: inMemoryDataManager
+                        files: memory
                     )
                     let secretListRecord = try syncEngine.private.database.record(
                         for: RemindersList.recordID(for: 3)
@@ -721,7 +721,7 @@
                         [Byte](utf8: "secret-image"),
                         forKey: "image",
                         at: now,
-                        dataManager: inMemoryDataManager
+                        files: memory
                     )
 
                     try await syncEngine.modifyRecords(
@@ -730,7 +730,7 @@
                     )
                     .notify()
 
-                    inMemoryDataManager.storage.withLock { $0.removeAll() }
+                    memory.storage.withLock { $0.removeAll() }
 
                     try await userDatabase.userWrite { db in
                         try #sql(
@@ -745,7 +745,7 @@
                     let relaunchedSyncEngine = try await relaunchSyncEngine(
                         tables: syncEngine.tables
                             .filter { $0.base != RemindersList.self }
-                            + [SynchronizedTable(for: RemindersListWithData.self)]
+                            + [SQLite.Sync.Entry(for: RemindersListWithData.self)]
                     )
                     defer { _ = relaunchedSyncEngine }
 
@@ -780,7 +780,7 @@
                     .notify()
                     syncEngine.stop()
 
-                    inMemoryDataManager.storage.withLock { $0.removeAll() }
+                    memory.storage.withLock { $0.removeAll() }
 
                     try await userDatabase.userWrite { db in
                         try #sql(
@@ -796,7 +796,7 @@
                     }
 
                     let relaunchedSyncEngine = try await relaunchSyncEngine(
-                        tables: syncEngine.tables + [SynchronizedTable(for: Image.self)]
+                        tables: syncEngine.tables + [SQLite.Sync.Entry(for: Image.self)]
                     )
                     defer { _ = relaunchedSyncEngine }
 
@@ -842,12 +842,12 @@
                     recordType: "customRecord",
                     recordID: CKRecord.ID(
                         recordName: "customRecord",
-                        zoneID: SQLite.SyncEngine.defaultTestZone.zoneID
+                        zoneID: SQLite.Sync.Engine.defaultTestZone.zoneID
                     )
                 )
                 try await syncEngine.modifyRecords(scope: .private, saving: [customRecord]).notify()
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.all
+                    SQLite.Sync.Metadata.all
                 } matches: {
                     """
                     (No results)
@@ -860,12 +860,12 @@
                     recordType: "customRecord",
                     recordID: CKRecord.ID(
                         recordName: "1:customRecord",
-                        zoneID: SQLite.SyncEngine.defaultTestZone.zoneID
+                        zoneID: SQLite.Sync.Engine.defaultTestZone.zoneID
                     )
                 )
                 try await syncEngine.modifyRecords(scope: .private, saving: [customRecord]).notify()
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.all
+                    SQLite.Sync.Metadata.all
                 } matches: {
                     """
                     (No results)
@@ -873,14 +873,14 @@
                 }
             }
 
-            private func relaunchSyncEngine(tables: [any SynchronizableTable]) async throws -> SQLite.SyncEngine {
-                try await SQLite.SyncEngine(
+            private func relaunchSyncEngine(tables: [any SQLite.Sync.Table]) async throws -> SQLite.Sync.Engine {
+                try await SQLite.Sync.Engine(
                     container: container,
                     userDatabase: userDatabase,
                     tables: tables,
                     privateTables: syncEngine.privateTables,
                     notificationCenter: notificationCenter,
-                    dataManager: inMemoryDataManager,
+                    files: memory,
                     now: { [time] in time() },
                     uuid: { [uuid] in uuid() },
                     clock: testClock

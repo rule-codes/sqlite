@@ -7,14 +7,14 @@
 
         package final class MockSyncEngine: SyncEngineProtocol {
             package let database: MockCloudDatabase
-            package let parentSyncEngine: SQLite.SyncEngine
+            package let parentSyncEngine: SQLite.Sync.Engine
             package let state: MockSyncEngineState
             package let _fetchChangesScopes = Mutex<[CKSyncEngine.FetchChangesOptions.Scope]>([])
             package let _acceptedShareMetadata = Mutex<Set<ShareMetadata>>([])
 
             package init(
                 database: MockCloudDatabase,
-                parentSyncEngine: SQLite.SyncEngine,
+                parentSyncEngine: SQLite.Sync.Engine,
                 state: MockSyncEngineState
             ) {
                 self.database = database
@@ -50,7 +50,7 @@
             }
         }
 
-        extension SQLite.SyncEngine {
+        extension SQLite.Sync.Engine {
             package struct SendRecordsCallback {
                 fileprivate let operation: @Sendable () async -> Void
             }
@@ -274,12 +274,12 @@
             }
 
             package var `private`: MockSyncEngine {
-                guard let syncEngine = syncEngines.withLock({ $0.private }) as? MockSyncEngine
+                guard let syncEngine = engines.withLock({ $0.private }) as? MockSyncEngine
                 else { fatalError("The private sync engine is not a MockSyncEngine.") }
                 return syncEngine
             }
             package var shared: MockSyncEngine {
-                guard let syncEngine = syncEngines.withLock({ $0.shared }) as? MockSyncEngine
+                guard let syncEngine = engines.withLock({ $0.shared }) as? MockSyncEngine
                 else { fatalError("The shared sync engine is not a MockSyncEngine.") }
                 return syncEngine
             }
@@ -307,7 +307,7 @@
                 database.databaseScope
             }
 
-            package func acceptShare(metadata: ShareMetadata) {
+            package func accept(_ metadata: ShareMetadata) {
                 _ = _acceptedShareMetadata.withLock { $0.insert(metadata) }
             }
 
@@ -470,7 +470,7 @@
             }
         }
 
-        extension SQLite.SyncEngine.SendRecordsCallback {
+        extension SQLite.Sync.Engine.SendRecordsCallback {
             package func receive() async {
                 await operation()
             }

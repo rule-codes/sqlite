@@ -84,8 +84,8 @@
                 )
 
                 try await syncEngine
-                    .acceptShare(
-                        metadata: ShareMetadata(
+                    .accept(
+                        ShareMetadata(
                             containerIdentifier: container.containerIdentifier!,
                             hierarchicalRootRecordID: remindersListRecord.recordID,
                             rootRecord: remindersListRecord,

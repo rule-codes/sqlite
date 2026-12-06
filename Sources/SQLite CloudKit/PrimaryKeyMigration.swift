@@ -7,7 +7,7 @@
         public import SQL
         import SQL_Macros
 
-        extension SQLite.SyncEngine {
+        extension SQLite.Sync.Engine {
             public static func migratePrimaryKeys<each T: SQL.Keyed.Table>(
                 _ db: borrowing SQLite.Connection,
                 tables: repeat (each T).Type,
@@ -16,7 +16,7 @@
                 randomUUID: () -> IETF.RFC.`4122`.UUID = IETF.RFC.`4122`.UUID.random
             ) throws
             where
-                repeat (each T).PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible,
+                repeat (each T).PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
                 repeat (each T).TableColumns.PrimaryColumn: SQL.Columns.Expression
             {
                 let salt = String(

@@ -114,15 +114,15 @@
 
         #if CloudKit && canImport(CloudKit)
             @Test func `starts a sync engine and sends what it writes`() async throws {
-                let mock = SQLite.SyncEngine.Mock()
+                let mock = SQLite.Sync.Engine.Mock()
                 let database = try await Item.database()
-                let engine = try await SQLite.SyncEngine(for: database, tables: Item.self, mock: mock)
+                let engine = try await SQLite.Sync.Engine(for: database, tables: Item.self, mock: mock)
                 try await engine.start()
                 await engine.receive(.signIn(currentUser: CKRecord.ID(recordName: "_user")))
                 try await database.write { connection in
                     try Item.insert { Item(id: "c", title: "Dentist") }.execute(connection)
                 }
-                try await engine.sendChanges()
+                try await engine.send()
                 #expect(
                     mock.records(in: engine.zone).map(\.recordID.recordName).sorted() == ["a:items", "b:items", "c:items"]
                 )

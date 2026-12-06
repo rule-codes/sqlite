@@ -95,7 +95,7 @@
         var configuration = SQLite.Configuration()
         configuration.prepare { (db: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in
             if attachMetadatabase {
-                try db.attachMetadatabase(containerIdentifier: containerIdentifier)
+                try db.attach(metadatabaseOf: containerIdentifier)
             }
         }
         let url = URL.temporaryDirectory.appending(

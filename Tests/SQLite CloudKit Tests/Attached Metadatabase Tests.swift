@@ -25,7 +25,7 @@
                 }
                 try await syncEngine.processPendingRecordZoneChanges(scope: .private)
                 let database = userDatabase.sqliteDatabase
-                let count = SQLite.SyncMetadata.count()
+                let count = SQLite.Sync.Metadata.count()
 
                 let onWriter = try await database.write { try count.fetch.one($0) }
                 let onReader = try await database.read { try count.fetch.one($0) }
@@ -49,11 +49,11 @@
 
                 await snapshot(as: .rows(writing: userDatabase.sqliteDatabase, drawing: State.draw)) {
                     RemindersList
-                        .join(left: SQLite.SyncMetadata.all) { $0.syncMetadataID.eq($1.id) }
+                        .join(left: SQLite.Sync.Metadata.all) { $0.syncMetadataID.eq($1.id) }
                 } matches: {
                     """
                     ┌─────────────────────┬────────────────────────────────────────────────────────────────────┐
-                    │ RemindersList(      │ SyncMetadata(                                                      │
+                    │ RemindersList(      │ Metadata(                                                          │
                     │   id: 1,            │   id: ID(recordPrimaryKey: "1", recordType: "remindersLists"),     │
                     │   title: "Personal" │   zoneName: "zone",                                                │
                     │ )                   │   ownerName: "__defaultOwner__",                                   │

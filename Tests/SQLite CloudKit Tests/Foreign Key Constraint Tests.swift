@@ -368,13 +368,13 @@
                     """
                 }
 
-                let relaunchedSyncEngine = try await SQLite.SyncEngine(
+                let relaunchedSyncEngine = try await SQLite.Sync.Engine(
                     container: container,
                     userDatabase: userDatabase,
                     tables: syncEngine.tables,
                     privateTables: syncEngine.privateTables,
                     notificationCenter: notificationCenter,
-                    dataManager: inMemoryDataManager,
+                    files: memory,
                     now: time.callAsFunction,
                     uuid: uuid.callAsFunction,
                     clock: testClock
@@ -387,7 +387,7 @@
                     )
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.order(by: \.recordName).select { ($0.recordName, $0.parentRecordName) }
+                    SQLite.Sync.Metadata.order(by: \.recordName).select { ($0.recordName, $0.parentRecordName) }
                 } matches: {
                     """
                     ┌────────────────────┬────────────────────┐
@@ -538,7 +538,7 @@
                 await modifications.notify()
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.order(by: \.recordName).select { ($0.recordName, $0.parentRecordName) }
+                    SQLite.Sync.Metadata.order(by: \.recordName).select { ($0.recordName, $0.parentRecordName) }
                 } matches: {
                     """
                     ┌────────────────────┬────────────────────┐
@@ -664,7 +664,7 @@
                 try await syncEngine.processPendingRecordZoneChanges(scope: .private)
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.select { ($0.recordName, $0.parentRecordName) }
+                    SQLite.Sync.Metadata.select { ($0.recordName, $0.parentRecordName) }
                 } matches: {
                     """
                     ┌────────────────────┬────────────────────┐
@@ -746,7 +746,7 @@
                 try await syncEngine.processPendingRecordZoneChanges(scope: .private)
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.select { ($0.recordName, $0.parentRecordName) }
+                    SQLite.Sync.Metadata.select { ($0.recordName, $0.parentRecordName) }
                 } matches: {
                     """
                     ┌────────────────────┬────────────────────┐
@@ -864,7 +864,7 @@
                 }
                 try await syncEngine.processPendingRecordZoneChanges(scope: .private)
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.all
+                    SQLite.Sync.Metadata.all
                 } matches: {
                     """
                     (No results)

@@ -1,0 +1,25 @@
+#if CloudKit
+    #if canImport(CloudKit)
+        public import CloudKit
+        public import SQLite_SQL
+
+        extension SQLite.Sync.Engine.Schema {
+            public struct Error: LocalizedError {
+                package let reason: Reason
+                public let debugDescription: String
+
+                public var errorDescription: String? {
+                    "Could not synchronize data with iCloud."
+                }
+
+                static let noCloudKitContainer = Self(
+                    reason: .noCloudKitContainer,
+                    debugDescription: """
+                        No default CloudKit container found. Make sure to enable iCloud entitlements in your \
+                        app's "Signing & Capabilities" and add a container identifier.
+                        """
+                )
+            }
+        }
+    #endif
+#endif

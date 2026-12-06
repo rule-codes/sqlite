@@ -22,8 +22,8 @@
     class CloudKitTestBase: @unchecked Sendable {
         let userDatabase: UserDatabase
         let container: MockCloudContainer
-        let syncEngine: SQLite.SyncEngine
-        let inMemoryDataManager: SQLite.InMemoryDataManager
+        let syncEngine: SQLite.Sync.Engine
+        let memory: SQLite.Sync.Memory
         let notificationCenter: NotificationCenter
         let testClock: ManualClock
         let time: ManualTime
@@ -37,15 +37,15 @@
             accountStatus: CKAccountStatus = .available,
             attachMetadatabase: Bool = false,
             startImmediately: Bool = true,
-            context: SQLite.SyncEngine.Context = .test,
-            delegate: (any SQLite.SyncEngineDelegate)? = nil,
+            context: SQLite.Sync.Engine.Context = .test,
+            delegate: (any SQLite.Sync.Engine.Delegate)? = nil,
             prepareDatabase: @Sendable (UserDatabase) async throws -> Void = { _ in }
         ) async throws {
             raisedOpenFileLimit
             let containerIdentifier =
                 "iCloud.org.swift-institute.SQLite.Testing.\(ProcessInfo.processInfo.globallyUniqueString)"
-            let dataManager = SQLite.InMemoryDataManager()
-            dataManager.register()
+            let files = SQLite.Sync.Memory()
+            files.register()
             let userDatabase = UserDatabase(
                 database: try await cloudKitTestDatabase(
                     containerIdentifier: containerIdentifier,
@@ -53,8 +53,8 @@
                 )
             )
             try await prepareDatabase(userDatabase)
-            let privateDatabase = MockCloudDatabase(databaseScope: .private, dataManager: dataManager)
-            let sharedDatabase = MockCloudDatabase(databaseScope: .shared, dataManager: dataManager)
+            let privateDatabase = MockCloudDatabase(databaseScope: .private, files: files)
+            let sharedDatabase = MockCloudDatabase(databaseScope: .shared, files: files)
             let container = MockCloudContainer(
                 accountStatus: accountStatus,
                 containerIdentifier: containerIdentifier,
@@ -69,12 +69,12 @@
             let uuid = IncrementingUUID()
             self.userDatabase = userDatabase
             self.container = container
-            self.inMemoryDataManager = dataManager
+            self.memory = files
             self.notificationCenter = notificationCenter
             self.testClock = testClock
             self.time = time
             self.uuid = uuid
-            self.syncEngine = try await SQLite.SyncEngine(
+            self.syncEngine = try await SQLite.Sync.Engine(
                 container: container,
                 userDatabase: userDatabase,
                 delegate: delegate,
@@ -94,7 +94,7 @@
                 startImmediately: startImmediately,
                 context: context,
                 notificationCenter: notificationCenter,
-                dataManager: dataManager,
+                files: files,
                 now: { time() },
                 uuid: { uuid() },
                 clock: testClock
@@ -161,7 +161,7 @@
         }
 
         deinit {
-            defer { inMemoryDataManager.unregister() }
+            defer { memory.unregister() }
             guard syncEngine.isRunning
             else { return }
 
@@ -184,7 +184,7 @@
         }
     }
 
-    extension SQLite.SyncEngine {
+    extension SQLite.Sync.Engine {
         nonisolated static let defaultTestZone = CKRecordZone(zoneName: "zone")
 
         convenience init<
@@ -193,30 +193,30 @@
         >(
             container: MockCloudContainer,
             userDatabase: UserDatabase,
-            delegate: (any SQLite.SyncEngineDelegate)? = nil,
+            delegate: (any SQLite.Sync.Engine.Delegate)? = nil,
             tables: repeat (each T1).Type,
             privateTables: repeat (each T2).Type,
             startImmediately: Bool = true,
             context: Context = .test,
             notificationCenter: NotificationCenter = NotificationCenter(),
-            dataManager: SQLite.InMemoryDataManager = SQLite.InMemoryDataManager(),
+            files: SQLite.Sync.Memory = SQLite.Sync.Memory(),
             now: @escaping @Sendable () -> Date = { Date(timeIntervalSince1970: 0) },
             uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = IncrementingUUID().callAsFunction,
             clock: ManualClock = ManualClock()
         ) async throws
         where
-            repeat (each T1).PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible,
+            repeat (each T1).PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
             repeat (each T1).TableColumns.PrimaryColumn: SQL.Columns.Writable,
-            repeat (each T2).PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible,
+            repeat (each T2).PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
             repeat (each T2).TableColumns.PrimaryColumn: SQL.Columns.Writable
         {
-            var allTables: [any SynchronizableTable] = []
-            var allPrivateTables: [any SynchronizableTable] = []
+            var allTables: [any SQLite.Sync.Table] = []
+            var allPrivateTables: [any SQLite.Sync.Table] = []
             for table in repeat each tables {
-                allTables.append(SynchronizedTable(for: table))
+                allTables.append(SQLite.Sync.Entry(for: table))
             }
             for privateTable in repeat each privateTables {
-                allPrivateTables.append(SynchronizedTable(for: privateTable))
+                allPrivateTables.append(SQLite.Sync.Entry(for: privateTable))
             }
             try await self.init(
                 container: container,
@@ -227,7 +227,7 @@
                 startImmediately: startImmediately,
                 context: context,
                 notificationCenter: notificationCenter,
-                dataManager: dataManager,
+                files: files,
                 now: now,
                 uuid: uuid,
                 clock: clock
@@ -237,13 +237,13 @@
         convenience init(
             container: MockCloudContainer,
             userDatabase: UserDatabase,
-            delegate: (any SQLite.SyncEngineDelegate)? = nil,
-            tables: [any SynchronizableTable],
-            privateTables: [any SynchronizableTable] = [],
+            delegate: (any SQLite.Sync.Engine.Delegate)? = nil,
+            tables: [any SQLite.Sync.Table],
+            privateTables: [any SQLite.Sync.Table] = [],
             startImmediately: Bool = true,
             context: Context = .test,
             notificationCenter: NotificationCenter = NotificationCenter(),
-            dataManager: SQLite.InMemoryDataManager = SQLite.InMemoryDataManager(),
+            files: SQLite.Sync.Memory = SQLite.Sync.Memory(),
             now: @escaping @Sendable () -> Date = { Date(timeIntervalSince1970: 0) },
             uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = IncrementingUUID().callAsFunction,
             clock: ManualClock = ManualClock()
@@ -272,12 +272,12 @@
                 privateTables: privateTables,
                 context: context,
                 notificationCenter: notificationCenter,
-                dataManager: dataManager,
+                files: files,
                 now: now,
                 uuid: uuid,
                 clock: clock
             )
-            try await setUpSyncEngine()
+            try await setUp()
             if startImmediately {
                 try await start()
             }
@@ -287,5 +287,5 @@
     private let previousUserRecordID = CKRecord.ID(recordName: "previousUser")
     private let currentUserRecordID = CKRecord.ID(recordName: "currentUser")
 
-    extension Int: SQLite.IdentifierStringConvertible {}
+    extension Int: SQLite.Sync.Identifier {}
 #endif

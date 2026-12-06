@@ -334,18 +334,18 @@
                 }
                 try await syncEngine.processPendingRecordZoneChanges(scope: .private)
                 try await syncEngine.metadatabase.read { db in
-                    try #expect(SQLite.SyncMetadata.all.fetch.count(db) > 0)
+                    try #expect(SQLite.Sync.Metadata.all.fetch.count(db) > 0)
                     try #expect(RecordType.all.fetch.count(db) > 0)
                     try #expect(StateSerialization.all.fetch.count(db) == 0)
                 }
 
-                try await syncEngine.tearDownSyncEngine()
+                try await syncEngine.tearDown()
                 try await syncEngine.metadatabase.read { db in
-                    try #expect(SQLite.SyncMetadata.all.fetch.count(db) == 0)
+                    try #expect(SQLite.Sync.Metadata.all.fetch.count(db) == 0)
                     try #expect(RecordType.all.fetch.count(db) == 0)
                     try #expect(StateSerialization.all.fetch.count(db) == 0)
                 }
-                try await syncEngine.setUpSyncEngine()
+                try await syncEngine.setUp()
             }
 
             @Test func `setting up again yields the same record types`() async throws {
@@ -353,8 +353,8 @@
                     try RecordType.all.fetch.all(db)
                 }
                 syncEngine.stop()
-                try await syncEngine.tearDownSyncEngine()
-                try await syncEngine.setUpSyncEngine()
+                try await syncEngine.tearDown()
+                try await syncEngine.setUp()
                 try await syncEngine.start()
                 try await syncEngine.processPendingDatabaseChanges(scope: .private)
                 let recordTypesAfterReSetup = try await syncEngine.metadatabase.read { db in
@@ -368,7 +368,7 @@
                     try RecordType.order(by: \.tableName).fetch.all(db)
                 }
                 syncEngine.stop()
-                try await syncEngine.tearDownSyncEngine()
+                try await syncEngine.tearDown()
                 try await userDatabase.userWrite { db in
                     try #sql(
                         """
@@ -377,7 +377,7 @@
                     )
                     .execute(db)
                 }
-                try await syncEngine.setUpSyncEngine()
+                try await syncEngine.setUp()
                 try await syncEngine.start()
                 try await syncEngine.processPendingDatabaseChanges(scope: .private)
 
@@ -463,7 +463,7 @@
                     try RecordType.order(by: \.tableName).fetch.all(db)
                 }
                 syncEngine.stop()
-                try await syncEngine.tearDownSyncEngine()
+                try await syncEngine.tearDown()
 
                 try await userDatabase.userWrite { db in
                     try #sql(
@@ -480,7 +480,7 @@
                 }
 
                 do {
-                    let relaunchedSyncEngine = try await SQLite.SyncEngine(
+                    let relaunchedSyncEngine = try await SQLite.Sync.Engine(
                         container: container,
                         userDatabase: userDatabase,
                         tables: syncEngine.tables,
@@ -491,7 +491,7 @@
                     }
                     #expect(recordTypesAfterMigration == recordTypes)
                     relaunchedSyncEngine.stop()
-                    try await relaunchedSyncEngine.tearDownSyncEngine()
+                    try await relaunchedSyncEngine.tearDown()
                     await snapshot(as: .state) {
                         container
                     } matches: {
@@ -511,10 +511,10 @@
                 }
 
                 do {
-                    let relaunchedSyncEngine = try await SQLite.SyncEngine(
+                    let relaunchedSyncEngine = try await SQLite.Sync.Engine(
                         container: container,
                         userDatabase: userDatabase,
-                        tables: syncEngine.tables + [SynchronizedTable(for: Foo.self)],
+                        tables: syncEngine.tables + [SQLite.Sync.Entry(for: Foo.self)],
                         privateTables: syncEngine.privateTables
                     )
                     try await relaunchedSyncEngine.processPendingRecordZoneChanges(scope: .private)

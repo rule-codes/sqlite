@@ -329,8 +329,8 @@
             }
 
             @Test func `tears down and sets up again`() async throws {
-                try await syncEngine.tearDownSyncEngine()
-                try await syncEngine.setUpSyncEngine()
+                try await syncEngine.tearDown()
+                try await syncEngine.setUp()
                 try await syncEngine.start()
 
                 try await userDatabase.userWrite { db in
@@ -341,7 +341,7 @@
                 try await syncEngine.processPendingRecordZoneChanges(scope: .private)
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.select(\.recordName)
+                    SQLite.Sync.Metadata.select(\.recordName)
                 } matches: {
                     """
                     ┌────────────────────┐
@@ -402,7 +402,7 @@
                     ]
                     """
                 }
-                try await syncEngine.tearDownSyncEngine()
+                try await syncEngine.tearDown()
 
                 let snapshotValue2 = try { try userDatabase.read { try query.fetch.all($0) } }()
                 await snapshot(as: .state) {
@@ -413,7 +413,7 @@
                     """
                 }
 
-                try await syncEngine.setUpSyncEngine()
+                try await syncEngine.setUp()
             }
 
             @Test func `inserts, updates and deletes`() async throws {
@@ -536,7 +536,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.select(\.userModificationTime)
+                    SQLite.Sync.Metadata.select(\.userModificationTime)
                 } matches: {
                     """
                     ┌─────────────┐
@@ -671,7 +671,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.select(\.userModificationTime)
+                    SQLite.Sync.Metadata.select(\.userModificationTime)
                 } matches: {
                     """
                     ┌───┐
@@ -728,7 +728,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.all
+                    SQLite.Sync.Metadata.all
                 } matches: {
                     """
                     (No results)
@@ -826,7 +826,7 @@
                         RemindersList(id: 1, title: "Personal")
                     }
                 }
-                try await syncEngine.sendChanges(CKSyncEngine.SendChangesOptions())
+                try await syncEngine.send(CKSyncEngine.SendChangesOptions())
             }
 
             @Test func `generated columns`() async throws {

@@ -38,8 +38,8 @@
 
             @Test func `sends nothing for a non-existent table`() async throws {
                 try await userDatabase.userWrite { db in
-                    try SQLite.SyncMetadata.insert {
-                        SQLite.SyncMetadata(
+                    try SQLite.Sync.Metadata.insert {
+                        SQLite.Sync.Metadata(
                             recordPrimaryKey: "1",
                             recordType: UnrecognizedTable.tableName,
                             zoneName: "zone-name",
@@ -78,7 +78,7 @@
                 try await syncEngine.modifyRecords(scope: .private, saving: [record]).notify()
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.select(\.recordName)
+                    SQLite.Sync.Metadata.select(\.recordName)
                 } matches: {
                     """
                     ┌────────────────────────┐
@@ -90,7 +90,7 @@
                 try await syncEngine.modifyRecords(scope: .private, deleting: [record.recordID]).notify()
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.select(\.recordName)
+                    SQLite.Sync.Metadata.select(\.recordName)
                 } matches: {
                     """
                     (No results)
@@ -116,8 +116,8 @@
 
             @Test func `sends nothing for a metadata row with no corresponding record row`() async throws {
                 try await userDatabase.userWrite { db in
-                    try SQLite.SyncMetadata.insert {
-                        SQLite.SyncMetadata(
+                    try SQLite.Sync.Metadata.insert {
+                        SQLite.Sync.Metadata(
                             recordPrimaryKey: "1",
                             recordType: RemindersList.tableName,
                             zoneName: syncEngine.defaultZone.zoneID.zoneName,

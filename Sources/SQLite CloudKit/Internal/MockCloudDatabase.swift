@@ -9,7 +9,7 @@
             package let databaseScope: CKDatabase.Scope
             /// The container this database belongs to, held weakly because the container owns the database.
             private let _container = Mutex(Owner())
-            let dataManager: any SQLite.DataManager
+            let files: any SQLite.Sync.Files
 
             package struct State {
                 private var lastRecordChangeTag = 0
@@ -44,10 +44,10 @@
 
             package init(
                 databaseScope: CKDatabase.Scope,
-                dataManager: some SQLite.DataManager = SQLite.InMemoryDataManager()
+                files: some SQLite.Sync.Files = SQLite.Sync.Memory()
             ) {
                 self.databaseScope = databaseScope
-                self.dataManager = dataManager
+                self.files = files
             }
 
             package func set(container: MockCloudContainer) {
@@ -81,8 +81,8 @@
                     for key in record.allKeys() {
                         guard let assetData = state.assets[AssetID(recordID: record.recordID, key: key)]
                         else { continue }
-                        let url = dataManager.temporaryDirectory.appending(path: UUID().uuidString)
-                        try dataManager.save(assetData, to: url)
+                        let url = files.scratch.appending(path: UUID().uuidString)
+                        try files.save(assetData, to: url)
                         record[key] = CKAsset(fileURL: url)
                     }
                 }
@@ -212,7 +212,7 @@
                                     guard let assetURL = (databaseCopy[key] as? CKAsset)?.fileURL
                                     else { continue }
                                     state.assets[AssetID(recordID: databaseCopy.recordID, key: key)] =
-                                        try? dataManager
+                                        try? files
                                         .load(assetURL)
                                 }
 

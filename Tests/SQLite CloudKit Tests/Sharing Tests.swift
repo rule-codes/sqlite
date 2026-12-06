@@ -111,7 +111,7 @@
                       recordTableName: "unsyncedModels",
                       recordPrimaryKey: "42",
                       reason: .recordTableNotSynchronized,
-                      debugDescription: "Table is not shareable: table type not passed to \'tables\' parameter of \'SyncEngine.init\'."
+                      debugDescription: "Table is not shareable: table type not passed to \'tables\' parameter of \'SQLite.Sync.Engine.init\'."
                     )
                     """#
                 }
@@ -238,8 +238,8 @@
                 )
 
                 try await syncEngine
-                    .acceptShare(
-                        metadata: ShareMetadata(
+                    .accept(
+                        ShareMetadata(
                             containerIdentifier: container.containerIdentifier!,
                             hierarchicalRootRecordID: freshRemindersListRecord.recordID,
                             rootRecord: freshRemindersListRecord,
@@ -321,7 +321,7 @@
                       recordTableName: "remindersLists",
                       recordPrimaryKey: "1",
                       reason: .recordMetadataNotFound,
-                      debugDescription: "No sync metadata found for record. Has the record been saved to the database and synchronized to iCloud? Invoke \'SyncEngine.sendChanges()\' to force synchronization."
+                      debugDescription: "No sync metadata found for record. Has the record been saved to the database and synchronized to iCloud? Invoke \'SQLite.Sync.Engine.send()\' to force synchronization."
                     )
                     """#
                 }
@@ -482,11 +482,11 @@
                 }
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.order(by: \.recordName)
+                    SQLite.Sync.Metadata.order(by: \.recordName)
                 } matches: {
                     """
                     ┌──────────────────────────────────────────────────────────────────────────────────┐
-                    │ SyncMetadata(                                                                    │
+                    │ Metadata(                                                                        │
                     │   id: ID(recordPrimaryKey: "1", recordType: "remindersLists"),                   │
                     │   zoneName: "external.zone",                                                     │
                     │   ownerName: "external.owner",                                                   │
@@ -566,11 +566,11 @@
 
                 try await syncEngine.processPendingRecordZoneChanges(scope: .shared)
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.all
+                    SQLite.Sync.Metadata.all
                 } matches: {
                     """
                     ┌───────────────────────────────────────────────────────────────────────────────────────┐
-                    │ SyncMetadata(                                                                         │
+                    │ Metadata(                                                                             │
                     │   id: ID(recordPrimaryKey: "1", recordType: "modelAs"),                               │
                     │   zoneName: "external.zone",                                                          │
                     │   ownerName: "external.owner",                                                        │
@@ -607,7 +607,7 @@
                     │   userModificationTime: 0                                                             │
                     │ )                                                                                     │
                     ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ SyncMetadata(                                                                         │
+                    │ Metadata(                                                                             │
                     │   id: ID(recordPrimaryKey: "1", recordType: "modelBs"),                               │
                     │   zoneName: "external.zone",                                                          │
                     │   ownerName: "external.owner",                                                        │
@@ -640,7 +640,7 @@
                     │   userModificationTime: 60000000000                                                   │
                     │ )                                                                                     │
                     ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ SyncMetadata(                                                                         │
+                    │ Metadata(                                                                             │
                     │   id: ID(recordPrimaryKey: "1", recordType: "modelCs"),                               │
                     │   zoneName: "external.zone",                                                          │
                     │   ownerName: "external.owner",                                                        │
@@ -823,7 +823,7 @@
                 let _ = try await syncEngine.share(record: remindersList, configure: { _ in })
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.select { ($0.share, $0.userModificationTime) }
+                    SQLite.Sync.Metadata.select { ($0.share, $0.userModificationTime) }
                 } matches: {
                     """
                     ┌────────────────────────────────────────────────────────────────────────┬───┐
@@ -889,7 +889,7 @@
                 let _ = try await syncEngine.share(record: remindersList, configure: { _ in })
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.select { ($0.share, $0.userModificationTime) }
+                    SQLite.Sync.Metadata.select { ($0.share, $0.userModificationTime) }
                 } matches: {
                     """
                     ┌────────────────────────────────────────────────────────────────────────┬───┐
@@ -975,7 +975,7 @@
                 )
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.select(\.share)
+                    SQLite.Sync.Metadata.select(\.share)
                 } matches: {
                     """
                     ┌────────────────────────────────────────────────────────────────────────┐
@@ -1165,8 +1165,8 @@
                 )
 
                 try await syncEngine
-                    .acceptShare(
-                        metadata: ShareMetadata(
+                    .accept(
+                        ShareMetadata(
                             containerIdentifier: container.containerIdentifier!,
                             hierarchicalRootRecordID: freshRemindersListRecord.recordID,
                             rootRecord: freshRemindersListRecord,
@@ -1175,7 +1175,7 @@
                     )
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.select(\.share)
+                    SQLite.Sync.Metadata.select(\.share)
                 } matches: {
                     """
                     ┌───────────────────────────────────────────────────────────────────────────────┐
@@ -1248,8 +1248,8 @@
                 )
 
                 try await syncEngine
-                    .acceptShare(
-                        metadata: ShareMetadata(
+                    .accept(
+                        ShareMetadata(
                             containerIdentifier: container.containerIdentifier!,
                             hierarchicalRootRecordID: remindersListRecord.recordID,
                             rootRecord: remindersListRecord,
@@ -1266,11 +1266,11 @@
                 try await syncEngine.processPendingRecordZoneChanges(scope: .shared)
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.all
+                    SQLite.Sync.Metadata.all
                 } matches: {
                     """
                     ┌──────────────────────────────────────────────────────────────────────────────────────────────┐
-                    │ SyncMetadata(                                                                                │
+                    │ Metadata(                                                                                    │
                     │   id: ID(recordPrimaryKey: "1", recordType: "remindersLists"),                               │
                     │   zoneName: "external.zone",                                                                 │
                     │   ownerName: "external.owner",                                                               │
@@ -1307,7 +1307,7 @@
                     │   userModificationTime: 0                                                                    │
                     │ )                                                                                            │
                     ├──────────────────────────────────────────────────────────────────────────────────────────────┤
-                    │ SyncMetadata(                                                                                │
+                    │ Metadata(                                                                                    │
                     │   id: ID(recordPrimaryKey: "1", recordType: "reminders"),                                    │
                     │   zoneName: "external.zone",                                                                 │
                     │   ownerName: "external.owner",                                                               │
@@ -1499,8 +1499,8 @@
                 )
 
                 try await syncEngine
-                    .acceptShare(
-                        metadata: ShareMetadata(
+                    .accept(
+                        ShareMetadata(
                             containerIdentifier: container.containerIdentifier!,
                             hierarchicalRootRecordID: remindersListRecord.recordID,
                             rootRecord: remindersListRecord,
@@ -1596,7 +1596,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.all
+                    SQLite.Sync.Metadata.all
                 } matches: {
                     """
                     (No results)
@@ -1681,8 +1681,8 @@
                 )
 
                 try await syncEngine
-                    .acceptShare(
-                        metadata: ShareMetadata(
+                    .accept(
+                        ShareMetadata(
                             containerIdentifier: container.containerIdentifier!,
                             hierarchicalRootRecordID: modelARecord.recordID,
                             rootRecord: modelARecord,
@@ -1720,7 +1720,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.all
+                    SQLite.Sync.Metadata.all
                 } matches: {
                     """
                     (No results)
@@ -1801,8 +1801,8 @@
                 )
 
                 try await syncEngine
-                    .acceptShare(
-                        metadata: ShareMetadata(
+                    .accept(
+                        ShareMetadata(
                             containerIdentifier: container.containerIdentifier!,
                             hierarchicalRootRecordID: remindersListRecord.recordID,
                             rootRecord: remindersListRecord,
@@ -1837,7 +1837,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.all
+                    SQLite.Sync.Metadata.all
                 } matches: {
                     """
                     (No results)
@@ -1898,8 +1898,8 @@
                 let freshModelARecord = try syncEngine.shared.database.record(for: modelARecord.recordID)
 
                 try await syncEngine
-                    .acceptShare(
-                        metadata: ShareMetadata(
+                    .accept(
+                        ShareMetadata(
                             containerIdentifier: container.containerIdentifier!,
                             hierarchicalRootRecordID: freshModelARecord.recordID,
                             rootRecord: freshModelARecord,
@@ -1943,11 +1943,11 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.order { ($0.recordType, $0.recordName) }
+                    SQLite.Sync.Metadata.order { ($0.recordType, $0.recordName) }
                 } matches: {
                     """
                     ┌───────────────────────────────────────────────────────────────────────────────────────┐
-                    │ SyncMetadata(                                                                         │
+                    │ Metadata(                                                                             │
                     │   id: ID(recordPrimaryKey: "1", recordType: "modelAs"),                               │
                     │   zoneName: "zone",                                                                   │
                     │   ownerName: "__defaultOwner__",                                                      │
@@ -1975,7 +1975,7 @@
                     │   userModificationTime: 0                                                             │
                     │ )                                                                                     │
                     ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ SyncMetadata(                                                                         │
+                    │ Metadata(                                                                             │
                     │   id: ID(recordPrimaryKey: "2", recordType: "modelAs"),                               │
                     │   zoneName: "external.zone",                                                          │
                     │   ownerName: "external.owner",                                                        │
@@ -2012,7 +2012,7 @@
                     │   userModificationTime: 0                                                             │
                     │ )                                                                                     │
                     ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ SyncMetadata(                                                                         │
+                    │ Metadata(                                                                             │
                     │   id: ID(recordPrimaryKey: "1", recordType: "modelBs"),                               │
                     │   zoneName: "external.zone",                                                          │
                     │   ownerName: "external.owner",                                                        │
@@ -2045,7 +2045,7 @@
                     │   userModificationTime: 1000000000                                                    │
                     │ )                                                                                     │
                     ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ SyncMetadata(                                                                         │
+                    │ Metadata(                                                                             │
                     │   id: ID(recordPrimaryKey: "1", recordType: "modelCs"),                               │
                     │   zoneName: "external.zone",                                                          │
                     │   ownerName: "external.owner",                                                        │
@@ -2184,8 +2184,8 @@
                 let freshModelARecord = try syncEngine.shared.database.record(for: modelARecord.recordID)
 
                 try await syncEngine
-                    .acceptShare(
-                        metadata: ShareMetadata(
+                    .accept(
+                        ShareMetadata(
                             containerIdentifier: container.containerIdentifier!,
                             hierarchicalRootRecordID: freshModelARecord.recordID,
                             rootRecord: freshModelARecord,
@@ -2252,11 +2252,11 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.order { ($0.recordType, $0.recordName) }
+                    SQLite.Sync.Metadata.order { ($0.recordType, $0.recordName) }
                 } matches: {
                     """
                     ┌───────────────────────────────────────────────────────────────────────────────────────┐
-                    │ SyncMetadata(                                                                         │
+                    │ Metadata(                                                                             │
                     │   id: ID(recordPrimaryKey: "1", recordType: "modelAs"),                               │
                     │   zoneName: "zone",                                                                   │
                     │   ownerName: "__defaultOwner__",                                                      │
@@ -2284,7 +2284,7 @@
                     │   userModificationTime: 0                                                             │
                     │ )                                                                                     │
                     ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ SyncMetadata(                                                                         │
+                    │ Metadata(                                                                             │
                     │   id: ID(recordPrimaryKey: "2", recordType: "modelAs"),                               │
                     │   zoneName: "external.zone",                                                          │
                     │   ownerName: "external.owner",                                                        │
@@ -2321,7 +2321,7 @@
                     │   userModificationTime: 0                                                             │
                     │ )                                                                                     │
                     ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ SyncMetadata(                                                                         │
+                    │ Metadata(                                                                             │
                     │   id: ID(recordPrimaryKey: "1", recordType: "modelBs"),                               │
                     │   zoneName: "external.zone",                                                          │
                     │   ownerName: "external.owner",                                                        │
@@ -2354,7 +2354,7 @@
                     │   userModificationTime: 0                                                             │
                     │ )                                                                                     │
                     ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ SyncMetadata(                                                                         │
+                    │ Metadata(                                                                             │
                     │   id: ID(recordPrimaryKey: "1", recordType: "modelCs"),                               │
                     │   zoneName: "external.zone",                                                          │
                     │   ownerName: "external.owner",                                                        │
@@ -2493,8 +2493,8 @@
                 let freshModelARecord = try syncEngine.shared.database.record(for: modelARecord.recordID)
 
                 try await syncEngine
-                    .acceptShare(
-                        metadata: ShareMetadata(
+                    .accept(
+                        ShareMetadata(
                             containerIdentifier: container.containerIdentifier!,
                             hierarchicalRootRecordID: freshModelARecord.recordID,
                             rootRecord: freshModelARecord,
@@ -2561,11 +2561,11 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.order { ($0.recordType, $0.recordName) }
+                    SQLite.Sync.Metadata.order { ($0.recordType, $0.recordName) }
                 } matches: {
                     """
                     ┌───────────────────────────────────────────────────────────────────────────────────────┐
-                    │ SyncMetadata(                                                                         │
+                    │ Metadata(                                                                             │
                     │   id: ID(recordPrimaryKey: "1", recordType: "modelAs"),                               │
                     │   zoneName: "zone",                                                                   │
                     │   ownerName: "__defaultOwner__",                                                      │
@@ -2593,7 +2593,7 @@
                     │   userModificationTime: 0                                                             │
                     │ )                                                                                     │
                     ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ SyncMetadata(                                                                         │
+                    │ Metadata(                                                                             │
                     │   id: ID(recordPrimaryKey: "2", recordType: "modelAs"),                               │
                     │   zoneName: "external.zone",                                                          │
                     │   ownerName: "external.owner",                                                        │
@@ -2630,7 +2630,7 @@
                     │   userModificationTime: 0                                                             │
                     │ )                                                                                     │
                     ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ SyncMetadata(                                                                         │
+                    │ Metadata(                                                                             │
                     │   id: ID(recordPrimaryKey: "1", recordType: "modelBs"),                               │
                     │   zoneName: "external.zone",                                                          │
                     │   ownerName: "external.owner",                                                        │
@@ -2663,7 +2663,7 @@
                     │   userModificationTime: 0                                                             │
                     │ )                                                                                     │
                     ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ SyncMetadata(                                                                         │
+                    │ Metadata(                                                                             │
                     │   id: ID(recordPrimaryKey: "1", recordType: "modelCs"),                               │
                     │   zoneName: "external.zone",                                                          │
                     │   ownerName: "external.owner",                                                        │
@@ -2809,8 +2809,8 @@
                 let freshModelARecord = try syncEngine.shared.database.record(for: modelARecord.recordID)
 
                 try await syncEngine
-                    .acceptShare(
-                        metadata: ShareMetadata(
+                    .accept(
+                        ShareMetadata(
                             containerIdentifier: container.containerIdentifier!,
                             hierarchicalRootRecordID: freshModelARecord.recordID,
                             rootRecord: freshModelARecord,
@@ -2848,11 +2848,11 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.order { ($0.recordType, $0.recordName) }
+                    SQLite.Sync.Metadata.order { ($0.recordType, $0.recordName) }
                 } matches: {
                     """
                     ┌───────────────────────────────────────────────────────────────────────────────────────┐
-                    │ SyncMetadata(                                                                         │
+                    │ Metadata(                                                                             │
                     │   id: ID(recordPrimaryKey: "1", recordType: "modelAs"),                               │
                     │   zoneName: "zone",                                                                   │
                     │   ownerName: "__defaultOwner__",                                                      │
@@ -2880,7 +2880,7 @@
                     │   userModificationTime: 0                                                             │
                     │ )                                                                                     │
                     ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ SyncMetadata(                                                                         │
+                    │ Metadata(                                                                             │
                     │   id: ID(recordPrimaryKey: "2", recordType: "modelAs"),                               │
                     │   zoneName: "external.zone",                                                          │
                     │   ownerName: "external.owner",                                                        │
@@ -2917,7 +2917,7 @@
                     │   userModificationTime: 0                                                             │
                     │ )                                                                                     │
                     ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ SyncMetadata(                                                                         │
+                    │ Metadata(                                                                             │
                     │   id: ID(recordPrimaryKey: "1", recordType: "modelBs"),                               │
                     │   zoneName: "zone",                                                                   │
                     │   ownerName: "__defaultOwner__",                                                      │
@@ -3046,8 +3046,8 @@
                 let freshModelARecord = try syncEngine.shared.database.record(for: modelARecord.recordID)
 
                 try await syncEngine
-                    .acceptShare(
-                        metadata: ShareMetadata(
+                    .accept(
+                        ShareMetadata(
                             containerIdentifier: container.containerIdentifier!,
                             hierarchicalRootRecordID: freshModelARecord.recordID,
                             rootRecord: freshModelARecord,
@@ -3095,11 +3095,11 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.order { ($0.recordType, $0.recordName) }
+                    SQLite.Sync.Metadata.order { ($0.recordType, $0.recordName) }
                 } matches: {
                     """
                     ┌───────────────────────────────────────────────────────────────────────────────────────┐
-                    │ SyncMetadata(                                                                         │
+                    │ Metadata(                                                                             │
                     │   id: ID(recordPrimaryKey: "1", recordType: "modelAs"),                               │
                     │   zoneName: "zone",                                                                   │
                     │   ownerName: "__defaultOwner__",                                                      │
@@ -3127,7 +3127,7 @@
                     │   userModificationTime: 0                                                             │
                     │ )                                                                                     │
                     ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ SyncMetadata(                                                                         │
+                    │ Metadata(                                                                             │
                     │   id: ID(recordPrimaryKey: "2", recordType: "modelAs"),                               │
                     │   zoneName: "external.zone",                                                          │
                     │   ownerName: "external.owner",                                                        │
@@ -3164,7 +3164,7 @@
                     │   userModificationTime: 0                                                             │
                     │ )                                                                                     │
                     ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ SyncMetadata(                                                                         │
+                    │ Metadata(                                                                             │
                     │   id: ID(recordPrimaryKey: "1", recordType: "modelBs"),                               │
                     │   zoneName: "external.zone",                                                          │
                     │   ownerName: "external.owner",                                                        │
@@ -3197,7 +3197,7 @@
                     │   userModificationTime: 1000000000                                                    │
                     │ )                                                                                     │
                     ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ SyncMetadata(                                                                         │
+                    │ Metadata(                                                                             │
                     │   id: ID(recordPrimaryKey: "1", recordType: "modelCs"),                               │
                     │   zoneName: "external.zone",                                                          │
                     │   ownerName: "external.owner",                                                        │
@@ -3314,7 +3314,7 @@
                     .notify()
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.select(\.share)
+                    SQLite.Sync.Metadata.select(\.share)
                 } matches: {
                     """
                     ┌─────┐

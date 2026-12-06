@@ -29,7 +29,7 @@
             }
         }
 
-        extension SQLite.SyncEngine {
+        extension SQLite.Sync.Engine {
             private struct SharingError: LocalizedError {
                 enum Reason {
                     case shareCouldNotBeCreated
@@ -55,7 +55,7 @@
                 record: T,
                 configure: @Sendable (CKShare) -> Void
             ) async throws -> SQLite.SharedRecord
-            where T.TableColumns.PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible {
+            where T.TableColumns.PrimaryKey.QueryOutput: SQLite.Sync.Identifier {
                 guard isRunning
                 else {
                     throw SharingError(
@@ -70,18 +70,18 @@
                 else {
                     throw SharingError(
                         recordTableName: T.tableName,
-                        recordPrimaryKey: record.primaryKey.rawIdentifier,
+                        recordPrimaryKey: record.primaryKey.text,
                         reason: .recordTableNotSynchronized,
                         debugDescription: """
                             Table is not shareable: table type not passed to 'tables' parameter of \
-                            'SyncEngine.init'.
+                            'SQLite.Sync.Engine.init'.
                             """
                     )
                 }
                 if let foreignKeys = foreignKeysByTableName[T.tableName], !foreignKeys.isEmpty {
                     throw SharingError(
                         recordTableName: T.tableName,
-                        recordPrimaryKey: record.primaryKey.rawIdentifier,
+                        recordPrimaryKey: record.primaryKey.text,
                         reason: .recordNotRoot(foreignKeys),
                         debugDescription: """
                             Only root records are shareable, but parent record(s) detected via foreign key(s).
@@ -92,19 +92,19 @@
                 else {
                     throw SharingError(
                         recordTableName: T.tableName,
-                        recordPrimaryKey: record.primaryKey.rawIdentifier,
+                        recordPrimaryKey: record.primaryKey.text,
                         reason: .recordTablePrivate,
                         debugDescription: """
                             Private tables are not shareable: table type passed to 'privateTables' parameter of \
-                            'SyncEngine.init'.
+                            'SQLite.Sync.Engine.init'.
                             """
                     )
                 }
                 let recordName = record.recordName
-                let lastKnownServerRecord = try await { [rawIdentifier = record.primaryKey.rawIdentifier] in
+                let lastKnownServerRecord = try await { [text = record.primaryKey.text] in
                     let lastKnownServerRecord =
                         try await metadatabase.read { db in
-                            try SQLite.SyncMetadata
+                            try SQLite.Sync.Metadata
                                 .where { $0.recordName.eq(recordName) }
                                 .select(\._lastKnownServerRecordAllFields)
                                 .fetch.one(db)
@@ -114,11 +114,11 @@
                     else {
                         throw SharingError(
                             recordTableName: T.tableName,
-                            recordPrimaryKey: rawIdentifier,
+                            recordPrimaryKey: text,
                             reason: .recordMetadataNotFound,
                             debugDescription: """
                                 No sync metadata found for record. Has the record been saved to the database \
-                                and synchronized to iCloud? Invoke 'SyncEngine.sendChanges()' to force \
+                                and synchronized to iCloud? Invoke 'SQLite.Sync.Engine.send()' to force \
                                 synchronization.
                                 """
                         )
@@ -130,7 +130,7 @@
                 var existingShare: CKShare? {
                     get async throws {
                         let share = try await metadatabase.read { db in
-                            try SQLite.SyncMetadata
+                            try SQLite.Sync.Metadata
                                 .find(lastKnownServerRecord.recordID)
                                 .select(\.share)
                                 .fetch.one(db)
@@ -179,7 +179,7 @@
                 else {
                     throw SharingError(
                         recordTableName: T.tableName,
-                        recordPrimaryKey: record.primaryKey.rawIdentifier,
+                        recordPrimaryKey: record.primaryKey.text,
                         reason: .shareCouldNotBeCreated,
                         debugDescription: """
                             A 'CKShare' could not be created in iCloud.
@@ -187,7 +187,7 @@
                     )
                 }
                 try await userDatabase.write { db in
-                    try SQLite.SyncMetadata
+                    try SQLite.Sync.Metadata
                         .where { $0.recordName.eq(recordName) }
                         .update {
                             $0.setLastKnownServerRecord(savedRootRecord)
@@ -200,9 +200,9 @@
             }
 
             public func unshare<T: SQL.Keyed.Table>(record: T) async throws
-            where T.TableColumns.PrimaryKey.QueryOutput: SQLite.IdentifierStringConvertible {
+            where T.TableColumns.PrimaryKey.QueryOutput: SQLite.Sync.Identifier {
                 let share = try await metadatabase.read { [recordName = record.recordName] db in
-                    try SQLite.SyncMetadata
+                    try SQLite.Sync.Metadata
                         .where { $0.recordName.eq(recordName) }
                         .select(\.share)
                         .fetch.one(db)
@@ -212,7 +212,7 @@
                 else {
                     throw SharingError(
                         recordTableName: T.tableName,
-                        recordPrimaryKey: record.primaryKey.rawIdentifier,
+                        recordPrimaryKey: record.primaryKey.text,
                         reason: .shareNotFound,
                         debugDescription: """
                             No share found associated with record.
@@ -224,7 +224,7 @@
             }
 
             func unshare(share: CKShare) async throws {
-                let result = try await syncEngines.withLock { $0.private }?.database.modifyRecords(
+                let result = try await engines.withLock { $0.private }?.database.modifyRecords(
                     saving: [],
                     deleting: [share.recordID]
                 )
@@ -233,8 +233,8 @@
                 }
             }
 
-            public func acceptShare(metadata: CKShare.Metadata) async throws {
-                try await acceptShare(metadata: ShareMetadata(rawValue: metadata))
+            public func accept(_ metadata: CKShare.Metadata) async throws {
+                try await accept(ShareMetadata(rawValue: metadata))
             }
         }
 
@@ -243,15 +243,15 @@
                 public struct CloudSharingView: View {
                     let sharedRecord: SQLite.SharedRecord
                     let availablePermissions: UICloudSharingController.PermissionOptions
-                    let didFinish: (Result<Void, SQLite.SyncEngine.Error>) -> Void
+                    let didFinish: (Result<Void, SQLite.Sync.Engine.Error>) -> Void
                     let didStopSharing: () -> Void
-                    let syncEngine: SQLite.SyncEngine
+                    let syncEngine: SQLite.Sync.Engine
                     @Environment(\.dismiss) var dismiss
                     public init(
-                        syncEngine: SQLite.SyncEngine,
+                        syncEngine: SQLite.Sync.Engine,
                         sharedRecord: SQLite.SharedRecord,
                         availablePermissions: UICloudSharingController.PermissionOptions = [],
-                        didFinish: @escaping (Result<Void, SQLite.SyncEngine.Error>) -> Void = { _ in },
+                        didFinish: @escaping (Result<Void, SQLite.Sync.Engine.Error>) -> Void = { _ in },
                         didStopSharing: @escaping () -> Void = {}
                     ) {
                         self.sharedRecord = sharedRecord
@@ -325,7 +325,7 @@
                                     Button("Stop Sharing", role: .destructive) {
                                         _ = Task {
                                             try await syncEngine.unshare(share: sharedRecord.share)
-                                            try await syncEngine.fetchChanges()
+                                            try await syncEngine.fetch()
                                             dismiss()
                                         }
                                     }
@@ -347,9 +347,9 @@
                             }
                             .task {
                                 do {
-                                    try await syncEngine.fetchChanges()
+                                    try await syncEngine.fetch()
                                 } catch {
-                                    syncEngine.surface(SQLite.SyncEngine.Error(error))
+                                    syncEngine.surface(SQLite.Sync.Engine.Error(error))
                                 }
                             }
                         }
@@ -360,14 +360,14 @@
             private struct CloudSharingViewRepresentable: UIViewControllerRepresentable {
                 let sharedRecord: SQLite.SharedRecord
                 let availablePermissions: UICloudSharingController.PermissionOptions
-                let didFinish: (Result<Void, SQLite.SyncEngine.Error>) -> Void
+                let didFinish: (Result<Void, SQLite.Sync.Engine.Error>) -> Void
                 let didStopSharing: () -> Void
-                let syncEngine: SQLite.SyncEngine
+                let syncEngine: SQLite.Sync.Engine
                 public init(
-                    syncEngine: SQLite.SyncEngine,
+                    syncEngine: SQLite.Sync.Engine,
                     sharedRecord: SQLite.SharedRecord,
                     availablePermissions: UICloudSharingController.PermissionOptions = [],
-                    didFinish: @escaping (Result<Void, SQLite.SyncEngine.Error>) -> Void = { _ in },
+                    didFinish: @escaping (Result<Void, SQLite.Sync.Engine.Error>) -> Void = { _ in },
                     didStopSharing: @escaping () -> Void = {}
                 ) {
                     self.sharedRecord = sharedRecord
@@ -405,14 +405,14 @@
 
             public final class _CloudSharingDelegate: NSObject, UICloudSharingControllerDelegate {
                 let share: CKShare
-                let didFinish: (Result<Void, SQLite.SyncEngine.Error>) -> Void
+                let didFinish: (Result<Void, SQLite.Sync.Engine.Error>) -> Void
                 let didStopSharing: () -> Void
-                let syncEngine: SQLite.SyncEngine
+                let syncEngine: SQLite.Sync.Engine
                 init(
                     share: CKShare,
-                    didFinish: @escaping (Result<Void, SQLite.SyncEngine.Error>) -> Void,
+                    didFinish: @escaping (Result<Void, SQLite.Sync.Engine.Error>) -> Void,
                     didStopSharing: @escaping () -> Void,
-                    syncEngine: SQLite.SyncEngine
+                    syncEngine: SQLite.Sync.Engine
                 ) {
                     self.share = share
                     self.didFinish = didFinish
@@ -437,7 +437,7 @@
                         do {
                             try await syncEngine.deleteShare(shareRecordID: share.recordID)
                         } catch {
-                            syncEngine.surface(SQLite.SyncEngine.Error(error))
+                            syncEngine.surface(SQLite.Sync.Engine.Error(error))
                         }
                     }
                     didStopSharing()
@@ -447,7 +447,7 @@
                     _ csc: UICloudSharingController,
                     failedToSaveShareWithError error: any Swift.Error
                 ) {
-                    didFinish(.failure(SQLite.SyncEngine.Error(error)))
+                    didFinish(.failure(SQLite.Sync.Engine.Error(error)))
                 }
             }
         #endif

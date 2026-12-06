@@ -47,7 +47,7 @@
                 let recordID = CKRecord.ID(recordName: "record")
                 let record = CKRecord(recordType: "Record", recordID: recordID)
                 let sourceURL = URL(fileURLWithPath: "/sqlite-data-test-assets/asset.jpg")
-                try inMemoryDataManager.save(Data("image".utf8), to: sourceURL)
+                try memory.save(Data("image".utf8), to: sourceURL)
                 record["asset"] = CKAsset(fileURL: sourceURL)
 
                 let database = syncEngine.private.database
@@ -62,7 +62,7 @@
                 let assetDirectory = try #require(asset?.fileURL?.path())
                 #expect(
                     assetDirectory
-                        .hasPrefix(inMemoryDataManager.temporaryDirectory.path())
+                        .hasPrefix(memory.scratch.path())
                 )
             }
 

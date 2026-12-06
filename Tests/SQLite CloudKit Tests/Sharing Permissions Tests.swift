@@ -37,8 +37,8 @@
                 share.currentUserParticipant?.permission = .readOnly
 
                 try await syncEngine
-                    .acceptShare(
-                        metadata: ShareMetadata(
+                    .accept(
+                        ShareMetadata(
                             containerIdentifier: container.containerIdentifier!,
                             hierarchicalRootRecordID: remindersListRecord.recordID,
                             rootRecord: remindersListRecord,
@@ -56,7 +56,7 @@
                         error = thrown as? ISO.`9075`.Error
                     }
                     #expect(error != nil)
-                    #expect(error.map { SQLite.Error($0) }?.message == SQLite.SyncEngine.writePermissionError)
+                    #expect(error.map { SQLite.Error($0) }?.message == SQLite.Sync.Engine.Abort.permission)
                     try #expect(Reminder.all.fetch.count(db) == 0)
                 }
                 await snapshot(as: .state) {
@@ -140,8 +140,8 @@
                 )
 
                 try await syncEngine
-                    .acceptShare(
-                        metadata: ShareMetadata(
+                    .accept(
+                        ShareMetadata(
                             containerIdentifier: container.containerIdentifier!,
                             hierarchicalRootRecordID: freshRemindersListRecord.recordID,
                             rootRecord: freshRemindersListRecord,
@@ -157,7 +157,7 @@
                         error = thrown as? ISO.`9075`.Error
                     }
                     #expect(error != nil)
-                    #expect(error.map { SQLite.Error($0) }?.message == SQLite.SyncEngine.writePermissionError)
+                    #expect(error.map { SQLite.Error($0) }?.message == SQLite.Sync.Engine.Abort.permission)
                     try #expect(Reminder.count().fetch.one(db) == 1)
                 }
                 await snapshot(as: .state) {
@@ -252,8 +252,8 @@
                 )
 
                 try await syncEngine
-                    .acceptShare(
-                        metadata: ShareMetadata(
+                    .accept(
+                        ShareMetadata(
                             containerIdentifier: container.containerIdentifier!,
                             hierarchicalRootRecordID: freshRemindersListRecord.recordID,
                             rootRecord: freshRemindersListRecord,
@@ -269,7 +269,7 @@
                         error = thrown as? ISO.`9075`.Error
                     }
                     #expect(error != nil)
-                    #expect(error.map { SQLite.Error($0) }?.message == SQLite.SyncEngine.writePermissionError)
+                    #expect(error.map { SQLite.Error($0) }?.message == SQLite.Sync.Engine.Abort.permission)
                     try #expect(Reminder.where(\.isCompleted).fetch.count(db) == 0)
                 }
                 await snapshot(as: .state) {
@@ -345,8 +345,8 @@
                 share.currentUserParticipant?.permission = .readWrite
 
                 try await syncEngine
-                    .acceptShare(
-                        metadata: ShareMetadata(
+                    .accept(
+                        ShareMetadata(
                             containerIdentifier: container.containerIdentifier!,
                             hierarchicalRootRecordID: remindersListRecord.recordID,
                             rootRecord: remindersListRecord,
@@ -431,8 +431,8 @@
                 share.currentUserParticipant?.permission = .readWrite
 
                 try await syncEngine
-                    .acceptShare(
-                        metadata: ShareMetadata(
+                    .accept(
+                        ShareMetadata(
                             containerIdentifier: container.containerIdentifier!,
                             hierarchicalRootRecordID: remindersListRecord.recordID,
                             rootRecord: remindersListRecord,

@@ -24,7 +24,7 @@
             }
 
             @Test func `an in-memory user database attaches the metadatabase`() async throws {
-                let syncEngine = try await SQLite.SyncEngine(
+                let syncEngine = try await SQLite.Sync.Engine(
                     container: MockCloudContainer(
                         containerIdentifier: "test",
                         privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
@@ -45,8 +45,8 @@
             }
 
             @Test func `in-memory user databases do not share a metadatabase`() async throws {
-                func syncEngine() async throws -> SQLite.SyncEngine {
-                    try await SQLite.SyncEngine(
+                func syncEngine() async throws -> SQLite.Sync.Engine {
+                    try await SQLite.Sync.Engine(
                         container: MockCloudContainer(
                             containerIdentifier: "test",
                             privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
@@ -83,7 +83,7 @@
 
             @Test func `an in-memory user database is rejected in the live context`() async throws {
                 let error = await #expect(throws: (any Swift.Error).self) {
-                    try await SQLite.SyncEngine(
+                    try await SQLite.Sync.Engine(
                         container: MockCloudContainer(
                             containerIdentifier: "test",
                             privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
@@ -104,17 +104,17 @@
             }
 
             @Test func `a metadatabase attached for another container is a schema error`() async throws {
-                let error = await #expect(throws: SQLite.SyncEngine.SchemaError.self) {
+                let error = await #expect(throws: SQLite.Sync.Engine.Schema.Error.self) {
                     var configuration = SQLite.Configuration()
                     configuration.prepare { (db: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in
-                        try db.attachMetadatabase(containerIdentifier: "iCloud.org.swiftinstitute")
+                        try db.attach(metadatabaseOf: "iCloud.org.swiftinstitute")
                     }
                     let path = "/tmp/\(ProcessInfo.processInfo.globallyUniqueString).sqlite"
                     let database = try SQLite.Database(
                         path: try Path::Path(validating: path),
                         configuration: configuration
                     )
-                    _ = try await SQLite.SyncEngine(
+                    _ = try await SQLite.Sync.Engine(
                         container: MockCloudContainer(
                             containerIdentifier: "iCloud.org.swift-institute",
                             privateCloudDatabase: MockCloudDatabase(databaseScope: .private),
@@ -128,7 +128,7 @@
                 #expect(
                     error?.debugDescription == """
                         Metadatabase attached in 'prepareDatabase' does not match metadatabase prepared in \
-                        'SyncEngine.init'. Are different CloudKit container identifiers being provided?
+                        'SQLite.Sync.Engine.init'. Are different CloudKit container identifiers being provided?
                         """
                 )
             }
@@ -141,21 +141,21 @@
                     ) {
                         _ = Reminder.trigger(
                             after: .insert { _ in
-                                SQL.Select(SQLite.SyncEngine.isSynchronizing)
+                                SQL.Select(SQLite.Sync.Engine.isSynchronizing)
                             }
                         )
                     }
                     #expect(
                         String(decoding: try #require(result).standardErrorContent, as: UTF8.self).contains(
                             """
-                            Invoked 'SyncEngine.isSynchronizing' at trigger creation, which is unexpected. Use \
-                            'SyncEngine.$isSynchronizing' to invoke at trigger execution, instead.
+                            Invoked 'SQLite.Sync.Engine.isSynchronizing' at trigger creation, which is unexpected. Use \
+                            'SQLite.Sync.Engine.$isSynchronizing' to invoke at trigger execution, instead.
                             """
                         )
                     )
                     _ = Reminder.trigger(
                         after: .insert { _ in
-                            SQL.Select(SQLite.SyncEngine.$isSynchronizing)
+                            SQL.Select(SQLite.Sync.Engine.$isSynchronizing)
                         }
                     )
                 }
@@ -164,7 +164,7 @@
     }
 
     @Test func `a sync engine for a temporary database in the test context`() async throws {
-        _ = try await SQLite.SyncEngine(
+        _ = try await SQLite.Sync.Engine(
             for: SQLite.Database(
                 path: Path::Path(
                     validating: URL.temporaryDirectory
@@ -177,6 +177,6 @@
     }
 
     @Test func `a sync engine for an in-memory database in the preview context`() async throws {
-        _ = try await SQLite.SyncEngine(for: SQLite.Database(), context: .preview)
+        _ = try await SQLite.Sync.Engine(for: SQLite.Database(), context: .preview)
     }
 #endif

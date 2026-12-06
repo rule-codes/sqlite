@@ -13,7 +13,7 @@
                 containerIdentifier: "tests",
                 attachMetadatabase: false
             )
-            let syncEngine = try await SQLite.SyncEngine(
+            let syncEngine = try await SQLite.Sync.Engine(
                 for: database,
                 tables: ModelA.self,
                 ModelB.self,

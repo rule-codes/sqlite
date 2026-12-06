@@ -6,7 +6,7 @@
         import SQLite_SQL
 
         extension Logger {
-            func log(_ event: SQLite.SyncEngine.Event, syncEngine: some SyncEngineProtocol) {
+            func log(_ event: SQLite.Sync.Engine.Event, syncEngine: some SyncEngineProtocol) {
                 let prefix = "SQLite (\(syncEngine.database.databaseScope.label).db)"
                 var actions: [String] = []
                 var recordTypes: [String] = []

@@ -3,26 +3,26 @@
         public import CloudKit
         public import SQLite_SQL
 
-        extension SQLite {
-            public protocol SyncEngineDelegate: AnyObject, Sendable {
+        extension SQLite.Sync.Engine {
+            public protocol Delegate: AnyObject, Sendable {
                 /// An event indicating a change to the device's iCloud account.
                 ///
                 /// By default, a sync engine will clear out local data when detecting a logout or account
                 /// change. To override this behavior, _e.g._ if you want to prompt the user and let them decide
                 /// if they want to clear their local data or not, implement this method, and explicitly call
-                /// ``SQLite/SyncEngine/deleteLocalData()`` if/when the data should be cleared.
+                /// ``SQLite/Sync/Engine/removeAll()`` if/when the data should be cleared.
                 ///
                 /// For example, an observable model could override this method to set up some alert state:
                 ///
                 /// ```swift
                 /// @MainActor
                 /// @Observable
-                /// class MySyncEngineDelegate: SyncEngineDelegate {
+                /// class MySyncEngineDelegate: SQLite.Sync.Engine.Delegate {
                 ///   var isResetDataAlertPresented = false
                 ///
-                ///   func syncEngine(
-                ///     _ syncEngine: SyncEngine,
-                ///     accountChanged changeType: CKSyncEngine.Event.AccountChange.ChangeType
+                ///   func account(
+                ///     changed changeType: CKSyncEngine.Event.AccountChange.ChangeType,
+                ///     in syncEngine: SQLite.Sync.Engine
                 ///   ) {
                 ///     switch changeType {
                 ///     case .signOut, .switchAccounts:
@@ -55,7 +55,7 @@
                 ///         ) {
                 ///           Button("Reset", role: .destructive) {
                 ///             Task {
-                ///               try await syncEngine.deleteLocalData()
+                ///               try await syncEngine.removeAll()
                 ///             }
                 ///           }
                 ///         } message: {
@@ -74,24 +74,24 @@
                 /// - Parameters:
                 ///   - syncEngine: The sync engine that generates the event.
                 ///   - changeType: The iCloud account's change type.
-                func syncEngine(
-                    _ syncEngine: SQLite.SyncEngine,
-                    accountChanged changeType: CKSyncEngine.Event.AccountChange.ChangeType
+                func account(
+                    changed changeType: CKSyncEngine.Event.AccountChange.ChangeType,
+                    in syncEngine: SQLite.Sync.Engine
                 ) async
             }
         }
 
-        extension SQLite.SyncEngineDelegate {
-            public func syncEngine(
-                _ syncEngine: SQLite.SyncEngine,
-                accountChanged changeType: CKSyncEngine.Event.AccountChange.ChangeType
+        extension SQLite.Sync.Engine.Delegate {
+            public func account(
+                changed changeType: CKSyncEngine.Event.AccountChange.ChangeType,
+                in syncEngine: SQLite.Sync.Engine
             ) async {
                 switch changeType {
                 case .signOut, .switchAccounts:
                     do {
-                        try await syncEngine.deleteLocalData()
+                        try await syncEngine.removeAll()
                     } catch {
-                        syncEngine.surface(SQLite.SyncEngine.Error(error))
+                        syncEngine.surface(SQLite.Sync.Engine.Error(error))
                     }
 
                 case .signIn:

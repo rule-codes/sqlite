@@ -51,7 +51,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.select { ($0.recordName, $0.parentRecordName) }
+                    SQLite.Sync.Metadata.select { ($0.recordName, $0.parentRecordName) }
                 } matches: {
                     """
                     ┌────────────────────┬────────────────────┐
@@ -174,7 +174,7 @@
                 }
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.order(by: \.recordName).select { ($0.recordName, $0.parentRecordName) }
+                    SQLite.Sync.Metadata.order(by: \.recordName).select { ($0.recordName, $0.parentRecordName) }
                 } matches: {
                     """
                     ┌────────────────────┬────────────────────┐
@@ -206,11 +206,11 @@
                 try await syncEngine.processPendingRecordZoneChanges(scope: .private)
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.SyncMetadata.order(by: \.recordName)
+                    SQLite.Sync.Metadata.order(by: \.recordName)
                 } matches: {
                     """
                     ┌──────────────────────────────────────────────────────────────────────────────────────────────┐
-                    │ SyncMetadata(                                                                                │
+                    │ Metadata(                                                                                    │
                     │   id: ID(recordPrimaryKey: "1", recordType: "reminderTags"),                                 │
                     │   zoneName: "zone",                                                                          │
                     │   ownerName: "__defaultOwner__",                                                             │
@@ -239,7 +239,7 @@
                     │   userModificationTime: 0                                                                    │
                     │ )                                                                                            │
                     ├──────────────────────────────────────────────────────────────────────────────────────────────┤
-                    │ SyncMetadata(                                                                                │
+                    │ Metadata(                                                                                    │
                     │   id: ID(recordPrimaryKey: "1", recordType: "reminders"),                                    │
                     │   zoneName: "zone",                                                                          │
                     │   ownerName: "__defaultOwner__",                                                             │
@@ -273,7 +273,7 @@
                     │   userModificationTime: 0                                                                    │
                     │ )                                                                                            │
                     ├──────────────────────────────────────────────────────────────────────────────────────────────┤
-                    │ SyncMetadata(                                                                                │
+                    │ Metadata(                                                                                    │
                     │   id: ID(recordPrimaryKey: "1", recordType: "remindersLists"),                               │
                     │   zoneName: "zone",                                                                          │
                     │   ownerName: "__defaultOwner__",                                                             │
@@ -301,7 +301,7 @@
                     │   userModificationTime: 0                                                                    │
                     │ )                                                                                            │
                     ├──────────────────────────────────────────────────────────────────────────────────────────────┤
-                    │ SyncMetadata(                                                                                │
+                    │ Metadata(                                                                                    │
                     │   id: ID(recordPrimaryKey: "2", recordType: "reminderTags"),                                 │
                     │   zoneName: "zone",                                                                          │
                     │   ownerName: "__defaultOwner__",                                                             │
@@ -330,7 +330,7 @@
                     │   userModificationTime: 0                                                                    │
                     │ )                                                                                            │
                     ├──────────────────────────────────────────────────────────────────────────────────────────────┤
-                    │ SyncMetadata(                                                                                │
+                    │ Metadata(                                                                                    │
                     │   id: ID(recordPrimaryKey: "2", recordType: "reminders"),                                    │
                     │   zoneName: "zone",                                                                          │
                     │   ownerName: "__defaultOwner__",                                                             │
@@ -364,7 +364,7 @@
                     │   userModificationTime: 0                                                                    │
                     │ )                                                                                            │
                     ├──────────────────────────────────────────────────────────────────────────────────────────────┤
-                    │ SyncMetadata(                                                                                │
+                    │ Metadata(                                                                                    │
                     │   id: ID(recordPrimaryKey: "2", recordType: "remindersLists"),                               │
                     │   zoneName: "zone",                                                                          │
                     │   ownerName: "__defaultOwner__",                                                             │
@@ -392,7 +392,7 @@
                     │   userModificationTime: 0                                                                    │
                     │ )                                                                                            │
                     ├──────────────────────────────────────────────────────────────────────────────────────────────┤
-                    │ SyncMetadata(                                                                                │
+                    │ Metadata(                                                                                    │
                     │   id: ID(recordPrimaryKey: "3", recordType: "reminderTags"),                                 │
                     │   zoneName: "zone",                                                                          │
                     │   ownerName: "__defaultOwner__",                                                             │
@@ -421,7 +421,7 @@
                     │   userModificationTime: 0                                                                    │
                     │ )                                                                                            │
                     ├──────────────────────────────────────────────────────────────────────────────────────────────┤
-                    │ SyncMetadata(                                                                                │
+                    │ Metadata(                                                                                    │
                     │   id: ID(recordPrimaryKey: "3", recordType: "reminders"),                                    │
                     │   zoneName: "zone",                                                                          │
                     │   ownerName: "__defaultOwner__",                                                             │
@@ -455,7 +455,7 @@
                     │   userModificationTime: 0                                                                    │
                     │ )                                                                                            │
                     ├──────────────────────────────────────────────────────────────────────────────────────────────┤
-                    │ SyncMetadata(                                                                                │
+                    │ Metadata(                                                                                    │
                     │   id: ID(recordPrimaryKey: "optional", recordType: "tags"),                                  │
                     │   zoneName: "zone",                                                                          │
                     │   ownerName: "__defaultOwner__",                                                             │
@@ -482,7 +482,7 @@
                     │   userModificationTime: 0                                                                    │
                     │ )                                                                                            │
                     ├──────────────────────────────────────────────────────────────────────────────────────────────┤
-                    │ SyncMetadata(                                                                                │
+                    │ Metadata(                                                                                    │
                     │   id: ID(recordPrimaryKey: "weekend", recordType: "tags"),                                   │
                     │   zoneName: "zone",                                                                          │
                     │   ownerName: "__defaultOwner__",                                                             │
@@ -525,11 +525,11 @@
                 try await syncEngine.processPendingRecordZoneChanges(scope: .private)
 
                 await snapshot(as: .rows(writing: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    RemindersList.join(SQLite.SyncMetadata.all) { $0.syncMetadataID.eq($1.id) }
+                    RemindersList.join(SQLite.Sync.Metadata.all) { $0.syncMetadataID.eq($1.id) }
                 } matches: {
                     """
                     ┌─────────────────────┬────────────────────────────────────────────────────────────────────┐
-                    │ RemindersList(      │ SyncMetadata(                                                      │
+                    │ RemindersList(      │ Metadata(                                                          │
                     │   id: 1,            │   id: ID(recordPrimaryKey: "1", recordType: "remindersLists"),     │
                     │   title: "Personal" │   zoneName: "zone",                                                │
                     │ )                   │   ownerName: "__defaultOwner__",                                   │
@@ -557,7 +557,7 @@
                     │                     │   userModificationTime: 0                                          │
                     │                     │ )                                                                  │
                     ├─────────────────────┼────────────────────────────────────────────────────────────────────┤
-                    │ RemindersList(      │ SyncMetadata(                                                      │
+                    │ RemindersList(      │ Metadata(                                                          │
                     │   id: 2,            │   id: ID(recordPrimaryKey: "2", recordType: "remindersLists"),     │
                     │   title: "Work"     │   zoneName: "zone",                                                │
                     │ )                   │   ownerName: "__defaultOwner__",                                   │
@@ -604,7 +604,7 @@
                 try await syncEngine.processPendingRecordZoneChanges(scope: .private)
 
                 @SQLite.Observed.All(
-                    SQLite.SyncMetadata
+                    SQLite.Sync.Metadata
                         .select {
                             RecordNameAndIsShared.Columns(
                                 recordName: $0.recordName,
@@ -630,7 +630,7 @@
                 try await syncEngine.processPendingRecordZoneChanges(scope: .private)
 
                 @SQLite.Observed.All(
-                    SQLite.SyncMetadata
+                    SQLite.Sync.Metadata
                         .select {
                             RecordNameAndIsShared.Columns(
                                 recordName: $0.recordName,

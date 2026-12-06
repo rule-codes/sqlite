@@ -10,7 +10,7 @@
             static func metadataTriggers(
                 parentForeignKey: ForeignKey?,
                 defaultZone: CKRecordZone,
-                privateTables: [any SynchronizableTable]
+                privateTables: [any SQLite.Sync.Table]
             ) -> [SQLite.Temporary.Trigger<Self>] {
                 [
                     afterInsert(
@@ -40,7 +40,7 @@
             fileprivate static func afterPrimaryKeyChange(
                 parentForeignKey: ForeignKey?,
                 defaultZone: CKRecordZone,
-                privateTables: [any SynchronizableTable]
+                privateTables: [any SQLite.Sync.Table]
             ) -> SQLite.Temporary.Trigger<Self> {
                 trigger(
                     "\(String.sqliteCloudKitSchemaName)_after_primary_key_change_on_\(tableName)",
@@ -52,7 +52,7 @@
                             defaultZone: defaultZone,
                             privateTables: privateTables
                         )
-                        SQLite.SyncMetadata
+                        SQLite.Sync.Metadata
                             .where {
                                 $0.recordPrimaryKey.eq(#sql("\(old.primaryKey)"))
                                     && $0.recordType.eq(tableName)
@@ -67,7 +67,7 @@
             fileprivate static func afterInsert(
                 parentForeignKey: ForeignKey?,
                 defaultZone: CKRecordZone,
-                privateTables: [any SynchronizableTable]
+                privateTables: [any SQLite.Sync.Table]
             ) -> SQLite.Temporary.Trigger<Self> {
                 trigger(
                     "\(String.sqliteCloudKitSchemaName)_after_insert_on_\(tableName)",
@@ -79,7 +79,7 @@
                             defaultZone: defaultZone,
                             privateTables: privateTables
                         )
-                        SQLite.SyncMetadata.insert(
+                        SQLite.Sync.Metadata.insert(
                             new: new,
                             parentForeignKey: parentForeignKey,
                             defaultZone: defaultZone,
@@ -92,7 +92,7 @@
             fileprivate static func afterUpdate(
                 parentForeignKey: ForeignKey?,
                 defaultZone: CKRecordZone,
-                privateTables: [any SynchronizableTable]
+                privateTables: [any SQLite.Sync.Table]
             ) -> SQLite.Temporary.Trigger<Self> {
                 trigger(
                     "\(String.sqliteCloudKitSchemaName)_after_update_on_\(tableName)",
@@ -104,13 +104,13 @@
                             defaultZone: defaultZone,
                             privateTables: privateTables
                         )
-                        SQLite.SyncMetadata.insert(
+                        SQLite.Sync.Metadata.insert(
                             new: new,
                             parentForeignKey: parentForeignKey,
                             defaultZone: defaultZone,
                             privateTables: privateTables
                         )
-                        SQLite.SyncMetadata.update(
+                        SQLite.Sync.Metadata.update(
                             new: new,
                             parentForeignKey: parentForeignKey,
                             defaultZone: defaultZone,
@@ -123,7 +123,7 @@
             fileprivate static func afterDeleteFromUser(
                 parentForeignKey: ForeignKey?,
                 defaultZone: CKRecordZone,
-                privateTables: [any SynchronizableTable]
+                privateTables: [any SQLite.Sync.Table]
             )
                 -> SQLite.Temporary.Trigger<
                     Self
@@ -139,14 +139,14 @@
                             defaultZone: defaultZone,
                             privateTables: privateTables
                         )
-                        SQLite.SyncMetadata
+                        SQLite.Sync.Metadata
                             .where {
                                 $0.recordPrimaryKey.eq(#sql("\(old.primaryKey)"))
                                     && $0.recordType.eq(tableName)
                             }
                             .update { $0._isDeleted = true }
                     } when: { _ in
-                        !SQLite.SyncEngine.$isSynchronizing
+                        !SQLite.Sync.Engine.$isSynchronizing
                     }
                 )
             }
@@ -156,25 +156,25 @@
                     "\(String.sqliteCloudKitSchemaName)_after_delete_on_\(tableName)_from_sync_engine",
                     existing: .ignored,
                     after: .delete { old in
-                        SQLite.SyncMetadata
+                        SQLite.Sync.Metadata
                             .where {
                                 $0.recordPrimaryKey.eq(#sql("\(old.primaryKey)"))
                                     && $0.recordType.eq(tableName)
                             }
                             .delete()
                     } when: { _ in
-                        SQLite.SyncEngine.$isSynchronizing
+                        SQLite.Sync.Engine.$isSynchronizing
                     }
                 )
             }
         }
 
-        extension SQLite.SyncMetadata {
+        extension SQLite.Sync.Metadata {
             fileprivate static func insert<T: SQL.Keyed.Table, Name>(
                 new: SQL::SQL.Aliased<T, Name>.TableColumns,
                 parentForeignKey: ForeignKey?,
                 defaultZone: CKRecordZone,
-                privateTables: [any SynchronizableTable]
+                privateTables: [any SQLite.Sync.Table]
             ) -> some SQL::SQL.Statement {
                 let (parentRecordPrimaryKey, parentRecordType, zoneName, ownerName) = parentFields(
                     alias: new,
@@ -216,7 +216,7 @@
                 new: SQL::SQL.Aliased<T, Name>.TableColumns,
                 parentForeignKey: ForeignKey?,
                 defaultZone: CKRecordZone,
-                privateTables: [any SynchronizableTable]
+                privateTables: [any SQLite.Sync.Table]
             ) -> some SQL::SQL.Statement {
                 let (parentRecordPrimaryKey, parentRecordType, zoneName, ownerName) = parentFields(
                     alias: new,
@@ -238,8 +238,8 @@
             }
         }
 
-        extension SQLite.SyncMetadata {
-            static func callbackTriggers(for syncEngine: SQLite.SyncEngine) -> [SQLite.Temporary.Trigger<Self>] {
+        extension SQLite.Sync.Metadata {
+            static func callbackTriggers(for syncEngine: SQLite.Sync.Engine) -> [SQLite.Temporary.Trigger<Self>] {
                 [
                     afterInsertTrigger(for: syncEngine),
                     afterZoneUpdateTrigger(),
@@ -248,7 +248,7 @@
                 ]
             }
 
-            fileprivate static func afterInsertTrigger(for syncEngine: SQLite.SyncEngine) -> SQLite.Temporary.Trigger<Self> {
+            fileprivate static func afterInsertTrigger(for syncEngine: SQLite.Sync.Engine) -> SQLite.Temporary.Trigger<Self> {
                 trigger(
                     "\(String.sqliteCloudKitSchemaName)_after_insert_on_swiftsqlite_icloud_metadata",
                     existing: .ignored,
@@ -270,7 +270,7 @@
                             as: Never.self
                         )
                     } when: { _ in
-                        !SQLite.SyncEngine.$isSynchronizing
+                        !SQLite.Sync.Engine.$isSynchronizing
                     }
                 )
             }
@@ -288,7 +288,7 @@
                         ) {
                             $0.select(\.recordName)
                         }
-                        SQLite.SyncMetadata
+                        SQLite.Sync.Metadata
                             .where {
                                 $0.recordName.in(selfAndDescendantRecordNames)
                             }
@@ -304,7 +304,7 @@
                 )
             }
 
-            fileprivate static func afterUpdateTrigger(for syncEngine: SQLite.SyncEngine) -> SQLite.Temporary.Trigger<Self> {
+            fileprivate static func afterUpdateTrigger(for syncEngine: SQLite.Sync.Engine) -> SQLite.Temporary.Trigger<Self> {
                 trigger(
                     "\(String.sqliteCloudKitSchemaName)_after_update_on_swiftsqlite_icloud_metadata",
                     existing: .ignored,
@@ -334,13 +334,13 @@
                             as: Never.self
                         )
                     } when: { old, new in
-                        old._isDeleted.eq(new._isDeleted) && !SQLite.SyncEngine.$isSynchronizing
+                        old._isDeleted.eq(new._isDeleted) && !SQLite.Sync.Engine.$isSynchronizing
                     }
                 )
             }
 
             fileprivate static func afterSoftDeleteTrigger(
-                for syncEngine: SQLite.SyncEngine
+                for syncEngine: SQLite.Sync.Engine
             ) -> SQLite.Temporary.Trigger<Self> {
                 trigger(
                     "\(String.sqliteCloudKitSchemaName)_after_delete_on_swiftsqlite_icloud_metadata",
@@ -360,7 +360,7 @@
                             as: Never.self
                         )
                     } when: { old, new in
-                        !old._isDeleted && new._isDeleted && !SQLite.SyncEngine.$isSynchronizing
+                        !old._isDeleted && new._isDeleted && !SQLite.Sync.Engine.$isSynchronizing
                     }
                 )
             }
@@ -370,7 +370,7 @@
             alias: SQL::SQL.Aliased<Base, Name>.TableColumns,
             parentForeignKey: ForeignKey?,
             defaultZone: CKRecordZone,
-            privateTables: [any SynchronizableTable]
+            privateTables: [any SQLite.Sync.Table]
         ) -> (
             parentRecordPrimaryKey: SQL.Expression<String>?,
             parentRecordType: SQL.Expression<String>?,
@@ -394,7 +394,7 @@
                         as: String.self
                     )
                     let parentRecordType = #sql("\(bind: foreignKey.table)", as: String.self)
-                    let parentMetadata = SQLite.SyncMetadata.where {
+                    let parentMetadata = SQLite.Sync.Metadata.where {
                         $0.recordPrimaryKey.eq(parentRecordPrimaryKey)
                             && $0.recordType.eq(parentRecordType)
                     }
@@ -422,7 +422,7 @@
         ) -> some SQL::SQL.Statement<Never> {
             #sql(
                 """
-                SELECT RAISE(ABORT, \(text: SQLite.SyncEngine.invalidRecordNameError))
+                SELECT RAISE(ABORT, \(text: SQLite.Sync.Engine.Abort.name))
                 WHERE NOT \(recordName.isValidCloudKitRecordName)
                 """,
                 as: Never.self
@@ -433,7 +433,7 @@
             alias: SQL::SQL.Aliased<Base, Name>.TableColumns,
             parentForeignKey: ForeignKey?,
             defaultZone: CKRecordZone,
-            privateTables: [any SynchronizableTable]
+            privateTables: [any SQLite.Sync.Table]
         ) -> some SQL::SQL.Statement<Never> {
             let (parentRecordPrimaryKey, parentRecordType, _, _) = parentFields(
                 alias: alias,
@@ -443,7 +443,7 @@
             )
 
             return SQL.With {
-                SQLite.SyncMetadata
+                SQLite.Sync.Metadata
                     .where {
                         $0.recordPrimaryKey.is(parentRecordPrimaryKey)
                             && $0.recordType.is(parentRecordType)
@@ -451,7 +451,7 @@
                     .select { RootShare.Columns(parentRecordName: $0.parentRecordName, share: $0.share) }
                     .union(
                         all: true,
-                        SQLite.SyncMetadata
+                        SQLite.Sync.Metadata
                             .select {
                                 RootShare.Columns(parentRecordName: $0.parentRecordName, share: $0.share)
                             }
@@ -461,12 +461,12 @@
                 RootShare
                     .select { _ in
                         #sql(
-                            "RAISE(ABORT, \(text: SQLite.SyncEngine.writePermissionError))",
+                            "RAISE(ABORT, \(text: SQLite.Sync.Engine.Abort.permission))",
                             as: Never.self
                         )
                     }
                     .where {
-                        !SQLite.SyncEngine.$isSynchronizing
+                        !SQLite.Sync.Engine.$isSynchronizing
                             && $0.parentRecordName.is(nil)
                             && !$hasPermission($0.share)
                     }
@@ -479,14 +479,14 @@
             select: (SQL.Where<DescendantMetadata>) -> SQL.Select<T, DescendantMetadata, ()>
         ) -> some SQL.Statement<T> {
             SQL.With {
-                SQLite.SyncMetadata
+                SQLite.Sync.Metadata
                     .where { $0.recordName.eq(recordName) }
                     .select {
                         DescendantMetadata.Columns(recordName: $0.recordName, parentRecordName: #bind(nil))
                     }
                     .union(
                         all: true,
-                        SQLite.SyncMetadata
+                        SQLite.Sync.Metadata
                             .select {
                                 DescendantMetadata.Columns(
                                     recordName: $0.recordName,
@@ -510,12 +510,12 @@
             recordName: some SQL.Query.Expression<String>
         ) -> some SQL.Query.Expression<_SystemFieldsRepresentation<CKRecord>?> {
             SQL.With {
-                SQLite.SyncMetadata
+                SQLite.Sync.Metadata
                     .where { $0.recordName.eq(recordName) }
                     .select { AncestorMetadata.Columns($0) }
                     .union(
                         all: true,
-                        SQLite.SyncMetadata
+                        SQLite.Sync.Metadata
                             .select { AncestorMetadata.Columns($0) }
                             .join(AncestorMetadata.all) { $0.recordName.is($1.parentRecordName) }
                     )
@@ -530,7 +530,7 @@
             parentRecordPrimaryKey: some SQL.Query.Expression<String?>,
             parentRecordType: some SQL.Query.Expression<String?>
         ) -> some SQL.Query.Expression<_SystemFieldsRepresentation<CKRecord>?> {
-            SQLite.SyncMetadata
+            SQLite.Sync.Metadata
                 .select(\.lastKnownServerRecord)
                 .where {
                     $0.recordPrimaryKey.is(parentRecordPrimaryKey)
@@ -539,7 +539,7 @@
         }
 
         extension AncestorMetadata.Selection {
-            init(_ metadata: SQLite.SyncMetadata.TableColumns) {
+            init(_ metadata: SQLite.Sync.Metadata.TableColumns) {
                 self.init(
                     recordName: metadata.recordName,
                     parentRecordName: metadata.parentRecordName,

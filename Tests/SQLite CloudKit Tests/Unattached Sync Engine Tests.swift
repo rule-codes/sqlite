@@ -14,7 +14,7 @@
                     validating: "\(NSTemporaryDirectory())\(ProcessInfo.processInfo.globallyUniqueString)"
                 )
             )
-            _ = try await SQLite.SyncEngine(
+            _ = try await SQLite.Sync.Engine(
                 container: MockCloudContainer(
                     containerIdentifier: "iCloud.org.swift-institute.SQLite.Testing",
                     privateCloudDatabase: MockCloudDatabase(databaseScope: .private),

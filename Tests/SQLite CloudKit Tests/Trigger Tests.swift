@@ -92,7 +92,7 @@
                     """#
                 }
 
-                try await syncEngine.tearDownSyncEngine()
+                try await syncEngine.tearDown()
                 let triggersAfterTearDown = try await userDatabase.userWrite { db in
                     try #sql("SELECT sql FROM sqlite_temp_master", as: String?.self).fetch.all(db)
                 }
@@ -104,7 +104,7 @@
                     """
                 }
 
-                try await syncEngine.setUpSyncEngine()
+                try await syncEngine.setUp()
                 try await syncEngine.start()
                 let triggersAfterReSetUp = try await userDatabase.userWrite { db in
                     try #sql("SELECT sql FROM sqlite_temp_master ORDER BY sql", as: String?.self).fetch.all(db)

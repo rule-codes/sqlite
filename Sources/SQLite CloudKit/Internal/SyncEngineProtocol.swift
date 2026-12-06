@@ -9,22 +9,21 @@
             var database: Database { get }
             var state: State { get }
 
+            // swift-linter:disable:next compound identifier
+            // REASON: the name of CKSyncEngine's own member, which this requirement mirrors.
             func cancelOperations() async
+            // swift-linter:disable:next compound identifier
+            // REASON: the name of CKSyncEngine's own member, which this requirement mirrors.
             func fetchChanges(_ options: CKSyncEngine.FetchChangesOptions) async throws
+            // swift-linter:disable:next compound identifier
+            // REASON: the name of CKSyncEngine.RecordZoneChangeBatch, whose initializer this requirement mirrors.
             func recordZoneChangeBatch(
                 pendingChanges: [CKSyncEngine.PendingRecordZoneChange],
                 recordProvider: @Sendable (CKRecord.ID) async -> CKRecord?
             ) async -> CKSyncEngine.RecordZoneChangeBatch?
+            // swift-linter:disable:next compound identifier
+            // REASON: the name of CKSyncEngine's own member, which this requirement mirrors.
             func sendChanges(_ options: CKSyncEngine.SendChangesOptions) async throws
-        }
-
-        package protocol CKSyncEngineStateProtocol: Sendable {
-            var pendingRecordZoneChanges: [CKSyncEngine.PendingRecordZoneChange] { get }
-            var pendingDatabaseChanges: [CKSyncEngine.PendingDatabaseChange] { get }
-            func add(pendingRecordZoneChanges: [CKSyncEngine.PendingRecordZoneChange])
-            func remove(pendingRecordZoneChanges: [CKSyncEngine.PendingRecordZoneChange])
-            func add(pendingDatabaseChanges: [CKSyncEngine.PendingDatabaseChange])
-            func remove(pendingDatabaseChanges: [CKSyncEngine.PendingDatabaseChange])
         }
     #endif
 
