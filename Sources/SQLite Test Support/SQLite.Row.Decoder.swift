@@ -1,6 +1,6 @@
 public import Byte
 public import IETF_RFC_4122
-public import ISO_9075_Foundation
+public import ISO_9075
 public import SQL
 public import SQLite
 public import Time

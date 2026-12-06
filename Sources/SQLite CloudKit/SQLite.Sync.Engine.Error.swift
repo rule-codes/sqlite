@@ -1,7 +1,7 @@
 #if CloudKit
     #if canImport(CloudKit)
         public import CloudKit
-        public import ISO_9075_Foundation
+        public import ISO_9075
         import ISO_9075_Call_Level_Interface
         public import SQLite
         public import SQLite_SQL

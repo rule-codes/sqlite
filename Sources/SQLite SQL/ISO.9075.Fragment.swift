@@ -1,4 +1,4 @@
-package import ISO_9075_Foundation
+package import ISO_9075
 import SQL
 
 extension ISO.`9075`.Fragment {

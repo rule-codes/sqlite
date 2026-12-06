@@ -1,5 +1,5 @@
 public import ISO_9075_Call_Level_Interface
-internal import ISO_9075_Foundation
+internal import ISO_9075
 public import SQL
 public import SQLite
 

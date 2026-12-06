@@ -1,4 +1,4 @@
-import ISO_9075_Foundation
+import ISO_9075
 public import SQL
 
 extension SQL.Definition where QueryValue: Codable {

@@ -1,4 +1,4 @@
-public import ISO_9075_Foundation
+public import ISO_9075
 
 public struct SQLite: ISO.`9075`.Dialect {
     public init() {}

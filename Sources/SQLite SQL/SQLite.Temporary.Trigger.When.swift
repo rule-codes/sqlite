@@ -1,4 +1,4 @@
-import ISO_9075_Foundation
+import ISO_9075
 
 extension SQLite.Temporary.Trigger {
     enum When: Sendable {

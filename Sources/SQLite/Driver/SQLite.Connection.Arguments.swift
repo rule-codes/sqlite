@@ -1,6 +1,6 @@
 import Byte
 import IETF_RFC_4122
-internal import ISO_9075_Foundation
+internal import ISO_9075
 public import SQL
 import SQLite_SQL
 internal import SQLite_Shims
