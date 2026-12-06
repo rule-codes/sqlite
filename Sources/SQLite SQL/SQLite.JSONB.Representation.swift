@@ -44,8 +44,3 @@ extension SQLite.JSONB.Representation {
         "json(\(queryFragment))"
     }
 }
-
-extension SQLite {
-    @available(*, deprecated, renamed: "JSONB.Representation")
-    public typealias JSONBRepresentation<QueryOutput: Codable> = JSONB.Representation<QueryOutput>
-}

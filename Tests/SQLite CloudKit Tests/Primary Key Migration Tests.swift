@@ -7,6 +7,7 @@
     import SQL_Macros
     import SQLite
     import SQLite_CloudKit
+    import SQL_Foundation_Integration
     import SQLite_Test_Support
     import Testing
     import Tests_Inline_Snapshot
@@ -649,9 +650,9 @@
                     CREATE TABLE "children" (
                       "id" INTEGER PRIMARY KEY AUTOINCREMENT,
                       "title" TEXT NOT NULL,
-                      "parentID" INTEGER 
-                        NOT NULL 
-                        REFERENCES "parents"("id") 
+                      "parentID" INTEGER
+                        NOT NULL
+                        REFERENCES "parents"("id")
                         ON DELETE CASCADE
                         ON UPDATE CASCADE
                     ) STRICT
@@ -1093,7 +1094,7 @@
                 INSERT INTO "children"
                 ("title", "parentID")
                 VALUES
-                ('foo', 1), ('bar', 2), ('baz', 3) 
+                ('foo', 1), ('bar', 2), ('baz', 3)
                 """
             )
             .execute(db)

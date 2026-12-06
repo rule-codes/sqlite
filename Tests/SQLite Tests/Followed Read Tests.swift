@@ -17,7 +17,7 @@ private func value(_ connection: borrowing SQLite.Connection) throws(ISO.`9075`.
 
 private func set(_ database: SQLite.Database, to value: Int) async throws(ISO.`9075`.Error) {
     try await database.write { connection throws(ISO.`9075`.Error) in
-        try connection.execute(sql: "UPDATE counter SET value = ? WHERE id = 1", arguments: [value])
+        try connection.execute(sql: "UPDATE counter SET value = ? WHERE id = 1", arguments: value)
     }
 }
 

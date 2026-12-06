@@ -61,6 +61,9 @@
             init(_ rawValue: some CloudDatabase) {
                 self.rawValue = rawValue
             }
+        }
+
+        extension AnyCloudDatabase {
 
             var databaseScope: CKDatabase.Scope {
                 rawValue.databaseScope

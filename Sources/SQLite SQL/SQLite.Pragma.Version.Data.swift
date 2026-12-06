@@ -11,8 +11,3 @@ extension SQLite.Pragma.Version.Data {
         SQL.Expression("PRAGMA data_version")
     }
 }
-
-extension SQLite.Pragma {
-    @available(*, deprecated, renamed: "Version.Data")
-    public typealias DataVersion = Version.Data
-}

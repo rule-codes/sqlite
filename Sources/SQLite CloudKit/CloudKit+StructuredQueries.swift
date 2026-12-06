@@ -11,15 +11,6 @@
         public struct _SystemFieldsRepresentation<Record: CKRecord>: SQL.Query.Bindable, SQL.Query.Representable {
             public let queryOutput: Record
 
-            public var queryBinding: ISO.`9075`.Value {
-                let archiver = NSKeyedArchiver(requiringSecureCoding: true)
-                queryOutput.encodeSystemFields(with: archiver)
-                if let recordChangeTag = queryOutput._recordChangeTag {
-                    archiver.encode(NSNumber(value: recordChangeTag), forKey: "_recordChangeTag")
-                }
-                return .blob([Byte](archiver.encodedData))
-            }
-
             public init(queryOutput: Record) {
                 self.queryOutput = queryOutput
             }
@@ -47,22 +38,11 @@
                 }
                 self.init(queryOutput: queryOutput)
             }
-
-            private struct DecodingError: Swift.Error {}
         }
 
         public struct _AllFieldsRepresentation<Record: CKRecord>: SQL.Query.Bindable, SQL.Query.Representable {
             public let queryOutput: Record
 
-            public var queryBinding: ISO.`9075`.Value {
-                let archiver = NSKeyedArchiver(requiringSecureCoding: true)
-                queryOutput.encode(with: archiver)
-                if let recordChangeTag = queryOutput._recordChangeTag {
-                    archiver.encode(NSNumber(value: recordChangeTag), forKey: "_recordChangeTag")
-                }
-                return .blob([Byte](archiver.encodedData))
-            }
-
             public init(queryOutput: Record) {
                 self.queryOutput = queryOutput
             }
@@ -90,8 +70,6 @@
                 }
                 self.init(queryOutput: queryOutput)
             }
-
-            private struct DecodingError: Swift.Error {}
         }
 
         extension CKDatabase.Scope {
@@ -422,6 +400,34 @@
             fileprivate var sha256: Data {
                 Data(SHA256.hash(data: Data(self)))
             }
+        }
+
+        extension _SystemFieldsRepresentation {
+
+            public var queryBinding: ISO.`9075`.Value {
+                let archiver = NSKeyedArchiver(requiringSecureCoding: true)
+                queryOutput.encodeSystemFields(with: archiver)
+                if let recordChangeTag = queryOutput._recordChangeTag {
+                    archiver.encode(NSNumber(value: recordChangeTag), forKey: "_recordChangeTag")
+                }
+                return .blob([Byte](archiver.encodedData))
+            }
+
+            private struct DecodingError: Swift.Error {}
+        }
+
+        extension _AllFieldsRepresentation {
+
+            public var queryBinding: ISO.`9075`.Value {
+                let archiver = NSKeyedArchiver(requiringSecureCoding: true)
+                queryOutput.encode(with: archiver)
+                if let recordChangeTag = queryOutput._recordChangeTag {
+                    archiver.encode(NSNumber(value: recordChangeTag), forKey: "_recordChangeTag")
+                }
+                return .blob([Byte](archiver.encodedData))
+            }
+
+            private struct DecodingError: Swift.Error {}
         }
     #endif
 

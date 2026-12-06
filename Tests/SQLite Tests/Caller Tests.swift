@@ -34,7 +34,7 @@ private func reopen(at path: Path::Path, rounds: Int) async throws(ISO.`9075`.Er
         let database = try Scratch.database(at: path)
         try await database.write { connection throws(ISO.`9075`.Error) in
             try connection.execute(sql: "CREATE TABLE IF NOT EXISTS item (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE)")
-            try connection.execute(sql: "INSERT INTO item (name) VALUES (?)", arguments: ["\(round)"])
+            try connection.execute(sql: "INSERT INTO item (name) VALUES (?)", arguments: "\(round)")
         }
         _ = try await database.read { connection throws(ISO.`9075`.Error) in try names(connection) }
         _ = try namesNow(database)
@@ -44,7 +44,7 @@ private func reopen(at path: Path::Path, rounds: Int) async throws(ISO.`9075`.Er
 
 private func add(_ name: String, to database: SQLite.Database) async throws(ISO.`9075`.Error) {
     try await database.write { connection throws(ISO.`9075`.Error) in
-        try connection.execute(sql: "INSERT INTO item (name) VALUES (?)", arguments: [name])
+        try connection.execute(sql: "INSERT INTO item (name) VALUES (?)", arguments: name)
     }
 }
 
@@ -253,8 +253,8 @@ extension `Caller Tests`.Integration {
         }
         seen.withLock { $0 = [] }
         try await database.write { connection throws(ISO.`9075`.Error) in
-            try connection.execute(sql: "INSERT INTO item (name) VALUES (?)", arguments: ["a"])
-            try connection.execute(sql: "INSERT INTO item (name) VALUES (?)", arguments: ["b"])
+            try connection.execute(sql: "INSERT INTO item (name) VALUES (?)", arguments: "a")
+            try connection.execute(sql: "INSERT INTO item (name) VALUES (?)", arguments: "b")
         }
         #expect(
             seen.withLock { $0 } == [
@@ -285,7 +285,7 @@ extension `Caller Tests`.Integration {
             let database = try SQLite.Database(path: path)
             try await database.write { connection throws(ISO.`9075`.Error) in
                 try connection.execute(sql: "CREATE TABLE IF NOT EXISTS item (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE)")
-                try connection.execute(sql: "INSERT INTO item (name) VALUES (?)", arguments: [name])
+                try connection.execute(sql: "INSERT INTO item (name) VALUES (?)", arguments: name)
             }
             written.append(name)
             var answers = database.following { connection throws(ISO.`9075`.Error) in try names(connection) }.makeAsyncIterator()

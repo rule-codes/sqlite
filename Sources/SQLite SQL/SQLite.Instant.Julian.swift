@@ -43,8 +43,3 @@ extension SQLite.Instant.Julian: SQL.Query.Decodable {
 extension SQLite.Instant.Julian: SQLite.Affinity.`Protocol` {
     public static var affinity: SQLite.Affinity { Double.affinity }
 }
-
-extension Time.Instant {
-    @available(*, deprecated, renamed: "SQLite.Instant.Julian")
-    public typealias JulianDayRepresentation = SQLite.Instant.Julian
-}

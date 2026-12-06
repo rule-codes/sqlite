@@ -30,17 +30,6 @@ extension SQLite.Function.Aggregate {
     }
 
     @_disfavoredOverload
-    @available(*, deprecated, message: "rewrite: callAsFunction($0, duplicates: $1 ? .removed : .kept, filter: $2)")
-    public func callAsFunction(
-        _ input: some SQL.QueryExpression<Input>,
-        distinct isDistinct: Bool,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> some SQL.QueryExpression<Output>
-    where Input: SQL.QueryBindable {
-        callAsFunction(input, duplicates: isDistinct ? .removed : .kept, filter: filter)
-    }
-
-    @_disfavoredOverload
     public func callAsFunction(
         _ input: some SQL.Query.Expression<Input>,
         duplicates: SQLite.Duplicates = .kept,
@@ -57,22 +46,6 @@ extension SQLite.Function.Aggregate {
                 filter: filter
             )
         }
-    }
-
-    @_disfavoredOverload
-    @available(
-        *,
-        deprecated,
-        message: "rewrite: callAsFunction($0, duplicates: $1 ? .removed : .kept, order: $2, filter: $3)"
-    )
-    public func callAsFunction(
-        _ input: some SQL.QueryExpression<Input>,
-        distinct isDistinct: Bool,
-        order: some SQL.QueryExpression,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> some SQL.QueryExpression<Output>
-    where Input: SQL.QueryBindable {
-        callAsFunction(input, duplicates: isDistinct ? .removed : .kept, order: order, filter: filter)
     }
 
     @_disfavoredOverload
@@ -97,9 +70,4 @@ extension SQLite.Function.Aggregate {
             SQL.Query.Aggregate<Output>(name, repeat each input, order: order, filter: filter)
         }
     }
-}
-
-extension SQLite {
-    @available(*, deprecated, renamed: "Function.Aggregate")
-    public typealias AggregateDatabaseFunction = Function.Aggregate
 }

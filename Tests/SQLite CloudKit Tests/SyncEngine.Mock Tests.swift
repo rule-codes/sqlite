@@ -67,8 +67,9 @@
                 let other = try await Device(mock: mock)
                 try await device.start()
                 try await other.start()
+                let ids = (0..<450).map { "n\($0)" }
                 try await device.database.write { db in
-                    try (0..<450).forEach { index in try Note.insert { Note(id: "n\(index)", body: "x") }.execute(db) }
+                    for id in ids { try Note.insert { Note(id: id, body: "x") }.execute(db) }
                 }
                 try await device.sync()
                 #expect(mock.records(in: device.engine.zone).count == 450)

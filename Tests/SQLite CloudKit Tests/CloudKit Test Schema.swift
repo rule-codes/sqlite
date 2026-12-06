@@ -125,7 +125,7 @@
             try #sql(
                 """
                 CREATE TABLE "remindersListPrivates" (
-                  "remindersListID" INTEGER PRIMARY KEY NOT NULL REFERENCES "remindersLists"("id") 
+                  "remindersListID" INTEGER PRIMARY KEY NOT NULL REFERENCES "remindersLists"("id")
                     ON DELETE CASCADE,
                   "position" INTEGER NOT NULL ON CONFLICT REPLACE DEFAULT 0
                 ) STRICT
@@ -141,7 +141,7 @@
                   "priority" INTEGER,
                   "title" TEXT NOT NULL ON CONFLICT REPLACE DEFAULT '',
                   "remindersListID" INTEGER NOT NULL,
-                  
+
                   FOREIGN KEY("remindersListID") REFERENCES "remindersLists"("id") ON DELETE CASCADE ON UPDATE CASCADE
                 ) STRICT
                 """
@@ -150,7 +150,7 @@
             try #sql(
                 """
                 CREATE TABLE "tags" (
-                  "title" TEXT PRIMARY KEY NOT NULL COLLATE NOCASE 
+                  "title" TEXT PRIMARY KEY NOT NULL COLLATE NOCASE
                 ) STRICT
                 """
             )
@@ -186,7 +186,7 @@
                 """
                 CREATE TABLE "childWithOnDeleteSetDefaults"(
                   "id" INT PRIMARY KEY NOT NULL,
-                  "parentID" INTEGER NOT NULL DEFAULT 0 
+                  "parentID" INTEGER NOT NULL DEFAULT 0
                     REFERENCES "parents"("id") ON DELETE SET DEFAULT ON UPDATE SET DEFAULT
                 ) STRICT
                 """
@@ -207,7 +207,7 @@
                 CREATE TABLE "modelAs" (
                   "id" INT PRIMARY KEY NOT NULL,
                   "count" INTEGER NOT NULL ON CONFLICT REPLACE DEFAULT 0,
-                  "isEven" INTEGER GENERATED ALWAYS AS ("count" % 2 == 0) VIRTUAL 
+                  "isEven" INTEGER GENERATED ALWAYS AS ("count" % 2 == 0) VIRTUAL
                 )
                 """
             )

@@ -101,17 +101,6 @@ where
             """
         )
     }
-
-    @_disfavoredOverload
-    @available(*, deprecated, message: "rewrite: snippet($0, $1, $2, Cardinal(UInt($3)))")
-    public func snippet(
-        _ open: some StringProtocol,
-        _ close: some StringProtocol,
-        _ ellipsis: some StringProtocol,
-        _ tokens: some BinaryInteger
-    ) -> some SQL.QueryExpression<Value> {
-        snippet(open, close, ellipsis, Cardinal(UInt(tokens)))
-    }
 }
 
 extension SQL.Columns.Expression {

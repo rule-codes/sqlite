@@ -16,15 +16,6 @@ extension SQL.Definition where QueryValue: Codable {
     }
 
     @_disfavoredOverload
-    @available(*, deprecated, message: "rewrite: json(group: $0 ? .removed : .kept, filter: $1)")
-    public func jsonGroupArray(
-        distinct isDistinct: Bool = false,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> some SQL.QueryExpression<SQLite.JSON.Representation<[QueryValue]>> {
-        self.json(group: isDistinct ? .removed : .kept, filter: filter)
-    }
-
-    @_disfavoredOverload
     public func json(
         group duplicates: SQLite.Duplicates,
         order: some SQL.Query.Expression,
@@ -37,16 +28,6 @@ extension SQL.Definition where QueryValue: Codable {
             order: order.queryFragment,
             filter: filter?.queryFragment
         )
-    }
-
-    @_disfavoredOverload
-    @available(*, deprecated, message: "rewrite: json(group: $0 ? .removed : .kept, order: $1, filter: $2)")
-    public func jsonGroupArray(
-        distinct isDistinct: Bool = false,
-        order: some SQL.QueryExpression,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> some SQL.QueryExpression<SQLite.JSON.Representation<[QueryValue]>> {
-        self.json(group: isDistinct ? .removed : .kept, order: order, filter: filter)
     }
 }
 
@@ -65,15 +46,6 @@ extension SQL.Definition where QueryValue: Codable {
     }
 
     @_disfavoredOverload
-    @available(*, deprecated, message: "rewrite: jsonb(group: $0 ? .removed : .kept, filter: $1)")
-    public func jsonbGroupArray(
-        distinct isDistinct: Bool = false,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> some SQL.QueryExpression<SQLite.JSONB.Representation<[QueryValue]>> {
-        self.jsonb(group: isDistinct ? .removed : .kept, filter: filter)
-    }
-
-    @_disfavoredOverload
     public func jsonb(
         group duplicates: SQLite.Duplicates,
         order: some SQL.Query.Expression,
@@ -86,16 +58,6 @@ extension SQL.Definition where QueryValue: Codable {
             order: order.queryFragment,
             filter: filter?.queryFragment
         )
-    }
-
-    @_disfavoredOverload
-    @available(*, deprecated, message: "rewrite: jsonb(group: $0 ? .removed : .kept, order: $1, filter: $2)")
-    public func jsonbGroupArray(
-        distinct isDistinct: Bool = false,
-        order: some SQL.QueryExpression,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> some SQL.QueryExpression<SQLite.JSONB.Representation<[QueryValue]>> {
-        self.jsonb(group: isDistinct ? .removed : .kept, order: order, filter: filter)
     }
 }
 
@@ -113,15 +75,6 @@ extension SQL.Definition where QueryValue: SQL::_OptionalProtocol & Codable {
                 rowFilter.queryFragment
             }
         return _jsonGroupArray(isDistinct: duplicates.isDistinct, order: nil, filter: filterQueryFragment)
-    }
-
-    @available(*, deprecated, message: "rewrite: json(group: $0 ? .removed : .kept, filter: $1)")
-    public func jsonGroupArray<Wrapped: Codable>(
-        distinct isDistinct: Bool = false,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> some SQL.QueryExpression<SQLite.JSON.Representation<[Wrapped]>>
-    where QueryValue == Wrapped? {
-        self.json(group: isDistinct ? .removed : .kept, filter: filter)
     }
 
     public func json<Wrapped: Codable>(
@@ -142,16 +95,6 @@ extension SQL.Definition where QueryValue: SQL::_OptionalProtocol & Codable {
             order: order.queryFragment,
             filter: filterQueryFragment
         )
-    }
-
-    @available(*, deprecated, message: "rewrite: json(group: $0 ? .removed : .kept, order: $1, filter: $2)")
-    public func jsonGroupArray<Wrapped: Codable>(
-        distinct isDistinct: Bool = false,
-        order: some SQL.QueryExpression,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> some SQL.QueryExpression<SQLite.JSON.Representation<[Wrapped]>>
-    where QueryValue == Wrapped? {
-        self.json(group: isDistinct ? .removed : .kept, order: order, filter: filter)
     }
 
     fileprivate func _jsonGroupArray<Wrapped: Codable>(
@@ -186,15 +129,6 @@ extension SQL.Definition where QueryValue: SQL::_OptionalProtocol & Codable {
         return _jsonbGroupArray(isDistinct: duplicates.isDistinct, order: nil, filter: filterQueryFragment)
     }
 
-    @available(*, deprecated, message: "rewrite: jsonb(group: $0 ? .removed : .kept, filter: $1)")
-    public func jsonbGroupArray<Wrapped: Codable>(
-        distinct isDistinct: Bool = false,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> some SQL.QueryExpression<SQLite.JSONB.Representation<[Wrapped]>>
-    where QueryValue == Wrapped? {
-        self.jsonb(group: isDistinct ? .removed : .kept, filter: filter)
-    }
-
     public func jsonb<Wrapped: Codable>(
         group duplicates: SQLite.Duplicates,
         order: some SQL.Query.Expression,
@@ -213,16 +147,6 @@ extension SQL.Definition where QueryValue: SQL::_OptionalProtocol & Codable {
             order: order.queryFragment,
             filter: filterQueryFragment
         )
-    }
-
-    @available(*, deprecated, message: "rewrite: jsonb(group: $0 ? .removed : .kept, order: $1, filter: $2)")
-    public func jsonbGroupArray<Wrapped: Codable>(
-        distinct isDistinct: Bool = false,
-        order: some SQL.QueryExpression,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> some SQL.QueryExpression<SQLite.JSONB.Representation<[Wrapped]>>
-    where QueryValue == Wrapped? {
-        self.jsonb(group: isDistinct ? .removed : .kept, order: order, filter: filter)
     }
 
     fileprivate func _jsonbGroupArray<Wrapped: Codable>(
@@ -247,16 +171,14 @@ extension SQL.Definition where QueryValue: Codable {
         SQL.Query.Function("json_object", SQL.Expression(_jsonObjectArguments))
     }
 
-    @available(*, deprecated, renamed: "json")
-    public func jsonObject() -> some SQL.QueryExpression<SQLite.JSON.Representation<QueryValue>> {
-        json
-    }
-
     fileprivate var _jsonObjectArguments: ISO.`9075`.Fragment {
         $_isSelecting.withValue(false) {
-            Self.all
-                .map { "\(text: $0.name), \($0.jsonEncoding($0.queryFragment))" as ISO.`9075`.Fragment }
-                .joined(separator: ", ")
+            var arguments: ISO.`9075`.Fragment = ""
+            for (position, column) in Self.all.enumerated() {
+                if position > 0 { arguments.append(", ") }
+                arguments.append("\(text: column.name), \(column.jsonEncoding(column.queryFragment))")
+            }
+            return arguments
         }
     }
 }
@@ -265,10 +187,5 @@ extension SQL.Definition where QueryValue: Codable {
     /// The row as a JSONB object (`jsonb_object`), one member per column.
     public var jsonb: some SQL.Query.Expression<SQLite.JSONB.Representation<QueryValue>> {
         SQL.Query.Function("jsonb_object", SQL.Expression(_jsonObjectArguments))
-    }
-
-    @available(*, deprecated, renamed: "jsonb")
-    public func jsonbObject() -> some SQL.QueryExpression<SQLite.JSONB.Representation<QueryValue>> {
-        jsonb
     }
 }

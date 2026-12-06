@@ -13,8 +13,3 @@ extension SQLite.Pragma.Check.Integrity {
         SQL.Expression("PRAGMA integrity_check")
     }
 }
-
-extension SQLite.Pragma {
-    @available(*, deprecated, renamed: "Check.Integrity")
-    public typealias IntegrityCheck = Check.Integrity
-}

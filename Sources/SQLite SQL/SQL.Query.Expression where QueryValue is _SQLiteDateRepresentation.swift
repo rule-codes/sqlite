@@ -33,9 +33,6 @@ extension SQL.Query.Expression where QueryValue: _SQLiteDateRepresentation {
         return component(format) as SQL.Expression<Int>
     }
 
-    @available(*, deprecated, message: "rewrite: $0.day(of: .year)")
-    public var dayOfYear: some SQL.QueryExpression<Int> { day(of: .year) }
-
     var timeValueArguments: [ISO.`9075`.Fragment] {
         (self as? any Modified)?.timeValueArguments
             ?? [queryFragment] + QueryValue._timeValueModifiers

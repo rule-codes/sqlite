@@ -28,11 +28,6 @@ extension SQLite.Temporary.Trigger {
         return SQL.Expression(query)
     }
 
-    @available(*, deprecated, message: "rewrite: drop(missing: $0 ? .ignored : .rejected)")
-    public func drop(ifExists: Bool) -> some SQL.Statement<()> {
-        drop(missing: ifExists ? .ignored : .rejected)
-    }
-
     public var query: ISO.`9075`.Fragment {
         var query: ISO.`9075`.Fragment = "CREATE TEMPORARY TRIGGER"
         if existing == .ignored {
@@ -46,11 +41,6 @@ extension SQLite.Temporary.Trigger {
     private var triggerName: ISO.`9075`.Fragment {
         "\(quote: name ?? "\(operation.description)_on_\(On.tableName)@\(fileID):\(line):\(column)")"
     }
-}
-
-extension SQLite {
-    @available(*, deprecated, renamed: "Temporary.Trigger")
-    public typealias TemporaryTrigger<On: SQL.Table> = Temporary.Trigger<On>
 }
 
 @TaskLocal public var _isCreatingTemporaryTrigger = false

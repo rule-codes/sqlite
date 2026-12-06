@@ -11,6 +11,9 @@
             package init(database: SQLite.Database) {
                 self.database = database
             }
+        }
+
+        extension UserDatabase {
 
             /// The same database, as the Institute's ``SQLite/Database``.
             package var sqliteDatabase: SQLite.Database { database }

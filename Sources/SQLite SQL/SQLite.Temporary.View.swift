@@ -44,16 +44,3 @@ extension SQLite.Temporary.View {
         return query.compiled(statementType: "CREATE TEMPORARY VIEW")
     }
 }
-
-extension SQLite.Temporary.View {
-    @available(*, deprecated, message: "rewrite: drop(missing: $0 ? .ignored : .rejected)")
-    public func drop(ifExists: Bool) -> some SQL.Statement<()> {
-        drop(missing: ifExists ? .ignored : .rejected)
-    }
-}
-
-extension SQLite {
-    @available(*, deprecated, renamed: "Temporary.View")
-    public typealias TemporaryView<View: SQL.Table, Selection: SQL.PartialSelectStatement> =
-        Temporary.View<View, Selection> where Selection.QueryValue == View
-}

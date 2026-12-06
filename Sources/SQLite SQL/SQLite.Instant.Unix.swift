@@ -37,8 +37,3 @@ extension SQLite.Instant.Unix: SQL.Query.Decodable {
 extension SQLite.Instant.Unix: SQLite.Affinity.`Protocol` {
     public static var affinity: SQLite.Affinity { Int.affinity }
 }
-
-extension Time.Instant {
-    @available(*, deprecated, renamed: "SQLite.Instant.Unix")
-    public typealias UnixTimeRepresentation = SQLite.Instant.Unix
-}

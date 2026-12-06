@@ -69,42 +69,42 @@ extension SQLite.JSON.Path {
         )
     }
 
-    public subscript(_ index: Int) -> SQLite.JSON.Path<Context._Element, QueryValue._ElementRepresentation>
+    public subscript(_ index: SQLite.JSON.Index) -> SQLite.JSON.Path<Context._Element, QueryValue._ElementRepresentation>
     where Context: _JSONPathContext, QueryValue: _JSONArrayRepresentation {
         SQLite.JSON.Path<Context._Element, QueryValue._ElementRepresentation>(
-            components: components + [.index(index)]
+            components: components + [index.pathComponent]
         )
     }
 
-    public subscript(_ index: Int) -> SQLite.JSON.Path<Context._Element, QueryValue._Element>
+    public subscript(_ index: SQLite.JSON.Index) -> SQLite.JSON.Path<Context._Element, QueryValue._Element>
     where
         Context: _JSONPathContext,
         QueryValue: _JSONArrayRepresentation,
         QueryValue._Element: SQL.Query.Bindable
     {
-        SQLite.JSON.Path<Context._Element, QueryValue._Element>(components: components + [.index(index)])
+        SQLite.JSON.Path<Context._Element, QueryValue._Element>(components: components + [index.pathComponent])
     }
 
     public subscript(
-        _ index: Int
+        _ index: SQLite.JSON.Index
     ) -> SQLite.JSON.Path<_JSONPathElement?, QueryValue.Wrapped._ElementRepresentation>
     where
         QueryValue: SQL::_OptionalProtocol,
         QueryValue.Wrapped: _JSONArrayRepresentation
     {
         SQLite.JSON.Path<_JSONPathElement?, QueryValue.Wrapped._ElementRepresentation>(
-            components: components + [.index(index)]
+            components: components + [index.pathComponent]
         )
     }
 
-    public subscript(_ index: Int) -> SQLite.JSON.Path<_JSONPathElement?, QueryValue.Wrapped._Element>
+    public subscript(_ index: SQLite.JSON.Index) -> SQLite.JSON.Path<_JSONPathElement?, QueryValue.Wrapped._Element>
     where
         QueryValue: SQL::_OptionalProtocol,
         QueryValue.Wrapped: _JSONArrayRepresentation,
         QueryValue.Wrapped._Element: SQL.Query.Bindable
     {
         SQLite.JSON.Path<_JSONPathElement?, QueryValue.Wrapped._Element>(
-            components: components + [.index(index)]
+            components: components + [index.pathComponent]
         )
     }
 
@@ -266,13 +266,4 @@ extension String {
             .replacing("\"", with: "\\\"")
         return ".\"\(escaped)\""
     }
-
-    fileprivate static func index(_ index: Int) -> String {
-        index < 0 ? "[#\(index)]" : "[\(index)]"
-    }
-}
-
-extension SQLite {
-    @available(*, deprecated, renamed: "JSON.Path")
-    public typealias JSONPath<Context, QueryValue> = JSON.Path<Context, QueryValue>
 }

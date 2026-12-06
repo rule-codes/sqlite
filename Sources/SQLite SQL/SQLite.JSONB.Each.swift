@@ -15,7 +15,7 @@ extension SQLite.JSONB {
 extension SQLite.JSONB.Each {
     public static var tableName: String { "jsonb_each" }
 
-    public static var columns: TableColumns { TableColumns() }
+    public static var columns: Columns { Columns() }
 
     public static var _columnWidth: Int { 2 }
 
@@ -40,11 +40,3 @@ extension SQLite.JSONB.Each: SQL.Query.Decodable {
 extension SQLite.JSONB.Each: Sendable where Key.QueryOutput: Sendable, Value.QueryOutput: Sendable {}
 
 extension SQLite.JSONB.Each: Equatable where Key.QueryOutput: Equatable, Value.QueryOutput: Equatable {}
-
-extension SQLite {
-    @available(*, deprecated, renamed: "JSONB.Each")
-    public typealias JSONBEach<
-        Key: SQL.QueryRepresentable & SQL.QueryBindable,
-        Value: SQL.QueryRepresentable & SQL.QueryBindable
-    > = JSONB.Each<Key, Value>
-}

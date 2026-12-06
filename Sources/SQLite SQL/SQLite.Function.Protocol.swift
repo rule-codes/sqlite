@@ -15,8 +15,3 @@ extension SQLite.Function {
         var isDeterministic: Bool { get }
     }
 }
-
-extension SQLite {
-    @available(*, deprecated, renamed: "Function.Protocol")
-    public typealias DatabaseFunction = Function.`Protocol`
-}

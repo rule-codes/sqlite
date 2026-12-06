@@ -25,8 +25,6 @@ extension SQLite.Error.Code {
     public static let interrupt = Self(rawValue: 9)
     public static let input = Self(rawValue: 10)
     public static let corrupt = Self(rawValue: 11)
-    // swift-linter:disable:next compound identifier
-    // REASON: it shares the word `not` only with the deprecated forwarder `notADatabase`.
     public static let notFound = Self(rawValue: 12)
     public static let full = Self(rawValue: 13)
     public static let cannotOpen = Self(rawValue: 14)
@@ -45,38 +43,6 @@ extension SQLite.Error.Code {
     public static func constraint(_ kind: Constraint) -> Self {
         Self(rawValue: 19 | kind.rawValue << 8)
     }
-}
-
-extension SQLite.Error.Code {
-    @available(*, deprecated, renamed: "unrecognized")
-    // swift-linter:disable:next compound identifier
-    // REASON: a deprecated forwarder keeps its old name for one landing.
-    public static var notADatabase: Self { unrecognized }
-
-    @available(*, deprecated, message: "rewrite: .constraint(.foreign)")
-    // swift-linter:disable:next compound identifier
-    // REASON: a deprecated forwarder keeps its old name for one landing.
-    public static var foreignKeyConstraint: Self { constraint(.foreign) }
-
-    @available(*, deprecated, message: "rewrite: .constraint(.unique)")
-    // swift-linter:disable:next compound identifier
-    // REASON: a deprecated forwarder keeps its old name for one landing.
-    public static var uniqueConstraint: Self { constraint(.unique) }
-
-    @available(*, deprecated, message: "rewrite: .constraint(.primary)")
-    // swift-linter:disable:next compound identifier
-    // REASON: a deprecated forwarder keeps its old name for one landing.
-    public static var primaryKeyConstraint: Self { constraint(.primary) }
-
-    @available(*, deprecated, message: "rewrite: .constraint(.nullability)")
-    // swift-linter:disable:next compound identifier
-    // REASON: a deprecated forwarder keeps its old name for one landing.
-    public static var notNullConstraint: Self { constraint(.nullability) }
-
-    @available(*, deprecated, message: "rewrite: .constraint(.check)")
-    // swift-linter:disable:next compound identifier
-    // REASON: a deprecated forwarder keeps its old name for one landing.
-    public static var checkConstraint: Self { constraint(.check) }
 }
 
 extension SQLite.Error.Code {

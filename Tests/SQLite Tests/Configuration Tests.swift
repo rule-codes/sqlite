@@ -20,7 +20,7 @@ private func fill(_ database: SQLite.Database) async throws(ISO.`9075`.Error) {
     let body = String(repeating: "y", count: 2_048)
     try await database.write { connection throws(ISO.`9075`.Error) in
         try connection.execute(sql: "CREATE TABLE entry (id INTEGER PRIMARY KEY, body TEXT)")
-        for _ in 0..<100 { try connection.execute(sql: "INSERT INTO entry (body) VALUES (?)", arguments: [body]) }
+        for _ in 0..<100 { try connection.execute(sql: "INSERT INTO entry (body) VALUES (?)", arguments: body) }
     }
 }
 
@@ -116,7 +116,7 @@ extension `Configuration Tests`.Integration {
         let body = String(repeating: "y", count: 2_048)
         try await database.write { connection throws(ISO.`9075`.Error) in
             try connection.execute(sql: "CREATE TABLE other.entry (id INTEGER PRIMARY KEY, body TEXT)")
-            for _ in 0..<100 { try connection.execute(sql: "INSERT INTO other.entry (body) VALUES (?)", arguments: [body]) }
+            for _ in 0..<100 { try connection.execute(sql: "INSERT INTO other.entry (body) VALUES (?)", arguments: body) }
         }
         await database.settled()
         #expect(try size(attached) >= 200_000)

@@ -13,6 +13,13 @@ private final class Tally {
 
 private struct Refused: Swift.Error, Equatable {}
 
+/// One of the operations that race a close: a write of a name, a synchronous read or an asynchronous one.
+private enum Race: Sendable {
+    case write(String)
+    case read
+    case asynchronousRead
+}
+
 private func thread() -> UInt {
     UInt(bitPattern: ObjectIdentifier(Thread.current).hashValue)
 }
@@ -41,7 +48,7 @@ extension `Driver Tests`.Integration {
         for database in [try SQLite.Database(), try SQLite.Database(path: Scratch.path())] {
             _ = try await items(in: database)
             try await database.write { connection throws(ISO.`9075`.Error) in
-                try connection.execute(sql: "INSERT INTO item (name) VALUES (?)", arguments: ["a"])
+                try connection.execute(sql: "INSERT INTO item (name) VALUES (?)", arguments: "a")
             }
             #expect(try await count(database) == 1)
         }
@@ -241,11 +248,12 @@ extension `Driver Tests`.Integration {
 
     @Test func `two hundred writes at once all commit, each on the writer's thread`() async throws {
         let database = try await items(in: SQLite.Database(path: Scratch.path()))
+        let names = (0..<200).map { "\($0)" }
         let threads = try await withThrowingTaskGroup(of: UInt.self) { group in
-            (0..<200).forEach { index in
+            for name in names {
                 group.addTask {
                     try await database.write { connection throws(ISO.`9075`.Error) in
-                        try connection.execute(sql: "INSERT INTO item (name) VALUES (?)", arguments: ["\(index)"])
+                        try connection.execute(sql: "INSERT INTO item (name) VALUES (?)", arguments: name)
                         return thread()
                     }
                 }
@@ -453,7 +461,7 @@ extension `Driver Tests`.Integration {
         let database = try await items(in: SQLite.Database(path: Scratch.path()))
         for column in ["extra0", "extra1"] {
             try await database.write { connection throws(ISO.`9075`.Error) in
-                try connection.execute(sql: "INSERT INTO item (name) VALUES (?)", arguments: [column])
+                try connection.execute(sql: "INSERT INTO item (name) VALUES (?)", arguments: column)
             }
             try await database.write { connection throws(ISO.`9075`.Error) in
                 try connection.execute(sql: "ALTER TABLE item ADD COLUMN \(column) TEXT")
@@ -602,19 +610,25 @@ extension `Driver Tests`.Integration {
     }
 
     @Test func `reads and writes that race a close each commit or throw misuse, and none crashes`() async throws {
+        let races: [Race] = (0..<24).map { index in
+            index.isMultiple(of: 3) ? .write("\(index)") : index.isMultiple(of: 2) ? .read : .asynchronousRead
+        }
         for _ in 0..<20 {
             let database = try await items(in: SQLite.Database(path: Scratch.path()))
             await withTaskGroup(of: SQLite.Error.Code?.self) { group in
-                (0..<24).forEach { index in
+                for race in races {
                     group.addTask {
                         do throws(ISO.`9075`.Error) {
-                            if index.isMultiple(of: 3) {
+                            switch race {
+                            case .write(let name):
                                 try await database.write { connection throws(ISO.`9075`.Error) in
-                                    try connection.execute(sql: "INSERT INTO item (name) VALUES (?)", arguments: ["\(index)"])
+                                    try connection.execute(sql: "INSERT INTO item (name) VALUES (?)", arguments: name)
                                 }
-                            } else if index.isMultiple(of: 2) {
+
+                            case .read:
                                 _ = try `Driver Tests`.Integration.reading(database, "SELECT COUNT(*) FROM item")
-                            } else {
+
+                            case .asynchronousRead:
                                 _ = try await database.read { connection throws(ISO.`9075`.Error) in
                                     try Int.fetchOne(connection, sql: "SELECT COUNT(*) FROM item")
                                 }

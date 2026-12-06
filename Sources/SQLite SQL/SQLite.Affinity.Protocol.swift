@@ -6,13 +6,3 @@ extension SQLite.Affinity {
         static var affinity: SQLite.Affinity { get }
     }
 }
-
-extension SQLite {
-    @available(*, deprecated, renamed: "Affinity.Protocol")
-    public typealias ColumnType = Affinity.`Protocol`
-}
-
-extension SQLite.Affinity.`Protocol` {
-    @available(*, deprecated, renamed: "affinity")
-    public static var typeAffinity: SQLite.Affinity { affinity }
-}

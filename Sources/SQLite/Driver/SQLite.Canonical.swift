@@ -67,11 +67,6 @@ extension SQLite {
     }
 }
 
-extension SQLite {
-    @available(*, deprecated, renamed: "SQLite.Canonical")
-    public typealias CanonicalCollation = SQLite.Canonical
-}
-
 extension SQLite.Canonical {
     public var name: String { "canonical" }
 

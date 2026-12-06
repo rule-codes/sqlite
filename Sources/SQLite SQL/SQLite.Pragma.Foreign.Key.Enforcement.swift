@@ -17,14 +17,4 @@ extension SQLite.Pragma.Foreign.Key.Enforcement {
     public static func set(_ setting: SQLite.Pragma.Setting) -> some SQL.Statement<()> {
         SQL.Expression("PRAGMA foreign_keys = \(raw: setting.value)")
     }
-
-    @available(*, deprecated, message: "rewrite: set($0 ? .enabled : .disabled)")
-    public static func set(_ enabled: Bool) -> some SQL.Statement<()> {
-        set(enabled ? .enabled : .disabled)
-    }
-}
-
-extension SQLite.Pragma {
-    @available(*, deprecated, renamed: "Foreign.Key.Enforcement")
-    public typealias ForeignKeys = Foreign.Key.Enforcement
 }

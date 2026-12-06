@@ -13,14 +13,6 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped: Numeric
             filter: filter?.queryFragment
         )
     }
-
-    @available(*, deprecated, message: "rewrite: total(duplicates: $0 ? .removed : .kept, filter: $1)")
-    public func total(
-        distinct isDistinct: Bool,
-        filter: (some SQL.QueryExpression<Bool>)? = Bool?.none
-    ) -> some SQL.QueryExpression<Double> {
-        total(duplicates: isDistinct ? .removed : .kept, filter: filter)
-    }
 }
 
 extension SQL.Query.Expression

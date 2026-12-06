@@ -556,12 +556,12 @@
                         if context == .preview {
                             previewTimerTask.withLock {
                                 $0?.cancel()
-                                $0 = Task { @Sendable [weak self, clock = self.clock] in
+                                $0 = Task { @Sendable [weak self, clock = clock] in
                                     do {
                                         while true {
                                             guard let self else { break }
                                             try await clock.sleep(for: .seconds(1))
-                                            try await self.syncChanges()
+                                            try await syncChanges()
                                         }
                                     } catch is CancellationError {
                                     } catch {
@@ -1975,7 +1975,7 @@
                         .where(\.isShared)
                         .select { ($0.share, $0.recordName, $0.zoneName, $0.ownerName) }
                         .fetch.all(db)
-                        .first(where: { share, _, _, _ in share?.recordID == shareRecordID }) ?? nil
+                        .first(where: { share, _, _, _ in share?.recordID == shareRecordID })
                 }
                 guard let (_, recordName, zoneName, ownerName) = shareAndRecordNameAndZone
                 else { return }
@@ -2311,25 +2311,6 @@
             init(private: any SyncEngineProtocol, shared: any SyncEngineProtocol) {
                 rawValue = (`private`, shared)
             }
-            var isRunning: Bool {
-                rawValue != nil
-            }
-            package var `private`: (any SyncEngineProtocol)? {
-                guard let `private` = rawValue?.private
-                else {
-                    precondition(!isRunning, "Private sync engine has not been set.")
-                    return nil
-                }
-                return `private`
-            }
-            package var `shared`: (any SyncEngineProtocol)? {
-                guard let `shared` = rawValue?.shared
-                else {
-                    precondition(!isRunning, "Shared sync engine has not been set.")
-                    return nil
-                }
-                return `shared`
-            }
         }
 
         extension SQLite.Connection {
@@ -2417,7 +2398,7 @@
                                     \(tableName.debugDescription).\(invalidForeignKey.from.debugDescription) \
                                     references table \(invalidForeignKey.table.debugDescription) that is not \
                                     synchronized. Update 'SyncEngine.init' to synchronize \
-                                    \(invalidForeignKey.table.debugDescription). 
+                                    \(invalidForeignKey.table.debugDescription).
                                     """
                             )
                         }
@@ -2473,19 +2454,12 @@
             Base.TableColumns.PrimaryColumn: SQL.Columns.Writable
         {
             package init(for table: Base.Type = Base.self) {}
-            package var base: Base.Type { Base.self }
         }
 
         private struct HashableSynchronizedTable: Hashable {
             let type: any SynchronizableTable
             init(_ type: any SynchronizableTable) {
                 self.type = type
-            }
-            func hash(into hasher: inout Hasher) {
-                hasher.combine(ObjectIdentifier(type.base))
-            }
-            static func == (lhs: Self, rhs: Self) -> Bool {
-                lhs.type.base == rhs.type.base
             }
         }
 
@@ -2629,6 +2603,9 @@
                 var events: [String] = []
                 var recordTypes: [String] = []
                 var recordNames: [String] = []
+            }
+
+            extension NextRecordZoneChangeBatchLoggingState {
                 var tabularDescription: String? {
                     guard !events.isEmpty
                     else { return nil }
@@ -2657,6 +2634,41 @@
                 }
             }
         #endif
+
+        extension SyncEngines {
+            var isRunning: Bool {
+                rawValue != nil
+            }
+            package var `private`: (any SyncEngineProtocol)? {
+                guard let `private` = rawValue?.private
+                else {
+                    precondition(!isRunning, "Private sync engine has not been set.")
+                    return nil
+                }
+                return `private`
+            }
+            package var `shared`: (any SyncEngineProtocol)? {
+                guard let `shared` = rawValue?.shared
+                else {
+                    precondition(!isRunning, "Shared sync engine has not been set.")
+                    return nil
+                }
+                return `shared`
+            }
+        }
+
+        extension SynchronizedTable {
+            package var base: Base.Type { Base.self }
+        }
+
+        extension HashableSynchronizedTable {
+            func hash(into hasher: inout Hasher) {
+                hasher.combine(ObjectIdentifier(type.base))
+            }
+            static func == (lhs: Self, rhs: Self) -> Bool {
+                lhs.type.base == rhs.type.base
+            }
+        }
     #endif
 
 #endif

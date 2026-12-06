@@ -11,8 +11,3 @@ extension SQLite.Pragma.Check.Quick {
         SQL.Expression("PRAGMA quick_check")
     }
 }
-
-extension SQLite.Pragma {
-    @available(*, deprecated, renamed: "Check.Quick")
-    public typealias QuickCheck = Check.Quick
-}

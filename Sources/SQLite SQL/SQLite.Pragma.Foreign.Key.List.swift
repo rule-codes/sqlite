@@ -39,11 +39,3 @@ extension SQLite.Pragma.Foreign.Key {
         public let match: String
     }
 }
-
-extension SQLite.Pragma.Foreign.Key.List {
-    @available(*, deprecated, renamed: "update")
-    public var onUpdate: SQLite.Pragma.Foreign.Key.Action { update }
-
-    @available(*, deprecated, renamed: "delete")
-    public var onDelete: SQLite.Pragma.Foreign.Key.Action { delete }
-}

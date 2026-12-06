@@ -28,8 +28,3 @@ extension SQLite.Sectioning.Builder {
         component
     }
 }
-
-extension SQLite {
-    @available(*, deprecated, renamed: "SQLite.Sectioning.Builder")
-    public typealias SectionBuilder<Key> = SQLite.Sectioning<Key>.Builder
-}

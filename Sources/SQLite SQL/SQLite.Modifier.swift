@@ -81,28 +81,3 @@ extension SQLite.Modifier {
         Self(fragments: fragments + [fragment])
     }
 }
-
-extension SQLite.Modifier {
-    @available(*, deprecated, message: "rewrite: .start(of: .day)")
-    public static var startOfDay: Self { start(of: .day) }
-
-    @available(*, deprecated, message: "rewrite: .start(of: .month)")
-    public static var startOfMonth: Self { start(of: .month) }
-
-    @available(*, deprecated, message: "rewrite: .start(of: .year)")
-    public static var startOfYear: Self { start(of: .year) }
-
-    @available(*, deprecated, message: "rewrite: $0.start(of: .day)")
-    public var startOfDay: Self { start(of: .day) }
-
-    @available(*, deprecated, message: "rewrite: $0.start(of: .month)")
-    public var startOfMonth: Self { start(of: .month) }
-
-    @available(*, deprecated, message: "rewrite: $0.start(of: .year)")
-    public var startOfYear: Self { start(of: .year) }
-}
-
-extension SQLite {
-    @available(*, deprecated, renamed: "Modifier")
-    public typealias DateTimeModifier = Modifier
-}

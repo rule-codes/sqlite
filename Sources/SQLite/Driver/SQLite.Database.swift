@@ -13,7 +13,6 @@ extension SQLite {
     /// A body is lent the connection: it cannot keep it. A body is `sending` and so is its result, so neither has to be
     /// Sendable; a body returns values it made, not ones it captured.
     public struct Database: ISO.`9075`.Database, Sendable {
-
         let writer: SQLite.Worker
 
         /// The reader actors of a database with a file; `nil` for a database in memory.
@@ -193,13 +192,13 @@ extension SQLite.Database {
 }
 
 extension SQLite.Database {
+    // swift-format-ignore
     /// The asynchronous read for a body that throws any error.
     ///
     /// A body with an untyped `throws` has its error thrown as it threw it, not wrapped in `ISO.9075.Failure.body`,
     /// and an error of the database is thrown as its `ISO.9075.Error`: so `catch let error as Mine` matches what the
     /// body threw. The same holds for the other overloads of this extension. A body with a typed `throws` gets the
     /// overloads whose error says which of the two it was.
-    // swift-format-ignore
     @_disfavoredOverload
     nonisolated(nonsending) public func read<Value>(
         // swift-linter:disable:next untyped throws
@@ -266,8 +265,8 @@ extension SQLite.Database {
         }
     }
 
-    /// The synchronous ``read(_:)-(_)`` for a body that throws any error.
     // swift-format-ignore
+    /// The synchronous ``read(_:)-(_)`` for a body that throws any error.
     @_disfavoredOverload
     public func read<Value>(
         // swift-linter:disable:next untyped throws
@@ -374,37 +373,5 @@ extension SQLite.Database {
 }
 
 extension SQLite.Database {
-    @available(*, deprecated, message: "rewrite: write(transaction: .omitted, $0)")
-    @_disfavoredOverload
-    // swift-linter:disable:next compound identifier
-    // REASON: a deprecated forwarder keeps its old name for one landing.
-    nonisolated(nonsending) public func writeWithoutTransaction<Value, Thrown: Swift.Error>(
-        _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
-    ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
-        try await write(transaction: .omitted, body)
-    }
-
-    @available(*, deprecated, message: "rewrite: write(transaction: .omitted, $0)")
-    // swift-linter:disable:next compound identifier
-    // REASON: a deprecated forwarder keeps its old name for one landing.
-    nonisolated(nonsending) public func writeWithoutTransaction<Value>(
-        _ body: sending (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> sending Value
-    ) async throws(ISO.`9075`.Error) -> sending Value {
-        try await write(transaction: .omitted, body)
-    }
-
     // swift-format-ignore
-    @available(*, deprecated, message: "rewrite: write(transaction: .omitted, $0)")
-    @_disfavoredOverload
-    // swift-linter:disable:next compound identifier
-    // REASON: a deprecated forwarder keeps its old name for one landing.
-    nonisolated(nonsending) public func writeWithoutTransaction<Value>(
-        // swift-linter:disable:next untyped throws
-        // REASON: the deprecated forwarder of the overload for a body with an untyped `throws`.
-        _ body: sending (borrowing SQLite.Connection) throws -> sending Value
-        // swift-linter:disable:next untyped throws
-        // REASON: the deprecated forwarder of the overload for a body with an untyped `throws`.
-    ) async throws -> sending Value {
-        try await write(transaction: .omitted, body)
-    }
 }

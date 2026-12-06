@@ -10,13 +10,12 @@
 // and never speeds one up.
 
 import Byte
-import Foundation
 import ISO_9075_Call_Level_Interface
 import Path
 import SQL
 import SQLite
-import SQLite_Test_Support
 import Synchronization
+import struct File_System.File
 
 // MARK: - Measuring
 
@@ -27,11 +26,18 @@ func report(_ name: String, _ variant: String, operations: Int, _ elapsed: Durat
     let each = nanoseconds / Double(operations)
     let unit =
         each >= 1_000_000
-        ? "\((each / 1_000_000).formatted(.number.precision(.fractionLength(2)))) ms"
+        ? "\(hundredths(each / 1_000_000)) ms"
         : each >= 1_000
-            ? "\((each / 1_000).formatted(.number.precision(.fractionLength(2)))) µs"
-            : "\(each.formatted(.number.precision(.fractionLength(0)))) ns"
+            ? "\(hundredths(each / 1_000)) µs"
+            : "\(Int64(each.rounded())) ns"
     print("\(name) | \(variant) | \(operations) operations | \(unit) each")
+}
+
+/// `value` with two digits after the point.
+func hundredths(_ value: Double) -> String {
+    let count = Int64((value * 100).rounded())
+    let fraction = count % 100
+    return "\(count / 100).\(fraction < 10 ? "0" : "")\(fraction)"
 }
 
 let batches = 5
@@ -58,15 +64,13 @@ func fastest<Failure: Swift.Error>(_ body: () async throws(Failure) -> Void) asy
     return best
 }
 
-/// The path of a database file in a new folder of its own. A folder that cannot be made is a connection that cannot
-/// be opened.
+/// The path of a database file no other run names, in the system's folder for temporary files. A path that cannot be
+/// named is a connection that cannot be opened.
 func scratch() throws(ISO.`9075`.Error) -> Path::Path {
-    do {
-        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        return try Path::Path(validating: folder.appending(path: "store.sqlite").path(percentEncoded: false))
+    do throws(File.Path.Temporary.Error) {
+        return try File.Path.Temporary.unique(prefix: "sqlite-benchmark-", suffix: ".sqlite")
     } catch {
-        throw .connection("no scratch folder: \(error)")
+        throw .connection("no scratch file: \(error)")
     }
 }
 
@@ -195,13 +199,16 @@ func rows(_ count: Int) async throws(ISO.`9075`.Error) {
             script: "CREATE TABLE wide (id INTEGER PRIMARY KEY, a TEXT, b TEXT, c TEXT, d INTEGER, e REAL, f TEXT, g TEXT)"
         )
         for number in 0..<count {
-            try connection.execute(
-                sql: "INSERT INTO wide (a, b, c, d, e, f, g) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                arguments: [
-                    "name \(number)", "a longer piece of text for row \(number), as a title would be", "c\(number)",
-                    number, Double(number) / 3, "f\(number)", "g\(number)",
-                ]
-            )
+            let values: [ISO.`9075`.Value] = [
+                .text("name \(number)"), .text("a longer piece of text for row \(number), as a title would be"),
+                .text("c\(number)"), .int(Int64(number)), .double(Double(number) / 3), .text("f\(number)"),
+                .text("g\(number)"),
+            ]
+            let insert: ISO.`9075`.Fragment = """
+                INSERT INTO wide (a, b, c, d, e, f, g) \
+                VALUES (\(values[0]), \(values[1]), \(values[2]), \(values[3]), \(values[4]), \(values[5]), \(values[6]))
+                """
+            try SQL.Expression<()>(insert).execute(connection)
         }
     }
     try readRows(count, in: database)
@@ -253,14 +260,14 @@ func binds() async throws(ISO.`9075`.Error) {
     let text = String(repeating: "x", count: 1_024)
     var start = clock.now
     try await database.write { connection throws(ISO.`9075`.Error) in
-        for _ in 0..<20_000 { try connection.execute(sql: "INSERT INTO text (body) VALUES (?)", arguments: [text]) }
+        for _ in 0..<20_000 { try SQL.Expression<()>("INSERT INTO text (body) VALUES (\(ISO.`9075`.Value.text(text)))" as ISO.`9075`.Fragment).execute(connection) }
     }
     report("insert in one transaction", "1 KB of text", operations: 20_000, clock.now - start)
 
     let blob = [Byte](repeating: Byte(bitPattern: 7), count: 1 << 20)
     start = clock.now
     try await database.write { connection throws(ISO.`9075`.Error) in
-        for _ in 0..<200 { try connection.execute(sql: "INSERT INTO blob (body) VALUES (?)", arguments: [blob]) }
+        for _ in 0..<200 { try SQL.Expression<()>("INSERT INTO blob (body) VALUES (\(ISO.`9075`.Value.blob(blob)))" as ISO.`9075`.Fragment).execute(connection) }
     }
     report("insert in one transaction", "1 MB blob", operations: 200, clock.now - start)
     database.close()
@@ -292,7 +299,7 @@ func writeTail(
         if bursts, index % 50 == 49 { try await pause() }
         let start = clock.now
         try await database.write { connection throws(ISO.`9075`.Error) in
-            try connection.execute(sql: "INSERT INTO entry (body) VALUES (?)", arguments: [body])
+            try SQL.Expression<()>("INSERT INTO entry (body) VALUES (\(ISO.`9075`.Value.text(body)))" as ISO.`9075`.Fragment).execute(connection)
         }
         each.append(clock.now - start)
     }
@@ -353,7 +360,7 @@ func fetches(_ count: Int, in database: SQLite.Database, _ kind: String) throws(
         for _ in 0..<count {
             _ = try database.read { connection throws(ISO.`9075`.Error) -> Int in
                 var total = 0
-                for _ in 0..<100 { total &+= try Int.fetchOne(connection, sql: "SELECT n FROM item WHERE id = 1") ?? 0 }
+                for _ in 0..<100 { total &+= try SQL.Expression("SELECT n FROM item WHERE id = 1" as ISO.`9075`.Fragment, as: Int.self).fetch.one(connection) ?? 0 }
                 return total
             }
         }

@@ -68,13 +68,13 @@
         }
 
         func advance(by duration: Duration) async {
-            state.withLock { state in
+            let due = state.withLock { state in
                 state.now = state.now.advanced(by: duration)
                 let due = state.sleepers.filter { $0.deadline <= state.now }
                 state.sleepers.removeAll { $0.deadline <= state.now }
                 return due
             }
-            .forEach { $0.continuation.resume() }
+            for sleeper in due { sleeper.continuation.resume() }
             for _ in 0..<20 {
                 await Task.detached(priority: .background) { await Task.yield() }.value
             }

@@ -5,17 +5,4 @@
         public enum Observed {}
     }
 
-    extension SQLite {
-        @available(*, deprecated, renamed: "SQLite.Observed.All")
-        public typealias FetchAll = SQLite.Observed.All
-
-        @available(*, deprecated, renamed: "SQLite.Observed.One")
-        public typealias FetchOne = SQLite.Observed.One
-
-        @available(*, deprecated, renamed: "SQLite.Observed.Store")
-        public typealias FetchStore = SQLite.Observed.Store
-
-        @available(*, deprecated, renamed: "SQLite.Observed.Subscription")
-        public typealias FetchSubscription = SQLite.Observed.Subscription
-    }
 #endif

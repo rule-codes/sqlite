@@ -15,6 +15,7 @@ let package = Package(
     products: [
         .library(name: "SQLite SQL", targets: ["SQLite SQL"]),
         .library(name: "SQLite", targets: ["SQLite"]),
+        .library(name: "SQLite SwiftUI", targets: ["SQLite SwiftUI"]),
         .library(name: "SQLite CloudKit", targets: ["SQLite CloudKit"]),
         .library(name: "SQLite Test Support", targets: ["SQLite Test Support"]),
     ],
@@ -38,6 +39,8 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ietf-rfc-4122", branch: "main"),
         .package(url: "https://github.com/swiftlang/swift-syntax.git", "604.0.0"..<"605.0.0"),
         .package(url: "https://github.com/rule-codes/path", branch: "main"),
+        .package(url: "https://github.com/rule-codes/file-system", branch: "main"),
+        .package(url: "https://github.com/rule-codes/json", branch: "main"),
         .package(url: "https://github.com/rule-codes/tagged", branch: "main"),
         .package(url: "https://github.com/rule-codes/time", branch: "main"),
         .package(url: "https://github.com/rule-codes/dependencies", branch: "main"),
@@ -59,6 +62,7 @@ let package = Package(
                 .product(name: "Time", package: "time"),
                 .product(name: "IETF RFC 4122", package: "ietf-rfc-4122"),
                 .product(name: "Tagged", package: "tagged"),
+                .product(name: "JSON", package: "json"),
             ]
         ),
         // SQLite, and the one call Swift cannot make of it. No logic. Apple platforms use the system's SQLite; elsewhere
@@ -100,6 +104,15 @@ let package = Package(
                 .product(name: "Dependencies", package: "dependencies"),
             ]
         ),
+        // The database's observed fetches in SwiftUI: a change delivered inside an animation.
+        .target(
+            name: "SQLite SwiftUI",
+            dependencies: [
+                .target(name: "SQLite"),
+                .target(name: "SQLite SQL"),
+                .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
+            ]
+        ),
         .target(
             name: "SQLite CloudKit",
             dependencies: [
@@ -131,10 +144,6 @@ let package = Package(
             dependencies: [
                 .target(name: "SQLite"),
                 .product(name: "SQL Test Support", package: "sql"),
-                .product(name: "SQL Foundation Integration", package: "sql"),
-                .product(name: "Byte", package: "byte"),
-                .product(name: "Time", package: "time"),
-                .product(name: "Test", package: "test"),
             ]
         ),
         // Not a product: it prints the driver's fixed costs, each as two variants in one run.
@@ -142,9 +151,9 @@ let package = Package(
             name: "SQLite Benchmark",
             dependencies: [
                 .target(name: "SQLite"),
-                .target(name: "SQLite Test Support"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Path", package: "path"),
+                .product(name: "File System", package: "file-system"),
                 .product(name: "SQL", package: "sql"),
                 .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
                 .product(name: "Thread Executor", package: "thread"),
@@ -156,6 +165,9 @@ let package = Package(
             name: "SQLite Tests",
             dependencies: [
                 .target(name: "SQLite"),
+                .target(name: "SQLite SwiftUI"),
+                .target(name: "SQLite CloudKit", condition: .when(traits: ["CloudKit"])),
+                .product(name: "SQL", package: "sql"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Path", package: "path"),
                 .target(name: "SQLite Test Support"),
@@ -174,6 +186,7 @@ let package = Package(
         .testTarget(
             name: "SQLite CloudKit Tests",
             dependencies: [
+                .product(name: "SQL Foundation Integration", package: "sql"),
                 .target(name: "SQLite"),
                 .product(name: "Path", package: "path"),
                 .target(name: "SQLite CloudKit"),
@@ -181,21 +194,6 @@ let package = Package(
                 .product(name: "SQL Macros", package: "sql"),
                 .product(name: "Tests Inline Snapshot", package: "tests"),
                 .product(name: "Test", package: "test"),
-            ],
-            swiftSettings: [
-                .treatAllWarnings(as: .error)
-            ]
-        ),
-        // A consumer's view: the public modules only, as a product names them.
-        .testTarget(
-            name: "SQLite Consumer Tests",
-            dependencies: [
-                .target(name: "SQLite"),
-                .target(name: "SQLite CloudKit", condition: .when(traits: ["CloudKit"])),
-                .product(name: "SQL", package: "sql"),
-                .product(name: "SQL Macros", package: "sql"),
-                .product(name: "SQL Migrations", package: "sql"),
-                .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
             ],
             swiftSettings: [
                 .treatAllWarnings(as: .error)

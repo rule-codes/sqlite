@@ -6,8 +6,3 @@ extension SQLite {
         func compare(_ lhs: UnsafeRawBufferPointer, _ rhs: UnsafeRawBufferPointer) -> Order.Comparison
     }
 }
-
-extension SQLite {
-    @available(*, deprecated, renamed: "Collation")
-    public typealias DatabaseCollation = Collation
-}

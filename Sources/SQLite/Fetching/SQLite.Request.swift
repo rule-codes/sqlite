@@ -12,8 +12,3 @@ extension SQLite {
         func fetch(_ connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Value
     }
 }
-
-extension SQLite {
-    @available(*, deprecated, renamed: "SQLite.Request")
-    public typealias FetchKeyRequest = SQLite.Request
-}

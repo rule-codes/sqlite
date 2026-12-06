@@ -81,7 +81,7 @@ extension `Region Tests`.Integration {
         let listening = try await follow("book", in: database, counting: runs, into: seen)
         for note in ["one", "two", "three"] {
             try await database.write { connection throws(ISO.`9075`.Error) in
-                try connection.execute(sql: "INSERT INTO note (text) VALUES (?)", arguments: [note])
+                try connection.execute(sql: "INSERT INTO note (text) VALUES (?)", arguments: note)
             }
         }
         #expect(runs.value == 1)

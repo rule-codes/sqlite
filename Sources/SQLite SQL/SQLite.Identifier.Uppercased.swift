@@ -1,5 +1,5 @@
-public import ISO_9075_Foundation
 public import IETF_RFC_4122
+public import ISO_9075_Foundation
 public import SQL
 
 extension SQLite.Identifier {
@@ -31,9 +31,4 @@ extension SQLite.Identifier.Uppercased: SQL.Query.Decodable {
 
 extension SQLite.Identifier.Uppercased: SQLite.Affinity.`Protocol` {
     public static var affinity: SQLite.Affinity { String.affinity }
-}
-
-extension IETF.RFC.`4122`.UUID {
-    @available(*, deprecated, renamed: "SQLite.Identifier.Uppercased")
-    public typealias UppercasedRepresentation = SQLite.Identifier.Uppercased
 }

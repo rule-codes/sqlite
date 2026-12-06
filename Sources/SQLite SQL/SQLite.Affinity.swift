@@ -19,8 +19,3 @@ extension SQLite.Affinity {
     public static let real = Self(rawValue: "REAL")
     public static let text = Self(rawValue: "TEXT")
 }
-
-extension SQLite {
-    @available(*, deprecated, renamed: "Affinity")
-    public typealias TypeAffinity = Affinity
-}

@@ -67,6 +67,7 @@ extension SQLite.Hub {
             for settlement in settlements { settlement.deliver() }
         } else {
             var lines: [[any SQLite.Settlement]] = []
+            lines.reserveCapacity(settlements.count)
             var actors: [ObjectIdentifier: Int] = [:]
             for settlement in settlements {
                 guard settlement.isAwaited else {

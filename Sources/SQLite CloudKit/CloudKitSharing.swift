@@ -108,7 +108,8 @@
                                 .where { $0.recordName.eq(recordName) }
                                 .select(\._lastKnownServerRecordAllFields)
                                 .fetch.one(db)
-                        } ?? nil
+                                .flatMap { $0 }
+                        }
                     guard let lastKnownServerRecord
                     else {
                         throw SharingError(
@@ -132,7 +133,8 @@
                             try SQLite.SyncMetadata
                                 .find(lastKnownServerRecord.recordID)
                                 .select(\.share)
-                                .fetch.one(db) ?? nil
+                                .fetch.one(db)
+                                .flatMap { $0 }
                         }
                         guard let shareRecordID = share?.recordID
                         else {
@@ -204,7 +206,7 @@
                         .where { $0.recordName.eq(recordName) }
                         .select(\.share)
                         .fetch.one(db)
-                        ?? nil
+                        .flatMap { $0 }
                 }
                 guard let share
                 else {
@@ -226,7 +228,9 @@
                     saving: [],
                     deleting: [share.recordID]
                 )
-                try result?.deleteResults.values.forEach { _ = try $0.get() }
+                if let result {
+                    for deleteResult in result.deleteResults.values { _ = try deleteResult.get() }
+                }
             }
 
             public func acceptShare(metadata: CKShare.Metadata) async throws {

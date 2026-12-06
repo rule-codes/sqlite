@@ -36,8 +36,3 @@ extension SQLite.Pragma.Journal.Mode {
         SQL.Expression("PRAGMA journal_mode = \(raw: mode.rawValue)")
     }
 }
-
-extension SQLite.Pragma {
-    @available(*, deprecated, renamed: "Journal.Mode")
-    public typealias JournalMode = Journal.Mode
-}

@@ -1,6 +1,6 @@
 import Byte
-public import ISO_9075_Foundation
 public import IETF_RFC_4122
+public import ISO_9075_Foundation
 public import SQL
 
 extension SQLite.Identifier {
@@ -45,9 +45,4 @@ extension SQLite.Identifier.Bytes {
         substr(hex(\(queryFragment)), 21, 12))) END
         """
     }
-}
-
-extension IETF.RFC.`4122`.UUID {
-    @available(*, deprecated, renamed: "SQLite.Identifier.Bytes")
-    public typealias BytesRepresentation = SQLite.Identifier.Bytes
 }

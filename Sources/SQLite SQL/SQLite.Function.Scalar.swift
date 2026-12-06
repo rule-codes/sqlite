@@ -23,8 +23,3 @@ extension SQLite.Function.Scalar {
         }
     }
 }
-
-extension SQLite {
-    @available(*, deprecated, renamed: "Function.Scalar")
-    public typealias ScalarDatabaseFunction = Function.Scalar
-}

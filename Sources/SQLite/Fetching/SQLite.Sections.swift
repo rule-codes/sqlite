@@ -30,6 +30,7 @@ extension SQLite {
         init(sectioned rows: some Swift.Sequence<(Element, SectionName)>) {
             self.init()
             var elements: [Element] = []
+            elements.reserveCapacity(rows.underestimatedCount)
             for (element, name) in rows {
                 let index = elements.count
                 if let section = sectionIndexByName[name] {
@@ -79,17 +80,4 @@ extension SQLite.Sections: Equatable where Element: Equatable {
     public static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.elementsEqual(rhs)
     }
-}
-
-extension SQLite.Sections {
-    @available(*, deprecated, renamed: "names")
-    public var sectionNames: [SectionName] { names }
-}
-
-extension SQLite {
-    @available(*, deprecated, renamed: "SQLite.Sections")
-    public typealias ResultsSectionCollection<Element, SectionName: Hashable> = SQLite.Sections<Element, SectionName>
-
-    @available(*, deprecated, renamed: "SQLite.Sections.Section")
-    public typealias ResultsSection<Element, SectionName: Hashable> = SQLite.Sections<Element, SectionName>.Section
 }

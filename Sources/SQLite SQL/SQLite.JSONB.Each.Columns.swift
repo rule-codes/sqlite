@@ -2,10 +2,13 @@ import ISO_9075_Foundation
 public import SQL
 
 extension SQLite.JSONB.Each {
-    public struct TableColumns: SQL.Definition, Sendable {}
+    /// The columns of the table-valued function: its key and its value.
+    public struct Columns: SQL.Definition, Sendable {}
+
+    public typealias TableColumns = Columns
 }
 
-extension SQLite.JSONB.Each.TableColumns {
+extension SQLite.JSONB.Each.Columns {
     public typealias QueryValue = SQLite.JSONB.Each<Key, Value>
 
     public static var all: [SQL.Column<QueryValue>] {

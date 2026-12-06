@@ -104,8 +104,12 @@ extension SQLite.Temporary.Trigger.Operation {
             kind: .update(
                 operations: perform(On.as(SQLite.Temporary.Trigger<On>._Old.self).columns, On.as(SQLite.Temporary.Trigger<On>._New.self).columns),
                 columnNames: {
+                    let selected = (repeat each columns(On.columns))
+                    var count = 0
+                    for column in repeat each selected { count += column._names.count }
                     var columnNames: [String] = []
-                    for column in repeat each columns(On.columns) {
+                    columnNames.reserveCapacity(count)
+                    for column in repeat each selected {
                         columnNames.append(contentsOf: column._names)
                     }
                     return columnNames
@@ -221,9 +225,11 @@ extension SQLite.Temporary.Trigger.Operation {
         case .update(let begin, let columnNames):
             query.append("UPDATE")
             if !columnNames.isEmpty {
-                query.append(
-                    " OF \(columnNames.map { ISO.`9075`.Fragment(quote: $0) }.joined(separator: ", "))"
-                )
+                query.append(" OF ")
+                for (position, columnName) in columnNames.enumerated() {
+                    if position > 0 { query.append(", ") }
+                    query.append(ISO.`9075`.Fragment(quote: columnName))
+                }
             }
             statements = begin
 

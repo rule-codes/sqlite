@@ -4,6 +4,7 @@
     import SQL_Macros
     import SQLite
     import SQLite_CloudKit
+    import SQL_Foundation_Integration
     import SQLite_Test_Support
     import Testing
     import Tests_Inline_Snapshot

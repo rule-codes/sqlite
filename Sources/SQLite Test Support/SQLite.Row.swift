@@ -5,26 +5,26 @@ public import SQL
 public import SQLite
 
 extension SQLite.Row {
-    /// Every row `sql` returns, each column by name.
     // swift-linter:disable:next compound identifier
     // REASON: the words of `ISO.9075.Connection.fetchAll` and `fetchOne`, the call-level interface's own fetches, which these mirror for SQL text.
-    public static func fetchAll(
+    /// Every row `sql` returns, each column by name.
+    public static func fetchAll<each Argument: SQL.Query.Bindable>(
         _ connection: borrowing SQLite.Connection,
         sql: String,
-        arguments: [any SQL.Query.Bindable] = []
+        arguments: repeat each Argument
     ) throws(ISO.`9075`.Error) -> [SQLite.Row] {
-        try connection.fetchAll(ISO.`9075`.Fragment(text: sql, arguments: arguments.map(\.queryBinding))) { row in SQLite.Row(row) }
+        try connection.fetchAll(ISO.`9075`.Fragment(text: sql, binding: repeat each arguments)) { row in SQLite.Row(row) }
     }
 
-    /// The first row `sql` returns, or none.
     // swift-linter:disable:next compound identifier
     // REASON: the words of `ISO.9075.Connection.fetchAll` and `fetchOne`, the call-level interface's own fetches, which these mirror for SQL text.
-    public static func fetchOne(
+    /// The first row `sql` returns, or none.
+    public static func fetchOne<each Argument: SQL.Query.Bindable>(
         _ connection: borrowing SQLite.Connection,
         sql: String,
-        arguments: [any SQL.Query.Bindable] = []
+        arguments: repeat each Argument
     ) throws(ISO.`9075`.Error) -> SQLite.Row? {
-        try fetchAll(connection, sql: sql, arguments: arguments).first
+        try fetchAll(connection, sql: sql, arguments: repeat each arguments).first
     }
 
     /// The row's column names, in order.
@@ -57,7 +57,12 @@ extension SQLite.Row {
 extension SQLite.Row: CustomStringConvertible {
     /// The row as `[name:value …]`, each value as SQLite would quote it.
     public var description: String {
-        "[" + zip(columns, databaseValues).map { "\($0):\(SQLite.Row.quoted($1))" }.joined(separator: " ") + "]"
+        var description = "["
+        for (name, value) in zip(columns, databaseValues) {
+            if description.count > 1 { description += " " }
+            description += "\(name):\(SQLite.Row.quoted(value))"
+        }
+        return description + "]"
     }
 
     package static func quoted(_ value: ISO.`9075`.Value) -> String {
@@ -67,9 +72,17 @@ extension SQLite.Row: CustomStringConvertible {
         case .int(let number): String(number)
         case .double(let number): String(number)
         case .text(let text): "'" + text.replacing("'", with: "''") + "'"
-        case .blob(let bytes), .json(let bytes): "x'" + bytes.map { padded(String($0.bitPattern, radix: 16)) }.joined() + "'"
+        case .blob(let bytes), .json(let bytes): hexadecimal(bytes)
         default: "\(value)"
         }
+    }
+
+    /// `bytes` as an SQL blob literal, `x'…'`, two hexadecimal digits a byte.
+    private static func hexadecimal(_ bytes: [Byte]) -> String {
+        var literal = "x'"
+        literal.reserveCapacity(bytes.count * 2 + 3)
+        for byte in bytes { literal += padded(String(byte.bitPattern, radix: 16)) }
+        return literal + "'"
     }
 
     /// `hex` with a leading zero, to two digits.

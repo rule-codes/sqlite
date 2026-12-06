@@ -21,6 +21,7 @@ extension SQLite.Database {
         }
         var tables: [String: [ISO.`9075`.Schema.Column]] = [:]
         var order: [String] = []
+        order.reserveCapacity(rows.count)
         for row in rows {
             if tables[row.table] == nil { order.append(row.table) }
             tables[row.table, default: []].append(row.column)

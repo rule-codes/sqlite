@@ -56,30 +56,3 @@ extension SQLite.Configuration {
         preparations.append(body)
     }
 }
-
-extension SQLite.Configuration {
-    @available(*, deprecated, renamed: "prepare(_:)")
-    // swift-linter:disable:next compound identifier
-    // REASON: a deprecated forwarder keeps its old name for one landing.
-    public mutating func prepareDatabase(
-        _ body: @escaping @Sendable (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Void
-    ) {
-        prepare(body)
-    }
-
-    @available(*, deprecated, message: "rewrite: readers, a Cardinal")
-    // swift-linter:disable:next compound identifier
-    // REASON: a deprecated forwarder keeps its old name for one landing.
-    public var maximumReaderCount: Int {
-        get { Int(clamping: readers) }
-        set { readers = Cardinal(UInt(clamping: newValue)) }
-    }
-
-    @available(*, deprecated, message: "rewrite: mapping, a Cardinal")
-    // swift-linter:disable:next compound identifier
-    // REASON: a deprecated forwarder keeps its old name for one landing.
-    public var memoryMappedByteCount: Int? {
-        get { mapping.map { Int(clamping: $0) } }
-        set { mapping = newValue.map { Cardinal(UInt(clamping: $0)) } }
-    }
-}

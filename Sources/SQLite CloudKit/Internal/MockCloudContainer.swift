@@ -4,7 +4,6 @@
         package import Synchronization
 
         package final class MockCloudContainer: CloudContainer {
-            package static let containers = Mutex<[String: MockCloudContainer]>([:])
             package let _accountStatus: Mutex<CKAccountStatus>
             package let containerIdentifier: String?
             package let privateCloudDatabase: MockCloudDatabase
@@ -24,6 +23,10 @@
                 guard let containerIdentifier else { return }
                 Self.containers.withLock { $0[containerIdentifier] = self }
             }
+        }
+
+        extension MockCloudContainer {
+            package static let containers = Mutex<[String: MockCloudContainer]>([:])
 
             package func accountStatus() -> CKAccountStatus {
                 _accountStatus.withLock { $0 }
@@ -72,7 +75,7 @@
                 let (saveResults, _) = try sharedCloudDatabase.modifyRecords(
                     saving: [metadata.share, rootRecord]
                 )
-                try saveResults.values.forEach { _ = try $0.get() }
+                for saveResult in saveResults.values { _ = try saveResult.get() }
                 return metadata.share
             }
 

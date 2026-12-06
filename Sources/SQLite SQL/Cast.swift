@@ -17,26 +17,6 @@ extension SQL.Query.Expression where QueryValue: SQL.Query.Bindable & _OptionalP
     where Other._Optionalized: SQLite.Affinity.`Protocol` {
         Cast(base: self)
     }
-
-    @available(
-        *,
-        deprecated,
-        message: "Cast optional to non-optional produces invalid query expression"
-    )
-    public func cast<Other: SQLite.Affinity.`Protocol`>(
-        as _: Other.Type = Other.self
-    ) -> some SQL.QueryExpression<Other> {
-        Cast(base: self)
-    }
-}
-
-extension SQL.Query.Expression where QueryValue: SQLite.Affinity.`Protocol` {
-    @available(*, deprecated, message: "Cast to same query value type always succeeds")
-    public func cast(
-        as _: QueryValue.Type = QueryValue.self
-    ) -> some SQL.QueryExpression<QueryValue> {
-        self
-    }
 }
 
 extension SQLite.Affinity.`Protocol` where Self: BinaryInteger {

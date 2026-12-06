@@ -21,132 +21,6 @@
                 self.parentSyncEngine = parentSyncEngine
                 self.state = state
             }
-
-            package var scope: CKDatabase.Scope {
-                database.databaseScope
-            }
-
-            package func acceptShare(metadata: ShareMetadata) {
-                _ = _acceptedShareMetadata.withLock { $0.insert(metadata) }
-            }
-
-            package func fetchChanges(_ options: CKSyncEngine.FetchChangesOptions) async throws {
-                let modifications: [CKRecord]
-                let zoneIDs: [CKRecordZone.ID]
-                switch options.scope {
-                case .all:
-                    zoneIDs = database.state.withLock { Array($0.storage.keys) }
-
-                case .allExcluding(let excludedZoneIDs):
-                    zoneIDs = database.state.withLock {
-                        Array(Set($0.storage.keys).subtracting(excludedZoneIDs))
-                    }
-
-                case .zoneIDs(let includedZoneIDs):
-                    zoneIDs = includedZoneIDs
-
-                @unknown default:
-                    fatalError("The mock sync engine knows no other zone selection.")
-                }
-
-                modifications = database.state.withLock { state in
-                    zoneIDs.reduce(into: [CKRecord]()) {
-                        accum,
-                        zoneID in
-                        accum += ((state.storage[zoneID]?.records.values).map { Array($0) } ?? [])
-                            .map {
-                                guard let copy = $0.copy() as? CKRecord
-                                else { fatalError("Could not copy CKRecord.") }
-                                return copy
-                            }
-                            .filter {
-                                guard let recordChangeTag = $0._recordChangeTag
-                                else {
-                                    preconditionFailure(
-                                        "Records stored in database should have their 'recordChangeTag' assigned."
-                                    )
-                                }
-                                return recordChangeTag > self.state.changeTag.withLock { $0 }
-                            }
-                    }
-                }
-
-                let lastChangeTag = self.state.changeTag.withLock { $0 }
-                let deleted = database.state.withLock { state in
-                    state.deletedRecords.filter { recordID, _, changeTag in
-                        zoneIDs.contains(recordID.zoneID) && changeTag > lastChangeTag
-                            && (state.storage[recordID.zoneID]?.records[recordID]?._recordChangeTag ?? 0) < changeTag
-                    }
-                }
-                let deletions = deleted.map { ($0.0, $0.1) }
-
-                guard !modifications.isEmpty || !deletions.isEmpty
-                else { return }
-
-                state.changeTag.withLock { changeTag in
-                    changeTag = (modifications.compactMap(\._recordChangeTag) + deleted.map(\.changeTag)).max() ?? changeTag
-                }
-
-                await parentSyncEngine.handleEvent(
-                    .fetchedRecordZoneChanges(modifications: modifications, deletions: deletions),
-                    syncEngine: self
-                )
-            }
-
-            package func sendChanges(_ options: CKSyncEngine.SendChangesOptions) async throws {
-
-                if !parentSyncEngine.syncEngine(for: database.databaseScope).state.pendingDatabaseChanges
-                    .isEmpty
-                {
-
-                    try await parentSyncEngine.processPendingDatabaseChanges(scope: database.databaseScope)
-                }
-                var pending = state.pendingRecordZoneChanges
-                var batches = 0
-                while !pending.isEmpty, batches < 10_000 {
-                    batches += 1
-                    try await parentSyncEngine.processPendingRecordZoneChanges(scope: database.databaseScope)
-                    let next = state.pendingRecordZoneChanges
-                    guard pending.count > 199, next != pending else { break }
-                    pending = next
-                }
-            }
-
-            package func recordZoneChangeBatch(
-                pendingChanges: [CKSyncEngine.PendingRecordZoneChange],
-                recordProvider: @Sendable (CKRecord.ID) async -> CKRecord?
-            ) async -> CKSyncEngine.RecordZoneChangeBatch? {
-                var recordsToSave: [CKRecord] = []
-                var recordIDsSkipped: [CKRecord.ID] = []
-                var recordIDsToDelete: [CKRecord.ID] = []
-                for pendingChange in pendingChanges.prefix(199) {
-                    switch pendingChange {
-                    case .saveRecord(let recordID):
-                        guard let record = await recordProvider(recordID)
-                        else {
-                            recordIDsSkipped.append(recordID)
-                            continue
-                        }
-                        recordsToSave.append(record)
-
-                    case .deleteRecord(let recordID):
-                        recordIDsToDelete.append(recordID)
-
-                    @unknown default:
-                        fatalError("The mock sync engine knows no other pending change.")
-                    }
-                }
-
-                state.remove(pendingRecordZoneChanges: recordsToSave.map { .saveRecord($0.recordID) })
-
-                return CKSyncEngine.RecordZoneChangeBatch(
-                    recordsToSave: recordsToSave,
-                    recordIDsToDelete: recordIDsToDelete
-                )
-            }
-
-            package func cancelOperations() async {
-            }
         }
 
         package final class MockSyncEngineState: CKSyncEngineStateProtocol {
@@ -174,51 +48,11 @@
                 self.line = line
                 self.column = column
             }
-
-            package var pendingRecordZoneChanges: [CKSyncEngine.PendingRecordZoneChange] {
-                _pendingRecordZoneChanges.withLock { Array($0) }
-            }
-
-            package var pendingDatabaseChanges: [CKSyncEngine.PendingDatabaseChange] {
-                _pendingDatabaseChanges.withLock { Array($0) }
-            }
-
-            package func removePendingChanges() {
-                _pendingDatabaseChanges.withLock { $0.removeAll() }
-                _pendingRecordZoneChanges.withLock { $0.removeAll() }
-            }
-
-            package func add(pendingRecordZoneChanges: [CKSyncEngine.PendingRecordZoneChange]) {
-                self._pendingRecordZoneChanges.withLock {
-                    $0.append(contentsOf: pendingRecordZoneChanges)
-                }
-            }
-
-            package func remove(pendingRecordZoneChanges: [CKSyncEngine.PendingRecordZoneChange]) {
-                self._pendingRecordZoneChanges.withLock {
-                    $0.subtract(pendingRecordZoneChanges)
-                }
-            }
-
-            package func add(pendingDatabaseChanges: [CKSyncEngine.PendingDatabaseChange]) {
-                self._pendingDatabaseChanges.withLock {
-                    $0.append(contentsOf: pendingDatabaseChanges)
-                }
-            }
-
-            package func remove(pendingDatabaseChanges: [CKSyncEngine.PendingDatabaseChange]) {
-                self._pendingDatabaseChanges.withLock {
-                    $0.subtract(pendingDatabaseChanges)
-                }
-            }
         }
 
         extension SQLite.SyncEngine {
             package struct SendRecordsCallback {
                 fileprivate let operation: @Sendable () async -> Void
-                package func receive() async {
-                    await operation()
-                }
             }
 
             package func sendPendingRecordZoneChanges(
@@ -247,10 +81,10 @@
                     syncEngine: {
                         switch scope {
                         case .private:
-                            self.private
+                            `private`
 
                         case .shared:
-                            self.shared
+                            shared
 
                         case .public:
                             fatalError("Public database not supported in tests.")
@@ -464,6 +298,181 @@
                 @unknown default:
                     fatalError("Unknown database scope not supported in sync engines.")
                 }
+            }
+        }
+
+        extension MockSyncEngine {
+
+            package var scope: CKDatabase.Scope {
+                database.databaseScope
+            }
+
+            package func acceptShare(metadata: ShareMetadata) {
+                _ = _acceptedShareMetadata.withLock { $0.insert(metadata) }
+            }
+
+            package func fetchChanges(_ options: CKSyncEngine.FetchChangesOptions) async throws {
+                let modifications: [CKRecord]
+                let zoneIDs: [CKRecordZone.ID]
+                switch options.scope {
+                case .all:
+                    zoneIDs = database.state.withLock { Array($0.storage.keys) }
+
+                case .allExcluding(let excludedZoneIDs):
+                    zoneIDs = database.state.withLock {
+                        Array(Set($0.storage.keys).subtracting(excludedZoneIDs))
+                    }
+
+                case .zoneIDs(let includedZoneIDs):
+                    zoneIDs = includedZoneIDs
+
+                @unknown default:
+                    fatalError("The mock sync engine knows no other zone selection.")
+                }
+
+                modifications = database.state.withLock { state in
+                    zoneIDs.reduce(into: [CKRecord]()) {
+                        accum,
+                        zoneID in
+                        accum += ((state.storage[zoneID]?.records.values).map { Array($0) } ?? [])
+                            .map {
+                                guard let copy = $0.copy() as? CKRecord
+                                else { fatalError("Could not copy CKRecord.") }
+                                return copy
+                            }
+                            .filter {
+                                guard let recordChangeTag = $0._recordChangeTag
+                                else {
+                                    preconditionFailure(
+                                        "Records stored in database should have their 'recordChangeTag' assigned."
+                                    )
+                                }
+                                return recordChangeTag > self.state.changeTag.withLock { $0 }
+                            }
+                    }
+                }
+
+                let lastChangeTag = self.state.changeTag.withLock { $0 }
+                let deleted = database.state.withLock { state in
+                    state.deletedRecords.filter { recordID, _, changeTag in
+                        zoneIDs.contains(recordID.zoneID) && changeTag > lastChangeTag
+                            && (state.storage[recordID.zoneID]?.records[recordID]?._recordChangeTag ?? 0) < changeTag
+                    }
+                }
+                let deletions = deleted.map { ($0.0, $0.1) }
+
+                guard !modifications.isEmpty || !deletions.isEmpty
+                else { return }
+
+                state.changeTag.withLock { changeTag in
+                    changeTag = (modifications.compactMap(\._recordChangeTag) + deleted.map(\.changeTag)).max() ?? changeTag
+                }
+
+                await parentSyncEngine.handleEvent(
+                    .fetchedRecordZoneChanges(modifications: modifications, deletions: deletions),
+                    syncEngine: self
+                )
+            }
+
+            package func sendChanges(_ options: CKSyncEngine.SendChangesOptions) async throws {
+
+                if !parentSyncEngine.syncEngine(for: database.databaseScope).state.pendingDatabaseChanges
+                    .isEmpty
+                {
+
+                    try await parentSyncEngine.processPendingDatabaseChanges(scope: database.databaseScope)
+                }
+                var pending = state.pendingRecordZoneChanges
+                var batches = 0
+                while !pending.isEmpty, batches < 10_000 {
+                    batches += 1
+                    try await parentSyncEngine.processPendingRecordZoneChanges(scope: database.databaseScope)
+                    let next = state.pendingRecordZoneChanges
+                    guard pending.count > 199, next != pending else { break }
+                    pending = next
+                }
+            }
+
+            package func recordZoneChangeBatch(
+                pendingChanges: [CKSyncEngine.PendingRecordZoneChange],
+                recordProvider: @Sendable (CKRecord.ID) async -> CKRecord?
+            ) async -> CKSyncEngine.RecordZoneChangeBatch? {
+                var recordsToSave: [CKRecord] = []
+                var recordIDsSkipped: [CKRecord.ID] = []
+                var recordIDsToDelete: [CKRecord.ID] = []
+                for pendingChange in pendingChanges.prefix(199) {
+                    switch pendingChange {
+                    case .saveRecord(let recordID):
+                        guard let record = await recordProvider(recordID)
+                        else {
+                            recordIDsSkipped.append(recordID)
+                            continue
+                        }
+                        recordsToSave.append(record)
+
+                    case .deleteRecord(let recordID):
+                        recordIDsToDelete.append(recordID)
+
+                    @unknown default:
+                        fatalError("The mock sync engine knows no other pending change.")
+                    }
+                }
+
+                state.remove(pendingRecordZoneChanges: recordsToSave.map { .saveRecord($0.recordID) })
+
+                return CKSyncEngine.RecordZoneChangeBatch(
+                    recordsToSave: recordsToSave,
+                    recordIDsToDelete: recordIDsToDelete
+                )
+            }
+
+            package func cancelOperations() async {
+            }
+        }
+
+        extension MockSyncEngineState {
+
+            package var pendingRecordZoneChanges: [CKSyncEngine.PendingRecordZoneChange] {
+                _pendingRecordZoneChanges.withLock { Array($0) }
+            }
+
+            package var pendingDatabaseChanges: [CKSyncEngine.PendingDatabaseChange] {
+                _pendingDatabaseChanges.withLock { Array($0) }
+            }
+
+            package func removePendingChanges() {
+                _pendingDatabaseChanges.withLock { $0.removeAll() }
+                _pendingRecordZoneChanges.withLock { $0.removeAll() }
+            }
+
+            package func add(pendingRecordZoneChanges: [CKSyncEngine.PendingRecordZoneChange]) {
+                self._pendingRecordZoneChanges.withLock {
+                    $0.append(contentsOf: pendingRecordZoneChanges)
+                }
+            }
+
+            package func remove(pendingRecordZoneChanges: [CKSyncEngine.PendingRecordZoneChange]) {
+                self._pendingRecordZoneChanges.withLock {
+                    $0.subtract(pendingRecordZoneChanges)
+                }
+            }
+
+            package func add(pendingDatabaseChanges: [CKSyncEngine.PendingDatabaseChange]) {
+                self._pendingDatabaseChanges.withLock {
+                    $0.append(contentsOf: pendingDatabaseChanges)
+                }
+            }
+
+            package func remove(pendingDatabaseChanges: [CKSyncEngine.PendingDatabaseChange]) {
+                self._pendingDatabaseChanges.withLock {
+                    $0.subtract(pendingDatabaseChanges)
+                }
+            }
+        }
+
+        extension SQLite.SyncEngine.SendRecordsCallback {
+            package func receive() async {
+                await operation()
             }
         }
     #endif

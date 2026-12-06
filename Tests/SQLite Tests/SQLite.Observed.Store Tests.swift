@@ -6,6 +6,7 @@
     import Testing
 
     #if canImport(SwiftUI)
+        import SQLite_SwiftUI
         import SwiftUI
     #endif
 

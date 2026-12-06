@@ -22,27 +22,3 @@ extension SQL.Query.Select where QueryValue == (), Joins == () {
         try sections(connection, by: { $0[keyPath: sectionKeyPath] })
     }
 }
-
-extension SQL.Query.Select where QueryValue == (), Joins == () {
-    @available(*, deprecated, renamed: "sections(_:by:)")
-    // swift-linter:disable:next compound identifier
-    // REASON: a deprecated forwarder keeps its old name for one landing.
-    public func fetchAll<Key: SQL.QueryRepresentable>(
-        _ connection: borrowing SQLite.Connection,
-        @SQLite.Sectioning<Key>.Builder sectionBy sectioning: (From.TableColumns) -> SQLite.Sectioning<Key>
-    ) throws(ISO.`9075`.Error) -> SQLite.Sections<From.QueryOutput, Key.QueryOutput>
-    where Key.QueryOutput: Hashable {
-        try sections(connection, by: sectioning)
-    }
-
-    @available(*, deprecated, renamed: "sections(_:by:)")
-    // swift-linter:disable:next compound identifier
-    // REASON: a deprecated forwarder keeps its old name for one landing.
-    public func fetchAll<Key: SQL.QueryRepresentable>(
-        _ connection: borrowing SQLite.Connection,
-        sectionBy sectionKeyPath: KeyPath<From.TableColumns, some SQL.QueryExpression<Key>>
-    ) throws(ISO.`9075`.Error) -> SQLite.Sections<From.QueryOutput, Key.QueryOutput>
-    where Key.QueryOutput: Hashable {
-        try sections(connection, by: sectionKeyPath)
-    }
-}
