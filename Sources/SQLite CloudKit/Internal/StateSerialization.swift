@@ -7,7 +7,7 @@
 
         @Table("swiftsqlite_icloud_stateSerialization")
         package struct StateSerialization {
-            @Column(as: CKDatabase.Scope.RawValueRepresentation.self, primaryKey: true)
+            @Column(as: SQLite.Sync.Scope.self, primaryKey: true)
             package var scope: CKDatabase.Scope
             @Column(as: SQLite.JSON.Representation<CKSyncEngine.State.Serialization>.self)
             package var data: CKSyncEngine.State.Serialization

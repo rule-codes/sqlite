@@ -28,31 +28,17 @@
                     _ = try await self.syncEngine.share(record: reminder, configure: { _ in })
                 }
                 await snapshot(as: .state) {
-                    error?.localizedDescription
-                } matches: {
-                    """
-                    "The record could not be shared."
-                    """
-                }
-                await snapshot(as: .state) {
                     error
                 } matches: {
                     """
-                    SharingError(
+                    .sharing(Sharing(
                       recordTableName: "reminders",
                       recordPrimaryKey: "1",
                       reason: .recordNotRoot([
-                        [0]: ForeignKey(
-                          table: "remindersLists",
-                          from: "remindersListID",
-                          to: "id",
-                          onUpdate: .cascade,
-                          onDelete: .cascade,
-                          isNotNull: true
-                        )
+                        [0]: "remindersLists"
                       ]),
                       debugDescription: "Only root records are shareable, but parent record(s) detected via foreign key(s)."
-                    )
+                    ))
                     """
                 }
             }
@@ -69,22 +55,15 @@
                     _ = try await self.syncEngine.share(record: remindersList, configure: { _ in })
                 }
                 await snapshot(as: .state) {
-                    error?.localizedDescription
-                } matches: {
-                    """
-                    "The record could not be shared."
-                    """
-                }
-                await snapshot(as: .state) {
                     error
                 } matches: {
                     #"""
-                    SharingError(
+                    .sharing(Sharing(
                       recordTableName: nil,
                       recordPrimaryKey: nil,
                       reason: .syncEngineNotRunning,
                       debugDescription: "Sync engine is not running. Make sure engine is running by invoking the \'start()\' method, or using the \'startImmediately\' argument when initializing the engine."
-                    )
+                    ))
                     """#
                 }
             }
@@ -97,22 +76,15 @@
                     )
                 }
                 await snapshot(as: .state) {
-                    (error as? any LocalizedError)?.localizedDescription
-                } matches: {
-                    """
-                    "The record could not be shared."
-                    """
-                }
-                await snapshot(as: .state) {
                     error
                 } matches: {
                     #"""
-                    SharingError(
+                    .sharing(Sharing(
                       recordTableName: "unsyncedModels",
                       recordPrimaryKey: "42",
                       reason: .recordTableNotSynchronized,
                       debugDescription: "Table is not shareable: table type not passed to \'tables\' parameter of \'SQLite.Sync.Engine.init\'."
-                    )
+                    ))
                     """#
                 }
             }
@@ -125,31 +97,17 @@
                     )
                 }
                 await snapshot(as: .state) {
-                    (error as? any LocalizedError)?.localizedDescription
-                } matches: {
-                    """
-                    "The record could not be shared."
-                    """
-                }
-                await snapshot(as: .state) {
                     error
                 } matches: {
                     """
-                    SharingError(
+                    .sharing(Sharing(
                       recordTableName: "remindersListPrivates",
                       recordPrimaryKey: "1",
                       reason: .recordNotRoot([
-                        [0]: ForeignKey(
-                          table: "remindersLists",
-                          from: "remindersListID",
-                          to: "id",
-                          onUpdate: .noAction,
-                          onDelete: .cascade,
-                          isNotNull: true
-                        )
+                        [0]: "remindersLists"
                       ]),
                       debugDescription: "Only root records are shareable, but parent record(s) detected via foreign key(s)."
-                    )
+                    ))
                     """
                 }
             }
@@ -307,22 +265,15 @@
                     )
                 }
                 await snapshot(as: .state) {
-                    (error as? any LocalizedError)?.localizedDescription
-                } matches: {
-                    """
-                    "The record could not be shared."
-                    """
-                }
-                await snapshot(as: .state) {
                     error
                 } matches: {
                     #"""
-                    SharingError(
+                    .sharing(Sharing(
                       recordTableName: "remindersLists",
                       recordPrimaryKey: "1",
                       reason: .recordMetadataNotFound,
                       debugDescription: "No sync metadata found for record. Has the record been saved to the database and synchronized to iCloud? Invoke \'SQLite.Sync.Engine.send()\' to force synchronization."
-                    )
+                    ))
                     """#
                 }
             }
@@ -1037,22 +988,15 @@
                     try await self.syncEngine.unshare(record: remindersList)
                 }
                 await snapshot(as: .state) {
-                    (error as? any LocalizedError)?.localizedDescription
-                } matches: {
-                    """
-                    "The record could not be shared."
-                    """
-                }
-                await snapshot(as: .state) {
                     error
                 } matches: {
                     """
-                    SharingError(
+                    .sharing(Sharing(
                       recordTableName: "remindersLists",
                       recordPrimaryKey: "1",
                       reason: .shareNotFound,
                       debugDescription: "No share found associated with record."
-                    )
+                    ))
                     """
                 }
             }

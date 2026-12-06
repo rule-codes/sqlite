@@ -15,17 +15,17 @@
         }
 
         @Test func `the system fields keep the change tag`() throws {
-            let stored = _SystemFieldsRepresentation(queryOutput: Self.record()).queryBinding
+            let stored = SQLite.Sync.Archive.System(queryOutput: Self.record()).queryBinding
             let decoded = try SQLite.Database().read { connection in
-                try SQL.Expression<_SystemFieldsRepresentation<CKRecord>>("SELECT \(stored)").fetch.one(connection)
+                try SQL.Expression<SQLite.Sync.Archive.System<CKRecord>>("SELECT \(stored)").fetch.one(connection)
             }
             #expect(decoded?._recordChangeTag == 7)
         }
 
         @Test func `all fields keep the change tag`() throws {
-            let stored = _AllFieldsRepresentation(queryOutput: Self.record()).queryBinding
+            let stored = SQLite.Sync.Archive.All(queryOutput: Self.record()).queryBinding
             let decoded = try SQLite.Database().read { connection in
-                try SQL.Expression<_AllFieldsRepresentation<CKRecord>>("SELECT \(stored)").fetch.one(connection)
+                try SQL.Expression<SQLite.Sync.Archive.All<CKRecord>>("SELECT \(stored)").fetch.one(connection)
             }
             #expect(decoded?._recordChangeTag == 7)
         }

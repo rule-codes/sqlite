@@ -1,21 +1,24 @@
 #if CloudKit
     #if canImport(CloudKit)
         public import CloudKit
+        package import SQLite_SQL
 
         package protocol CloudContainer<Database>: AnyObject, Equatable, Hashable, Sendable {
             associatedtype Database: CloudDatabase
 
+            // swift-linter:disable:next untyped throws
+            // REASON: CKContainer witnesses this requirement with its own method, which throws CloudKit's errors untyped.
             func accountStatus() async throws -> CKAccountStatus
             var containerIdentifier: String? { get }
             var rawValue: CKContainer { get }
             var privateCloudDatabase: Database { get }
-            func accept(_ metadata: ShareMetadata) async throws -> CKShare
+            func accept(_ metadata: ShareMetadata) async throws(SQLite.Sync.Engine.Error) -> CKShare
             static func createContainer(identifier containerIdentifier: String) -> Self
             var sharedCloudDatabase: Database { get }
             func shareMetadata(
                 for share: CKShare,
                 shouldFetchRootRecord: Bool
-            ) async throws
+            ) async throws(SQLite.Sync.Engine.Error)
                 -> ShareMetadata
         }
 
@@ -55,12 +58,12 @@
         }
 
         extension CKContainer: CloudContainer {
-            package func accept(_ metadata: ShareMetadata) async throws -> CKShare {
+            package func accept(_ metadata: ShareMetadata) async throws(SQLite.Sync.Engine.Error) -> CKShare {
                 guard let metadata = metadata.rawValue
                 else {
-                    fatalError("This should never be called with 'ShareMetadata' that has a nil 'rawValue'")
+                    throw .cloudKit(CKError(.invalidArguments))
                 }
-                return try await self.accept(metadata)
+                return try await SQLite.Sync.Engine.Error.lift { try await self.accept(metadata) }
             }
 
             package static func createContainer(identifier containerIdentifier: String) -> Self {
@@ -74,14 +77,16 @@
             package func shareMetadata(
                 for share: CKShare,
                 shouldFetchRootRecord: Bool = false
-            ) async throws -> ShareMetadata {
-                try await withCheckedThrowingContinuation { continuation in
-                    let operation = CKFetchShareMetadataOperation(shareURLs: [share.url].compactMap(\.self))
-                    operation.shouldFetchRootRecord = true
-                    operation.perShareMetadataResultBlock = { _, result in
-                        continuation.resume(with: result.map(ShareMetadata.init(rawValue:)))
+            ) async throws(SQLite.Sync.Engine.Error) -> ShareMetadata {
+                try await SQLite.Sync.Engine.Error.lift {
+                    try await withCheckedThrowingContinuation { continuation in
+                        let operation = CKFetchShareMetadataOperation(shareURLs: [share.url].compactMap(\.self))
+                        operation.shouldFetchRootRecord = true
+                        operation.perShareMetadataResultBlock = { _, result in
+                            continuation.resume(with: result.map(ShareMetadata.init(rawValue:)))
+                        }
+                        add(operation)
                     }
-                    add(operation)
                 }
             }
         }

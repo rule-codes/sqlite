@@ -508,7 +508,7 @@
 
         private func rootServerRecord(
             recordName: some SQL.Query.Expression<String>
-        ) -> some SQL.Query.Expression<_SystemFieldsRepresentation<CKRecord>?> {
+        ) -> some SQL.Query.Expression<SQLite.Sync.Archive.System<CKRecord>?> {
             SQL.With {
                 SQLite.Sync.Metadata
                     .where { $0.recordName.eq(recordName) }
@@ -529,7 +529,7 @@
         private func parentLastKnownServerRecord(
             parentRecordPrimaryKey: some SQL.Query.Expression<String?>,
             parentRecordType: some SQL.Query.Expression<String?>
-        ) -> some SQL.Query.Expression<_SystemFieldsRepresentation<CKRecord>?> {
+        ) -> some SQL.Query.Expression<SQLite.Sync.Archive.System<CKRecord>?> {
             SQLite.Sync.Metadata
                 .select(\.lastKnownServerRecord)
                 .where {
@@ -564,7 +564,7 @@
         private struct AncestorMetadata {
             let recordName: String
             let parentRecordName: String?
-            @Column(as: _SystemFieldsRepresentation<CKRecord>?.self)
+            @Column(as: SQLite.Sync.Archive.System<CKRecord>?.self)
             let lastKnownServerRecord: CKRecord?
         }
 
@@ -572,17 +572,17 @@
         struct RecordWithRoot {
             let parentRecordName: String?
             let recordName: String
-            @Column(as: _SystemFieldsRepresentation<CKRecord>?.self)
+            @Column(as: SQLite.Sync.Archive.System<CKRecord>?.self)
             let lastKnownServerRecord: CKRecord?
             let rootRecordName: String
-            @Column(as: _SystemFieldsRepresentation<CKRecord>?.self)
+            @Column(as: SQLite.Sync.Archive.System<CKRecord>?.self)
             let rootLastKnownServerRecord: CKRecord?
         }
 
         @Selection
         private struct RootShare {
             let parentRecordName: String?
-            @Column(as: _SystemFieldsRepresentation<CKShare>?.self)
+            @Column(as: SQLite.Sync.Archive.System<CKShare>?.self)
             let share: CKShare?
         }
     #endif

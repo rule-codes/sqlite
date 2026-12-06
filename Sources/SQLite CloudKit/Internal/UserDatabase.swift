@@ -22,45 +22,50 @@
                 database.path == ":memory:" ? "" : database.path
             }
 
-            /// What the body throws comes out as it was thrown, and a failing statement as `ISO.9075.Error`. The body
-            /// runs in this task, on the writer, so it sees the task-local `_isSynchronizingChanges` set around it.
-            package func write<T: Sendable>(
-                _ updates: @Sendable (borrowing SQLite.Connection) throws -> T
-            ) async throws -> T {
-                try await $_isSynchronizingChanges.withValue(true) {
-                    try await database.write { (connection: borrowing SQLite.Connection) throws -> T in
-                        try updates(connection)
-                    }
-                }
+            /// What the body throws comes out as the engine's error, and a failing statement as its database error.
+            /// The body runs in this task, on the writer, so it sees the task-local `_isSynchronizingChanges` set
+            /// around it.
+            package func write<T: Sendable, Thrown>(
+                _ updates: @Sendable (borrowing SQLite.Connection) throws(Thrown) -> T
+            ) async throws(SQLite.Sync.Engine.Error) -> T {
+                try await write(transaction: .opened, updates)
             }
 
-            /// A write outside of any transaction, for what a transaction refuses: attaching a database.
-            package func writeWithoutTransaction<T: Sendable>(
-                _ updates: @Sendable (borrowing SQLite.Connection) throws -> T
-            ) async throws -> T {
-                try await $_isSynchronizingChanges.withValue(true) {
-                    try await database.write(transaction: .omitted) {
-                        (connection: borrowing SQLite.Connection) throws -> T in
-                        try updates(connection)
+            /// A write in `transaction`: ``SQLite/Database/Transaction/omitted`` for what a transaction refuses,
+            /// attaching a database.
+            package func write<T: Sendable, Thrown>(
+                transaction: SQLite.Database.Transaction,
+                _ updates: @Sendable (borrowing SQLite.Connection) throws(Thrown) -> T
+            ) async throws(SQLite.Sync.Engine.Error) -> T {
+                let result: Result<T, SQLite.Sync.Engine.Error> = await $_isSynchronizingChanges.withValue(true) {
+                    do throws(ISO.`9075`.Failure<Thrown>) {
+                        return .success(try await database.write(transaction: transaction) { (connection: borrowing SQLite.Connection) throws(Thrown) -> T in try updates(connection) })
+                    } catch {
+                        return .failure(SQLite.Sync.Engine.Error(failure: error))
                     }
                 }
+                return try result.get()
             }
 
-            package func read<T: Sendable>(
-                _ updates: @Sendable (borrowing SQLite.Connection) throws -> T
-            ) async throws -> T {
-                try await database.read { (connection: borrowing SQLite.Connection) throws -> T in
-                    try updates(connection)
+            package func read<T: Sendable, Thrown>(
+                _ updates: @Sendable (borrowing SQLite.Connection) throws(Thrown) -> T
+            ) async throws(SQLite.Sync.Engine.Error) -> T {
+                do throws(ISO.`9075`.Failure<Thrown>) {
+                    return try await database.read { (connection: borrowing SQLite.Connection) throws(Thrown) -> T in try updates(connection) }
+                } catch {
+                    throw SQLite.Sync.Engine.Error(failure: error)
                 }
             }
 
             /// A read on the caller's thread, for code with no asynchronous context.
             @_disfavoredOverload
-            package func read<T: Sendable>(
-                _ updates: @Sendable (borrowing SQLite.Connection) throws -> T
-            ) throws -> T {
-                try database.read { (connection: borrowing SQLite.Connection) throws -> T in
-                    try updates(connection)
+            package func read<T: Sendable, Thrown>(
+                _ updates: @Sendable (borrowing SQLite.Connection) throws(Thrown) -> T
+            ) throws(SQLite.Sync.Engine.Error) -> T {
+                do throws(ISO.`9075`.Failure<Thrown>) {
+                    return try database.read { (connection: borrowing SQLite.Connection) throws(Thrown) -> T in try updates(connection) }
+                } catch {
+                    throw SQLite.Sync.Engine.Error(failure: error)
                 }
             }
         }

@@ -2,6 +2,7 @@
     #if canImport(CloudKit)
         package import CloudKit
         package import Synchronization
+        package import SQLite_SQL
 
         package final class MockCloudContainer: CloudContainer {
             package let _accountStatus: Mutex<CKAccountStatus>
@@ -43,7 +44,7 @@
             package func shareMetadata(
                 for share: CKShare,
                 shouldFetchRootRecord: Bool
-            ) async throws -> ShareMetadata {
+            ) async throws(SQLite.Sync.Engine.Error) -> ShareMetadata {
                 let database =
                     share.recordID.zoneID.ownerName == CKCurrentUserDefaultName
                     ? privateCloudDatabase
@@ -57,7 +58,7 @@
                 }
 
                 guard let containerIdentifier
-                else { throw CKError(.badContainer) }
+                else { throw .cloudKit(CKError(.badContainer)) }
                 return ShareMetadata(
                     containerIdentifier: containerIdentifier,
                     hierarchicalRootRecordID: rootRecord?.recordID,
@@ -66,16 +67,15 @@
                 )
             }
 
-            package func accept(_ metadata: ShareMetadata) async throws -> CKShare {
+            package func accept(_ metadata: ShareMetadata) async throws(SQLite.Sync.Engine.Error) -> CKShare {
                 guard let rootRecord = metadata.rootRecord
                 else {
-                    fatalError("Must provide root record in mock shares during tests.")
+                    throw .cloudKit(CKError(.invalidArguments))
                 }
-
-                let (saveResults, _) = try sharedCloudDatabase.modifyRecords(
-                    saving: [metadata.share, rootRecord]
-                )
-                for saveResult in saveResults.values { _ = try saveResult.get() }
+                let (saveResults, _) = try SQLite.Sync.Engine.Error.lift {
+                    try sharedCloudDatabase.modifyRecords(saving: [metadata.share, rootRecord])
+                }
+                for saveResult in saveResults.values { _ = try SQLite.Sync.Engine.Error.lift { try saveResult.get() } }
                 return metadata.share
             }
 

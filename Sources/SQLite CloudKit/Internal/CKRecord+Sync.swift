@@ -1,109 +1,11 @@
 #if CloudKit
     #if canImport(CloudKit)
         package import Byte
-        public import CloudKit
-        import CryptoKit
+        package import CloudKit
         public import SQL
         import IETF_RFC_4122
         import Time
         package import SQLite_SQL
-
-        public struct _SystemFieldsRepresentation<Record: CKRecord>: SQL.Query.Bindable, SQL.Query.Representable {
-            public let queryOutput: Record
-
-            public init(queryOutput: Record) {
-                self.queryOutput = queryOutput
-            }
-
-            public init(decoder: inout some SQL::SQL.Query.Decoder & ~Escapable) throws(SQL.Query.Decoding.Error) {
-                let bytes = try [Byte](decoder: &decoder)
-                do {
-                    try self.init(data: Data(bytes))
-                } catch {
-                    throw .dataCorrupted("\(bytes.count) bytes as \(Record.self)")
-                }
-            }
-
-            private init(data: Data) throws {
-                let coder = try NSKeyedUnarchiver(forReadingFrom: data)
-                coder.requiresSecureCoding = true
-                guard let queryOutput = Record(coder: coder) else {
-                    throw DecodingError()
-                }
-                if let recordChangeTag =
-                    coder
-                    .decodeObject(of: NSNumber.self, forKey: "_recordChangeTag")?.intValue
-                {
-                    queryOutput._recordChangeTag = recordChangeTag
-                }
-                self.init(queryOutput: queryOutput)
-            }
-        }
-
-        public struct _AllFieldsRepresentation<Record: CKRecord>: SQL.Query.Bindable, SQL.Query.Representable {
-            public let queryOutput: Record
-
-            public init(queryOutput: Record) {
-                self.queryOutput = queryOutput
-            }
-
-            public init(decoder: inout some SQL::SQL.Query.Decoder & ~Escapable) throws(SQL.Query.Decoding.Error) {
-                let bytes = try [Byte](decoder: &decoder)
-                do {
-                    try self.init(data: Data(bytes))
-                } catch {
-                    throw .dataCorrupted("\(bytes.count) bytes as \(Record.self)")
-                }
-            }
-
-            private init(data: Data) throws {
-                let coder = try NSKeyedUnarchiver(forReadingFrom: data)
-                coder.requiresSecureCoding = true
-                guard let queryOutput = Record(coder: coder) else {
-                    throw DecodingError()
-                }
-                if let recordChangeTag =
-                    coder
-                    .decodeObject(of: NSNumber.self, forKey: "_recordChangeTag")?.intValue
-                {
-                    queryOutput._recordChangeTag = recordChangeTag
-                }
-                self.init(queryOutput: queryOutput)
-            }
-        }
-
-        extension CKDatabase.Scope {
-            public struct RawValueRepresentation: SQL.Query.Bindable, SQL.Query.Representable {
-                public let queryOutput: CKDatabase.Scope
-                public var queryBinding: ISO.`9075`.Value {
-                    .int(Int64(queryOutput.rawValue))
-                }
-                public init(queryOutput: CKDatabase.Scope) {
-                    self.queryOutput = queryOutput
-                }
-                public init(decoder: inout some SQL.Query.Decoder & ~Escapable) throws(SQL.Query.Decoding.Error) {
-                    let rawValue = try Int(decoder: &decoder)
-                    guard let queryOutput = CKDatabase.Scope(rawValue: rawValue)
-                    else { throw .dataCorrupted("\(rawValue) as a database scope") }
-                    self.init(queryOutput: queryOutput)
-                }
-            }
-        }
-
-        extension CKRecordKeyValueSetting {
-            fileprivate subscript(at key: String) -> Int64 {
-                get {
-                    self["\(CKRecord.userModificationTimeKey)_\(key)"] as? Int64 ?? -1
-                }
-                set {
-                    self["\(CKRecord.userModificationTimeKey)_\(key)"] = max(self[at: key], newValue)
-                }
-            }
-            fileprivate subscript(hash key: String) -> Data? {
-                get { self["\(key)_hash"] as? Data }
-                set { self["\(key)_hash"] = newValue }
-            }
-        }
 
         extension CKRecord {
             func hasSet(key: String) -> Bool {
@@ -155,7 +57,7 @@
                 forKey key: CKRecord.FieldKey,
                 at userModificationTime: Int64,
                 files: some SQLite.Sync.Files
-            ) throws -> Bool {
+            ) throws(SQLite.Sync.Engine.Error) -> Bool {
                 guard encryptedValues[at: key] <= userModificationTime
                 else { return false }
 
@@ -205,10 +107,10 @@
                 with row: T,
                 userModificationTime: Int64,
                 files: some SQLite.Sync.Files
-            ) throws {
+            ) throws(SQLite.Sync.Engine.Error) {
                 var failures: [String: SQLite.Sync.Engine.Error] = [:]
                 for column in row.writableBindings {
-                    func open(_ column: (name: String, binding: ISO.`9075`.Value)) throws {
+                    func open(_ column: (name: String, binding: ISO.`9075`.Value)) throws(SQLite.Sync.Engine.Error) {
                         switch column.binding {
                         case .blob(let value):
                             try setBytes(
@@ -247,16 +149,16 @@
                             setValue(String(value).lowercased(), forKey: column.name, at: userModificationTime)
 
                         case .array:
-                            throw ISO.`9075`.Value.Failure("SQLite has no array values")
+                            throw .binding(ISO.`9075`.Value.Failure("SQLite has no array values"))
 
                         case .invalid(let failure):
-                            throw failure
+                            throw .binding(failure)
                         }
                     }
-                    do {
+                    do throws(SQLite.Sync.Engine.Error) {
                         try open(column)
                     } catch {
-                        failures[column.name] = SQLite.Sync.Engine.Error(error)
+                        failures[column.name] = error
                     }
                 }
                 guard failures.isEmpty
@@ -271,7 +173,7 @@
                 columnNames: inout [String],
                 parentForeignKey: ForeignKey?,
                 files: some SQLite.Sync.Files
-            ) throws {
+            ) throws(SQLite.Sync.Engine.Error) {
                 typealias EquatableCKRecordValueProtocol = CKRecordValueProtocol & Equatable
 
                 var failures: [String: SQLite.Sync.Engine.Error] = [:]
@@ -358,77 +260,11 @@
                 "\(String.sqliteCloudKitSchemaName)_userModificationTime"
         }
 
-        extension SQL::SQL.Table {
-            var writableBindings: [(name: String, binding: ISO.`9075`.Value)] {
-                zip(Self.TableColumns.all, _allFragments)
-                    .filter { column, _ in column.isWritable }
-                    .map { column, fragment in
-                        let binding: ISO.`9075`.Value =
-                            switch (fragment.segments.count, fragment.segments.first) {
-                            case (1, .value(let value)?): value
-                            case (1, .sql("NULL")?): .null
-                            default: .invalid(ISO.`9075`.Value.Failure("\(column.name) is not a single value"))
-                            }
-                        return (column.name, binding)
-                    }
-            }
-        }
-
-        extension __CKRecordObjCValue {
-            var queryFragment: ISO.`9075`.Fragment {
-                switch self {
-                case let value as Int64: value.queryFragment
-                case let value as Double: value.queryFragment
-                case let value as String: value.queryFragment
-                case let value as Data: [Byte](value).queryFragment
-                case let value as Date: Time.Instant(value).queryFragment
-
-                default:
-                    "\(ISO.`9075`.Value.invalid(ISO.`9075`.Value.Failure("\(type(of: self)) is not bindable")))"
-                }
-            }
-        }
-
         extension CKRecord {
             package var _recordChangeTag: Int? {
                 get { self[#function] }
                 set { self[#function] = newValue }
             }
         }
-
-        extension [Byte] {
-            fileprivate var sha256: Data {
-                Data(SHA256.hash(data: Data(self)))
-            }
-        }
-
-        extension _SystemFieldsRepresentation {
-
-            public var queryBinding: ISO.`9075`.Value {
-                let archiver = NSKeyedArchiver(requiringSecureCoding: true)
-                queryOutput.encodeSystemFields(with: archiver)
-                if let recordChangeTag = queryOutput._recordChangeTag {
-                    archiver.encode(NSNumber(value: recordChangeTag), forKey: "_recordChangeTag")
-                }
-                return .blob([Byte](archiver.encodedData))
-            }
-
-            private struct DecodingError: Swift.Error {}
-        }
-
-        extension _AllFieldsRepresentation {
-
-            public var queryBinding: ISO.`9075`.Value {
-                let archiver = NSKeyedArchiver(requiringSecureCoding: true)
-                queryOutput.encode(with: archiver)
-                if let recordChangeTag = queryOutput._recordChangeTag {
-                    archiver.encode(NSNumber(value: recordChangeTag), forKey: "_recordChangeTag")
-                }
-                return .blob([Byte](archiver.encodedData))
-            }
-
-            private struct DecodingError: Swift.Error {}
-        }
     #endif
-
 #endif

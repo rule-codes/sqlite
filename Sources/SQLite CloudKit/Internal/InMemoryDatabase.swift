@@ -18,7 +18,7 @@
             logger: Logger,
             url: URL,
             context: SQLite.Sync.Engine.Context
-        ) throws -> UserDatabase {
+        ) throws(SQLite.Sync.Engine.Error) -> UserDatabase {
             logger.debug(
                 """
                 Metadatabase connection:
@@ -27,10 +27,10 @@
             )
             var configuration = SQLite.Configuration()
             configuration.busyTimeout = .seconds(5)
-            let database = try SQLite.Database(
-                path: try Path::Path(validating: url.path(percentEncoded: false)),
-                configuration: configuration
-            )
+            let path = try SQLite.Sync.Engine.Error.lift { try Path::Path(validating: url.path(percentEncoded: false)) }
+            let database = try SQLite.Sync.Engine.Error.lift {
+                try SQLite.Database(path: path, configuration: configuration)
+            }
             return UserDatabase(database: database)
         }
 
@@ -42,7 +42,7 @@
         /// A metadatabase made before the driver recorded its migrations in GRDB's table. Those names are taken over
         /// first, so that a migration that ran there does not run again. The first `migrate`, with no migration
         /// registered yet, makes the bookkeeping table and nothing else.
-        func migrate(metadatabase connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) {
+        func prepare(metadatabase connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) {
             var migrator = SQL.Migrator<SQLite.Database>()
             try migrator.migrate(in: connection)
             let legacy: [Bool] = try connection.fetchAll(

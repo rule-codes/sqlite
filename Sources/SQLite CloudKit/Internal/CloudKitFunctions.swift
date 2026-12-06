@@ -7,7 +7,7 @@
 
         @DatabaseFunction(
             "swiftsqlite_icloud_hasPermission",
-            as: ((_SystemFieldsRepresentation<CKShare>?) -> Bool).self,
+            as: ((SQLite.Sync.Archive.System<CKShare>?) -> Bool).self,
             isDeterministic: true
         )
         func hasPermission(_ share: CKShare?) -> Bool {

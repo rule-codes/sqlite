@@ -241,7 +241,7 @@
                 try await migrate(tables: Parent.self)
             }
             await snapshot(as: .state) {
-                error?.localizedDescription
+                error.map(describe)
             } matches: {
                 """
                 "Invalid primary key. The table must have either no primary key or a single integer primary key to migrate."
@@ -292,11 +292,11 @@
             try await database.write(transaction: .omitted) { db in
                 try #sql("PRAGMA foreign_keys = OFF").execute(db)
                 try db.transaction {
-                    try SQLite.Sync.Engine.migratePrimaryKeys(
+                    try SQLite.Sync.Engine.migrate(
                         db,
-                        tables: User.self,
+                        primaryKeys: User.self,
                         Tag.self,
-                        dropUniqueConstraints: true,
+                        uniqueness: .dropped,
                         uuid: $uuid
                     )
                     return .commit
@@ -349,10 +349,10 @@
             try await database.write(transaction: .omitted) { db in
                 try #sql("PRAGMA foreign_keys = OFF").execute(db)
                 try db.transaction {
-                    try SQLite.Sync.Engine.migratePrimaryKeys(
+                    try SQLite.Sync.Engine.migrate(
                         db,
-                        tables: PrimaryKeyNamedUnique.self,
-                        dropUniqueConstraints: true,
+                        primaryKeys: PrimaryKeyNamedUnique.self,
+                        uniqueness: .dropped,
                         uuid: $uuid
                     )
                     return .commit
@@ -783,7 +783,7 @@
                 try await migrate(tables: PhoneNumber.self)
             }
             await snapshot(as: .state) {
-                error?.localizedDescription
+                error.map(describe)
             } matches: {
                 """
                 "Invalid primary key. The table must have either no primary key or a single integer primary key to migrate."
@@ -835,7 +835,7 @@
                 try await migrate(tables: Parent.self)
             }
             await snapshot(as: .state) {
-                error?.localizedDescription
+                error.map(describe)
             } matches: {
                 """
                 "Invalid primary key. The table must have either no primary key or a single integer primary key to migrate."
@@ -1109,6 +1109,12 @@
             .execute(db)
         }
 
+        /// What a migration's failure says, as a person reads it.
+        private func describe(_ error: any Swift.Error) -> String {
+            if case .migration(let failure)? = error as? SQLite.Sync.Engine.Error { return failure.description }
+            return String(describing: error)
+        }
+
         private func migrate() async throws {
             try await migrate(tables: Parent.self, Child.self, Tag.self)
         }
@@ -1124,9 +1130,9 @@
             try await database.write(transaction: .omitted) { db in
                 try #sql("PRAGMA foreign_keys = OFF").execute(db)
                 try db.transaction {
-                    try SQLite.Sync.Engine.migratePrimaryKeys(
+                    try SQLite.Sync.Engine.migrate(
                         db,
-                        tables: repeat each tables,
+                        primaryKeys: repeat each tables,
                         uuid: $uuid
                     )
                     return .commit

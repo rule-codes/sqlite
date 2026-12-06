@@ -25,45 +25,24 @@
         }
 
         extension SQLite.Sync.Engine {
-            private struct SharingError: LocalizedError {
-                enum Reason {
-                    case shareCouldNotBeCreated
-                    case recordMetadataNotFound
-                    case recordNotRoot([ForeignKey])
-                    case recordTableNotSynchronized
-                    case recordTablePrivate
-                    case shareNotFound
-                    case syncEngineNotRunning
-                }
-
-                var recordTableName: String?
-                var recordPrimaryKey: String?
-                let reason: Reason
-                let debugDescription: String
-
-                var errorDescription: String? {
-                    "The record could not be shared."
-                }
-            }
-
             public func share<T: SQL.Keyed.Table>(
                 record: T,
                 configure: @Sendable (CKShare) -> Void
-            ) async throws -> SQLite.SharedRecord
+            ) async throws(SQLite.Sync.Engine.Error) -> SQLite.SharedRecord
             where T.TableColumns.PrimaryKey.QueryOutput: SQLite.Sync.Identifier {
                 guard isRunning
                 else {
-                    throw SharingError(
+                    throw Error.sharing(Error.Sharing(
                         reason: .syncEngineNotRunning,
                         debugDescription: """
                             Sync engine is not running. Make sure engine is running by invoking the 'start()' \
                             method, or using the 'startImmediately' argument when initializing the engine.
                             """
-                    )
+                    ))
                 }
                 guard tablesByName[T.tableName] != nil
                 else {
-                    throw SharingError(
+                    throw Error.sharing(Error.Sharing(
                         recordTableName: T.tableName,
                         recordPrimaryKey: record.primaryKey.text,
                         reason: .recordTableNotSynchronized,
@@ -71,21 +50,21 @@
                             Table is not shareable: table type not passed to 'tables' parameter of \
                             'SQLite.Sync.Engine.init'.
                             """
-                    )
+                    ))
                 }
                 if let foreignKeys = foreignKeysByTableName[T.tableName], !foreignKeys.isEmpty {
-                    throw SharingError(
+                    throw Error.sharing(Error.Sharing(
                         recordTableName: T.tableName,
                         recordPrimaryKey: record.primaryKey.text,
-                        reason: .recordNotRoot(foreignKeys),
+                        reason: .recordNotRoot(foreignKeys.map(\.table)),
                         debugDescription: """
                             Only root records are shareable, but parent record(s) detected via foreign key(s).
                             """
-                    )
+                    ))
                 }
                 guard !privateTables.contains(where: { T.self == $0.base })
                 else {
-                    throw SharingError(
+                    throw Error.sharing(Error.Sharing(
                         recordTableName: T.tableName,
                         recordPrimaryKey: record.primaryKey.text,
                         reason: .recordTablePrivate,
@@ -93,10 +72,10 @@
                             Private tables are not shareable: table type passed to 'privateTables' parameter of \
                             'SQLite.Sync.Engine.init'.
                             """
-                    )
+                    ))
                 }
                 let recordName = record.recordName
-                let lastKnownServerRecord = try await { [text = record.primaryKey.text] in
+                let lastKnownServerRecord = try await Error.lift { [text = record.primaryKey.text] in
                     let lastKnownServerRecord =
                         try await metadatabase.read { db in
                             try SQLite.Sync.Metadata
@@ -107,7 +86,7 @@
                         }
                     guard let lastKnownServerRecord
                     else {
-                        throw SharingError(
+                        throw Error.sharing(Error.Sharing(
                             recordTableName: T.tableName,
                             recordPrimaryKey: text,
                             reason: .recordMetadataNotFound,
@@ -116,14 +95,14 @@
                                 and synchronized to iCloud? Invoke 'SQLite.Sync.Engine.send()' to force \
                                 synchronization.
                                 """
-                        )
+                        ))
                     }
                     return try await container.database(for: lastKnownServerRecord.recordID)
                         .record(for: lastKnownServerRecord.recordID)
-                }()
+                }
 
                 var existingShare: CKShare? {
-                    get async throws {
+                    get async throws(SQLite.Sync.Engine.Error) {
                         let share = try await metadatabase.read { db in
                             try SQLite.Sync.Metadata
                                 .find(lastKnownServerRecord.recordID)
@@ -135,10 +114,12 @@
                         else {
                             return nil
                         }
-                        do {
-                            return try await container.database(for: lastKnownServerRecord.recordID)
-                                .record(for: shareRecordID) as? CKShare
-                        } catch let error as CKError where error.code == .unknownItem {
+                        do throws(Error) {
+                            return try await Error.lift {
+                                try await container.database(for: lastKnownServerRecord.recordID)
+                                    .record(for: shareRecordID)
+                            } as? CKShare
+                        } catch .cloudKit(let error) where error.code == .unknownItem {
                             return nil
                         }
                     }
@@ -155,31 +136,29 @@
                     )
 
                 configure(sharedRecord)
-                let (saveResults, _) = try await container.database(for: sharedRecord.recordID).modifyRecords(
-                    saving: [sharedRecord, lastKnownServerRecord],
-                    deleting: []
-                )
-
-                let savedShare = try saveResults.values.compactMap { result in
-                    let record = try result.get()
-                    return record.recordID == sharedRecord.recordID ? record as? CKShare : nil
+                let (saveResults, _) = try await Error.lift {
+                    try await container.database(for: sharedRecord.recordID).modifyRecords(
+                        saving: [sharedRecord, lastKnownServerRecord],
+                        deleting: []
+                    )
                 }
-                .first
-                let savedRootRecord = try saveResults.values.compactMap { result in
-                    let record = try result.get()
-                    return record.recordID == lastKnownServerRecord.recordID ? record : nil
+                var savedShare: CKShare?
+                var savedRootRecord: CKRecord?
+                for result in saveResults.values {
+                    let record = try Error.lift { try result.get() }
+                    if record.recordID == sharedRecord.recordID { savedShare = record as? CKShare }
+                    if record.recordID == lastKnownServerRecord.recordID { savedRootRecord = record }
                 }
-                .first
                 guard let savedShare, let savedRootRecord
                 else {
-                    throw SharingError(
+                    throw Error.sharing(Error.Sharing(
                         recordTableName: T.tableName,
                         recordPrimaryKey: record.primaryKey.text,
                         reason: .shareCouldNotBeCreated,
                         debugDescription: """
                             A 'CKShare' could not be created in iCloud.
                             """
-                    )
+                    ))
                 }
                 try await userDatabase.write { db in
                     try SQLite.Sync.Metadata
@@ -194,7 +173,7 @@
                 return SQLite.SharedRecord(container: container, share: savedShare)
             }
 
-            public func unshare<T: SQL.Keyed.Table>(record: T) async throws
+            public func unshare<T: SQL.Keyed.Table>(record: T) async throws(SQLite.Sync.Engine.Error)
             where T.TableColumns.PrimaryKey.QueryOutput: SQLite.Sync.Identifier {
                 let share = try await metadatabase.read { [recordName = record.recordName] db in
                     try SQLite.Sync.Metadata
@@ -205,30 +184,28 @@
                 }
                 guard let share
                 else {
-                    throw SharingError(
+                    throw Error.sharing(Error.Sharing(
                         recordTableName: T.tableName,
                         recordPrimaryKey: record.primaryKey.text,
                         reason: .shareNotFound,
                         debugDescription: """
                             No share found associated with record.
                             """
-                    )
+                    ))
                 }
 
                 try await unshare(share: share)
             }
 
-            func unshare(share: CKShare) async throws {
-                let result = try await engines.withLock { $0.private }?.database.modifyRecords(
-                    saving: [],
-                    deleting: [share.recordID]
-                )
-                if let result {
-                    for deleteResult in result.deleteResults.values { _ = try deleteResult.get() }
+            func unshare(share: CKShare) async throws(SQLite.Sync.Engine.Error) {
+                guard let database = engines.withLock({ $0.private })?.database else { return }
+                let result = try await Error.lift {
+                    try await database.modifyRecords(saving: [], deleting: [share.recordID])
                 }
+                for deleteResult in result.deleteResults.values { try Error.lift { try deleteResult.get() } }
             }
 
-            public func accept(_ metadata: CKShare.Metadata) async throws {
+            public func accept(_ metadata: CKShare.Metadata) async throws(SQLite.Sync.Engine.Error) {
                 try await accept(ShareMetadata(rawValue: metadata))
             }
         }

@@ -7,22 +7,22 @@
 
     @Table
     struct RepresentableFields {
-        @Column(as: _SystemFieldsRepresentation<CKShare>.self)
+        @Column(as: SQLite.Sync.Archive.System<CKShare>.self)
         var share: CKShare
-        @Column(as: _SystemFieldsRepresentation<CKShare>?.self)
+        @Column(as: SQLite.Sync.Archive.System<CKShare>?.self)
         var optionalShare: CKShare?
-        @Column(as: _SystemFieldsRepresentation<CKRecord>.self)
+        @Column(as: SQLite.Sync.Archive.System<CKRecord>.self)
         var record: CKRecord
-        @Column(as: _SystemFieldsRepresentation<CKRecord>?.self)
+        @Column(as: SQLite.Sync.Archive.System<CKRecord>?.self)
         var optionalRecord: CKRecord?
     }
 
     @DatabaseFunction(
         as: ((
-            _SystemFieldsRepresentation<CKShare>,
-            _SystemFieldsRepresentation<CKRecord>,
-            _SystemFieldsRepresentation<CKShare>?,
-            _SystemFieldsRepresentation<CKRecord>?
+            SQLite.Sync.Archive.System<CKShare>,
+            SQLite.Sync.Archive.System<CKRecord>,
+            SQLite.Sync.Archive.System<CKShare>?,
+            SQLite.Sync.Archive.System<CKRecord>?
         ) -> Void).self
     )
     nonisolated func representableArguments(

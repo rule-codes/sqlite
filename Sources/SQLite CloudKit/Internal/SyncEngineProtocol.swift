@@ -14,6 +14,8 @@
             func cancelOperations() async
             // swift-linter:disable:next compound identifier
             // REASON: the name of CKSyncEngine's own member, which this requirement mirrors.
+            // swift-linter:disable:next untyped throws
+            // REASON: CKSyncEngine witnesses this requirement with its own method, which throws CloudKit's errors untyped.
             func fetchChanges(_ options: CKSyncEngine.FetchChangesOptions) async throws
             // swift-linter:disable:next compound identifier
             // REASON: the name of CKSyncEngine.RecordZoneChangeBatch, whose initializer this requirement mirrors.
@@ -23,6 +25,8 @@
             ) async -> CKSyncEngine.RecordZoneChangeBatch?
             // swift-linter:disable:next compound identifier
             // REASON: the name of CKSyncEngine's own member, which this requirement mirrors.
+            // swift-linter:disable:next untyped throws
+            // REASON: CKSyncEngine witnesses this requirement with its own method, which throws CloudKit's errors untyped.
             func sendChanges(_ options: CKSyncEngine.SendChangesOptions) async throws
         }
     #endif

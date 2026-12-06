@@ -73,7 +73,7 @@
                     now: @escaping @Sendable () -> Date = Date.init,
                     uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = IETF.RFC.`4122`.UUID.random,
                     clock: some Clock<Duration> = ContinuousClock()
-                ) async throws
+                ) async throws(Error)
                 where
                     repeat (each T1).PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
                     repeat (each T1).TableColumns.PrimaryColumn: SQL.Columns.Writable,
@@ -142,7 +142,7 @@
                     }
 
                     guard let containerIdentifier else {
-                        throw SQLite.Sync.Engine.Schema.Error.noCloudKitContainer
+                        throw SQLite.Sync.Engine.Error.schema(.noCloudKitContainer)
                     }
 
                     let container = CKContainer(identifier: containerIdentifier)
@@ -216,7 +216,7 @@
                     now: @escaping @Sendable () -> Date = Date.init,
                     uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = IETF.RFC.`4122`.UUID.random,
                     clock: some Clock<Duration> = ContinuousClock()
-                ) async throws {
+                ) async throws(Error) {
                     let allTables = OrderedSet((tables + privateTables).map(HashableSynchronizedTable.init))
                         .map(\.type)
                     self.tables = allTables
@@ -228,22 +228,24 @@
                             func open<T>(
                                 _: some SQLite.Sync.Table<T>,
                                 _ db: borrowing SQLite.Connection
-                            ) throws -> (String, [ForeignKey]) {
+                            ) throws(Error) -> (String, [ForeignKey]) {
                                 (
                                     T.tableName,
-                                    try SQLite.Pragma.Foreign.Key.List<T>
-                                        .join(SQLite.Pragma.Table.Info<T>.all) { $0.from.eq($1.name) }
-                                        .select {
-                                            ForeignKey.Columns(
-                                                table: $0.table,
-                                                from: $0.from,
-                                                to: $0.to,
-                                                onUpdate: $0.update,
-                                                onDelete: $0.delete,
-                                                isNotNull: $1.isNotNull
-                                            )
-                                        }
-                                        .fetch.all(db)
+                                    try SQLite.Sync.Engine.Error.lift {
+                                        try SQLite.Pragma.Foreign.Key.List<T>
+                                            .join(SQLite.Pragma.Table.Info<T>.all) { $0.from.eq($1.name) }
+                                            .select {
+                                                ForeignKey.Columns(
+                                                    table: $0.table,
+                                                    from: $0.from,
+                                                    to: $0.to,
+                                                    onUpdate: $0.update,
+                                                    onDelete: $0.delete,
+                                                    isNotNull: $1.isNotNull
+                                                )
+                                            }
+                                            .fetch.all(db)
+                                    }
                                 )
                             }
                             var foreignKeys: [(String, [ForeignKey])] = []
@@ -266,7 +268,7 @@
                     self.clock = clock
                     guard !userDatabase.path.isEmpty || context != .live
                     else {
-                        throw InMemoryDatabase()
+                        throw SQLite.Sync.Engine.Error.underlying(InMemoryDatabase())
                     }
                     let metadatabase = try defaultMetadatabase(
                         logger: logger,
@@ -276,7 +278,7 @@
                         ),
                         context: context
                     )
-                    try await metadatabase.write { db in try migrate(metadatabase: db) }
+                    try await metadatabase.write { db in try prepare(metadatabase: db) }
                     self.metadatabase = metadatabase
                     self.tablesByName = Dictionary(
                         uniqueKeysWithValues: self.tables.map { ($0.base.tableName, $0) }
@@ -321,8 +323,8 @@
         extension SQLite.Sync.Engine {
             /// Attaches the metadatabase to the writer's connection and gives it the engine's functions, outside of
             /// any transaction, then creates the triggers in one.
-            nonisolated package func setUp() async throws {
-                try await userDatabase.writeWithoutTransaction { db in
+            nonisolated package func setUp() async throws(Error) {
+                try await userDatabase.write(transaction: .omitted) { db in
                     try self.attach(on: db)
                 }
                 try await userDatabase.write { db in
@@ -330,22 +332,24 @@
                 }
             }
 
-            nonisolated package func setUp(writableDB db: borrowing SQLite.Connection) throws {
+            nonisolated package func setUp(writableDB db: borrowing SQLite.Connection) throws(Error) {
                 try attach(on: db)
                 try createTriggers(on: db)
             }
 
-            nonisolated func attach(on db: borrowing SQLite.Connection) throws {
+            nonisolated func attach(on db: borrowing SQLite.Connection) throws(Error) {
                 let attachedMetadatabasePath: String? =
-                    try SQLite.Pragma.Database.List
-                    .where { $0.name.eq(String.sqliteCloudKitSchemaName) }
-                    .select(\.file)
-                    .fetch.one(db)
+                    try SQLite.Sync.Engine.Error.lift {
+                        try SQLite.Pragma.Database.List
+                        .where { $0.name.eq(String.sqliteCloudKitSchemaName) }
+                        .select(\.file)
+                        .fetch.one(db)
+                    }
                 if let attachedMetadatabasePath {
                     let metadatabaseName = URL(filePath: metadatabase.path).lastPathComponent
                     let attachedMetadatabaseName = URL(filePath: attachedMetadatabasePath).lastPathComponent
                     if metadatabaseName != attachedMetadatabaseName {
-                        throw SQLite.Sync.Engine.Schema.Error(
+                        throw SQLite.Sync.Engine.Error.schema(SQLite.Sync.Engine.Schema.Error(
                             reason: .metadatabaseMismatch(
                                 attachedPath: attachedMetadatabasePath,
                                 syncEngineConfiguredPath: metadatabase.path
@@ -354,15 +358,17 @@
                                 Metadatabase attached in 'prepareDatabase' does not match metadatabase prepared in \
                                 'SQLite.Sync.Engine.init'. Are different CloudKit container identifiers being provided?
                                 """
-                        )
+                        ))
                     }
                 } else {
-                    try #sql(
-                        """
-                        ATTACH DATABASE \(bind: metadatabase.path) AS \(quote: .sqliteCloudKitSchemaName)
-                        """
-                    )
-                    .execute(db)
+                    try SQLite.Sync.Engine.Error.lift {
+                        try #sql(
+                            """
+                            ATTACH DATABASE \(bind: metadatabase.path) AS \(quote: .sqliteCloudKitSchemaName)
+                            """
+                        )
+                        .execute(db)
+                    }
                 }
                 db.add(function: $currentTime)
                 db.add(function: SQLite.Sync.Engine.$isSynchronizing)
@@ -373,9 +379,9 @@
                 db.add(function: $currentOwnerName)
             }
 
-            nonisolated func createTriggers(on db: borrowing SQLite.Connection) throws {
+            nonisolated func createTriggers(on db: borrowing SQLite.Connection) throws(Error) {
                 for trigger in SQLite.Sync.Metadata.callbackTriggers(for: self) {
-                    try trigger.execute(db)
+                    try SQLite.Sync.Engine.Error.lift { try trigger.execute(db) }
                 }
 
                 for table in tables {
@@ -389,7 +395,7 @@
                 }
             }
 
-            public func start() async throws {
+            public func start() async throws(Error) {
                 try await launch().value
             }
 
@@ -439,7 +445,7 @@
                 }
             }
 
-            private func launch() throws -> Task<Void, Never> {
+            private func launch() throws(Error) -> Task<Void, Never> {
                 guard !isRunning else { return Task {} }
                 observationRegistrar.withMutation(of: self, keyPath: \.isRunning) {
                     engines.withLock {
@@ -469,24 +475,26 @@
                         func open<T>(
                             _: some SQLite.Sync.Table<T>,
                             _ db: borrowing SQLite.Connection
-                        ) throws -> RecordType {
-                            try RecordType(
-                                tableName: schema.name,
-                                schema: sql,
-                                tableInfo: Set(
-                                    SQLite.Pragma.Table.Info<T>
-                                        .select {
-                                            TableInfo.Columns(
-                                                defaultValue: $0.defaultValue,
-                                                isPrimaryKey: $0.isPrimaryKey,
-                                                name: $0.name,
-                                                isNotNull: $0.isNotNull,
-                                                type: $0.type
-                                            )
-                                        }
-                                        .fetch.all(db)
+                        ) throws(Error) -> RecordType {
+                            try SQLite.Sync.Engine.Error.lift {
+                                try RecordType(
+                                    tableName: schema.name,
+                                    schema: sql,
+                                    tableInfo: Set(
+                                        SQLite.Pragma.Table.Info<T>
+                                            .select {
+                                                TableInfo.Columns(
+                                                    defaultValue: $0.defaultValue,
+                                                    isPrimaryKey: $0.isPrimaryKey,
+                                                    name: $0.name,
+                                                    isNotNull: $0.isNotNull,
+                                                    type: $0.type
+                                                )
+                                            }
+                                            .fetch.all(db)
+                                    )
                                 )
-                            )
+                            }
                         }
                         recordTypes.append(try open(table, db))
                     }
@@ -508,23 +516,23 @@
                         previewTimerTask.withLock {
                             $0?.cancel()
                             $0 = Task { @Sendable [weak self, clock = clock] in
-                                do {
+                                do throws(Error) {
                                     while true {
                                         guard let self else { break }
-                                        try await clock.sleep(for: .seconds(1))
+                                        try await SQLite.Sync.Engine.Error.lift { try await clock.sleep(for: .seconds(1)) }
                                         try await sync()
                                     }
-                                } catch is CancellationError {
+                                } catch .cancelled {
                                 } catch {
-                                    self?.surface(Error(error))
+                                    self?.surface(error)
                                 }
                             }
                         }
                     }
                 #endif
                 let startTask = Task<Void, Never> {
-                    do {
-                        guard try await container.accountStatus() == .available
+                    do throws(Error) {
+                        guard try await Error.lift({ try await container.accountStatus() }) == .available
                         else { return }
                         engines.withLock {
                             $0.private?.state.add(pendingDatabaseChanges: [.saveZone(defaultZone)])
@@ -539,7 +547,7 @@
                         )
                         try await cacheUserTables(recordTypes: currentRecordTypes)
                     } catch {
-                        surface(Error(error))
+                        surface(error)
                     }
                 }
                 self.startTask.withLock {
@@ -551,41 +559,45 @@
 
             public func fetch(
                 _ options: CKSyncEngine.FetchChangesOptions = CKSyncEngine.FetchChangesOptions()
-            ) async throws {
+            ) async throws(Error) {
                 await startTask.withLock { $0 }?.value
                 let (privateSyncEngine, sharedSyncEngine) = engines.withLock {
                     ($0.private, $0.shared)
                 }
                 guard let privateSyncEngine, let sharedSyncEngine
                 else { return }
-                async let `private`: Void = privateSyncEngine.fetchChanges(options)
-                async let shared: Void = sharedSyncEngine.fetchChanges(options)
-                _ = try await (`private`, shared)
+                async let `private` = Error.result { try await privateSyncEngine.fetchChanges(options) }
+                async let shared = Error.result { try await sharedSyncEngine.fetchChanges(options) }
+                let results = await (`private`, shared)
+                try results.0.get()
+                try results.1.get()
             }
 
             public func send(
                 _ options: CKSyncEngine.SendChangesOptions = CKSyncEngine.SendChangesOptions()
-            ) async throws {
+            ) async throws(Error) {
                 await startTask.withLock { $0 }?.value
                 let (privateSyncEngine, sharedSyncEngine) = engines.withLock {
                     ($0.private, $0.shared)
                 }
                 guard let privateSyncEngine, let sharedSyncEngine
                 else { return }
-                async let `private`: Void = privateSyncEngine.sendChanges(options)
-                async let shared: Void = sharedSyncEngine.sendChanges(options)
-                _ = try await (`private`, shared)
+                async let `private` = Error.result { try await privateSyncEngine.sendChanges(options) }
+                async let shared = Error.result { try await sharedSyncEngine.sendChanges(options) }
+                let results = await (`private`, shared)
+                try results.0.get()
+                try results.1.get()
             }
 
             public func sync(
                 fetchOptions: CKSyncEngine.FetchChangesOptions = CKSyncEngine.FetchChangesOptions(),
                 sendOptions: CKSyncEngine.SendChangesOptions = CKSyncEngine.SendChangesOptions()
-            ) async throws {
+            ) async throws(Error) {
                 try await send(sendOptions)
                 try await fetch(fetchOptions)
             }
 
-            private func cacheUserTables(recordTypes: [RecordType]) async throws {
+            private func cacheUserTables(recordTypes: [RecordType]) async throws(Error) {
                 try await userDatabase.write { db in
                     try RecordType
                         .upsert { recordTypes.map { RecordType.Draft($0) } }
@@ -596,7 +608,7 @@
             private func uploadRecordsToCloudKit(
                 previousRecordTypeByTableName: [String: RecordType],
                 currentRecordTypeByTableName: [String: RecordType]
-            ) async throws {
+            ) async throws(Error) {
                 try await enqueueLocallyPendingChanges()
                 try await userDatabase.write { db in
                     try PendingRecordZoneChange.delete().execute(db)
@@ -623,7 +635,7 @@
                 }
             }
 
-            private func enqueueLocallyPendingChanges() async throws {
+            private func enqueueLocallyPendingChanges() async throws(Error) {
                 await stoppedSave.withLock { $0 }?.value
                 let pendingRecordZoneChanges = try await metadatabase.read { db in
                     try PendingRecordZoneChange
@@ -645,7 +657,7 @@
                 }
             }
 
-            private func enqueueUnknownRecordsForCloudKit() async throws {
+            private func enqueueUnknownRecordsForCloudKit() async throws(Error) {
                 try await userDatabase.write { db in
                     try $_isSynchronizingChanges.withValue(false) {
                         try SQLite.Sync.Metadata
@@ -659,19 +671,21 @@
             private func uploadRecordsToCloudKit<T>(
                 table: some SQLite.Sync.Table<T>,
                 db: borrowing SQLite.Connection
-            ) throws {
-                try #sql(
-                    """
-                    UPDATE \(T.self) SET \(quote: T.primaryKey.name) = \(quote: T.primaryKey.name)
-                    """
-                )
-                .execute(db)
+            ) throws(Error) {
+                try SQLite.Sync.Engine.Error.lift {
+                    try #sql(
+                        """
+                        UPDATE \(T.self) SET \(quote: T.primaryKey.name) = \(quote: T.primaryKey.name)
+                        """
+                    )
+                    .execute(db)
+                }
             }
 
-            private func uploadRecordsToCloudKit(tableName: String, db: borrowing SQLite.Connection) throws {
+            private func uploadRecordsToCloudKit(tableName: String, db: borrowing SQLite.Connection) throws(Error) {
                 guard let table = self.tablesByName[tableName]
                 else { return }
-                func open<T>(_ table: some SQLite.Sync.Table<T>, _ db: borrowing SQLite.Connection) throws {
+                func open<T>(_ table: some SQLite.Sync.Table<T>, _ db: borrowing SQLite.Connection) throws(Error) {
                     try uploadRecordsToCloudKit(table: table, db: db)
                 }
                 try open(table, db)
@@ -680,7 +694,7 @@
             private func updateLocalFromSchemaChange(
                 previousRecordTypeByTableName: [String: RecordType],
                 currentRecordTypeByTableName: [String: RecordType]
-            ) async throws {
+            ) async throws(Error) {
                 let tablesWithChangedSchemas = currentRecordTypeByTableName.filter { tableName, recordType in
                     previousRecordTypeByTableName[tableName]?.schema != recordType.schema
                 }
@@ -688,7 +702,7 @@
                 for (tableName, currentRecordType) in tablesWithChangedSchemas {
                     guard let table = tablesByName[tableName]
                     else { continue }
-                    func open<T>(_ table: some SQLite.Sync.Table<T>) async throws {
+                    func open<T>(_ table: some SQLite.Sync.Table<T>) async throws(Error) {
                         let previousRecordType = previousRecordTypeByTableName[tableName]
                         let changedColumns = currentRecordType.tableInfo.subtracting(
                             previousRecordType?.tableInfo ?? []
@@ -718,7 +732,7 @@
 
             /// Drops the sync triggers, then every table of the metadatabase, its record of migrations too, and makes
             /// them again.
-            package func tearDown() async throws {
+            package func tearDown() async throws(Error) {
                 try await userDatabase.write { db in
                     for table in tables.reversed() {
                         try table.base
@@ -737,21 +751,21 @@
                     for table in tables where !table.hasPrefix("sqlite_") {
                         try #sql("DROP TABLE \(quote: table)").execute(db)
                     }
-                    try migrate(metadatabase: db)
+                    try prepare(metadatabase: db)
                 }
             }
 
-            public func removeAll() async throws {
+            public func removeAll() async throws(Error) {
                 stop()
                 try await tearDown()
-                do {
+                do throws(Error) {
                     try await userDatabase.write { db in
                         for table in tables {
                             func open<T>(_: some SQLite.Sync.Table<T>, _ db: borrowing SQLite.Connection) {
-                                do {
-                                    try T.delete().execute(db)
+                                do throws(Error) {
+                                    try SQLite.Sync.Engine.Error.lift { try T.delete().execute(db) }
                                 } catch {
-                                    surface(Error(error))
+                                    surface(error)
                                 }
                             }
                             open(table, db)
@@ -759,7 +773,7 @@
                         try self.createTriggers(on: db)
                     }
                 } catch {
-                    surface(Error(error))
+                    surface(error)
                 }
                 try await start()
             }
@@ -815,7 +829,7 @@
 
                 guard isRunning else {
                     saveWhileStopped { [self, changes = oldChanges + newChanges] in
-                        do {
+                        do throws(Error) {
                             try await userDatabase.write { db in
                                 try PendingRecordZoneChange
                                     .insert {
@@ -826,7 +840,7 @@
                                     .execute(db)
                             }
                         } catch {
-                            surface(Error(error))
+                            surface(error)
                         }
                     }
                     return
@@ -843,7 +857,7 @@
 
             @DatabaseFunction(
                 "swiftsqlite_icloud_didDelete",
-                as: ((String, _SystemFieldsRepresentation<CKRecord>?, _SystemFieldsRepresentation<CKShare>?)
+                as: ((String, SQLite.Sync.Archive.System<CKRecord>?, SQLite.Sync.Archive.System<CKShare>?)
                     -> Void).self
             )
             func didDelete(recordName: String, record: CKRecord?, share: CKShare?) {
@@ -861,14 +875,14 @@
                 }
                 guard isRunning else {
                     saveWhileStopped { [self, changes] in
-                        do {
+                        do throws(Error) {
                             try await userDatabase.write { db in
                                 try PendingRecordZoneChange
                                     .insert { changes.map { PendingRecordZoneChange($0) } }
                                     .execute(db)
                             }
                         } catch {
-                            surface(Error(error))
+                            surface(error)
                         }
                     }
                     return
@@ -880,17 +894,19 @@
                 syncEngine?.state.add(pendingRecordZoneChanges: changes)
             }
 
-            package func accept(_ metadata: ShareMetadata) async throws {
+            package func accept(_ metadata: ShareMetadata) async throws(Error) {
                 guard let rootRecordID = metadata.hierarchicalRootRecordID
                 else { preconditionFailure("Attempting to share without root record information.") }
                 let container = type(of: container).createContainer(identifier: metadata.containerIdentifier)
-                _ = try await container.accept(metadata)
-                try await engines.withLock { $0.shared }?.fetchChanges(
-                    CKSyncEngine.FetchChangesOptions(
-                        scope: .zoneIDs([rootRecordID.zoneID]),
-                        operationGroup: nil
+                _ = try await SQLite.Sync.Engine.Error.lift { try await container.accept(metadata) }
+                try await SQLite.Sync.Engine.Error.lift {
+                    try await engines.withLock { $0.shared }?.fetchChanges(
+                        CKSyncEngine.FetchChangesOptions(
+                            scope: .zoneIDs([rootRecordID.zoneID]),
+                            operationGroup: nil
+                        )
                     )
-                )
+                }
             }
 
             @DatabaseFunction("swiftsqlite_icloud_syncEngineIsSynchronizingChanges")
@@ -936,7 +952,7 @@
                 defaultZone: CKRecordZone,
                 privateTables: [any SQLite.Sync.Table],
                 db: borrowing SQLite.Connection
-            ) throws {
+            ) throws(SQLite.Sync.Engine.Error) {
                 let parentForeignKey =
                     foreignKeysByTableName[tableName]?.count == 1
                     ? foreignKeysByTableName[tableName]?.first
@@ -947,7 +963,7 @@
                     defaultZone: defaultZone,
                     privateTables: privateTables
                 ) {
-                    try trigger.execute(db)
+                    try SQLite.Sync.Engine.Error.lift { try trigger.execute(db) }
                 }
             }
 
@@ -955,14 +971,14 @@
                 defaultZone: CKRecordZone,
                 privateTables: [any SQLite.Sync.Table],
                 db: borrowing SQLite.Connection
-            ) throws {
+            ) throws(SQLite.Sync.Engine.Error) {
                 for trigger in metadataTriggers(
                     parentForeignKey: nil,
                     defaultZone: defaultZone,
                     privateTables: privateTables
                 )
                 .reversed() {
-                    try trigger.drop().execute(db)
+                    try SQLite.Sync.Engine.Error.lift { try trigger.drop().execute(db) }
                 }
             }
         }
@@ -1121,7 +1137,7 @@
 
                 return await syncEngine.recordZoneChangeBatch(pendingChanges: changes) { recordID in
                     let metadataAndAllFields: (SQLite.Sync.Metadata, CKRecord?)?
-                    do {
+                    do throws(Error) {
                         metadataAndAllFields = try await metadatabase.read { db in
                             try SQLite.Sync.Metadata
                                 .find(recordID)
@@ -1129,7 +1145,7 @@
                                 .fetch.one(db)
                         }
                     } catch {
-                        surface(Error(error))
+                        surface(error)
                         metadataAndAllFields = nil
                     }
                     guard let (metadata, allFields) = metadataAndAllFields
@@ -1171,7 +1187,7 @@
                     }
                     func open<T>(_: some SQLite.Sync.Table<T>) async -> CKRecord? {
                         nonisolated(unsafe) var row: T.QueryOutput?
-                        do {
+                        do throws(Error) {
                             try await userDatabase.read { db in
                                 unsafe row =
                                     try T
@@ -1182,7 +1198,7 @@
                                     .fetch.one(db)
                             }
                         } catch {
-                            surface(Error(error))
+                            surface(error)
                         }
                         guard let row = unsafe row
                         else {
@@ -1211,14 +1227,14 @@
                             record.parent = nil
                         }
 
-                        do {
+                        do throws(Error) {
                             try record.update(
                                 with: T(queryOutput: row),
                                 userModificationTime: metadata.userModificationTime,
                                 files: files
                             )
                         } catch {
-                            surface(Error(error))
+                            surface(error)
                         }
                         await refreshLastKnownServerRecord(record)
                         sentRecord = recordID
@@ -1253,7 +1269,7 @@
                     var (sharesToDelete, recordsWithRoot): ([CKShare?], [(lastKnownServerRecord: CKRecord?, rootLastKnownServerRecord: CKRecord?)]) =
                         ([], [])
                     if !deletedRecordIDs.isEmpty {
-                        do {
+                        do throws(Error) {
                             (sharesToDelete, recordsWithRoot) = try await metadatabase.read { db in
                                 let sharesToDelete =
                                     try SQLite.Sync.Metadata
@@ -1299,7 +1315,7 @@
                                 return (sharesToDelete, recordsWithRoot)
                             }
                         } catch {
-                            surface(Error(error))
+                            surface(error)
                         }
                     }
 
@@ -1322,7 +1338,7 @@
                 }
 
                 if !deletedRecordIDs.isEmpty {
-                    do {
+                    do throws(Error) {
                         try await userDatabase.write { db in
                             try SQLite.Sync.Metadata
                                 .findAll(deletedRecordIDs)
@@ -1330,7 +1346,7 @@
                                 .execute(db)
                         }
                     } catch {
-                        surface(Error(error))
+                        surface(error)
                     }
                 }
 
@@ -1347,20 +1363,20 @@
                 switch changeType {
                 case .signIn:
                     syncEngine.state.add(pendingDatabaseChanges: [.saveZone(defaultZone)])
-                    do {
+                    do throws(Error) {
                         try await enqueueUnknownRecordsForCloudKit()
                     } catch {
-                        surface(Error(error))
+                        surface(error)
                     }
                     await delegate?.account(changed: changeType, in: self)
 
                 case .signOut, .switchAccounts:
                     guard let delegate
                     else {
-                        do {
+                        do throws(Error) {
                             try await removeAll()
                         } catch {
-                            surface(Error(error))
+                            surface(error)
                         }
                         return
                     }
@@ -1375,7 +1391,7 @@
                 stateSerialization: CKSyncEngine.State.Serialization,
                 syncEngine: any SyncEngineProtocol
             ) async {
-                do {
+                do throws(Error) {
                     try await userDatabase.write { db in
                         try StateSerialization.upsert {
                             StateSerialization.Draft(
@@ -1386,7 +1402,7 @@
                         .execute(db)
                     }
                 } catch {
-                    surface(Error(error))
+                    surface(error)
                 }
             }
 
@@ -1396,7 +1412,7 @@
                 syncEngine: any SyncEngineProtocol
             ) async {
                 let defaultZoneDeleted: Bool
-                do {
+                do throws(Error) {
                     defaultZoneDeleted = try await userDatabase.write { db in
                         var defaultZoneDeleted = false
                         for (zoneID, reason) in deletions {
@@ -1417,20 +1433,22 @@
                         return defaultZoneDeleted
                     }
                 } catch {
-                    surface(Error(error))
+                    surface(error)
                     defaultZoneDeleted = false
                 }
                 if defaultZoneDeleted {
                     syncEngine.state.add(pendingDatabaseChanges: [.saveZone(self.defaultZone)])
                 }
                 @Sendable
-                func deleteRecords(in zoneID: CKRecordZone.ID, db: borrowing SQLite.Connection) throws {
+                func deleteRecords(in zoneID: CKRecordZone.ID, db: borrowing SQLite.Connection) throws(Error) {
                     let recordTypes = Dictionary(
                         grouping:
-                            try SQLite.Sync.Metadata
-                            .where { $0.zoneName.eq(zoneID.zoneName) && $0.ownerName.eq(zoneID.ownerName) }
-                            .select { ($0.recordType, $0.recordPrimaryKey) }
-                            .fetch.all(db),
+                            try SQLite.Sync.Engine.Error.lift {
+                                try SQLite.Sync.Metadata
+                                .where { $0.zoneName.eq(zoneID.zoneName) && $0.ownerName.eq(zoneID.ownerName) }
+                                .select { ($0.recordType, $0.recordPrimaryKey) }
+                                .fetch.all(db)
+                            },
                         by: \.0
                     )
                     .mapValues {
@@ -1443,37 +1461,41 @@
                             _: some SQLite.Sync.Table<T>,
                             _ db: borrowing SQLite.Connection
                         ) {
-                            do {
-                                try T.unscoped.where { #sql("\($0.primaryKey)").in(primaryKeys) }.delete().execute(db)
+                            do throws(Error) {
+                                try SQLite.Sync.Engine.Error.lift { try T.unscoped.where { #sql("\($0.primaryKey)").in(primaryKeys) }.delete().execute(db) }
                             } catch {
-                                surface(Error(error))
+                                surface(error)
                             }
                         }
                         open(table, db)
                     }
                 }
                 @Sendable
-                func uploadRecords(in zoneID: CKRecordZone.ID, db: borrowing SQLite.Connection) throws {
+                func uploadRecords(in zoneID: CKRecordZone.ID, db: borrowing SQLite.Connection) throws(Error) {
                     let recordTypes = Set(
-                        try SQLite.Sync.Metadata
-                            .where(\.hasLastKnownServerRecord)
-                            .select(\.lastKnownServerRecord)
-                            .fetch.all(db)
-                            .compactMap { $0?.recordID.zoneID == zoneID ? $0?.recordType : nil }
+                        try SQLite.Sync.Engine.Error.lift {
+                            try SQLite.Sync.Metadata
+                                .where(\.hasLastKnownServerRecord)
+                                .select(\.lastKnownServerRecord)
+                                .fetch.all(db)
+                                .compactMap { $0?.recordID.zoneID == zoneID ? $0?.recordType : nil }
+                        }
                     )
                     var pendingRecordZoneChanges: [CKSyncEngine.PendingRecordZoneChange] = []
                     for recordType in recordTypes {
                         guard let table = tablesByName[recordType]
                         else { continue }
                         func open<T>(_: some SQLite.Sync.Table<T>, _ db: borrowing SQLite.Connection) {
-                            do {
+                            do throws(Error) {
                                 pendingRecordZoneChanges.append(
-                                    contentsOf: try T.unscoped.select(\._recordName).fetch.all(db).map {
-                                        .saveRecord(CKRecord.ID(recordName: $0, zoneID: zoneID))
+                                    contentsOf: try SQLite.Sync.Engine.Error.lift {
+                                        try T.unscoped.select(\._recordName).fetch.all(db).map {
+                                            .saveRecord(CKRecord.ID(recordName: $0, zoneID: zoneID))
+                                        }
                                     }
                                 )
                             } catch {
-                                surface(Error(error))
+                                surface(error)
                             }
                         }
                         open(table, db)
@@ -1501,7 +1523,7 @@
                 for (recordType, recordIDs) in deletedRecordIDsByRecordType {
                     if let table = tablesByName[recordType] {
                         func open<T>(_: some SQLite.Sync.Table<T>) async {
-                            do {
+                            do throws(Error) {
                                 try await userDatabase.write { db in
                                     try T
                                         .unscoped
@@ -1520,20 +1542,20 @@
                                         .execute(db)
                                 }
                             } catch {
-                                surface(Error(error))
+                                surface(error)
                             }
                         }
                         await open(table)
                     } else if recordType == CKRecord.SystemType.share {
                         for shareRecordID in recordIDs {
-                            do {
+                            do throws(Error) {
                                 try await deleteShare(shareRecordID: shareRecordID)
                             } catch {
-                                surface(Error(error))
+                                surface(error)
                             }
                         }
                     } else {
-                        do {
+                        do throws(Error) {
                             try await userDatabase.write { db in
                                 try SQLite.Sync.Metadata
                                     .findAll(recordIDs)
@@ -1541,13 +1563,13 @@
                                     .execute(db)
                             }
                         } catch {
-                            surface(Error(error))
+                            surface(error)
                         }
                     }
                 }
 
                 let unsyncedRecords: [CKRecord]
-                do {
+                do throws(Error) {
                     var unsyncedRecordIDs = try await userDatabase.write { db in
                         Set(
                             try UnsyncedRecordID.all
@@ -1580,7 +1602,7 @@
                             orderedUnsyncedRecordIDs
                             .dropFirst(start)
                             .prefix(batchSize)
-                        let results = try await syncEngine.database.records(for: Array(recordIDsBatch))
+                        let results = try await SQLite.Sync.Engine.Error.lift { try await syncEngine.database.records(for: Array(recordIDsBatch)) }
                         for (recordID, result) in results {
                             switch result {
                             case .success(let record):
@@ -1598,7 +1620,7 @@
                     }
                     unsyncedRecords = records
                 } catch {
-                    surface(Error(error))
+                    surface(error)
                     unsyncedRecords = []
                 }
 
@@ -1615,7 +1637,7 @@
                     case reference(CKShare.Reference)
                 }
                 let shares: [ShareOrReference]
-                do {
+                do throws(Error) {
                     shares = try await userDatabase.write { db in
                         var shares: [ShareOrReference] = []
                         for record in modifications {
@@ -1631,7 +1653,7 @@
                         return shares
                     }
                 } catch {
-                    surface(Error(error))
+                    surface(error)
                     shares = []
                 }
 
@@ -1640,10 +1662,10 @@
                         group.addTask {
                             switch share {
                             case .share(let share):
-                                do {
+                                do throws(Error) {
                                     try await self.cacheShare(share)
                                 } catch {
-                                    self.surface(Error(error))
+                                    self.surface(error)
                                 }
 
                             case .reference(let shareReference):
@@ -1651,10 +1673,10 @@
                                     let record = try? await syncEngine.database.record(for: shareReference.recordID),
                                     let share = record as? CKShare
                                 else { return }
-                                do {
+                                do throws(Error) {
                                     try await self.cacheShare(share)
                                 } catch {
-                                    self.surface(Error(error))
+                                    self.surface(error)
                                 }
                             }
                         }
@@ -1704,7 +1726,7 @@
                 }
                 for (failedRecord, error) in failedRecordSaves {
                     func clearServerRecord() async {
-                        do {
+                        do throws(Error) {
                             try await userDatabase.write { db in
                                 try SQLite.Sync.Metadata
                                     .find(failedRecord.recordID)
@@ -1712,7 +1734,7 @@
                                     .execute(db)
                             }
                         } catch {
-                            surface(Error(error))
+                            surface(error)
                         }
                     }
 
@@ -1744,7 +1766,7 @@
                         else {
                             continue
                         }
-                        func open<T>(_: some SQLite.Sync.Table<T>) async throws {
+                        func open<T>(_: some SQLite.Sync.Table<T>) async throws(Error) {
                             try await userDatabase.write { db in
                                 try $_isSynchronizingChanges.withValue(false) {
                                     switch foreignKey.onDelete {
@@ -1797,10 +1819,10 @@
                                 }
                             }
                         }
-                        do {
+                        do throws(Error) {
                             try await open(table)
                         } catch {
-                            surface(Error(error))
+                            surface(error)
                         }
 
                     case .permissionFailure:
@@ -1808,13 +1830,13 @@
                             let recordPrimaryKey = failedRecord.recordID.recordPrimaryKey,
                             let table = tablesByName[failedRecord.recordType]
                         else { continue }
-                        func open<T>(_: some SQLite.Sync.Table<T>) async throws {
-                            do {
-                                let serverRecord = try await container.sharedCloudDatabase.record(
-                                    for: failedRecord.recordID
-                                )
+                        func open<T>(_: some SQLite.Sync.Table<T>) async throws(Error) {
+                            do throws(Error) {
+                                let serverRecord = try await Error.lift {
+                                    try await container.sharedCloudDatabase.record(for: failedRecord.recordID)
+                                }
                                 await upsertFromServerRecord(serverRecord, force: true)
-                            } catch let error as CKError where error.code == .unknownItem {
+                            } catch .cloudKit(let error) where error.code == .unknownItem {
                                 try await userDatabase.write { db in
                                     try T
                                         .unscoped
@@ -1824,10 +1846,10 @@
                                 }
                             }
                         }
-                        do {
+                        do throws(Error) {
                             try await open(table)
                         } catch {
-                            surface(Error(error))
+                            surface(error)
                         }
 
                     case .batchRequestFailed:
@@ -1854,7 +1876,7 @@
                 }
 
                 let enqueuedUnsyncedRecordID: Bool
-                do {
+                do throws(Error) {
                     enqueuedUnsyncedRecordID = try await userDatabase.write { db in
                         var enqueuedUnsyncedRecordID = false
                         for (failedRecordID, error) in failedRecordDeletes {
@@ -1894,7 +1916,7 @@
                         return enqueuedUnsyncedRecordID
                     }
                 } catch {
-                    surface(Error(error))
+                    surface(error)
                     enqueuedUnsyncedRecordID = false
                 }
                 if enqueuedUnsyncedRecordID {
@@ -1902,8 +1924,8 @@
                 }
             }
 
-            private func cacheShare(_ share: CKShare) async throws {
-                let metadata = try await container.shareMetadata(for: share, shouldFetchRootRecord: false)
+            private func cacheShare(_ share: CKShare) async throws(Error) {
+                let metadata = try await SQLite.Sync.Engine.Error.lift { try await container.shareMetadata(for: share, shouldFetchRootRecord: false) }
                 guard let rootRecordID = metadata.hierarchicalRootRecordID
                 else { return }
                 try await userDatabase.write { db in
@@ -1914,7 +1936,7 @@
                 }
             }
 
-            func deleteShare(shareRecordID: CKRecord.ID) async throws {
+            func deleteShare(shareRecordID: CKRecord.ID) async throws(Error) {
                 let shareAndRecordNameAndZone = try await metadatabase.read { db in
                     try SQLite.Sync.Metadata
                         .where(\.isShared)
@@ -1928,7 +1950,7 @@
                     recordName: recordName,
                     zoneID: CKRecordZone.ID(zoneName: zoneName, ownerName: ownerName)
                 )
-                let rootRecord = try await container.privateCloudDatabase.record(for: rootRecordID)
+                let rootRecord = try await SQLite.Sync.Engine.Error.lift { try await container.privateCloudDatabase.record(for: rootRecordID) }
                 try await userDatabase.write { db in
                     try SQLite.Sync.Metadata
                         .find(
@@ -1949,12 +1971,12 @@
                 _ serverRecord: CKRecord,
                 force: Bool = false
             ) async {
-                do {
+                do throws(Error) {
                     try await userDatabase.write { db in
                         upsertFromServerRecord(serverRecord, force: force, db: db)
                     }
                 } catch {
-                    surface(Error(error))
+                    surface(error)
                 }
             }
 
@@ -1963,7 +1985,7 @@
                 force: Bool = false,
                 db: borrowing SQLite.Connection
             ) {
-                do {
+                do throws(Error) {
                     guard
                         let recordPrimaryKey = serverRecord.recordID.recordPrimaryKey,
                         serverRecord.encryptedValues[CKRecord.userModificationTimeKey] != nil
@@ -1971,33 +1993,35 @@
                         return
                     }
 
-                    try SQLite.Sync.Metadata.insert {
-                        SQLite.Sync.Metadata(
-                            recordPrimaryKey: recordPrimaryKey,
-                            recordType: serverRecord.recordType,
-                            zoneName: serverRecord.recordID.zoneID.zoneName,
-                            ownerName: serverRecord.recordID.zoneID.ownerName,
-                            parentRecordPrimaryKey: serverRecord.parent?.recordID.recordPrimaryKey,
-                            parentRecordType: serverRecord.parent?.recordID.tableName,
-                            lastKnownServerRecord: serverRecord,
-                            _lastKnownServerRecordAllFields: serverRecord,
-                            share: nil,
-                            userModificationTime: serverRecord.userModificationTime
-                        )
-                    } onConflict: {
-                        ($0.recordPrimaryKey, $0.recordType)
-                    } doUpdate: {
-                        if tablesByName[serverRecord.recordType] == nil {
-                            $0.setLastKnownServerRecord(serverRecord)
-                        } else {
-                            $0.zoneName = serverRecord.recordID.zoneID.zoneName
-                            $0.ownerName = serverRecord.recordID.zoneID.ownerName
+                    try SQLite.Sync.Engine.Error.lift {
+                        try SQLite.Sync.Metadata.insert {
+                            SQLite.Sync.Metadata(
+                                recordPrimaryKey: recordPrimaryKey,
+                                recordType: serverRecord.recordType,
+                                zoneName: serverRecord.recordID.zoneID.zoneName,
+                                ownerName: serverRecord.recordID.zoneID.ownerName,
+                                parentRecordPrimaryKey: serverRecord.parent?.recordID.recordPrimaryKey,
+                                parentRecordType: serverRecord.parent?.recordID.tableName,
+                                lastKnownServerRecord: serverRecord,
+                                _lastKnownServerRecordAllFields: serverRecord,
+                                share: nil,
+                                userModificationTime: serverRecord.userModificationTime
+                            )
+                        } onConflict: {
+                            ($0.recordPrimaryKey, $0.recordType)
+                        } doUpdate: {
+                            if tablesByName[serverRecord.recordType] == nil {
+                                $0.setLastKnownServerRecord(serverRecord)
+                            } else {
+                                $0.zoneName = serverRecord.recordID.zoneID.zoneName
+                                $0.ownerName = serverRecord.recordID.zoneID.ownerName
+                            }
                         }
+                        .execute(db)
                     }
-                    .execute(db)
 
                     guard
-                        let metadata = try SQLite.Sync.Metadata.find(serverRecord.recordID).fetch.one(db),
+                        let metadata = try Error.lift({ try SQLite.Sync.Metadata.find(serverRecord.recordID).fetch.one(db) }),
                         let table = tablesByName[serverRecord.recordType]
                     else {
                         return
@@ -2005,13 +2029,15 @@
 
                     serverRecord.userModificationTime = metadata.userModificationTime
 
-                    func open<T>(_ table: some SQLite.Sync.Table<T>, _ db: borrowing SQLite.Connection) throws {
+                    func open<T>(_ table: some SQLite.Sync.Table<T>, _ db: borrowing SQLite.Connection) throws(Error) {
                         var columnNames: [String] = T.TableColumns.writable.map(\.name)
                         if !force,
                             let allFields = metadata._lastKnownServerRecordAllFields,
-                            let row = try T.unscoped.find(#sql("\(bind: metadata.recordPrimaryKey)")).fetch.one(db)
+                            let row = try Error.lift({
+                                try T.unscoped.find(#sql("\(bind: metadata.recordPrimaryKey)")).fetch.one(db)
+                            })
                         {
-                            do {
+                            do throws(Error) {
                                 try serverRecord.update(
                                     with: allFields,
                                     row: T(queryOutput: row),
@@ -2022,12 +2048,12 @@
                                     files: files
                                 )
                             } catch {
-                                surface(Error(error))
+                                surface(error)
                             }
                         }
 
-                        do {
-                            try $_currentZoneID.withValue(serverRecord.recordID.zoneID) {
+                        let saved: Result<Void, ISO.`9075`.Error> = $_currentZoneID.withValue(serverRecord.recordID.zoneID) {
+                            do throws(ISO.`9075`.Error) {
                                 try #sql(
                                     upsert(
                                         table,
@@ -2037,34 +2063,38 @@
                                     )
                                 )
                                 .execute(db)
+                                try UnsyncedRecordID.find(serverRecord.recordID).delete().execute(db)
+                                try SQLite.Sync.Metadata
+                                    .find(serverRecord.recordID)
+                                    .update { $0.setLastKnownServerRecord(serverRecord) }
+                                    .execute(db)
+                                return .success(())
+                            } catch {
+                                return .failure(error)
                             }
-                            try UnsyncedRecordID.find(serverRecord.recordID).delete().execute(db)
-                            try SQLite.Sync.Metadata
-                                .find(serverRecord.recordID)
-                                .update { $0.setLastKnownServerRecord(serverRecord) }
-                                .execute(db)
-                        } catch {
-                            guard
-                                let error = error as? ISO.`9075`.Error,
-                                SQLite.Error(error).extendedCode == .constraint(.foreign)
+                        }
+                        if case .failure(let error) = saved {
+                            guard SQLite.Error(error).extendedCode == .constraint(.foreign)
                             else {
-                                throw error
+                                throw .database(SQLite.Error(error))
                             }
-                            try UnsyncedRecordID.insert {
-                                UnsyncedRecordID(recordID: serverRecord.recordID)
-                            } onConflictDoUpdate: { _ in
+                            try SQLite.Sync.Engine.Error.lift {
+                                try UnsyncedRecordID.insert {
+                                    UnsyncedRecordID(recordID: serverRecord.recordID)
+                                } onConflictDoUpdate: { _ in
+                                }
+                                .execute(db)
                             }
-                            .execute(db)
                         }
                     }
                     try open(table, db)
                 } catch {
-                    surface(Error(error))
+                    surface(error)
                 }
             }
 
             private func refreshLastKnownServerRecord(_ record: CKRecord) async {
-                do {
+                do throws(Error) {
                     try await userDatabase.write { db in
                         let metadata = try SQLite.Sync.Metadata.find(record.recordID).fetch.one(db)
                         let update =
@@ -2081,7 +2111,7 @@
                         }
                     }
                 } catch {
-                    surface(Error(error))
+                    surface(error)
                 }
             }
 
@@ -2090,7 +2120,7 @@
                 record: CKRecord,
                 columnNames: some Swift.Collection<String>,
                 changedColumnNames: some Swift.Collection<String>
-            ) async throws -> ISO.`9075`.Fragment {
+            ) async throws(Error) -> ISO.`9075`.Fragment {
                 let nonPrimaryKeyChangedColumns =
                     changedColumnNames
                     .filter {
@@ -2106,42 +2136,46 @@
                     record[columnName] is CKAsset
                 }
                 if recordHasAsset {
-                    record = try await container.database(for: record.recordID).record(for: record.recordID)
+                    record = try await SQLite.Sync.Engine.Error.lift { try await container.database(for: record.recordID).record(for: record.recordID) }
                 }
 
                 var query: ISO.`9075`.Fragment = "INSERT INTO \(T.self) ("
                 query.append(columnNames.map { "\(quote: $0)" }.joined(separator: ", "))
                 query.append(") VALUES (")
-                query.append(
-                    try columnNames
-                        .map { columnName in
-                            guard let asset = record[columnName] as? CKAsset else {
-                                return record.encryptedValues[columnName]?.queryFragment ?? "NULL"
-                            }
-                            guard let data = try? asset.fileURL.map({ try files.load($0) })
-                            else { throw Error.assetDataNotFound(column: columnName) }
-                            return [Byte](data).queryFragment
-                        }
-                        .joined(separator: ", ")
-                )
+                for (index, columnName) in columnNames.enumerated() {
+                    if index > 0 { query.append(", ") }
+                    if let asset = record[columnName] as? CKAsset {
+                        query.append([Byte](try data(of: asset, column: columnName)).queryFragment)
+                    } else {
+                        query.append(record.encryptedValues[columnName]?.queryFragment ?? "NULL")
+                    }
+                }
                 query.append(") ON CONFLICT(\(quote: T.primaryKey.name)) DO UPDATE SET ")
                 query.append(" ")
-                query.append(
-                    try nonPrimaryKeyChangedColumns
-                        .map { columnName in
-                            guard let asset = record[columnName] as? CKAsset else {
-                                return """
-                                    \(quote: columnName) = \
-                                    \(record.encryptedValues[columnName]?.queryFragment ?? #""excluded".\#(quote: columnName)"#)
-                                    """
-                            }
-                            guard let data = try? asset.fileURL.map({ try files.load($0) })
-                            else { throw Error.assetDataNotFound(column: columnName) }
-                            return "\(quote: columnName) = \([Byte](data).queryFragment)"
-                        }
-                        .joined(separator: ",")
-                )
+                for (index, columnName) in nonPrimaryKeyChangedColumns.enumerated() {
+                    if index > 0 { query.append(",") }
+                    if let asset = record[columnName] as? CKAsset {
+                        query.append("\(quote: columnName) = \([Byte](try data(of: asset, column: columnName)).queryFragment)")
+                    } else {
+                        query.append(
+                            """
+                            \(quote: columnName) = \
+                            \(record.encryptedValues[columnName]?.queryFragment ?? #""excluded".\#(quote: columnName)"#)
+                            """
+                        )
+                    }
+                }
                 return query
+            }
+
+            /// The bytes of `asset`'s file, for the column it was received in.
+            private func data(of asset: CKAsset, column: String) throws(Error) -> Data {
+                guard let url = asset.fileURL else { throw .assetDataNotFound(column: column) }
+                do throws(Error) {
+                    return try files.load(url)
+                } catch {
+                    throw .assetDataNotFound(column: column)
+                }
             }
         }
 
@@ -2195,12 +2229,12 @@
             package static func metadatabase(
                 databasePath: String,
                 containerIdentifier: String?
-            ) throws -> URL {
+            ) throws(SQLite.Sync.Engine.Error) -> URL {
                 struct InvalidDatabasePath: Swift.Error {}
                 let databasePath = databasePath.isEmpty ? ":memory:" : databasePath
                 guard let databaseURL = URL(string: databasePath)
                 else {
-                    throw InvalidDatabasePath()
+                    throw SQLite.Sync.Engine.Error.underlying(InvalidDatabasePath())
                 }
                 guard !databaseURL.isInMemory
                 else {
@@ -2222,7 +2256,7 @@
             package static func metadatabase(
                 userDatabase: UserDatabase,
                 containerIdentifier: String?
-            ) async throws -> URL {
+            ) async throws(SQLite.Sync.Engine.Error) -> URL {
                 let url = try metadatabase(
                     databasePath: userDatabase.path,
                     containerIdentifier: containerIdentifier
@@ -2273,7 +2307,7 @@
                     throw .connection("Expected to load a database path from the connection, but failed to do so.")
                 }
                 let path: String
-                do {
+                do throws(Error) {
                     path = try URL.metadatabase(
                         databasePath: databasePath,
                         containerIdentifier: containerIdentifier
@@ -2296,21 +2330,21 @@
 
         extension SQLite.Sync.Engine {
 
-            fileprivate func validateSchema() throws {
+            fileprivate func validateSchema() throws(Error) {
                 let tableNames = Set(tables.map { $0.base.tableName })
                 for tableName in tableNames {
                     if tableName.contains(":") {
-                        throw SQLite.Sync.Engine.Schema.Error(
+                        throw SQLite.Sync.Engine.Error.schema(SQLite.Sync.Engine.Schema.Error(
                             reason: .invalidTableName(tableName),
                             debugDescription: "Table name contains invalid character ':'"
-                        )
+                        ))
                     }
                 }
                 try userDatabase.read { db in
                     for (tableName, foreignKeys) in foreignKeysByTableName {
                         let invalidForeignKey = foreignKeys.first(where: { tablesByName[$0.table] == nil })
                         if let invalidForeignKey {
-                            throw SQLite.Sync.Engine.Schema.Error(
+                            throw SQLite.Sync.Engine.Error.schema(SQLite.Sync.Engine.Schema.Error(
                                 reason: .invalidForeignKey(invalidForeignKey),
                                 debugDescription: """
                                     Foreign key \
@@ -2319,36 +2353,38 @@
                                     synchronized. Update 'SQLite.Sync.Engine.init' to synchronize \
                                     \(invalidForeignKey.table.debugDescription).
                                     """
-                            )
+                            ))
                         }
 
                         if foreignKeys.count == 1,
                             let foreignKey = foreignKeys.first,
                             [.restrict, .noAction].contains(foreignKey.onDelete)
                         {
-                            throw SQLite.Sync.Engine.Schema.Error(
+                            throw SQLite.Sync.Engine.Error.schema(SQLite.Sync.Engine.Schema.Error(
                                 reason: .invalidForeignKeyAction(foreignKey),
                                 debugDescription: """
                                     Foreign key \(tableName.debugDescription).\(foreignKey.from.debugDescription) \
                                     action not supported. Must be 'CASCADE', 'SET DEFAULT' or 'SET NULL'.
                                     """
-                            )
+                            ))
                         }
                     }
 
                     for table in tables {
-                        func open<T>(_: some SQLite.Sync.Table<T>, _ db: borrowing SQLite.Connection) throws {
-                            let columnsWithUniqueConstraints = try SQLite.Pragma.Index.List<T>
-                                .where { $0.isUnique && $0.origin.neq("pk") }
-                                .select(\.name)
-                                .fetch.all(db)
+                        func open<T>(_: some SQLite.Sync.Table<T>, _ db: borrowing SQLite.Connection) throws(Error) {
+                            let columnsWithUniqueConstraints = try SQLite.Sync.Engine.Error.lift {
+                                try SQLite.Pragma.Index.List<T>
+                                    .where { $0.isUnique && $0.origin.neq("pk") }
+                                    .select(\.name)
+                                    .fetch.all(db)
+                            }
                             if !columnsWithUniqueConstraints.isEmpty {
-                                throw SQLite.Sync.Engine.Schema.Error(
+                                throw SQLite.Sync.Engine.Error.schema(SQLite.Sync.Engine.Schema.Error(
                                     reason: .uniquenessConstraint,
                                     debugDescription: """
                                         Uniqueness constraints are not supported for synchronized tables.
                                         """
-                                )
+                                ))
                             }
                         }
                         try open(table, db)
@@ -2368,16 +2404,18 @@
             userDatabase: UserDatabase,
             tables: [any SQLite.Sync.Table],
             tablesByName: [String: any SQLite.Sync.Table]
-        ) throws -> [String: Int] {
+        ) throws(SQLite.Sync.Engine.Error) -> [String: Int] {
             let referencedTablesByTable = try userDatabase.read { db in
                 var dependencies: OrderedDictionary<HashableSynchronizedTable, [any SQLite.Sync.Table]> =
                     [:]
                 for table in tables {
-                    func open<T>(_: some SQLite.Sync.Table<T>, _ db: borrowing SQLite.Connection) throws -> [String] {
-                        try SQLite.Pragma.Foreign.Key.List<T>
-                            .order(by: \.table)
-                            .select(\.table)
-                            .fetch.all(db)
+                    func open<T>(_: some SQLite.Sync.Table<T>, _ db: borrowing SQLite.Connection) throws(SQLite.Sync.Engine.Error) -> [String] {
+                        try SQLite.Sync.Engine.Error.lift {
+                            try SQLite.Pragma.Foreign.Key.List<T>
+                                .order(by: \.table)
+                                .select(\.table)
+                                .fetch.all(db)
+                        }
                     }
                     let toTables = try open(table, db)
                     for toTable in toTables {
@@ -2397,17 +2435,17 @@
             }
             return result
 
-            func visit(table: HashableSynchronizedTable) throws {
+            func visit(table: HashableSynchronizedTable) throws(SQLite.Sync.Engine.Error) {
                 guard !visited.contains(table)
                 else { return }
                 guard !marked.contains(table)
                 else {
-                    throw SQLite.Sync.Engine.Schema.Error(
+                    throw SQLite.Sync.Engine.Error.schema(SQLite.Sync.Engine.Schema.Error(
                         reason: .cycleDetected,
                         debugDescription: """
                             Cycles are not currently permitted in schemas, e.g. a table that references itself.
                             """
-                    )
+                    ))
                 }
 
                 marked.insert(table)

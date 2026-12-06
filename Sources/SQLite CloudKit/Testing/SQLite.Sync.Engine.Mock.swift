@@ -69,7 +69,7 @@
                 defaultZone: CKRecordZone = CKRecordZone(zoneName: "org.swift-institute.SQLite.defaultZone"),
                 delegate: (any SQLite.Sync.Engine.Delegate)? = nil,
                 now: @escaping @Sendable () -> Date = Date.init
-            ) async throws
+            ) async throws(SQLite.Sync.Engine.Error)
             where
                 repeat (each T1).PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
                 repeat (each T1).TableColumns.PrimaryColumn: SQL.Columns.Writable,

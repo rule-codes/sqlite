@@ -86,15 +86,15 @@
                 /// The last known `CKRecord` received from the server.
                 ///
                 /// This record holds only the fields that are archived when using `encodeSystemFields(with:)`.
-                @Column(as: _SystemFieldsRepresentation<CKRecord>?.self)
+                @Column(as: SQLite.Sync.Archive.System<CKRecord>?.self)
                 public let lastKnownServerRecord: CKRecord?
 
                 /// The last known `CKRecord` received from the server with all fields archived.
-                @Column(as: _AllFieldsRepresentation<CKRecord>?.self)
+                @Column(as: SQLite.Sync.Archive.All<CKRecord>?.self)
                 public let _lastKnownServerRecordAllFields: CKRecord?
 
                 /// The `CKShare` associated with this record, if it is shared.
-                @Column(as: _SystemFieldsRepresentation<CKShare>?.self)
+                @Column(as: SQLite.Sync.Archive.System<CKShare>?.self)
                 public let share: CKShare?
 
                 /// Determines if the metadata has been "soft" deleted. It will be fully deleted once the

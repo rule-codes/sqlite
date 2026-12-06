@@ -52,20 +52,13 @@
                 }
             )
             await snapshot(as: .state) {
-                error.localizedDescription
-            } matches: {
-                """
-                "Could not synchronize data with iCloud."
-                """
-            }
-            await snapshot(as: .state) {
                 error
             } matches: {
                 #"""
-                Error(
+                .schema(Error(
                   reason: .invalidTableName("invalid:table"),
                   debugDescription: "Table name contains invalid character \':\'"
-                )
+                ))
                 """#
             }
         }
@@ -106,17 +99,10 @@
                 }
             )
             await snapshot(as: .state) {
-                error.localizedDescription
-            } matches: {
-                """
-                "Could not synchronize data with iCloud."
-                """
-            }
-            await snapshot(as: .state) {
                 error
             } matches: {
                 #"""
-                Error(
+                .schema(Error(
                   reason: .invalidForeignKeyAction(ForeignKey(
                     table: "parents",
                     from: "parentID",
@@ -126,7 +112,7 @@
                     isNotNull: false
                   )),
                   debugDescription: "Foreign key \"childs\".\"parentID\" action not supported. Must be \'CASCADE\', \'SET DEFAULT\' or \'SET NULL\'."
-                )
+                ))
                 """#
             }
         }
@@ -167,17 +153,10 @@
                 }
             )
             await snapshot(as: .state) {
-                error.localizedDescription
-            } matches: {
-                """
-                "Could not synchronize data with iCloud."
-                """
-            }
-            await snapshot(as: .state) {
                 error
             } matches: {
                 #"""
-                Error(
+                .schema(Error(
                   reason: .invalidForeignKeyAction(ForeignKey(
                     table: "parents",
                     from: "parentID",
@@ -187,7 +166,7 @@
                     isNotNull: false
                   )),
                   debugDescription: "Foreign key \"childs\".\"parentID\" action not supported. Must be \'CASCADE\', \'SET DEFAULT\' or \'SET NULL\'."
-                )
+                ))
                 """#
             }
         }
@@ -227,17 +206,10 @@
                 }
             )
             await snapshot(as: .state) {
-                error.localizedDescription
-            } matches: {
-                """
-                "Could not synchronize data with iCloud."
-                """
-            }
-            await snapshot(as: .state) {
                 error
             } matches: {
                 #"""
-                Error(
+                .schema(Error(
                   reason: .invalidForeignKey(ForeignKey(
                     table: "parents",
                     from: "parentID",
@@ -247,7 +219,7 @@
                     isNotNull: false
                   )),
                   debugDescription: "Foreign key \"childs\".\"parentID\" references table \"parents\" that is not synchronized. Update \'SQLite.Sync.Engine.init\' to synchronize \"parents\"."
-                )
+                ))
                 """#
             }
         }
@@ -330,20 +302,13 @@
                 }
             )
             await snapshot(as: .state) {
-                error.localizedDescription
-            } matches: {
-                """
-                "Could not synchronize data with iCloud."
-                """
-            }
-            await snapshot(as: .state) {
                 error
             } matches: {
                 """
-                Error(
+                .schema(Error(
                   reason: .uniquenessConstraint,
                   debugDescription: "Uniqueness constraints are not supported for synchronized tables."
-                )
+                ))
                 """
             }
         }
@@ -375,20 +340,13 @@
                 }
             )
             await snapshot(as: .state) {
-                error.localizedDescription
-            } matches: {
-                """
-                "Could not synchronize data with iCloud."
-                """
-            }
-            await snapshot(as: .state) {
                 error
             } matches: {
                 """
-                Error(
+                .schema(Error(
                   reason: .cycleDetected,
                   debugDescription: "Cycles are not currently permitted in schemas, e.g. a table that references itself."
-                )
+                ))
                 """
             }
         }

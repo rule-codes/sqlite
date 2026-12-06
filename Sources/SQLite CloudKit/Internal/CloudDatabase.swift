@@ -5,26 +5,38 @@
         package protocol CloudDatabase: AnyObject, Hashable, Sendable {
             var databaseScope: CKDatabase.Scope { get }
 
+            // swift-linter:disable:next untyped throws
+            // REASON: CKDatabase witnesses this requirement with its own method, which throws CloudKit's errors untyped.
             func record(for recordID: CKRecord.ID) async throws -> CKRecord
 
             func records(
                 for ids: [CKRecord.ID],
                 desiredKeys: [CKRecord.FieldKey]?
+            // swift-linter:disable:next untyped throws
+            // REASON: CKDatabase witnesses this requirement with its own method, which throws CloudKit's errors untyped.
             ) async throws -> [CKRecord.ID: Result<CKRecord, any Swift.Error>]
 
+            // swift-linter:disable:next compound identifier
+            // REASON: the name of CKDatabase's own method, which witnesses this requirement.
             func modifyRecords(
                 saving recordsToSave: [CKRecord],
                 deleting recordIDsToDelete: [CKRecord.ID],
                 savePolicy: CKModifyRecordsOperation.RecordSavePolicy,
                 atomically: Bool
+            // swift-linter:disable:next untyped throws
+            // REASON: CKDatabase witnesses this requirement with its own method, which throws CloudKit's errors untyped.
             ) async throws -> (
                 saveResults: [CKRecord.ID: Result<CKRecord, any Swift.Error>],
                 deleteResults: [CKRecord.ID: Result<Void, any Swift.Error>]
             )
 
+            // swift-linter:disable:next compound identifier
+            // REASON: the name of CKDatabase's own method, which witnesses this requirement.
             func modifyRecordZones(
                 saving recordZonesToSave: [CKRecordZone],
                 deleting recordZoneIDsToDelete: [CKRecordZone.ID]
+            // swift-linter:disable:next untyped throws
+            // REASON: CKDatabase witnesses this requirement with its own method, which throws CloudKit's errors untyped.
             ) async throws -> (
                 saveResults: [CKRecordZone.ID: Result<CKRecordZone, any Swift.Error>],
                 deleteResults: [CKRecordZone.ID: Result<Void, any Swift.Error>]
@@ -32,9 +44,13 @@
         }
 
         extension CloudDatabase {
+            // swift-linter:disable:next compound identifier
+            // REASON: the name of CKDatabase's own method, which witnesses this requirement.
             func modifyRecords(
                 saving recordsToSave: [CKRecord],
                 deleting recordIDsToDelete: [CKRecord.ID]
+            // swift-linter:disable:next untyped throws
+            // REASON: the defaults of CKDatabase's own method, which a protocol requirement cannot declare; it throws what that method throws.
             ) async throws -> (
                 saveResults: [CKRecord.ID: Result<CKRecord, any Swift.Error>],
                 deleteResults: [CKRecord.ID: Result<Void, any Swift.Error>]
@@ -49,75 +65,14 @@
 
             package func records(
                 for ids: [CKRecord.ID]
+            // swift-linter:disable:next untyped throws
+            // REASON: the defaults of CKDatabase's own method, which a protocol requirement cannot declare; it throws what that method throws.
             ) async throws -> [CKRecord.ID: Result<CKRecord, any Swift.Error>] {
                 try await records(for: ids, desiredKeys: nil)
             }
         }
 
         extension CKDatabase: CloudDatabase {}
-
-        final class AnyCloudDatabase: CloudDatabase {
-            let rawValue: any CloudDatabase
-            init(_ rawValue: some CloudDatabase) {
-                self.rawValue = rawValue
-            }
-        }
-
-        extension AnyCloudDatabase {
-
-            var databaseScope: CKDatabase.Scope {
-                rawValue.databaseScope
-            }
-
-            func record(for recordID: CKRecord.ID) async throws -> CKRecord {
-                try await rawValue.record(for: recordID)
-            }
-
-            func records(
-                for ids: [CKRecord.ID],
-                desiredKeys: [CKRecord.FieldKey]?
-            ) async throws -> [CKRecord.ID: Result<CKRecord, any Swift.Error>] {
-                try await rawValue.records(for: ids)
-            }
-
-            func modifyRecords(
-                saving recordsToSave: [CKRecord],
-                deleting recordIDsToDelete: [CKRecord.ID],
-                savePolicy: CKModifyRecordsOperation.RecordSavePolicy,
-                atomically: Bool
-            ) async throws -> (
-                saveResults: [CKRecord.ID: Result<CKRecord, any Swift.Error>],
-                deleteResults: [CKRecord.ID: Result<Void, any Swift.Error>]
-            ) {
-                try await rawValue.modifyRecords(
-                    saving: recordsToSave,
-                    deleting: recordIDsToDelete,
-                    savePolicy: savePolicy,
-                    atomically: atomically
-                )
-            }
-
-            func modifyRecordZones(
-                saving recordZonesToSave: [CKRecordZone],
-                deleting recordZoneIDsToDelete: [CKRecordZone.ID]
-            ) async throws -> (
-                saveResults: [CKRecordZone.ID: Result<CKRecordZone, any Swift.Error>],
-                deleteResults: [CKRecordZone.ID: Result<Void, any Swift.Error>]
-            ) {
-                try await rawValue.modifyRecordZones(
-                    saving: recordZonesToSave,
-                    deleting: recordZoneIDsToDelete
-                )
-            }
-
-            static func == (lhs: AnyCloudDatabase, rhs: AnyCloudDatabase) -> Bool {
-                lhs.rawValue === rhs.rawValue
-            }
-
-            func hash(into hasher: inout Hasher) {
-                hasher.combine(ObjectIdentifier(rawValue))
-            }
-        }
     #endif
 
 #endif

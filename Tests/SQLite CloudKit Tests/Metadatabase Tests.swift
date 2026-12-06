@@ -36,7 +36,7 @@
                 context: .test
             )
             try await metadatabase.write { db in
-                try migrate(metadatabase: db)
+                try prepare(metadatabase: db)
                 try #sql(
                     """
                     INSERT INTO "swiftsqlite_icloud_metadata"
@@ -53,7 +53,7 @@
             }
 
             let counts = try await metadatabase.write { db in
-                try migrate(metadatabase: db)
+                try prepare(metadatabase: db)
                 return [
                     try #sql(#"SELECT count(*) FROM "swiftsqlite_icloud_metadata""#, as: Int.self).fetch.one(db),
                     try #sql(#"SELECT count(*) FROM "grdb_migrations""#, as: Int.self).fetch.one(db),

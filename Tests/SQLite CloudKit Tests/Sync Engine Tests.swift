@@ -98,13 +98,13 @@
                     error
                 } matches: {
                     """
-                    InMemoryDatabase()
+                    .underlying(InMemoryDatabase())
                     """
                 }
             }
 
             @Test func `a metadatabase attached for another container is a schema error`() async throws {
-                let error = await #expect(throws: SQLite.Sync.Engine.Schema.Error.self) {
+                let failure = await #expect(throws: SQLite.Sync.Engine.Error.self) {
                     var configuration = SQLite.Configuration()
                     configuration.prepare { (db: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in
                         try db.attach(metadatabaseOf: "iCloud.org.swiftinstitute")
@@ -125,8 +125,12 @@
                     )
                 }
 
+                guard case .schema(let error)? = failure else {
+                    Issue.record("expected a schema error, got \(String(describing: failure))")
+                    return
+                }
                 #expect(
-                    error?.debugDescription == """
+                    error.debugDescription == """
                         Metadatabase attached in 'prepareDatabase' does not match metadatabase prepared in \
                         'SQLite.Sync.Engine.init'. Are different CloudKit container identifiers being provided?
                         """
