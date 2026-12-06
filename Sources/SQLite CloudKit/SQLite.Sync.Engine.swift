@@ -15,10 +15,6 @@
         public import ISO_9075_Call_Level_Interface
         import Path
 
-        #if canImport(UIKit)
-            import UIKit
-        #endif
-
         extension SQLite.Sync {
             public final class Engine: Observable, Sendable {
                 package let userDatabase: UserDatabase
@@ -39,13 +35,13 @@
                         -> (private: any SyncEngineProtocol, shared: any SyncEngineProtocol)
                 package let container: any CloudContainer
                 public let context: Context
-                let notificationCenter: NotificationCenter
                 let files: any SQLite.Sync.Files
                 let now: @Sendable () -> Date
                 let uuid: @Sendable () -> IETF.RFC.`4122`.UUID
                 let clock: any Clock<Duration>
                 private let observationRegistrar = ObservationRegistrar()
-                private let notificationsObserver = Mutex<(any NSObjectProtocol)?>(nil)
+                /// Ends the engine's observation of the app's lifecycle, if it has one.
+                package let observer = Mutex<(@Sendable () -> Void)?>(nil)
                 private let activityCounts = Mutex(ActivityCounts())
                 private let startTask = Mutex<Task<Void, Never>?>(nil)
                 /// The last save of a change that was made while the engine was stopped. A change is made inside a write,
@@ -69,12 +65,11 @@
                     startImmediately: Bool? = nil,
                     delegate: (any SQLite.Sync.Engine.Delegate)? = nil,
                     logger: Logger = Logger(subsystem: "org.swift-institute.SQLite", category: "CloudKit"),
-                    context: Context = .live,
-                    notificationCenter: NotificationCenter = .default,
                     files: some SQLite.Sync.Files = SQLite.Sync.Disk(),
                     now: @escaping @Sendable () -> Date = Date.init,
                     uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = IETF.RFC.`4122`.UUID.random,
-                    clock: some Clock<Duration> = ContinuousClock()
+                    clock: some Clock<Duration> = ContinuousClock(),
+                    context: Context = .live
                 ) async throws(Error)
                 where
                     repeat (each T1).PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
@@ -129,12 +124,11 @@
                             delegate: delegate,
                             tables: allTables,
                             privateTables: allPrivateTables,
-                            context: context,
-                            notificationCenter: notificationCenter,
                             files: files,
                             now: now,
                             uuid: uuid,
-                            clock: clock
+                            clock: clock,
+                            context: context
                         )
                         try await install()
                         if startImmediately ?? (context != .test) {
@@ -156,6 +150,8 @@
                                 private: CKSyncEngine(
                                     CKSyncEngine.Configuration(
                                         database: container.privateCloudDatabase,
+                                        // swift-linter:disable:next try optional
+                                        // REASON: a state that cannot be read starts the engine without one, as on a first launch.
                                         stateSerialization: try? metadatabase.read { db in
                                             try StateSerialization
                                                 .find(#bind(.private))
@@ -168,6 +164,8 @@
                                 shared: CKSyncEngine(
                                     CKSyncEngine.Configuration(
                                         database: container.sharedCloudDatabase,
+                                        // swift-linter:disable:next try optional
+                                        // REASON: a state that cannot be read starts the engine without one, as on a first launch.
                                         stateSerialization: try? metadatabase.read { db in
                                             try StateSerialization
                                                 .find(#bind(.shared))
@@ -184,12 +182,11 @@
                         delegate: delegate,
                         tables: allTables,
                         privateTables: allPrivateTables,
-                        context: context,
-                        notificationCenter: notificationCenter,
                         files: files,
                         now: now,
                         uuid: uuid,
-                        clock: clock
+                        clock: clock,
+                        context: context
                     )
                     try await install()
                     if startImmediately ?? (context != .test) {
@@ -212,12 +209,11 @@
                     delegate: (any SQLite.Sync.Engine.Delegate)?,
                     tables: [any SQLite.Sync.Table],
                     privateTables: [any SQLite.Sync.Table] = [],
-                    context: Context = .live,
-                    notificationCenter: NotificationCenter = .default,
                     files: some SQLite.Sync.Files = SQLite.Sync.Disk(),
                     now: @escaping @Sendable () -> Date = Date.init,
                     uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = IETF.RFC.`4122`.UUID.random,
-                    clock: some Clock<Duration> = ContinuousClock()
+                    clock: some Clock<Duration> = ContinuousClock(),
+                    context: Context = .live
                 ) async throws(Error) {
                     let allTables = OrderedSet((tables + privateTables).map(HashableSynchronizedTable.init))
                         .map(\.type)
@@ -264,7 +260,6 @@
                     self.userDatabase = userDatabase
                     self.logger = logger
                     self.context = context
-                    self.notificationCenter = notificationCenter
                     self.files = files
                     self.now = now
                     self.uuid = uuid
@@ -292,33 +287,11 @@
                         tables: allTables,
                         tablesByName: tablesByName
                     )
-                    #if os(iOS)
-                        notificationsObserver.withLock {
-                            $0 = notificationCenter.addObserver(
-                                forName: UIApplication.willResignActiveNotification,
-                                object: nil,
-                                queue: nil
-                            ) { [weak self] _ in
-                                _ = Task { @MainActor [weak self] in
-                                    let taskIdentifier = UIApplication.shared.beginBackgroundTask()
-                                    defer { UIApplication.shared.endBackgroundTask(taskIdentifier) }
-                                    let (privateSyncEngine, sharedSyncEngine) =
-                                        self?.engines.withLock { ($0.private, $0.shared) } ?? (nil, nil)
-                                    try await privateSyncEngine?.sendChanges(CKSyncEngine.SendChangesOptions())
-                                    try await sharedSyncEngine?.sendChanges(CKSyncEngine.SendChangesOptions())
-                                }
-                            }
-                        }
-                    #endif
                     try validateSchema()
                 }
 
                 deinit {
-                    notificationsObserver.withLock {
-                        guard let observer = $0
-                        else { return }
-                        notificationCenter.removeObserver(observer)
-                    }
+                    observer.withLock { $0?() }
                 }
             }
         }
@@ -443,7 +416,7 @@
                 return _lastError.withLock { $0 }
             }
 
-            func surface(_ error: SQLite.Sync.Engine.Error) {
+            package func surface(_ error: SQLite.Sync.Engine.Error) {
                 logger.error("SQLite CloudKit Failure: \(String(describing: error))")
                 observationRegistrar.withMutation(of: self, keyPath: \.lastError) {
                     _lastError.withLock { $0 = error }
@@ -1079,15 +1052,15 @@
             ) async -> CKSyncEngine.RecordZoneChangeBatch? {
                 await nextRecordZoneChangeBatch(
                     reason: context.reason,
-                    options: context.options,
-                    syncEngine: syncEngine
+                    syncEngine: syncEngine,
+                    options: context.options
                 )
             }
 
             package func nextRecordZoneChangeBatch(
                 reason: CKSyncEngine.SyncReason = .scheduled,
-                options: CKSyncEngine.SendChangesOptions = CKSyncEngine.SendChangesOptions(scope: .all),
-                syncEngine: some SyncEngineProtocol
+                syncEngine: some SyncEngineProtocol,
+                options: CKSyncEngine.SendChangesOptions = CKSyncEngine.SendChangesOptions(scope: .all)
             ) async -> CKSyncEngine.RecordZoneChangeBatch? {
                 var changes = await pendingRecordZoneChanges(options: options, syncEngine: syncEngine)
                 guard !changes.isEmpty
@@ -1191,6 +1164,7 @@
                         return nil
                     }
                     func open<T>(_: some SQLite.Sync.Table<T>) async -> CKRecord? {
+                        // SAFETY: the read's closure is the only writer, and it finishes before `row` is read.
                         nonisolated(unsafe) var row: T.QueryOutput?
                         do throws(Error) {
                             try await userDatabase.read { db in
@@ -1671,6 +1645,8 @@
 
                             case .reference(let shareReference):
                                 guard
+                                    // swift-linter:disable:next try optional
+                                    // REASON: a share whose record cannot be fetched is left as it is; the next fetch brings it.
                                     let record = try? await syncEngine.database.record(for: shareReference.recordID),
                                     let share = record as? CKShare
                                 else { return }
@@ -2507,6 +2483,8 @@
                         guard let asset = record[columnName] as? CKAsset else {
                             return record.encryptedValues[columnName]?.queryFragment ?? "NULL"
                         }
+                        // swift-linter:disable:next try optional
+                        // REASON: an asset whose file cannot be loaded binds NULL, as a missing asset does.
                         return (try? asset.fileURL.map { try files.load($0) })
                             .map { [Byte]($0).queryFragment } ?? "NULL"
                     }

@@ -88,7 +88,7 @@
             ) async {
                 switch changeType {
                 case .signOut, .switchAccounts:
-                    do {
+                    do throws(SQLite.Sync.Engine.Error) {
                         try await syncEngine.removeAll()
                     } catch {
                         syncEngine.surface(SQLite.Sync.Engine.Error(error))

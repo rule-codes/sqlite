@@ -5,6 +5,7 @@
         public import SQL
         import IETF_RFC_4122
         import Time
+        import Time_Foundation_Integration
         package import SQLite_SQL
 
         extension CKRecord {
@@ -181,21 +182,21 @@
                 for column in row.writableBindings {
                     func open(_ column: (name: String, binding: ISO.`9075`.Value)) {
                         let key = column.name
-                        let didSet: Bool
-                        if let value = other[key] as? CKAsset {
-                            didSet = set(
-                                asset: value,
-                                forKey: key,
-                                at: other.encryptedValues[at: key],
-                                files: files
-                            )
-                        } else if let value = other.encryptedValues[key] as? any EquatableCKRecordValueProtocol {
-                            didSet = set(value, forKey: key, at: other.encryptedValues[at: key])
-                        } else if other.encryptedValues[key] == nil {
-                            didSet = remove(forKey: key, at: other.encryptedValues[at: key])
-                        } else {
-                            didSet = false
-                        }
+                        let didSet =
+                            if let value = other[key] as? CKAsset {
+                                set(
+                                    asset: value,
+                                    forKey: key,
+                                    at: other.encryptedValues[at: key],
+                                    files: files
+                                )
+                            } else if let value = other.encryptedValues[key] as? any EquatableCKRecordValueProtocol {
+                                set(value, forKey: key, at: other.encryptedValues[at: key])
+                            } else if other.encryptedValues[key] == nil {
+                                remove(forKey: key, at: other.encryptedValues[at: key])
+                            } else {
+                                false
+                            }
                         var isRowValueModified: Bool {
                             switch column.binding {
                             case .blob(let value):

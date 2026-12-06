@@ -63,6 +63,8 @@
                 filePath: StaticString = #filePath,
                 line: UInt = #line,
                 column: UInt = #column
+                    // swift-linter:disable:next untyped throws
+                    // REASON: the helper drives the sync engine protocol's methods, which throw CloudKit's errors untyped.
             ) async throws -> SendRecordsCallback {
                 let syncEngine = mock(for: scope)
                 precondition(
@@ -77,7 +79,6 @@
 
                 var batch = await nextRecordZoneChangeBatch(
                     reason: .scheduled,
-                    options: options,
                     syncEngine: {
                         switch scope {
                         case .private:
@@ -96,7 +97,8 @@
                             // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
                             fatalError("Unknown database scope not supported in tests.")
                         }
-                    }()
+                    }(),
+                    options: options
                 )
                 if let forceAtomicByZone {
                     batch?.atomicByZone = forceAtomicByZone
@@ -184,6 +186,8 @@
                 filePath: StaticString = #filePath,
                 line: UInt = #line,
                 column: UInt = #column
+                    // swift-linter:disable:next untyped throws
+                    // REASON: the helper drives the sync engine protocol's methods, which throw CloudKit's errors untyped.
             ) async throws {
                 try await send(
                     options: options,
@@ -203,6 +207,8 @@
                 filePath: StaticString = #filePath,
                 line: UInt = #line,
                 column: UInt = #column
+                    // swift-linter:disable:next untyped throws
+                    // REASON: the helper drives the sync engine protocol's methods, which throw CloudKit's errors untyped.
             ) async throws {
                 let syncEngine = mock(for: scope)
                 precondition(

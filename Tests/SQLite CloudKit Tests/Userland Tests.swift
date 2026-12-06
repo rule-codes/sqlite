@@ -19,8 +19,8 @@
                 Beta.self,
                 Gamma.self,
                 containerIdentifier: "tests",
-                context: .test,
-                now: { Date(timeIntervalSince1970: 1) }
+                now: { Date(timeIntervalSince1970: 1) },
+                context: .test
             )
 
             do {

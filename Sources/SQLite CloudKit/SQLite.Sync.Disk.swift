@@ -30,6 +30,8 @@
 
             /// The digest of the file at `url`, read a megabyte at a time, or nil when it cannot be read.
             public func sha256(of url: URL) -> Data? {
+                // swift-linter:disable:next try optional
+                // REASON: a file that cannot be opened has no hash, which this method returns as nil.
                 guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
                 defer { try? handle.close() }
                 var hasher = SHA256()

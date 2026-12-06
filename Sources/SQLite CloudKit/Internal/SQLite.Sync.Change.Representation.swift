@@ -46,7 +46,7 @@
                     "\(bytes.count) bytes as a pending record zone change"
                 )
                 let coder: NSKeyedUnarchiver
-                do throws(any Swift.Error) {
+                do {
                     coder = try NSKeyedUnarchiver(forReadingFrom: Data(bytes))
                 } catch {
                     throw corrupted

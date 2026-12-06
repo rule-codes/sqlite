@@ -17,6 +17,7 @@ let package = Package(
         .library(name: "SQLite", targets: ["SQLite"]),
         .library(name: "SQLite SwiftUI", targets: ["SQLite SwiftUI"]),
         .library(name: "SQLite CloudKit", targets: ["SQLite CloudKit"]),
+        .library(name: "SQLite CloudKit UIKit", targets: ["SQLite CloudKit UIKit"]),
         .library(name: "SQLite Test Support", targets: ["SQLite Test Support"]),
     ],
     traits: [
@@ -124,11 +125,19 @@ let package = Package(
                 .product(name: "Path", package: "path"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Time", package: "time"),
+                .product(name: "Time Foundation Integration", package: "time"),
                 .product(name: "IETF RFC 4122", package: "ietf-rfc-4122"),
                 .product(name: "OrderedCollections", package: "swift-collections"),
                 .product(name: "Tagged", package: "tagged"),
             ],
             path: "Sources/SQLite CloudKit"
+        ),
+        .target(
+            name: "SQLite CloudKit UIKit",
+            dependencies: [
+                .target(name: "SQLite CloudKit")
+            ],
+            path: "Sources/SQLite CloudKit UIKit"
         ),
         .macro(
             name: "SQLite Macros Implementation",
@@ -190,6 +199,7 @@ let package = Package(
                 .target(name: "SQLite"),
                 .product(name: "Path", package: "path"),
                 .target(name: "SQLite CloudKit"),
+                .target(name: "SQLite CloudKit UIKit"),
                 .target(name: "SQLite Test Support"),
                 .product(name: "SQL Macros", package: "sql"),
                 .product(name: "Tests Inline Snapshot", package: "tests"),

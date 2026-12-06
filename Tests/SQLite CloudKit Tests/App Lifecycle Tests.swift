@@ -4,6 +4,7 @@
     import SQL
     import SQLite
     import SQLite_CloudKit
+    import SQLite_CloudKit_UIKit
     import Testing
     import Tests_Inline_Snapshot
     import UIKit
@@ -30,6 +31,7 @@
                         Checklist(id: 1, title: "Personal")
                     }
                 }
+                syncEngine.send(onResignActive: notificationCenter)
                 notificationCenter.post(
                     name: UIApplication.willResignActiveNotification,
                     object: nil
@@ -101,6 +103,8 @@
                     }
                 }
 
+                syncEngine.send(onResignActive: notificationCenter)
+
                 notificationCenter.post(
                     name: UIApplication.willResignActiveNotification,
                     object: nil
@@ -163,6 +167,7 @@
             }
 
             @Test func `moving to the background while not running does nothing`() async throws {
+                syncEngine.send(onResignActive: notificationCenter)
                 notificationCenter.post(
                     name: UIApplication.willResignActiveNotification,
                     object: nil

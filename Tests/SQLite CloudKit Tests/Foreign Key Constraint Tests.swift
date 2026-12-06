@@ -373,7 +373,6 @@
                     userDatabase: userDatabase,
                     tables: syncEngine.tables,
                     privateTables: syncEngine.privateTables,
-                    notificationCenter: notificationCenter,
                     files: memory,
                     now: time.callAsFunction,
                     uuid: uuid.callAsFunction,

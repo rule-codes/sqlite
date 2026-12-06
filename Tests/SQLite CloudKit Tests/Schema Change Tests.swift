@@ -881,7 +881,6 @@
                     userDatabase: userDatabase,
                     tables: tables,
                     privateTables: syncEngine.privateTables,
-                    notificationCenter: notificationCenter,
                     files: memory,
                     now: { [time] in time() },
                     uuid: { [uuid] in uuid() },

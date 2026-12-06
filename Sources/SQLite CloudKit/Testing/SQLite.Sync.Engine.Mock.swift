@@ -107,9 +107,9 @@
                     delegate: delegate,
                     tables: allTables,
                     privateTables: allPrivateTables,
-                    context: .test,
                     files: mock.files,
-                    now: now
+                    now: now,
+                    context: .test
                 )
                 try await install()
             }

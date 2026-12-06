@@ -40,7 +40,7 @@
                 let accountStatus = container.accountStatus()
                 guard accountStatus == .available
                 else { throw ckError(forAccountStatus: accountStatus) }
-                let record = try state.withLock { state throws -> CKRecord in
+                let record = try state.withLock { state throws(CKError) -> CKRecord in
                     guard let zone = state.storage[recordID.zoneID]
                     else { throw CKError(.zoneNotFound) }
                     guard let record = zone.records[recordID]
@@ -52,7 +52,7 @@
                     return record
                 }
 
-                try state.withLock { state throws in
+                try state.withLock { state throws(SQLite.Sync.Engine.Error) in
                     for key in record.allKeys() {
                         guard let assetData = state.assets[AssetID(recordID: record.recordID, key: key)]
                         else { continue }
@@ -188,9 +188,10 @@
                                 for key in databaseCopy.allKeys() {
                                     guard let assetURL = (databaseCopy[key] as? CKAsset)?.fileURL
                                     else { continue }
-                                    state.assets[AssetID(recordID: databaseCopy.recordID, key: key)] =
-                                        try? files
-                                        .load(assetURL)
+                                    // swift-linter:disable:next try optional
+                                    // REASON: an asset whose file cannot be loaded is stored as missing, as CloudKit leaves it.
+                                    let data = try? files.load(assetURL)
+                                    state.assets[AssetID(recordID: databaseCopy.recordID, key: key)] = data
                                 }
 
                                 state.storage[recordToSave.recordID.zoneID]?.records[recordToSave.recordID] =
@@ -320,10 +321,10 @@
                             recordID.zoneID == zoneID
                         }
                         let saveSuccessRecordIDs = saveResultsInZone.compactMap { recordID, result in
-                            (try? result.get()) == nil ? nil : recordID
+                            if case .success = result { recordID } else { nil }
                         }
                         let deleteSuccessRecordIDs = deleteResultsInZone.compactMap { recordID, result in
-                            (try? result.get()) == nil ? nil : recordID
+                            if case .success = result { recordID } else { nil }
                         }
                         guard
                             saveSuccessRecordIDs.count != saveResultsInZone.count

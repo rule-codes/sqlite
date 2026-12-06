@@ -93,6 +93,8 @@
                 case .didSendChanges(let event):
                     self = .didSendChanges(context: event.context)
 
+                // swift-linter:disable:next unknown default
+                // REASON: CKSyncEngine.Event is CloudKit's enum, which is not frozen; an event it adds later is not logged.
                 @unknown default:
                     return nil
                 }

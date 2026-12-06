@@ -17,7 +17,7 @@
             ) throws(SQL.Query.Decoding.Error) -> Record {
                 let corrupted = SQL.Query.Decoding.Error.dataCorrupted("\(bytes.count) bytes as \(Record.self)")
                 let coder = try { () throws(SQL.Query.Decoding.Error) in
-                    do throws(any Swift.Error) {
+                    do {
                         return try NSKeyedUnarchiver(forReadingFrom: Data(bytes))
                     } catch {
                         throw corrupted

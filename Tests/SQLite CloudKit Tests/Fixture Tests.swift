@@ -92,7 +92,6 @@
                 Sliced.self,
                 privateTables: Pin.self,
                 startImmediately: startImmediately,
-                notificationCenter: notificationCenter,
                 files: files,
                 now: { time() },
                 uuid: { uuid() },
@@ -199,7 +198,6 @@
             tables: repeat (each T1).Type,
             privateTables: repeat (each T2).Type,
             startImmediately: Bool = true,
-            notificationCenter: NotificationCenter = NotificationCenter(),
             files: SQLite.Sync.Memory = SQLite.Sync.Memory(),
             now: @escaping @Sendable () -> Date = { Date(timeIntervalSince1970: 0) },
             uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = Incrementing().callAsFunction,
@@ -229,7 +227,6 @@
                 tables: allTables,
                 privateTables: allPrivateTables,
                 startImmediately: startImmediately,
-                notificationCenter: notificationCenter,
                 files: files,
                 now: now,
                 uuid: uuid,
@@ -245,7 +242,6 @@
             tables: [any SQLite.Sync.Table],
             privateTables: [any SQLite.Sync.Table] = [],
             startImmediately: Bool = true,
-            notificationCenter: NotificationCenter = NotificationCenter(),
             files: SQLite.Sync.Memory = SQLite.Sync.Memory(),
             now: @escaping @Sendable () -> Date = { Date(timeIntervalSince1970: 0) },
             uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = Incrementing().callAsFunction,
@@ -276,12 +272,11 @@
                 delegate: delegate,
                 tables: tables,
                 privateTables: privateTables,
-                context: context,
-                notificationCenter: notificationCenter,
                 files: files,
                 now: now,
                 uuid: uuid,
-                clock: clock
+                clock: clock,
+                context: context
             )
             try await install()
             if startImmediately {

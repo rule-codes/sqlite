@@ -71,19 +71,19 @@
                 convertedColumns.append(
                     contentsOf: tableInfo.map { tableInfo -> ISO.`9075`.Fragment in
                         if tableInfo.name == primaryKey.name, tableInfo.isInt {
-                            return $backfillUUID(id: #sql("\(quote: tableInfo.name)"), table: tableName, salt: salt)
+                            $backfillUUID(id: #sql("\(quote: tableInfo.name)"), table: tableName, salt: salt)
                                 .queryFragment
                         } else if tableInfo.isInt,
                             let foreignKey = foreignKeys.first(where: { $0.from == tableInfo.name })
                         {
-                            return $backfillUUID(
+                            $backfillUUID(
                                 id: #sql("\(quote: foreignKey.from)"),
                                 table: foreignKey.table,
                                 salt: salt
                             )
                             .queryFragment
                         } else {
-                            return ISO.`9075`.Fragment(quote: tableInfo.name)
+                            ISO.`9075`.Fragment(quote: tableInfo.name)
                         }
                     }
                 )
