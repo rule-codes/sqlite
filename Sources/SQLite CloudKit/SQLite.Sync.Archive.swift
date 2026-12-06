@@ -16,12 +16,13 @@
                 _ bytes: [Byte]
             ) throws(SQL.Query.Decoding.Error) -> Record {
                 let corrupted = SQL.Query.Decoding.Error.dataCorrupted("\(bytes.count) bytes as \(Record.self)")
-                let coder: NSKeyedUnarchiver
-                do throws(any Swift.Error) {
-                    coder = try NSKeyedUnarchiver(forReadingFrom: Data(bytes))
-                } catch {
-                    throw corrupted
-                }
+                let coder = try { () throws(SQL.Query.Decoding.Error) in
+                    do throws(any Swift.Error) {
+                        return try NSKeyedUnarchiver(forReadingFrom: Data(bytes))
+                    } catch {
+                        throw corrupted
+                    }
+                }()
                 coder.requiresSecureCoding = true
                 guard let record = Record(coder: coder) else { throw corrupted }
                 if let tag = coder.decodeObject(of: NSNumber.self, forKey: "_recordChangeTag")?.intValue {

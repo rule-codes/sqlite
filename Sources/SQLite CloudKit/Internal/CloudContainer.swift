@@ -27,13 +27,13 @@
             package var hierarchicalRootRecordID: CKRecord.ID?
             package var rootRecord: CKRecord?
             package var share: CKShare
-            package var rawValue: CKShare.Metadata?
-            package init(rawValue: CKShare.Metadata) {
-                self.containerIdentifier = rawValue.containerIdentifier
-                self.hierarchicalRootRecordID = rawValue.hierarchicalRootRecordID
-                self.rootRecord = rawValue.rootRecord
-                self.share = rawValue.share
-                self.rawValue = rawValue
+            package var cloudKit: CKShare.Metadata?
+            package init(_ metadata: CKShare.Metadata) {
+                self.containerIdentifier = metadata.containerIdentifier
+                self.hierarchicalRootRecordID = metadata.hierarchicalRootRecordID
+                self.rootRecord = metadata.rootRecord
+                self.share = metadata.share
+                self.cloudKit = metadata
             }
             package init(
                 containerIdentifier: String,
@@ -45,7 +45,7 @@
                 self.hierarchicalRootRecordID = hierarchicalRootRecordID
                 self.rootRecord = rootRecord
                 self.share = share
-                self.rawValue = nil
+                self.cloudKit = nil
             }
         }
 
@@ -59,7 +59,7 @@
 
         extension CKContainer: CloudContainer {
             package func accept(_ metadata: ShareMetadata) async throws(SQLite.Sync.Engine.Error) -> CKShare {
-                guard let metadata = metadata.rawValue
+                guard let metadata = metadata.cloudKit
                 else {
                     throw .cloudKit(CKError(.invalidArguments))
                 }
@@ -83,7 +83,7 @@
                         let operation = CKFetchShareMetadataOperation(shareURLs: [share.url].compactMap(\.self))
                         operation.shouldFetchRootRecord = true
                         operation.perShareMetadataResultBlock = { _, result in
-                            continuation.resume(with: result.map(ShareMetadata.init(rawValue:)))
+                            continuation.resume(with: result.map { ShareMetadata($0) })
                         }
                         add(operation)
                     }

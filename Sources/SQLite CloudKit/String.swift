@@ -1,11 +1,10 @@
 #if CloudKit
     #if canImport(CloudKit) && canImport(CryptoKit)
-        import Foundation
         import SQLite_SQL
 
         extension String {
             func quoted() -> String {
-                #"""# + replacingOccurrences(of: #"""#, with: #""""#) + #"""#
+                #"""# + replacing(#"""#, with: #""""#) + #"""#
             }
 
             func rewriteSchema(

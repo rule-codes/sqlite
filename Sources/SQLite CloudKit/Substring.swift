@@ -1,6 +1,5 @@
 #if CloudKit
     #if canImport(CloudKit) && canImport(CryptoKit)
-        import Foundation
         import SQLite_SQL
 
         extension Substring {
@@ -41,9 +40,11 @@
                 func parseToNextColumnDefinitionOrTableConstraint(
                     skipIf shouldSkip: Bool
                 ) throws(SQLite.Sync.Migration.Error) -> Bool {
-                    guard parsed({ (substring: inout Substring) throws(SQLite.Sync.Migration.Error) in
-                        try substring.parseBalanced(upTo: ",")
-                    }) != nil else {
+                    guard
+                        parsed({ (substring: inout Substring) throws(SQLite.Sync.Migration.Error) in
+                            try substring.parseBalanced(upTo: ",")
+                        }) != nil
+                    else {
                         try parseBalanced(upTo: ")")
                         if shouldSkip {
                             index = startIndex

@@ -15,8 +15,8 @@
             ) throws(SQLite.Sync.Engine.Error) {
                 let schema = try SQLite.Sync.Engine.Error.lift {
                     try SQLiteSchema
-                    .select(\.sql)
-                    .where { $0.type.eq(#bind(.table)) && $0.tableName.eq(tableName) }
+                        .select(\.sql)
+                        .where { $0.type.eq(#bind(.table)) && $0.tableName.eq(tableName) }
                         .fetch.one(db)
                         .flatMap { $0 }
                 }

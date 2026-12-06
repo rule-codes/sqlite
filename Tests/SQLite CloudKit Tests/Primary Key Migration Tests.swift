@@ -292,7 +292,7 @@
             try await database.write(transaction: .omitted) { db in
                 try #sql("PRAGMA foreign_keys = OFF").execute(db)
                 try db.transaction {
-                    try SQLite.Sync.Engine.migrate(
+                    try SQLite.Sync.Migration.run(
                         db,
                         primaryKeys: User.self,
                         Tag.self,
@@ -349,7 +349,7 @@
             try await database.write(transaction: .omitted) { db in
                 try #sql("PRAGMA foreign_keys = OFF").execute(db)
                 try db.transaction {
-                    try SQLite.Sync.Engine.migrate(
+                    try SQLite.Sync.Migration.run(
                         db,
                         primaryKeys: PrimaryKeyNamedUnique.self,
                         uniqueness: .dropped,
@@ -1130,7 +1130,7 @@
             try await database.write(transaction: .omitted) { db in
                 try #sql("PRAGMA foreign_keys = OFF").execute(db)
                 try db.transaction {
-                    try SQLite.Sync.Engine.migrate(
+                    try SQLite.Sync.Migration.run(
                         db,
                         primaryKeys: repeat each tables,
                         uuid: $uuid

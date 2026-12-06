@@ -32,47 +32,55 @@
             where T.TableColumns.PrimaryKey.QueryOutput: SQLite.Sync.Identifier {
                 guard isRunning
                 else {
-                    throw Error.sharing(Error.Sharing(
-                        reason: .syncEngineNotRunning,
-                        debugDescription: """
-                            Sync engine is not running. Make sure engine is running by invoking the 'start()' \
-                            method, or using the 'startImmediately' argument when initializing the engine.
-                            """
-                    ))
+                    throw Error.sharing(
+                        Error.Sharing(
+                            reason: .syncEngineNotRunning,
+                            debugDescription: """
+                                Sync engine is not running. Make sure engine is running by invoking the 'start()' \
+                                method, or using the 'startImmediately' argument when initializing the engine.
+                                """
+                        )
+                    )
                 }
                 guard tablesByName[T.tableName] != nil
                 else {
-                    throw Error.sharing(Error.Sharing(
-                        recordTableName: T.tableName,
-                        recordPrimaryKey: record.primaryKey.text,
-                        reason: .recordTableNotSynchronized,
-                        debugDescription: """
-                            Table is not shareable: table type not passed to 'tables' parameter of \
-                            'SQLite.Sync.Engine.init'.
-                            """
-                    ))
+                    throw Error.sharing(
+                        Error.Sharing(
+                            recordTableName: T.tableName,
+                            recordPrimaryKey: record.primaryKey.text,
+                            reason: .recordTableNotSynchronized,
+                            debugDescription: """
+                                Table is not shareable: table type not passed to 'tables' parameter of \
+                                'SQLite.Sync.Engine.init'.
+                                """
+                        )
+                    )
                 }
                 if let foreignKeys = foreignKeysByTableName[T.tableName], !foreignKeys.isEmpty {
-                    throw Error.sharing(Error.Sharing(
-                        recordTableName: T.tableName,
-                        recordPrimaryKey: record.primaryKey.text,
-                        reason: .recordNotRoot(foreignKeys.map(\.table)),
-                        debugDescription: """
-                            Only root records are shareable, but parent record(s) detected via foreign key(s).
-                            """
-                    ))
+                    throw Error.sharing(
+                        Error.Sharing(
+                            recordTableName: T.tableName,
+                            recordPrimaryKey: record.primaryKey.text,
+                            reason: .recordNotRoot(foreignKeys.map(\.table)),
+                            debugDescription: """
+                                Only root records are shareable, but parent record(s) detected via foreign key(s).
+                                """
+                        )
+                    )
                 }
                 guard !privateTables.contains(where: { T.self == $0.base })
                 else {
-                    throw Error.sharing(Error.Sharing(
-                        recordTableName: T.tableName,
-                        recordPrimaryKey: record.primaryKey.text,
-                        reason: .recordTablePrivate,
-                        debugDescription: """
-                            Private tables are not shareable: table type passed to 'privateTables' parameter of \
-                            'SQLite.Sync.Engine.init'.
-                            """
-                    ))
+                    throw Error.sharing(
+                        Error.Sharing(
+                            recordTableName: T.tableName,
+                            recordPrimaryKey: record.primaryKey.text,
+                            reason: .recordTablePrivate,
+                            debugDescription: """
+                                Private tables are not shareable: table type passed to 'privateTables' parameter of \
+                                'SQLite.Sync.Engine.init'.
+                                """
+                        )
+                    )
                 }
                 let recordName = record.recordName
                 let lastKnownServerRecord = try await Error.lift { [text = record.primaryKey.text] in
@@ -86,16 +94,18 @@
                         }
                     guard let lastKnownServerRecord
                     else {
-                        throw Error.sharing(Error.Sharing(
-                            recordTableName: T.tableName,
-                            recordPrimaryKey: text,
-                            reason: .recordMetadataNotFound,
-                            debugDescription: """
-                                No sync metadata found for record. Has the record been saved to the database \
-                                and synchronized to iCloud? Invoke 'SQLite.Sync.Engine.send()' to force \
-                                synchronization.
-                                """
-                        ))
+                        throw Error.sharing(
+                            Error.Sharing(
+                                recordTableName: T.tableName,
+                                recordPrimaryKey: text,
+                                reason: .recordMetadataNotFound,
+                                debugDescription: """
+                                    No sync metadata found for record. Has the record been saved to the database \
+                                    and synchronized to iCloud? Invoke 'SQLite.Sync.Engine.send()' to force \
+                                    synchronization.
+                                    """
+                            )
+                        )
                     }
                     return try await container.database(for: lastKnownServerRecord.recordID)
                         .record(for: lastKnownServerRecord.recordID)
@@ -151,14 +161,16 @@
                 }
                 guard let savedShare, let savedRootRecord
                 else {
-                    throw Error.sharing(Error.Sharing(
-                        recordTableName: T.tableName,
-                        recordPrimaryKey: record.primaryKey.text,
-                        reason: .shareCouldNotBeCreated,
-                        debugDescription: """
-                            A 'CKShare' could not be created in iCloud.
-                            """
-                    ))
+                    throw Error.sharing(
+                        Error.Sharing(
+                            recordTableName: T.tableName,
+                            recordPrimaryKey: record.primaryKey.text,
+                            reason: .shareCouldNotBeCreated,
+                            debugDescription: """
+                                A 'CKShare' could not be created in iCloud.
+                                """
+                        )
+                    )
                 }
                 try await userDatabase.write { db in
                     try SQLite.Sync.Metadata
@@ -184,14 +196,16 @@
                 }
                 guard let share
                 else {
-                    throw Error.sharing(Error.Sharing(
-                        recordTableName: T.tableName,
-                        recordPrimaryKey: record.primaryKey.text,
-                        reason: .shareNotFound,
-                        debugDescription: """
-                            No share found associated with record.
-                            """
-                    ))
+                    throw Error.sharing(
+                        Error.Sharing(
+                            recordTableName: T.tableName,
+                            recordPrimaryKey: record.primaryKey.text,
+                            reason: .shareNotFound,
+                            debugDescription: """
+                                No share found associated with record.
+                                """
+                        )
+                    )
                 }
 
                 try await unshare(share: share)
@@ -206,7 +220,7 @@
             }
 
             public func accept(_ metadata: CKShare.Metadata) async throws(SQLite.Sync.Engine.Error) {
-                try await accept(ShareMetadata(rawValue: metadata))
+                try await accept(ShareMetadata(metadata))
             }
         }
     #endif

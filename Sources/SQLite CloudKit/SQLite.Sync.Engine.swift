@@ -341,24 +341,26 @@
                 let attachedMetadatabasePath: String? =
                     try SQLite.Sync.Engine.Error.lift {
                         try SQLite.Pragma.Database.List
-                        .where { $0.name.eq(String.sqliteCloudKitSchemaName) }
-                        .select(\.file)
-                        .fetch.one(db)
+                            .where { $0.name.eq(String.sqliteCloudKitSchemaName) }
+                            .select(\.file)
+                            .fetch.one(db)
                     }
                 if let attachedMetadatabasePath {
                     let metadatabaseName = URL(filePath: metadatabase.path).lastPathComponent
                     let attachedMetadatabaseName = URL(filePath: attachedMetadatabasePath).lastPathComponent
                     if metadatabaseName != attachedMetadatabaseName {
-                        throw SQLite.Sync.Engine.Error.schema(SQLite.Sync.Engine.Schema.Error(
-                            reason: .metadatabaseMismatch(
-                                attachedPath: attachedMetadatabasePath,
-                                syncEngineConfiguredPath: metadatabase.path
-                            ),
-                            debugDescription: """
-                                Metadatabase attached in 'prepareDatabase' does not match metadatabase prepared in \
-                                'SQLite.Sync.Engine.init'. Are different CloudKit container identifiers being provided?
-                                """
-                        ))
+                        throw SQLite.Sync.Engine.Error.schema(
+                            SQLite.Sync.Engine.Schema.Error(
+                                reason: .metadatabaseMismatch(
+                                    attachedPath: attachedMetadatabasePath,
+                                    syncEngineConfiguredPath: metadatabase.path
+                                ),
+                                debugDescription: """
+                                    Metadatabase attached in 'prepareDatabase' does not match metadatabase prepared in \
+                                    'SQLite.Sync.Engine.init'. Are different CloudKit container identifiers being provided?
+                                    """
+                            )
+                        )
                     }
                 } else {
                     try SQLite.Sync.Engine.Error.lift {
@@ -1445,9 +1447,9 @@
                         grouping:
                             try SQLite.Sync.Engine.Error.lift {
                                 try SQLite.Sync.Metadata
-                                .where { $0.zoneName.eq(zoneID.zoneName) && $0.ownerName.eq(zoneID.ownerName) }
-                                .select { ($0.recordType, $0.recordPrimaryKey) }
-                                .fetch.all(db)
+                                    .where { $0.zoneName.eq(zoneID.zoneName) && $0.ownerName.eq(zoneID.ownerName) }
+                                    .select { ($0.recordType, $0.recordPrimaryKey) }
+                                    .fetch.all(db)
                             },
                         by: \.0
                     )
@@ -2334,39 +2336,45 @@
                 let tableNames = Set(tables.map { $0.base.tableName })
                 for tableName in tableNames {
                     if tableName.contains(":") {
-                        throw SQLite.Sync.Engine.Error.schema(SQLite.Sync.Engine.Schema.Error(
-                            reason: .invalidTableName(tableName),
-                            debugDescription: "Table name contains invalid character ':'"
-                        ))
+                        throw SQLite.Sync.Engine.Error.schema(
+                            SQLite.Sync.Engine.Schema.Error(
+                                reason: .invalidTableName(tableName),
+                                debugDescription: "Table name contains invalid character ':'"
+                            )
+                        )
                     }
                 }
                 try userDatabase.read { db in
                     for (tableName, foreignKeys) in foreignKeysByTableName {
                         let invalidForeignKey = foreignKeys.first(where: { tablesByName[$0.table] == nil })
                         if let invalidForeignKey {
-                            throw SQLite.Sync.Engine.Error.schema(SQLite.Sync.Engine.Schema.Error(
-                                reason: .invalidForeignKey(invalidForeignKey),
-                                debugDescription: """
-                                    Foreign key \
-                                    \(tableName.debugDescription).\(invalidForeignKey.from.debugDescription) \
-                                    references table \(invalidForeignKey.table.debugDescription) that is not \
-                                    synchronized. Update 'SQLite.Sync.Engine.init' to synchronize \
-                                    \(invalidForeignKey.table.debugDescription).
-                                    """
-                            ))
+                            throw SQLite.Sync.Engine.Error.schema(
+                                SQLite.Sync.Engine.Schema.Error(
+                                    reason: .invalidForeignKey(invalidForeignKey),
+                                    debugDescription: """
+                                        Foreign key \
+                                        \(tableName.debugDescription).\(invalidForeignKey.from.debugDescription) \
+                                        references table \(invalidForeignKey.table.debugDescription) that is not \
+                                        synchronized. Update 'SQLite.Sync.Engine.init' to synchronize \
+                                        \(invalidForeignKey.table.debugDescription).
+                                        """
+                                )
+                            )
                         }
 
                         if foreignKeys.count == 1,
                             let foreignKey = foreignKeys.first,
                             [.restrict, .noAction].contains(foreignKey.onDelete)
                         {
-                            throw SQLite.Sync.Engine.Error.schema(SQLite.Sync.Engine.Schema.Error(
-                                reason: .invalidForeignKeyAction(foreignKey),
-                                debugDescription: """
-                                    Foreign key \(tableName.debugDescription).\(foreignKey.from.debugDescription) \
-                                    action not supported. Must be 'CASCADE', 'SET DEFAULT' or 'SET NULL'.
-                                    """
-                            ))
+                            throw SQLite.Sync.Engine.Error.schema(
+                                SQLite.Sync.Engine.Schema.Error(
+                                    reason: .invalidForeignKeyAction(foreignKey),
+                                    debugDescription: """
+                                        Foreign key \(tableName.debugDescription).\(foreignKey.from.debugDescription) \
+                                        action not supported. Must be 'CASCADE', 'SET DEFAULT' or 'SET NULL'.
+                                        """
+                                )
+                            )
                         }
                     }
 
@@ -2379,12 +2387,14 @@
                                     .fetch.all(db)
                             }
                             if !columnsWithUniqueConstraints.isEmpty {
-                                throw SQLite.Sync.Engine.Error.schema(SQLite.Sync.Engine.Schema.Error(
-                                    reason: .uniquenessConstraint,
-                                    debugDescription: """
-                                        Uniqueness constraints are not supported for synchronized tables.
-                                        """
-                                ))
+                                throw SQLite.Sync.Engine.Error.schema(
+                                    SQLite.Sync.Engine.Schema.Error(
+                                        reason: .uniquenessConstraint,
+                                        debugDescription: """
+                                            Uniqueness constraints are not supported for synchronized tables.
+                                            """
+                                    )
+                                )
                             }
                         }
                         try open(table, db)
@@ -2440,12 +2450,14 @@
                 else { return }
                 guard !marked.contains(table)
                 else {
-                    throw SQLite.Sync.Engine.Error.schema(SQLite.Sync.Engine.Schema.Error(
-                        reason: .cycleDetected,
-                        debugDescription: """
-                            Cycles are not currently permitted in schemas, e.g. a table that references itself.
-                            """
-                    ))
+                    throw SQLite.Sync.Engine.Error.schema(
+                        SQLite.Sync.Engine.Schema.Error(
+                            reason: .cycleDetected,
+                            debugDescription: """
+                                Cycles are not currently permitted in schemas, e.g. a table that references itself.
+                                """
+                        )
+                    )
                 }
 
                 marked.insert(table)

@@ -12,8 +12,8 @@
             func records(
                 for ids: [CKRecord.ID],
                 desiredKeys: [CKRecord.FieldKey]?
-            // swift-linter:disable:next untyped throws
-            // REASON: CKDatabase witnesses this requirement with its own method, which throws CloudKit's errors untyped.
+                    // swift-linter:disable:next untyped throws
+                    // REASON: CKDatabase witnesses this requirement with its own method, which throws CloudKit's errors untyped.
             ) async throws -> [CKRecord.ID: Result<CKRecord, any Swift.Error>]
 
             // swift-linter:disable:next compound identifier
@@ -23,8 +23,8 @@
                 deleting recordIDsToDelete: [CKRecord.ID],
                 savePolicy: CKModifyRecordsOperation.RecordSavePolicy,
                 atomically: Bool
-            // swift-linter:disable:next untyped throws
-            // REASON: CKDatabase witnesses this requirement with its own method, which throws CloudKit's errors untyped.
+                    // swift-linter:disable:next untyped throws
+                    // REASON: CKDatabase witnesses this requirement with its own method, which throws CloudKit's errors untyped.
             ) async throws -> (
                 saveResults: [CKRecord.ID: Result<CKRecord, any Swift.Error>],
                 deleteResults: [CKRecord.ID: Result<Void, any Swift.Error>]
@@ -35,8 +35,8 @@
             func modifyRecordZones(
                 saving recordZonesToSave: [CKRecordZone],
                 deleting recordZoneIDsToDelete: [CKRecordZone.ID]
-            // swift-linter:disable:next untyped throws
-            // REASON: CKDatabase witnesses this requirement with its own method, which throws CloudKit's errors untyped.
+                    // swift-linter:disable:next untyped throws
+                    // REASON: CKDatabase witnesses this requirement with its own method, which throws CloudKit's errors untyped.
             ) async throws -> (
                 saveResults: [CKRecordZone.ID: Result<CKRecordZone, any Swift.Error>],
                 deleteResults: [CKRecordZone.ID: Result<Void, any Swift.Error>]
@@ -49,8 +49,8 @@
             func modifyRecords(
                 saving recordsToSave: [CKRecord],
                 deleting recordIDsToDelete: [CKRecord.ID]
-            // swift-linter:disable:next untyped throws
-            // REASON: the defaults of CKDatabase's own method, which a protocol requirement cannot declare; it throws what that method throws.
+                    // swift-linter:disable:next untyped throws
+                    // REASON: the defaults of CKDatabase's own method, which a protocol requirement cannot declare; it throws what that method throws.
             ) async throws -> (
                 saveResults: [CKRecord.ID: Result<CKRecord, any Swift.Error>],
                 deleteResults: [CKRecord.ID: Result<Void, any Swift.Error>]
@@ -65,8 +65,8 @@
 
             package func records(
                 for ids: [CKRecord.ID]
-            // swift-linter:disable:next untyped throws
-            // REASON: the defaults of CKDatabase's own method, which a protocol requirement cannot declare; it throws what that method throws.
+                    // swift-linter:disable:next untyped throws
+                    // REASON: the defaults of CKDatabase's own method, which a protocol requirement cannot declare; it throws what that method throws.
             ) async throws -> [CKRecord.ID: Result<CKRecord, any Swift.Error>] {
                 try await records(for: ids, desiredKeys: nil)
             }
