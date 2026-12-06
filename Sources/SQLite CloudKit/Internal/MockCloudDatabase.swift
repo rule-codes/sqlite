@@ -11,37 +11,6 @@
             private let _container = Mutex(Owner())
             let files: any SQLite.Sync.Files
 
-            package struct State {
-                private var lastRecordChangeTag = 0
-                package var storage: [CKRecordZone.ID: Zone] = [:]
-                var assets: [AssetID: Data] = [:]
-                /// Every deletion with the change tag it was made at, kept so that each device fetching after it
-                /// receives it once (a deviation from upstream, which forgets a deletion after its first fetch).
-                var deletedRecords: [(CKRecord.ID, CKRecord.RecordType, changeTag: Int)] = []
-                mutating func recordDeletion(_ recordID: CKRecord.ID, _ recordType: CKRecord.RecordType) {
-                    deletedRecords.append((recordID, recordType, changeTag: nextRecordChangeTag()))
-                }
-                mutating func nextRecordChangeTag() -> Int {
-                    lastRecordChangeTag += 1
-                    return lastRecordChangeTag
-                }
-            }
-
-            /// The database's container, held weakly because the container owns the database.
-            struct Owner {
-                weak var container: MockCloudContainer?
-            }
-
-            struct AssetID: Hashable {
-                let recordID: CKRecord.ID
-                let key: String
-            }
-
-            package struct Zone {
-                package var zone: CKRecordZone
-                package var records: [CKRecord.ID: CKRecord] = [:]
-            }
-
             package init(
                 databaseScope: CKDatabase.Scope,
                 files: some SQLite.Sync.Files = SQLite.Sync.Memory()
@@ -49,7 +18,9 @@
                 self.databaseScope = databaseScope
                 self.files = files
             }
+        }
 
+        extension MockCloudDatabase {
             package func set(container: MockCloudContainer) {
                 _container.withLock { owner in
                     precondition(owner.container == nil)
@@ -59,6 +30,8 @@
 
             package var container: MockCloudContainer {
                 guard let container = _container.withLock({ $0.container })
+                // swift-linter:disable:next fatal error outside tests
+                // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
                 else { fatalError("MockCloudDatabase has no container; call set(container:) first.") }
                 return container
             }
@@ -73,6 +46,8 @@
                     guard let record = zone.records[recordID]
                     else { throw CKError(.unknownItem) }
                     guard let record = record.copy() as? CKRecord
+                    // swift-linter:disable:next fatal error outside tests
+                    // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
                     else { fatalError("Could not copy CKRecord.") }
                     return record
                 }
@@ -205,6 +180,8 @@
                                 }
 
                                 guard let databaseCopy = recordToSave.copy() as? CKRecord
+                                // swift-linter:disable:next fatal error outside tests
+                                // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
                                 else { fatalError("Could not copy CKRecord.") }
                                 databaseCopy._recordChangeTag = state.nextRecordChangeTag()
 
@@ -219,6 +196,8 @@
                                 state.storage[recordToSave.recordID.zoneID]?.records[recordToSave.recordID] =
                                     databaseCopy
                                 guard let savedCopy = databaseCopy.copy() as? CKRecord
+                                // swift-linter:disable:next fatal error outside tests
+                                // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
                                 else { fatalError("Could not copy CKRecord.") }
                                 saveResults[recordToSave.recordID] = .success(savedCopy)
 
@@ -270,9 +249,13 @@
                         }
 
                     case .allKeys, .changedKeys:
+                        // swift-linter:disable:next fatal error outside tests
+                        // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
                         fatalError("The mock database saves only with the policy that saves if the server record is unchanged.")
 
                     @unknown default:
+                        // swift-linter:disable:next fatal error outside tests
+                        // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
                         fatalError("The mock database knows no other save policy.")
                     }
                     for recordIDToDelete in recordIDsToDelete {
@@ -413,9 +396,13 @@
                 return CKError(.accountTemporarilyUnavailable)
 
             case .available:
+                // swift-linter:disable:next fatal error outside tests
+                // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
                 fatalError("An available account has no account error.")
 
             @unknown default:
+                // swift-linter:disable:next fatal error outside tests
+                // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
                 fatalError("The mock database knows no other account status.")
             }
         }

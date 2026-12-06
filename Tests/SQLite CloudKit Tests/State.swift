@@ -13,11 +13,15 @@
 
     /// A value that draws itself in a state snapshot through the children of a mirror.
     package protocol StateMirroring {
+        // swift-linter:disable:next compound identifier
+        // REASON: The member is a requirement of a test-local protocol whose name is read by the state snapshots.
         var stateMirror: Mirror { get }
     }
 
     /// A value that draws itself in a state snapshot as one line.
     package protocol StateDescribing {
+        // swift-linter:disable:next compound identifier
+        // REASON: The member is a requirement of a test-local protocol whose name is read by the state snapshots.
         var stateDescription: String { get }
     }
 
@@ -111,6 +115,8 @@
         }
 
         static func data(at url: URL) -> Data? {
+            // swift-linter:disable:next try optional
+            // REASON: The nil is intended: a failed lookup in this mock means the record or zone is absent.
             registered.withLock { $0 }.lazy.compactMap { try? $0.load(url) }.first
         }
     }
@@ -128,7 +134,7 @@
 
     extension CKRecord: StateMirroring {
         public var stateMirror: Mirror {
-            let timeKey = CKRecord.userModificationTimeKey
+            let timeKey = CKRecord.modificationKey
             let keys = encryptedValues.allKeys()
                 .filter { key in Printing.timestamps || !key.hasPrefix(timeKey) }
                 .sorted { lhs, rhs in

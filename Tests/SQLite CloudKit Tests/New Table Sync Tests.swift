@@ -8,14 +8,16 @@
     import Testing
     import Tests_Inline_Snapshot
 
-    extension CloudKitTestBase {
+    extension Fixture {
         @MainActor
-        final class `New table sync`: CloudKitTestBase, @unchecked Sendable {
+        final class `New table sync`: Fixture, @unchecked Sendable {
+            // swift-linter:disable:next untyped throws
+            // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
             init() async throws {
                 try await super.init(prepareDatabase: { userDatabase in
                     try await userDatabase.userWrite { db in
                         try db.seed {
-                            RemindersList(id: 1, title: "Personal")
+                            Checklist(id: 1, title: "Personal")
                             Reminder(id: 1, title: "Write blog post", remindersListID: 1)
                         }
                     }
@@ -23,7 +25,7 @@
             }
 
             @Test func `sends records created before the sync engine started`() async throws {
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
                 await snapshot(as: .state) {
                     container
                 } matches: {

@@ -6,7 +6,7 @@
     import SQLite_CloudKit
 
     @Table
-    struct RepresentableFields {
+    struct Representable {
         @Column(as: SQLite.Sync.Archive.System<CKShare>.self)
         var share: CKShare
         @Column(as: SQLite.Sync.Archive.System<CKShare>?.self)

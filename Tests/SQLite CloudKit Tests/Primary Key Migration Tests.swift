@@ -12,7 +12,7 @@
     import Testing
     import Tests_Inline_Snapshot
 
-    @Suite(.timeLimit(.minutes(5))) struct `Primary key migration` {
+    @Suite(.timeLimit(.minutes(5))) struct Rekeying {
         @Table("parents") struct Parent: Identifiable {
             let id: IETF.RFC.`4122`.UUID
             var title = ""
@@ -26,7 +26,7 @@
             let id: IETF.RFC.`4122`.UUID
             var title = ""
         }
-        @Table("phoneNumbers") struct PhoneNumber {
+        @Table("phoneNumbers") struct Phone {
             @Column(primaryKey: true)
             let number: String
         }
@@ -36,7 +36,7 @@
             var name = ""
         }
         let database: SQLite.Database
-        let incrementingUUID = IncrementingUUID()
+        let incrementingUUID = Incrementing()
 
         init() async throws {
             database = try SQLite.Database()
@@ -327,7 +327,7 @@
             }
         }
 
-        @Table("users") struct PrimaryKeyNamedUnique {
+        @Table("users") struct Unique {
             @Column(primaryKey: true)
             let unique: IETF.RFC.`4122`.UUID
             var title = ""
@@ -351,7 +351,7 @@
                 try db.transaction {
                     try SQLite.Sync.Migration.run(
                         db,
-                        primaryKeys: PrimaryKeyNamedUnique.self,
+                        primaryKeys: Unique.self,
                         uniqueness: .dropped,
                         uuid: $uuid
                     )
@@ -780,7 +780,7 @@
             }
 
             let error = await #expect(throws: (any Swift.Error).self) {
-                try await migrate(tables: PhoneNumber.self)
+                try await migrate(tables: Phone.self)
             }
             await snapshot(as: .state) {
                 error.map(describe)
@@ -804,11 +804,11 @@
                 """#
             }
             await snapshot(as: .rows(in: database, drawing: State.draw)) {
-                PhoneNumber.all
+                Phone.all
             } matches: {
                 """
                 ┌──────────────────────────┐
-                │ PhoneNumber(             │
+                │ Phone(                   │
                 │   number: "212-555-1234" │
                 │ )                        │
                 └──────────────────────────┘

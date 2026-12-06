@@ -92,12 +92,12 @@
                         (
                             private: MockSyncEngine(
                                 database: container.privateCloudDatabase,
-                                parentSyncEngine: syncEngine,
+                                parent: syncEngine,
                                 state: MockSyncEngineState()
                             ),
                             shared: MockSyncEngine(
                                 database: container.sharedCloudDatabase,
-                                parentSyncEngine: syncEngine,
+                                parent: syncEngine,
                                 state: MockSyncEngineState()
                             )
                         )
@@ -111,7 +111,7 @@
                     files: mock.files,
                     now: now
                 )
-                try await setUp()
+                try await install()
             }
 
             /// Delivers an account change to the engine, as CloudKit does. A stopped engine receives nothing, as a

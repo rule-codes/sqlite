@@ -11,9 +11,5 @@
                     .RecordZoneChangeBatch(pendingChanges: pendingChanges, recordProvider: recordProvider)
             }
         }
-
-        extension CKSyncEngine.State: CKSyncEngineStateProtocol {
-        }
     #endif
-
 #endif

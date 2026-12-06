@@ -8,9 +8,11 @@
     import Testing
     import Tests_Inline_Snapshot
 
-    extension CloudKitTestBase {
+    extension Fixture {
         @MainActor
-        final class `Attached metadatabase`: CloudKitTestBase, @unchecked Sendable {
+        final class `Attached metadatabase`: Fixture, @unchecked Sendable {
+            // swift-linter:disable:next untyped throws
+            // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
             init() async throws {
                 try await super.init(attachMetadatabase: true)
             }
@@ -20,11 +22,11 @@
             @Test func `every connection of the database sees the metadata`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "Personal")
+                        Checklist(id: 1, title: "Personal")
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
-                let database = userDatabase.sqliteDatabase
+                try await syncEngine.process(zoneChangesIn: .private)
+                let database = userDatabase.database
                 let count = SQLite.Sync.Metadata.count()
 
                 let onWriter = try await database.write { try count.fetch.one($0) }
@@ -39,21 +41,21 @@
             }
 
             @Test func `basics`() async throws {
-                let remindersList = RemindersList(id: 1, title: "Personal")
+                let remindersList = Checklist(id: 1, title: "Personal")
                 try await userDatabase.userWrite { db in
                     try db.seed {
                         remindersList
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
-                await snapshot(as: .rows(writing: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    RemindersList
+                await snapshot(as: .rows(writing: userDatabase.database, drawing: State.draw)) {
+                    Checklist
                         .join(left: SQLite.Sync.Metadata.all) { $0.syncMetadataID.eq($1.id) }
                 } matches: {
                     """
                     ┌─────────────────────┬────────────────────────────────────────────────────────────────────┐
-                    │ RemindersList(      │ Metadata(                                                          │
+                    │ Checklist(          │ Metadata(                                                          │
                     │   id: 1,            │   id: ID(recordPrimaryKey: "1", recordType: "remindersLists"),     │
                     │   title: "Personal" │   zoneName: "zone",                                                │
                     │ )                   │   ownerName: "__defaultOwner__",                                   │

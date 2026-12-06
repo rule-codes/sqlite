@@ -4,12 +4,12 @@
     import SQLite_CloudKit
     import Testing
 
-    extension CloudKitTestBase {
+    extension Fixture {
         @MainActor
-        final class `Topological table sorting`: CloudKitTestBase, @unchecked Sendable {
+        final class `Topological table sorting`: Fixture, @unchecked Sendable {
             @Test func `orders the synchronized tables so that parents precede their children`() async throws {
                 #expect(
-                    syncEngine.tablesByOrder == [
+                    syncEngine.order == [
                         "remindersLists": 0,
                         "reminders": 1,
                         "remindersListAssets": 2,

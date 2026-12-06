@@ -7,18 +7,18 @@
 
         package final class MockSyncEngine: SyncEngineProtocol {
             package let database: MockCloudDatabase
-            package let parentSyncEngine: SQLite.Sync.Engine
+            package let parent: SQLite.Sync.Engine
             package let state: MockSyncEngineState
             package let _fetchChangesScopes = Mutex<[CKSyncEngine.FetchChangesOptions.Scope]>([])
             package let _acceptedShareMetadata = Mutex<Set<ShareMetadata>>([])
 
             package init(
                 database: MockCloudDatabase,
-                parentSyncEngine: SQLite.Sync.Engine,
+                parent: SQLite.Sync.Engine,
                 state: MockSyncEngineState
             ) {
                 self.database = database
-                self.parentSyncEngine = parentSyncEngine
+                self.parent = parent
                 self.state = state
             }
         }
@@ -55,16 +55,16 @@
                 fileprivate let operation: @Sendable () async -> Void
             }
 
-            package func sendPendingRecordZoneChanges(
+            package func send(
                 options: CKSyncEngine.SendChangesOptions = CKSyncEngine.SendChangesOptions(),
-                scope: CKDatabase.Scope,
+                zoneChangesIn scope: CKDatabase.Scope,
                 forceAtomicByZone: Bool? = nil,
                 fileID: StaticString = #fileID,
                 filePath: StaticString = #filePath,
                 line: UInt = #line,
                 column: UInt = #column
             ) async throws -> SendRecordsCallback {
-                let syncEngine = syncEngine(for: scope)
+                let syncEngine = mock(for: scope)
                 precondition(
                     !syncEngine.state.pendingRecordZoneChanges.isEmpty,
                     "Processing empty set of record zone changes.",
@@ -87,9 +87,13 @@
                             shared
 
                         case .public:
+                            // swift-linter:disable:next fatal error outside tests
+                            // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
                             fatalError("Public database not supported in tests.")
 
                         @unknown default:
+                            // swift-linter:disable:next fatal error outside tests
+                            // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
                             fatalError("Unknown database scope not supported in tests.")
                         }
                     }()
@@ -120,10 +124,14 @@
 
                     case .failure(let error as CKError):
                         guard let record = batch.recordsToSave.first(where: { $0.recordID == recordID })
+                        // swift-linter:disable:next fatal error outside tests
+                        // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
                         else { fatalError("\(recordID.debugDescription) not found in pending changes") }
                         failedRecordSaves.append((record: record, error: error))
 
                     case .failure:
+                        // swift-linter:disable:next fatal error outside tests
+                        // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
                         fatalError("Mocks should only raise 'CKError' values.")
                     }
                 }
@@ -136,6 +144,8 @@
                         failedRecordDeletes[recordID] = error
 
                     case .failure:
+                        // swift-linter:disable:next fatal error outside tests
+                        // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
                         fatalError("Mocks should only raise 'CKError' values.")
                     }
                 }
@@ -153,7 +163,7 @@
                 )
 
                 return SendRecordsCallback { [savedRecords, failedRecordSaves, deletedRecordIDs, failedRecordDeletes] in
-                    await syncEngine.parentSyncEngine
+                    await syncEngine.parent
                         .handleEvent(
                             .sentRecordZoneChanges(
                                 savedRecords: savedRecords,
@@ -166,18 +176,18 @@
                 }
             }
 
-            package func processPendingRecordZoneChanges(
+            package func process(
                 options: CKSyncEngine.SendChangesOptions = CKSyncEngine.SendChangesOptions(),
-                scope: CKDatabase.Scope,
+                zoneChangesIn scope: CKDatabase.Scope,
                 forceAtomicByZone: Bool? = nil,
                 fileID: StaticString = #fileID,
                 filePath: StaticString = #filePath,
                 line: UInt = #line,
                 column: UInt = #column
             ) async throws {
-                try await sendPendingRecordZoneChanges(
+                try await send(
                     options: options,
-                    scope: scope,
+                    zoneChangesIn: scope,
                     forceAtomicByZone: forceAtomicByZone,
                     fileID: fileID,
                     filePath: filePath,
@@ -187,14 +197,14 @@
                 .receive()
             }
 
-            package func processPendingDatabaseChanges(
-                scope: CKDatabase.Scope,
+            package func process(
+                databaseChangesIn scope: CKDatabase.Scope,
                 fileID: StaticString = #fileID,
                 filePath: StaticString = #filePath,
                 line: UInt = #line,
                 column: UInt = #column
             ) async throws {
-                let syncEngine = syncEngine(for: scope)
+                let syncEngine = mock(for: scope)
                 precondition(
                     !syncEngine.state.pendingDatabaseChanges.isEmpty,
                     "Processing empty set of database changes.",
@@ -216,6 +226,8 @@
                         zoneIDsToDelete.append(zoneID)
 
                     @unknown default:
+                        // swift-linter:disable:next fatal error outside tests
+                        // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
                         fatalError("Unsupported pendingDatabaseChange: \(pendingDatabaseChange)")
                     }
                 }
@@ -261,7 +273,7 @@
                 syncEngine.state.remove(pendingDatabaseChanges: savedZones.map { .saveZone($0) })
                 syncEngine.state.remove(pendingDatabaseChanges: deletedZoneIDs.map { .deleteZone($0) })
 
-                await syncEngine.parentSyncEngine
+                await syncEngine.parent
                     .handleEvent(
                         .sentDatabaseChanges(
                             savedZones: savedZones,
@@ -275,18 +287,24 @@
 
             package var `private`: MockSyncEngine {
                 guard let syncEngine = engines.withLock({ $0.private }) as? MockSyncEngine
+                // swift-linter:disable:next fatal error outside tests
+                // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
                 else { fatalError("The private sync engine is not a MockSyncEngine.") }
                 return syncEngine
             }
             package var shared: MockSyncEngine {
                 guard let syncEngine = engines.withLock({ $0.shared }) as? MockSyncEngine
+                // swift-linter:disable:next fatal error outside tests
+                // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
                 else { fatalError("The shared sync engine is not a MockSyncEngine.") }
                 return syncEngine
             }
 
-            package func syncEngine(for scope: CKDatabase.Scope) -> MockSyncEngine {
+            package func mock(for scope: CKDatabase.Scope) -> MockSyncEngine {
                 switch scope {
                 case .public:
+                    // swift-linter:disable:next fatal error outside tests
+                    // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
                     fatalError("Public database not supported in sync engines.")
 
                 case .private:
@@ -296,6 +314,8 @@
                     shared
 
                 @unknown default:
+                    // swift-linter:disable:next fatal error outside tests
+                    // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
                     fatalError("Unknown database scope not supported in sync engines.")
                 }
             }
@@ -327,6 +347,8 @@
                     zoneIDs = includedZoneIDs
 
                 @unknown default:
+                    // swift-linter:disable:next fatal error outside tests
+                    // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
                     fatalError("The mock sync engine knows no other zone selection.")
                 }
 
@@ -337,6 +359,8 @@
                         accum += ((state.storage[zoneID]?.records.values).map { Array($0) } ?? [])
                             .map {
                                 guard let copy = $0.copy() as? CKRecord
+                                // swift-linter:disable:next fatal error outside tests
+                                // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
                                 else { fatalError("Could not copy CKRecord.") }
                                 return copy
                             }
@@ -368,7 +392,7 @@
                     changeTag = (modifications.compactMap(\._recordChangeTag) + deleted.map(\.changeTag)).max() ?? changeTag
                 }
 
-                await parentSyncEngine.handleEvent(
+                await parent.handleEvent(
                     .fetchedRecordZoneChanges(modifications: modifications, deletions: deletions),
                     syncEngine: self
                 )
@@ -376,17 +400,17 @@
 
             package func sendChanges(_ options: CKSyncEngine.SendChangesOptions) async throws {
 
-                if !parentSyncEngine.syncEngine(for: database.databaseScope).state.pendingDatabaseChanges
+                if !parent.mock(for: database.databaseScope).state.pendingDatabaseChanges
                     .isEmpty
                 {
 
-                    try await parentSyncEngine.processPendingDatabaseChanges(scope: database.databaseScope)
+                    try await parent.process(databaseChangesIn: database.databaseScope)
                 }
                 var pending = state.pendingRecordZoneChanges
                 var batches = 0
                 while !pending.isEmpty, batches < 10_000 {
                     batches += 1
-                    try await parentSyncEngine.processPendingRecordZoneChanges(scope: database.databaseScope)
+                    try await parent.process(zoneChangesIn: database.databaseScope)
                     let next = state.pendingRecordZoneChanges
                     guard pending.count > 199, next != pending else { break }
                     pending = next
@@ -414,6 +438,8 @@
                         recordIDsToDelete.append(recordID)
 
                     @unknown default:
+                        // swift-linter:disable:next fatal error outside tests
+                        // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
                         fatalError("The mock sync engine knows no other pending change.")
                     }
                 }
@@ -440,7 +466,7 @@
                 _pendingDatabaseChanges.withLock { Array($0) }
             }
 
-            package func removePendingChanges() {
+            package func removeAll() {
                 _pendingDatabaseChanges.withLock { $0.removeAll() }
                 _pendingRecordZoneChanges.withLock { $0.removeAll() }
             }

@@ -19,15 +19,15 @@
     }()
 
     @Suite(.timeLimit(.minutes(5)))
-    class CloudKitTestBase: @unchecked Sendable {
+    class Fixture: @unchecked Sendable {
         let userDatabase: UserDatabase
         let container: MockCloudContainer
         let syncEngine: SQLite.Sync.Engine
         let memory: SQLite.Sync.Memory
         let notificationCenter: NotificationCenter
-        let testClock: ManualClock
-        let time: ManualTime
-        let uuid: IncrementingUUID
+        let testClock: Stepper
+        let time: Ticker
+        let uuid: Incrementing
 
         var now: Int64 {
             time.nanoseconds
@@ -37,8 +37,8 @@
             accountStatus: CKAccountStatus = .available,
             attachMetadatabase: Bool = false,
             startImmediately: Bool = true,
-            context: SQLite.Sync.Engine.Context = .test,
             delegate: (any SQLite.Sync.Engine.Delegate)? = nil,
+            context: SQLite.Sync.Engine.Context = .test,
             prepareDatabase: @Sendable (UserDatabase) async throws -> Void = { _ in }
         ) async throws {
             raisedOpenFileLimit
@@ -64,9 +64,9 @@
             privateDatabase.set(container: container)
             sharedDatabase.set(container: container)
             let notificationCenter = NotificationCenter()
-            let testClock = ManualClock()
-            let time = ManualTime()
-            let uuid = IncrementingUUID()
+            let testClock = Stepper()
+            let time = Ticker()
+            let uuid = Incrementing()
             self.userDatabase = userDatabase
             self.container = container
             self.memory = files
@@ -79,25 +79,25 @@
                 userDatabase: userDatabase,
                 delegate: delegate,
                 tables: Reminder.self,
-                RemindersList.self,
-                RemindersListAsset.self,
+                Checklist.self,
+                Cover.self,
                 Tag.self,
-                ReminderTag.self,
+                Tagging.self,
                 Parent.self,
-                ChildWithOnDeleteSetNull.self,
-                ChildWithOnDeleteSetDefault.self,
-                ModelA.self,
-                ModelB.self,
-                ModelC.self,
-                ScopedModel.self,
-                privateTables: RemindersListPrivate.self,
+                Nulling.self,
+                Defaulting.self,
+                Alpha.self,
+                Beta.self,
+                Gamma.self,
+                Sliced.self,
+                privateTables: Pin.self,
                 startImmediately: startImmediately,
-                context: context,
                 notificationCenter: notificationCenter,
                 files: files,
                 now: { time() },
                 uuid: { uuid() },
-                clock: testClock
+                clock: testClock,
+                context: context
             )
             guard startImmediately, accountStatus == .available
             else { return }
@@ -109,7 +109,7 @@
                 .accountChange(changeType: .signIn(currentUser: currentUserRecordID)),
                 syncEngine: syncEngine.shared
             )
-            try await syncEngine.processPendingDatabaseChanges(scope: .private)
+            try await syncEngine.process(databaseChangesIn: .private)
         }
 
         func signOut() async {
@@ -130,8 +130,8 @@
 
         func signIn() async {
             container._accountStatus.withLock { $0 = .available }
-            syncEngine.private.state.removePendingChanges()
-            syncEngine.shared.state.removePendingChanges()
+            syncEngine.private.state.removeAll()
+            syncEngine.shared.state.removeAll()
             await syncEngine.handleEvent(
                 .accountChange(changeType: .signIn(currentUser: currentUserRecordID)),
                 syncEngine: syncEngine.private
@@ -174,6 +174,8 @@
             syncEngine.private.state.assertPendingRecordZoneChanges([])
             syncEngine.private.assertAcceptedShareMetadata([])
 
+            // swift-linter:disable:next do throws for typed catch
+            // REASON: The closure under test throws errors of several types, so the catch has no single type to name.
             do {
                 try syncEngine.metadatabase.read { db in
                     try #expect(UnsyncedRecordID.count().fetch.one(db) == 0)
@@ -197,12 +199,14 @@
             tables: repeat (each T1).Type,
             privateTables: repeat (each T2).Type,
             startImmediately: Bool = true,
-            context: Context = .test,
             notificationCenter: NotificationCenter = NotificationCenter(),
             files: SQLite.Sync.Memory = SQLite.Sync.Memory(),
             now: @escaping @Sendable () -> Date = { Date(timeIntervalSince1970: 0) },
-            uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = IncrementingUUID().callAsFunction,
-            clock: ManualClock = ManualClock()
+            uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = Incrementing().callAsFunction,
+            clock: Stepper = Stepper(),
+            context: Context = .test
+                // swift-linter:disable:next untyped throws
+                // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
         ) async throws
         where
             repeat (each T1).PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
@@ -225,12 +229,12 @@
                 tables: allTables,
                 privateTables: allPrivateTables,
                 startImmediately: startImmediately,
-                context: context,
                 notificationCenter: notificationCenter,
                 files: files,
                 now: now,
                 uuid: uuid,
-                clock: clock
+                clock: clock,
+                context: context
             )
         }
 
@@ -241,12 +245,14 @@
             tables: [any SQLite.Sync.Table],
             privateTables: [any SQLite.Sync.Table] = [],
             startImmediately: Bool = true,
-            context: Context = .test,
             notificationCenter: NotificationCenter = NotificationCenter(),
             files: SQLite.Sync.Memory = SQLite.Sync.Memory(),
             now: @escaping @Sendable () -> Date = { Date(timeIntervalSince1970: 0) },
-            uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = IncrementingUUID().callAsFunction,
-            clock: ManualClock = ManualClock()
+            uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = Incrementing().callAsFunction,
+            clock: Stepper = Stepper(),
+            context: Context = .test
+                // swift-linter:disable:next untyped throws
+                // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
         ) async throws {
             try await self.init(
                 container: container,
@@ -255,12 +261,12 @@
                     (
                         private: MockSyncEngine(
                             database: container.privateCloudDatabase,
-                            parentSyncEngine: syncEngine,
+                            parent: syncEngine,
                             state: MockSyncEngineState()
                         ),
                         shared: MockSyncEngine(
                             database: container.sharedCloudDatabase,
-                            parentSyncEngine: syncEngine,
+                            parent: syncEngine,
                             state: MockSyncEngineState()
                         )
                     )
@@ -277,7 +283,7 @@
                 uuid: uuid,
                 clock: clock
             )
-            try await setUp()
+            try await install()
             if startImmediately {
                 try await start()
             }

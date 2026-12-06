@@ -8,9 +8,9 @@
     import Testing
     import Tests_Inline_Snapshot
 
-    extension CloudKitTestBase {
+    extension Fixture {
         @MainActor
-        final class `Sharing permissions`: CloudKitTestBase, @unchecked Sendable {
+        final class `Sharing permissions`: Fixture, @unchecked Sendable {
             @Test func `inserting a record into a read-only shared reminders list is rejected`() async throws {
                 let externalZone = CKRecordZone(
                     zoneID: CKRecordZone.ID(
@@ -21,11 +21,11 @@
                 try await syncEngine.modifyRecordZones(scope: .shared, saving: [externalZone]).notify()
 
                 let remindersListRecord = CKRecord(
-                    recordType: RemindersList.tableName,
-                    recordID: RemindersList.recordID(for: 1, zoneID: externalZone.zoneID)
+                    recordType: Checklist.tableName,
+                    recordID: Checklist.recordID(for: 1, zoneID: externalZone.zoneID)
                 )
-                remindersListRecord.setValue(1, forKey: "id", at: now)
-                remindersListRecord.setValue("Personal", forKey: "title", at: now)
+                remindersListRecord.set(1, forKey: "id", at: now)
+                remindersListRecord.set("Personal", forKey: "title", at: now)
                 let share = CKShare(
                     rootRecord: remindersListRecord,
                     shareID: CKRecord.ID(
@@ -104,18 +104,18 @@
                 try await syncEngine.modifyRecordZones(scope: .shared, saving: [externalZone]).notify()
 
                 let remindersListRecord = CKRecord(
-                    recordType: RemindersList.tableName,
-                    recordID: RemindersList.recordID(for: 1, zoneID: externalZone.zoneID)
+                    recordType: Checklist.tableName,
+                    recordID: Checklist.recordID(for: 1, zoneID: externalZone.zoneID)
                 )
-                remindersListRecord.setValue(1, forKey: "id", at: now)
-                remindersListRecord.setValue("Personal", forKey: "title", at: now)
+                remindersListRecord.set(1, forKey: "id", at: now)
+                remindersListRecord.set("Personal", forKey: "title", at: now)
                 let reminderRecord = CKRecord(
                     recordType: Reminder.tableName,
                     recordID: Reminder.recordID(for: 1, zoneID: externalZone.zoneID)
                 )
-                reminderRecord.setValue(1, forKey: "id", at: now)
-                reminderRecord.setValue("Get milk", forKey: "title", at: now)
-                reminderRecord.setValue(1, forKey: "remindersListID", at: now)
+                reminderRecord.set(1, forKey: "id", at: now)
+                reminderRecord.set("Get milk", forKey: "title", at: now)
+                reminderRecord.set(1, forKey: "remindersListID", at: now)
                 reminderRecord.parent = CKRecord.Reference(record: remindersListRecord, action: .none)
                 let share = CKShare(
                     rootRecord: remindersListRecord,
@@ -216,19 +216,19 @@
                 try await syncEngine.modifyRecordZones(scope: .shared, saving: [externalZone]).notify()
 
                 let remindersListRecord = CKRecord(
-                    recordType: RemindersList.tableName,
-                    recordID: RemindersList.recordID(for: 1, zoneID: externalZone.zoneID)
+                    recordType: Checklist.tableName,
+                    recordID: Checklist.recordID(for: 1, zoneID: externalZone.zoneID)
                 )
-                remindersListRecord.setValue(1, forKey: "id", at: now)
-                remindersListRecord.setValue("Personal", forKey: "title", at: now)
+                remindersListRecord.set(1, forKey: "id", at: now)
+                remindersListRecord.set("Personal", forKey: "title", at: now)
                 let reminderRecord = CKRecord(
                     recordType: Reminder.tableName,
                     recordID: Reminder.recordID(for: 1, zoneID: externalZone.zoneID)
                 )
-                reminderRecord.setValue(1, forKey: "id", at: now)
-                reminderRecord.setValue("Get milk", forKey: "title", at: now)
-                reminderRecord.setValue(1, forKey: "remindersListID", at: now)
-                reminderRecord.setValue(false, forKey: "isCompleted", at: now)
+                reminderRecord.set(1, forKey: "id", at: now)
+                reminderRecord.set("Get milk", forKey: "title", at: now)
+                reminderRecord.set(1, forKey: "remindersListID", at: now)
+                reminderRecord.set(false, forKey: "isCompleted", at: now)
                 reminderRecord.parent = CKRecord.Reference(record: remindersListRecord, action: .none)
                 let share = CKShare(
                     rootRecord: remindersListRecord,
@@ -329,11 +329,11 @@
                 try await syncEngine.modifyRecordZones(scope: .shared, saving: [externalZone]).notify()
 
                 let remindersListRecord = CKRecord(
-                    recordType: RemindersList.tableName,
-                    recordID: RemindersList.recordID(for: 1, zoneID: externalZone.zoneID)
+                    recordType: Checklist.tableName,
+                    recordID: Checklist.recordID(for: 1, zoneID: externalZone.zoneID)
                 )
-                remindersListRecord.setValue(1, forKey: "id", at: now)
-                remindersListRecord.setValue("Personal", forKey: "title", at: now)
+                remindersListRecord.set(1, forKey: "id", at: now)
+                remindersListRecord.set("Personal", forKey: "title", at: now)
                 let share = CKShare(
                     rootRecord: remindersListRecord,
                     shareID: CKRecord.ID(
@@ -365,7 +365,7 @@
                         }
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .shared)
+                try await syncEngine.process(zoneChangesIn: .shared)
 
                 try await self.userDatabase.read { db in
                     try #expect(Reminder.all.fetch.count(db) == 0)
@@ -415,11 +415,11 @@
                 try await syncEngine.modifyRecordZones(scope: .shared, saving: [externalZone]).notify()
 
                 let remindersListRecord = CKRecord(
-                    recordType: RemindersList.tableName,
-                    recordID: RemindersList.recordID(for: 1, zoneID: externalZone.zoneID)
+                    recordType: Checklist.tableName,
+                    recordID: Checklist.recordID(for: 1, zoneID: externalZone.zoneID)
                 )
-                remindersListRecord.setValue(1, forKey: "id", at: now)
-                remindersListRecord.setValue("Personal", forKey: "title", at: now)
+                remindersListRecord.set(1, forKey: "id", at: now)
+                remindersListRecord.set("Personal", forKey: "title", at: now)
                 let share = CKShare(
                     rootRecord: remindersListRecord,
                     shareID: CKRecord.ID(
@@ -447,13 +447,13 @@
 
                 try await withTime(advancedBy: 1) {
                     try await self.userDatabase.userWrite { db in
-                        try RemindersList.find(1).update { $0.title = "Business" }.execute(db)
+                        try Checklist.find(1).update { $0.title = "Business" }.execute(db)
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .shared)
+                try await syncEngine.process(zoneChangesIn: .shared)
 
                 try await self.userDatabase.read { db in
-                    try #expect(RemindersList.find(1).fetch.one(db) == RemindersList(id: 1, title: "Personal"))
+                    try #expect(Checklist.find(1).fetch.one(db) == Checklist(id: 1, title: "Personal"))
                 }
                 await snapshot(as: .state) {
                     container

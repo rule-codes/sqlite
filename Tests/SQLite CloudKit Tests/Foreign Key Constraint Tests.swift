@@ -10,24 +10,24 @@
     import Testing
     import Tests_Inline_Snapshot
 
-    extension CloudKitTestBase {
+    extension Fixture {
         @MainActor
-        final class `Foreign key constraints`: CloudKitTestBase, @unchecked Sendable {
+        final class `Foreign key constraints`: Fixture, @unchecked Sendable {
             @Test func `synchronizes a child record received before its parent`() async throws {
                 let remindersListRecord = CKRecord(
-                    recordType: RemindersList.tableName,
-                    recordID: RemindersList.recordID(for: 1)
+                    recordType: Checklist.tableName,
+                    recordID: Checklist.recordID(for: 1)
                 )
-                remindersListRecord.setValue(1, forKey: "id", at: now)
-                remindersListRecord.setValue("Personal", forKey: "title", at: now)
+                remindersListRecord.set(1, forKey: "id", at: now)
+                remindersListRecord.set("Personal", forKey: "title", at: now)
 
                 let reminderRecord = CKRecord(
                     recordType: Reminder.tableName,
                     recordID: Reminder.recordID(for: 1)
                 )
-                reminderRecord.setValue(1, forKey: "id", at: now)
-                reminderRecord.setValue("Get milk", forKey: "title", at: now)
-                reminderRecord.setValue(1, forKey: "remindersListID", at: now)
+                reminderRecord.set(1, forKey: "id", at: now)
+                reminderRecord.set("Get milk", forKey: "title", at: now)
+                reminderRecord.set(1, forKey: "remindersListID", at: now)
                 reminderRecord.parent = CKRecord.Reference(
                     record: remindersListRecord,
                     action: .none
@@ -45,9 +45,9 @@
                         try Reminder.find(1).update { $0.title = "Buy milk" }.execute(db)
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
                     Reminder.all
                 } matches: {
                     """
@@ -63,12 +63,12 @@
                     └───────────────────────┘
                     """
                 }
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    RemindersList.all
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
+                    Checklist.all
                 } matches: {
                     """
                     ┌─────────────────────┐
-                    │ RemindersList(      │
+                    │ Checklist(          │
                     │   id: 1,            │
                     │   title: "Personal" │
                     │ )                   │
@@ -115,27 +115,27 @@
             }
 
             @Test func `remote creates records A, B and C, local receives A and C, remote deletes B and C`() async throws {
-                let modelARecord = CKRecord(recordType: ModelA.tableName, recordID: ModelA.recordID(for: 1))
-                modelARecord.setValue(1, forKey: "id", at: now)
-                let modelBRecord = CKRecord(recordType: ModelB.tableName, recordID: ModelB.recordID(for: 1))
-                modelBRecord.setValue(1, forKey: "id", at: now)
-                modelBRecord.setValue(1, forKey: "modelAID", at: now)
+                let modelARecord = CKRecord(recordType: Alpha.tableName, recordID: Alpha.recordID(for: 1))
+                modelARecord.set(1, forKey: "id", at: now)
+                let modelBRecord = CKRecord(recordType: Beta.tableName, recordID: Beta.recordID(for: 1))
+                modelBRecord.set(1, forKey: "id", at: now)
+                modelBRecord.set(1, forKey: "modelAID", at: now)
                 modelBRecord.parent = CKRecord.Reference(record: modelARecord, action: .none)
-                let modelCRecord = CKRecord(recordType: ModelC.tableName, recordID: ModelC.recordID(for: 1))
-                modelCRecord.setValue(1, forKey: "id", at: now)
-                modelCRecord.setValue(1, forKey: "modelBID", at: now)
+                let modelCRecord = CKRecord(recordType: Gamma.tableName, recordID: Gamma.recordID(for: 1))
+                modelCRecord.set(1, forKey: "id", at: now)
+                modelCRecord.set(1, forKey: "modelBID", at: now)
                 modelCRecord.parent = CKRecord.Reference(record: modelBRecord, action: .none)
 
                 try await syncEngine.modifyRecords(scope: .private, saving: [modelARecord]).notify()
                 _ = try syncEngine.modifyRecords(scope: .private, saving: [modelBRecord])
                 try await syncEngine.modifyRecords(scope: .private, saving: [modelCRecord]).notify()
 
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    ModelA.all
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
+                    Alpha.all
                 } matches: {
                     """
                     ┌────────────────┐
-                    │ ModelA(        │
+                    │ Alpha(         │
                     │   id: 1,       │
                     │   count: 0,    │
                     │   isEven: true │
@@ -143,15 +143,15 @@
                     └────────────────┘
                     """
                 }
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    ModelB.all
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
+                    Beta.all
                 } matches: {
                     """
                     (No results)
                     """
                 }
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    ModelC.all
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
+                    Gamma.all
                 } matches: {
                     """
                     (No results)
@@ -177,12 +177,12 @@
                 )
                 .notify()
 
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    ModelA.all
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
+                    Alpha.all
                 } matches: {
                     """
                     ┌────────────────┐
-                    │ ModelA(        │
+                    │ Alpha(         │
                     │   id: 1,       │
                     │   count: 0,    │
                     │   isEven: true │
@@ -190,15 +190,15 @@
                     └────────────────┘
                     """
                 }
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    ModelB.all
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
+                    Beta.all
                 } matches: {
                     """
                     (No results)
                     """
                 }
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    ModelC.all
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
+                    Gamma.all
                 } matches: {
                     """
                     (No results)
@@ -239,19 +239,19 @@
 
             @Test func `receives a child record before its parent, then the child and parent together`() async throws {
                 let remindersListRecord = CKRecord(
-                    recordType: RemindersList.tableName,
-                    recordID: RemindersList.recordID(for: 1)
+                    recordType: Checklist.tableName,
+                    recordID: Checklist.recordID(for: 1)
                 )
-                remindersListRecord.setValue(1, forKey: "id", at: now)
-                remindersListRecord.setValue("Personal", forKey: "title", at: now)
+                remindersListRecord.set(1, forKey: "id", at: now)
+                remindersListRecord.set("Personal", forKey: "title", at: now)
 
                 let reminderRecord = CKRecord(
                     recordType: Reminder.tableName,
                     recordID: Reminder.recordID(for: 1)
                 )
-                reminderRecord.setValue(1, forKey: "id", at: now)
-                reminderRecord.setValue("Get milk", forKey: "title", at: now)
-                reminderRecord.setValue(1, forKey: "remindersListID", at: now)
+                reminderRecord.set(1, forKey: "id", at: now)
+                reminderRecord.set("Get milk", forKey: "title", at: now)
+                reminderRecord.set(1, forKey: "remindersListID", at: now)
                 reminderRecord.parent = CKRecord.Reference(
                     record: remindersListRecord,
                     action: .none
@@ -263,7 +263,7 @@
                     for: Reminder.recordID(for: 1)
                 )
                 let freshRemindersListRecord = try syncEngine.private.database.record(
-                    for: RemindersList.recordID(for: 1)
+                    for: Checklist.recordID(for: 1)
                 )
                 try await syncEngine.modifyRecords(
                     scope: .private,
@@ -271,7 +271,7 @@
                 )
                 .notify()
 
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
                     Reminder.all
                 } matches: {
                     """
@@ -287,12 +287,12 @@
                     └───────────────────────┘
                     """
                 }
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    RemindersList.all
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
+                    Checklist.all
                 } matches: {
                     """
                     ┌─────────────────────┐
-                    │ RemindersList(      │
+                    │ Checklist(          │
                     │   id: 1,            │
                     │   title: "Personal" │
                     │ )                   │
@@ -339,28 +339,28 @@
 
             @Test func `receives a child, relaunches, then receives the parent`() async throws {
                 let remindersListRecord = CKRecord(
-                    recordType: RemindersList.tableName,
-                    recordID: RemindersList.recordID(for: 1)
+                    recordType: Checklist.tableName,
+                    recordID: Checklist.recordID(for: 1)
                 )
-                remindersListRecord.setValue(1, forKey: "id", at: now)
-                remindersListRecord.setValue("Personal", forKey: "title", at: now)
+                remindersListRecord.set(1, forKey: "id", at: now)
+                remindersListRecord.set("Personal", forKey: "title", at: now)
 
                 let reminderRecord = CKRecord(
                     recordType: Reminder.tableName,
                     recordID: Reminder.recordID(for: 1)
                 )
-                reminderRecord.setValue(1, forKey: "id", at: now)
-                reminderRecord.setValue("Get milk", forKey: "title", at: now)
-                reminderRecord.setValue(1, forKey: "remindersListID", at: now)
+                reminderRecord.set(1, forKey: "id", at: now)
+                reminderRecord.set("Get milk", forKey: "title", at: now)
+                reminderRecord.set(1, forKey: "remindersListID", at: now)
                 reminderRecord.parent = CKRecord.Reference(
-                    recordID: RemindersList.recordID(for: 1),
+                    recordID: Checklist.recordID(for: 1),
                     action: .none
                 )
 
                 _ = try syncEngine.modifyRecords(scope: .private, saving: [remindersListRecord])
                 try await syncEngine.modifyRecords(scope: .private, saving: [reminderRecord]).notify()
 
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
                     Reminder.all
                 } matches: {
                     """
@@ -396,7 +396,7 @@
                     └────────────────────┴────────────────────┘
                     """
                 }
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
                     Reminder.all
                 } matches: {
                     """
@@ -412,12 +412,12 @@
                     └───────────────────────┘
                     """
                 }
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    RemindersList.all
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
+                    Checklist.all
                 } matches: {
                     """
                     ┌─────────────────────┐
-                    │ RemindersList(      │
+                    │ Checklist(          │
                     │   id: 1,            │
                     │   title: "Personal" │
                     │ )                   │
@@ -430,10 +430,10 @@
                         try Reminder.find(1).update { $0.title = "Buy milk" }.execute(db)
                     }
 
-                    try await relaunchedSyncEngine.processPendingRecordZoneChanges(scope: .private)
+                    try await relaunchedSyncEngine.process(zoneChangesIn: .private)
                 }
 
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
                     Reminder.all
                 } matches: {
                     """
@@ -490,26 +490,26 @@
 
             @Test func `changes the parent relationship to an unknown record`() async throws {
                 let personalListRecord = CKRecord(
-                    recordType: RemindersList.tableName,
-                    recordID: RemindersList.recordID(for: 1)
+                    recordType: Checklist.tableName,
+                    recordID: Checklist.recordID(for: 1)
                 )
-                personalListRecord.setValue(1, forKey: "id", at: now)
-                personalListRecord.setValue("Personal", forKey: "title", at: now)
+                personalListRecord.set(1, forKey: "id", at: now)
+                personalListRecord.set("Personal", forKey: "title", at: now)
 
                 let businessListRecord = CKRecord(
-                    recordType: RemindersList.tableName,
-                    recordID: RemindersList.recordID(for: 2)
+                    recordType: Checklist.tableName,
+                    recordID: Checklist.recordID(for: 2)
                 )
-                businessListRecord.setValue(2, forKey: "id", at: now)
-                businessListRecord.setValue("Business", forKey: "title", at: now)
+                businessListRecord.set(2, forKey: "id", at: now)
+                businessListRecord.set("Business", forKey: "title", at: now)
 
                 let reminderRecord = CKRecord(
                     recordType: Reminder.tableName,
                     recordID: Reminder.recordID(for: 1)
                 )
-                reminderRecord.setValue(1, forKey: "id", at: now)
-                reminderRecord.setValue("Get milk", forKey: "title", at: now)
-                reminderRecord.setValue(1, forKey: "remindersListID", at: now)
+                reminderRecord.set(1, forKey: "id", at: now)
+                reminderRecord.set("Get milk", forKey: "title", at: now)
+                reminderRecord.set(1, forKey: "remindersListID", at: now)
                 reminderRecord.parent = CKRecord.Reference(
                     record: personalListRecord,
                     action: .none
@@ -524,7 +524,7 @@
                     let reminderRecord = try syncEngine.private.database.record(
                         for: Reminder.recordID(for: 1)
                     )
-                    reminderRecord.setValue(2, forKey: "remindersListID", at: now)
+                    reminderRecord.set(2, forKey: "remindersListID", at: now)
                     reminderRecord.parent = CKRecord.Reference(record: businessListRecord, action: .none)
 
                     let modifications = try syncEngine.modifyRecords(
@@ -548,7 +548,7 @@
                     └────────────────────┴────────────────────┘
                     """
                 }
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
                     Reminder.all
                 } matches: {
                     """
@@ -564,17 +564,17 @@
                     └───────────────────────┘
                     """
                 }
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    RemindersList.all
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
+                    Checklist.all
                 } matches: {
                     """
                     ┌─────────────────────┐
-                    │ RemindersList(      │
+                    │ Checklist(          │
                     │   id: 1,            │
                     │   title: "Personal" │
                     │ )                   │
                     ├─────────────────────┤
-                    │ RemindersList(      │
+                    │ Checklist(          │
                     │   id: 2,            │
                     │   title: "Business" │
                     │ )                   │
@@ -630,20 +630,20 @@
             @Test func `changes the parent relationship remotely then locally`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "Personal")
-                        RemindersList(id: 2, title: "Business")
-                        RemindersList(id: 3, title: "Secret")
+                        Checklist(id: 1, title: "Personal")
+                        Checklist(id: 2, title: "Business")
+                        Checklist(id: 3, title: "Secret")
                         Reminder(id: 1, title: "Get milk", remindersListID: 1)
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 let modifications = try withTime(advancedBy: 1) {
                     let reminderRecord = try syncEngine.private.database
                         .record(for: Reminder.recordID(for: 1))
-                    reminderRecord.setValue(2, forKey: "remindersListID", at: now)
+                    reminderRecord.set(2, forKey: "remindersListID", at: now)
                     reminderRecord.parent = CKRecord.Reference(
-                        recordID: RemindersList.recordID(for: 2),
+                        recordID: Checklist.recordID(for: 2),
                         action: .none
                     )
                     return try syncEngine.modifyRecords(scope: .private, saving: [reminderRecord])
@@ -661,7 +661,7 @@
                 }
 
                 await modifications.notify()
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
                     SQLite.Sync.Metadata.select { ($0.recordName, $0.parentRecordName) }
@@ -675,7 +675,7 @@
                     └────────────────────┴────────────────────┘
                     """
                 }
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
                     Reminder.all
                 } matches: {
                     """
@@ -716,20 +716,20 @@
             @Test func `changes the parent relationship remotely first and locally second, sends the batch, then receives from CloudKit`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "Personal")
-                        RemindersList(id: 2, title: "Business")
-                        RemindersList(id: 3, title: "Secret")
+                        Checklist(id: 1, title: "Personal")
+                        Checklist(id: 2, title: "Business")
+                        Checklist(id: 3, title: "Secret")
                         Reminder(id: 1, title: "Get milk", remindersListID: 1)
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 let modifications = try withTime(advancedBy: 1) {
                     let reminderRecord = try syncEngine.private.database
                         .record(for: Reminder.recordID(for: 1))
-                    reminderRecord.setValue(2, forKey: "remindersListID", at: now)
+                    reminderRecord.set(2, forKey: "remindersListID", at: now)
                     reminderRecord.parent = CKRecord.Reference(
-                        recordID: RemindersList.recordID(for: 2),
+                        recordID: Checklist.recordID(for: 2),
                         action: .none
                     )
                     return try syncEngine.modifyRecords(scope: .private, saving: [reminderRecord])
@@ -741,9 +741,9 @@
                     }
                 }
 
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
                 await modifications.notify()
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
                     SQLite.Sync.Metadata.select { ($0.recordName, $0.parentRecordName) }
@@ -757,7 +757,7 @@
                     └────────────────────┴────────────────────┘
                     """
                 }
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
                     Reminder.all
                 } matches: {
                     """
@@ -798,22 +798,22 @@
             @Test func `cascading deletes`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "Personal")
+                        Checklist(id: 1, title: "Personal")
                         Reminder(id: 1, title: "Get milk", remindersListID: 1)
-                        RemindersList(id: 2, title: "Work")
+                        Checklist(id: 2, title: "Work")
                         Reminder(id: 2, title: "Call accountant", remindersListID: 2)
-                        RemindersList(id: 3, title: "Secret")
+                        Checklist(id: 3, title: "Secret")
                         Reminder(id: 3, title: "Schedule secret meeting", remindersListID: 3)
                     }
                 }
 
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 try await userDatabase.userWrite { db in
-                    try RemindersList.where { $0.id <= 2 }.delete().execute(db)
+                    try Checklist.where { $0.id <= 2 }.delete().execute(db)
                 }
 
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 await snapshot(as: .state) {
                     container
@@ -862,7 +862,7 @@
                         }
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
                     SQLite.Sync.Metadata.all
                 } matches: {
@@ -890,11 +890,11 @@
 
             @Test func `batches associations`() async throws {
                 let remindersListRecord = CKRecord(
-                    recordType: RemindersList.tableName,
-                    recordID: RemindersList.recordID(for: 1)
+                    recordType: Checklist.tableName,
+                    recordID: Checklist.recordID(for: 1)
                 )
-                remindersListRecord.setValue(1, forKey: "id", at: now)
-                remindersListRecord.setValue("Personal", forKey: "title", at: now)
+                remindersListRecord.set(1, forKey: "id", at: now)
+                remindersListRecord.set("Personal", forKey: "title", at: now)
                 let remindersListModification = try syncEngine.modifyRecords(
                     scope: .private,
                     saving: [remindersListRecord]
@@ -905,9 +905,9 @@
                         recordType: Reminder.tableName,
                         recordID: Reminder.recordID(for: index)
                     )
-                    reminderRecord.setValue(index, forKey: "id", at: now)
-                    reminderRecord.setValue("Reminder #\(index)", forKey: "title", at: now)
-                    reminderRecord.setValue(1, forKey: "remindersListID", at: now)
+                    reminderRecord.set(index, forKey: "id", at: now)
+                    reminderRecord.set("Reminder #\(index)", forKey: "title", at: now)
+                    reminderRecord.set(1, forKey: "remindersListID", at: now)
                     reminderRecord.parent = CKRecord.Reference(
                         record: remindersListRecord,
                         action: .none
@@ -938,7 +938,7 @@
                 await remindersListModification.notify()
 
                 try await userDatabase.read { db in
-                    try #expect(RemindersList.fetch.count(db) == 1)
+                    try #expect(Checklist.fetch.count(db) == 1)
                     try #expect(Reminder.fetch.count(db) == 500)
                 }
             }

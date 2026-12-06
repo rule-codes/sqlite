@@ -5,9 +5,11 @@
     import Testing
     import Tests_Inline_Snapshot
 
-    extension CloudKitTestBase {
+    extension Fixture {
         @MainActor
-        final class `Previews`: CloudKitTestBase, @unchecked Sendable {
+        final class `Previews`: Fixture, @unchecked Sendable {
+            // swift-linter:disable:next untyped throws
+            // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
             init() async throws {
                 try await super.init(context: .preview)
             }
@@ -15,7 +17,7 @@
             @Test func `changes sync automatically in previews`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "Personal")
+                        Checklist(id: 1, title: "Personal")
                     }
                 }
                 await testClock.cycle(by: .seconds(1))
@@ -47,16 +49,16 @@
             }
 
             @Test func `deleting in a preview`() async throws {
-                @SQLite.Observed.All(database: userDatabase.sqliteDatabase) var remindersLists: [RemindersList]
+                @SQLite.Observed.All(database: userDatabase.database) var remindersLists: [Checklist]
 
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "Personal")
+                        Checklist(id: 1, title: "Personal")
                     }
                 }
 
                 await testClock.cycle(by: .seconds(1))
-                try await $remindersLists.load(RemindersList.all.star() as SQL.Select<RemindersList, RemindersList, ()>, database: userDatabase.sqliteDatabase)
+                try await $remindersLists.load(Checklist.all.star() as SQL.Select<Checklist, Checklist, ()>, database: userDatabase.database)
                 #expect(remindersLists.count == 1)
                 await snapshot(as: .state) {
                     container
@@ -85,13 +87,13 @@
                 }
 
                 try await userDatabase.userWrite { db in
-                    try RemindersList.delete().execute(db)
+                    try Checklist.delete().execute(db)
                 }
-                try await $remindersLists.load(RemindersList.all.star() as SQL.Select<RemindersList, RemindersList, ()>, database: userDatabase.sqliteDatabase)
+                try await $remindersLists.load(Checklist.all.star() as SQL.Select<Checklist, Checklist, ()>, database: userDatabase.database)
                 #expect(remindersLists.count == 0)
 
                 await testClock.cycle(by: .seconds(1))
-                try await $remindersLists.load(RemindersList.all.star() as SQL.Select<RemindersList, RemindersList, ()>, database: userDatabase.sqliteDatabase)
+                try await $remindersLists.load(Checklist.all.star() as SQL.Select<Checklist, Checklist, ()>, database: userDatabase.database)
                 #expect(remindersLists.count == 0)
                 await snapshot(as: .state) {
                     container

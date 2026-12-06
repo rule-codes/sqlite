@@ -10,17 +10,19 @@
             public struct SharedRecord: Hashable, Identifiable, Sendable {
                 let container: any CloudContainer
                 public let share: CKShare
+            }
+        }
 
-                public var id: CKRecord.ID { share.recordID }
+        extension SQLite.SharedRecord {
+            public var id: CKRecord.ID { share.recordID }
 
-                public static func == (lhs: Self, rhs: Self) -> Bool {
-                    lhs.container === rhs.container && lhs.share == rhs.share
-                }
+            public static func == (lhs: Self, rhs: Self) -> Bool {
+                lhs.container === rhs.container && lhs.share == rhs.share
+            }
 
-                public func hash(into hasher: inout Hasher) {
-                    hasher.combine(ObjectIdentifier(container))
-                    hasher.combine(share)
-                }
+            public func hash(into hasher: inout Hasher) {
+                hasher.combine(ObjectIdentifier(container))
+                hasher.combine(share)
             }
         }
 
@@ -46,8 +48,8 @@
                 else {
                     throw Error.sharing(
                         Error.Sharing(
-                            recordTableName: T.tableName,
-                            recordPrimaryKey: record.primaryKey.text,
+                            table: T.tableName,
+                            primaryKey: record.primaryKey.text,
                             reason: .recordTableNotSynchronized,
                             debugDescription: """
                                 Table is not shareable: table type not passed to 'tables' parameter of \
@@ -59,8 +61,8 @@
                 if let foreignKeys = foreignKeysByTableName[T.tableName], !foreignKeys.isEmpty {
                     throw Error.sharing(
                         Error.Sharing(
-                            recordTableName: T.tableName,
-                            recordPrimaryKey: record.primaryKey.text,
+                            table: T.tableName,
+                            primaryKey: record.primaryKey.text,
                             reason: .recordNotRoot(foreignKeys.map(\.table)),
                             debugDescription: """
                                 Only root records are shareable, but parent record(s) detected via foreign key(s).
@@ -72,8 +74,8 @@
                 else {
                     throw Error.sharing(
                         Error.Sharing(
-                            recordTableName: T.tableName,
-                            recordPrimaryKey: record.primaryKey.text,
+                            table: T.tableName,
+                            primaryKey: record.primaryKey.text,
                             reason: .recordTablePrivate,
                             debugDescription: """
                                 Private tables are not shareable: table type passed to 'privateTables' parameter of \
@@ -96,8 +98,8 @@
                     else {
                         throw Error.sharing(
                             Error.Sharing(
-                                recordTableName: T.tableName,
-                                recordPrimaryKey: text,
+                                table: T.tableName,
+                                primaryKey: text,
                                 reason: .recordMetadataNotFound,
                                 debugDescription: """
                                     No sync metadata found for record. Has the record been saved to the database \
@@ -163,8 +165,8 @@
                 else {
                     throw Error.sharing(
                         Error.Sharing(
-                            recordTableName: T.tableName,
-                            recordPrimaryKey: record.primaryKey.text,
+                            table: T.tableName,
+                            primaryKey: record.primaryKey.text,
                             reason: .shareCouldNotBeCreated,
                             debugDescription: """
                                 A 'CKShare' could not be created in iCloud.
@@ -198,8 +200,8 @@
                 else {
                     throw Error.sharing(
                         Error.Sharing(
-                            recordTableName: T.tableName,
-                            recordPrimaryKey: record.primaryKey.text,
+                            table: T.tableName,
+                            primaryKey: record.primaryKey.text,
                             reason: .shareNotFound,
                             debugDescription: """
                                 No share found associated with record.

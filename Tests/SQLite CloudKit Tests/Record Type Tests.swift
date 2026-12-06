@@ -9,9 +9,9 @@
     import Testing
     import Tests_Inline_Snapshot
 
-    extension CloudKitTestBase {
+    extension Fixture {
         @MainActor
-        final class `Record types`: CloudKitTestBase, @unchecked Sendable {
+        final class `Record types`: Fixture, @unchecked Sendable {
             @Test func `setting up records the schema of every synchronized table`() async throws {
                 let recordTypes = try await syncEngine.metadatabase.read { db in
                     try RecordType.all.fetch.all(db)
@@ -330,22 +330,22 @@
 
             @Test func `tearing down erases the metadata`() async throws {
                 try await userDatabase.userWrite { db in
-                    try db.seed { RemindersList(id: 1, title: "Personal") }
+                    try db.seed { Checklist(id: 1, title: "Personal") }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
                 try await syncEngine.metadatabase.read { db in
                     try #expect(SQLite.Sync.Metadata.all.fetch.count(db) > 0)
                     try #expect(RecordType.all.fetch.count(db) > 0)
                     try #expect(StateSerialization.all.fetch.count(db) == 0)
                 }
 
-                try await syncEngine.tearDown()
+                try await syncEngine.uninstall()
                 try await syncEngine.metadatabase.read { db in
                     try #expect(SQLite.Sync.Metadata.all.fetch.count(db) == 0)
                     try #expect(RecordType.all.fetch.count(db) == 0)
                     try #expect(StateSerialization.all.fetch.count(db) == 0)
                 }
-                try await syncEngine.setUp()
+                try await syncEngine.install()
             }
 
             @Test func `setting up again yields the same record types`() async throws {
@@ -353,10 +353,10 @@
                     try RecordType.all.fetch.all(db)
                 }
                 syncEngine.stop()
-                try await syncEngine.tearDown()
-                try await syncEngine.setUp()
+                try await syncEngine.uninstall()
+                try await syncEngine.install()
                 try await syncEngine.start()
-                try await syncEngine.processPendingDatabaseChanges(scope: .private)
+                try await syncEngine.process(databaseChangesIn: .private)
                 let recordTypesAfterReSetup = try await syncEngine.metadatabase.read { db in
                     try RecordType.all.fetch.all(db)
                 }
@@ -368,7 +368,7 @@
                     try RecordType.order(by: \.tableName).fetch.all(db)
                 }
                 syncEngine.stop()
-                try await syncEngine.tearDown()
+                try await syncEngine.uninstall()
                 try await userDatabase.userWrite { db in
                     try #sql(
                         """
@@ -377,9 +377,9 @@
                     )
                     .execute(db)
                 }
-                try await syncEngine.setUp()
+                try await syncEngine.install()
                 try await syncEngine.start()
-                try await syncEngine.processPendingDatabaseChanges(scope: .private)
+                try await syncEngine.process(databaseChangesIn: .private)
 
                 let recordTypesAfterMigration = try await syncEngine.metadatabase.read { db in
                     try RecordType.order(by: \.tableName).fetch.all(db)
@@ -463,7 +463,7 @@
                     try RecordType.order(by: \.tableName).fetch.all(db)
                 }
                 syncEngine.stop()
-                try await syncEngine.tearDown()
+                try await syncEngine.uninstall()
 
                 try await userDatabase.userWrite { db in
                     try #sql(
@@ -491,7 +491,7 @@
                     }
                     #expect(recordTypesAfterMigration == recordTypes)
                     relaunchedSyncEngine.stop()
-                    try await relaunchedSyncEngine.tearDown()
+                    try await relaunchedSyncEngine.uninstall()
                     await snapshot(as: .state) {
                         container
                     } matches: {
@@ -517,7 +517,7 @@
                         tables: syncEngine.tables + [SQLite.Sync.Entry(for: Foo.self)],
                         privateTables: syncEngine.privateTables
                     )
-                    try await relaunchedSyncEngine.processPendingRecordZoneChanges(scope: .private)
+                    try await relaunchedSyncEngine.process(zoneChangesIn: .private)
                     await snapshot(as: .state) {
                         container
                     } matches: {

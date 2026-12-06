@@ -11,17 +11,17 @@
     import Tests_Inline_Snapshot
     import Time
 
-    extension CloudKitTestBase {
+    extension Fixture {
         @MainActor
-        final class `Merge conflicts`: CloudKitTestBase, @unchecked Sendable {
+        final class `Merge conflicts`: Fixture, @unchecked Sendable {
             @Test func `merge when the client record was updated before the server record`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "")
+                        Checklist(id: 1, title: "")
                         Reminder(id: 1, title: "", remindersListID: 1)
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
                 await snapshot(as: .state(timestamps: true)) {
                     container
                 } matches: {
@@ -71,7 +71,7 @@
                 }
 
                 let record = try syncEngine.private.database.record(for: Reminder.recordID(for: 1))
-                record.setValue("Buy milk", forKey: "title", at: 60_000_000_000)
+                record.set("Buy milk", forKey: "title", at: 60_000_000_000)
                 let modificationCallback = try syncEngine.modifyRecords(scope: .private, saving: [record])
 
                 try await withTime(advancedBy: 30) {
@@ -79,7 +79,7 @@
                         try Reminder.find(1).update { $0.isCompleted = true }.execute(db)
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 await snapshot(as: .state(timestamps: true)) {
                     container
@@ -129,7 +129,7 @@
                     """
                 }
 
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
                 await modificationCallback.notify()
 
                 await snapshot(as: .state(timestamps: true)) {
@@ -184,11 +184,11 @@
             @Test func `merge when the server record was updated before the client record`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "")
+                        Checklist(id: 1, title: "")
                         Reminder(id: 1, title: "", remindersListID: 1)
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
                 await snapshot(as: .state(timestamps: true)) {
                     container
                 } matches: {
@@ -238,7 +238,7 @@
                 }
 
                 let record = try syncEngine.private.database.record(for: Reminder.recordID(for: 1))
-                record.setValue("Buy milk", forKey: "title", at: 30_000_000_000)
+                record.set("Buy milk", forKey: "title", at: 30_000_000_000)
                 let modificationCallback = try syncEngine.modifyRecords(scope: .private, saving: [record])
 
                 try await withTime(advancedBy: 60) {
@@ -246,7 +246,7 @@
                         try Reminder.find(1).update { $0.isCompleted = true }.execute(db)
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 await snapshot(as: .state(timestamps: true)) {
                     container
@@ -296,7 +296,7 @@
                     """
                 }
 
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
                 await modificationCallback.notify()
 
                 await snapshot(as: .state(timestamps: true)) {
@@ -351,14 +351,14 @@
             @Test func `merge when the server and the client edit different fields`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "")
+                        Checklist(id: 1, title: "")
                         Reminder(id: 1, title: "", remindersListID: 1)
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 let record = try syncEngine.private.database.record(for: Reminder.recordID(for: 1))
-                record.setValue("Buy milk", forKey: "title", at: 30_000_000_000)
+                record.set("Buy milk", forKey: "title", at: 30_000_000_000)
                 let modificationCallback = try syncEngine.modifyRecords(scope: .private, saving: [record])
 
                 try await withTime(advancedBy: 60) {
@@ -367,7 +367,7 @@
                     }
                 }
                 await modificationCallback.notify()
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 await snapshot(as: .state(timestamps: true)) {
                     container
@@ -421,11 +421,11 @@
             @Test func `merge when the server record was edited after the client but processed before the client`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "")
+                        Checklist(id: 1, title: "")
                         Reminder(id: 1, title: "", remindersListID: 1)
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 try await withTime(advancedBy: 30) {
                     try await userDatabase.userWrite { db in
@@ -433,15 +433,15 @@
                     }
                     try await withTime(advancedBy: 30) {
                         let record = try syncEngine.private.database.record(for: Reminder.recordID(for: 1))
-                        record.setValue("Buy milk", forKey: "title", at: now)
+                        record.set("Buy milk", forKey: "title", at: now)
                         let modificationCallback = try syncEngine.modifyRecords(scope: .private, saving: [record])
 
                         await modificationCallback.notify()
-                        try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                        try await syncEngine.process(zoneChangesIn: .private)
                     }
                 }
 
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
                     Reminder.all
                 } matches: {
                     """
@@ -509,14 +509,14 @@
             @Test func `merge when the server record was edited and processed before the client`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "")
+                        Checklist(id: 1, title: "")
                         Reminder(id: 1, title: "", remindersListID: 1)
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 let record = try syncEngine.private.database.record(for: Reminder.recordID(for: 1))
-                record.setValue("Buy milk", forKey: "title", at: 30_000_000_000)
+                record.set("Buy milk", forKey: "title", at: 30_000_000_000)
                 let modificationCallback = try syncEngine.modifyRecords(scope: .private, saving: [record])
 
                 try await withTime(advancedBy: 60) {
@@ -525,7 +525,7 @@
                     }
                 }
                 await modificationCallback.notify()
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 await snapshot(as: .state(timestamps: true)) {
                     container
@@ -579,14 +579,14 @@
             @Test func `merge when the server record was edited before the client but processed after the client`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "")
+                        Checklist(id: 1, title: "")
                         Reminder(id: 1, title: "", remindersListID: 1)
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 let record = try syncEngine.private.database.record(for: Reminder.recordID(for: 1))
-                record.setValue("Buy milk", forKey: "title", at: 30_000_000_000)
+                record.set("Buy milk", forKey: "title", at: 30_000_000_000)
                 let modificationCallback = try syncEngine.modifyRecords(scope: .private, saving: [record])
 
                 try await withTime(advancedBy: 60) {
@@ -594,9 +594,9 @@
                         try Reminder.find(1).update { $0.title = "Get milk" }.execute(db)
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
                 await modificationCallback.notify()
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 await snapshot(as: .state(timestamps: true)) {
                     container
@@ -650,17 +650,17 @@
             @Test func `merge with nullable fields`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "Personal")
+                        Checklist(id: 1, title: "Personal")
                         Reminder(id: 1, remindersListID: 1)
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 try await withTime(advancedBy: 1) {
                     let reminderRecord = try syncEngine.private.database.record(
                         for: Reminder.recordID(for: 1)
                     )
-                    reminderRecord.setValue(
+                    reminderRecord.set(
                         Date(timeIntervalSince1970: Double(30)),
                         forKey: "dueDate",
                         at: now
@@ -675,7 +675,7 @@
                             try Reminder.find(1).update { $0.priority = #bind(3) }.execute(db)
                         }
                         await modificationsFinished.notify()
-                        try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                        try await syncEngine.process(zoneChangesIn: .private)
                     }
 
                     await snapshot(as: .state(timestamps: true)) {

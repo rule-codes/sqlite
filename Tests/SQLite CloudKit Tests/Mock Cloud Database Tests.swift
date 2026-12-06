@@ -8,9 +8,11 @@
     import Testing
     import Tests_Inline_Snapshot
 
-    extension CloudKitTestBase {
+    extension Fixture {
         @MainActor
-        final class `Mock cloud database`: CloudKitTestBase, @unchecked Sendable {
+        final class `Mock cloud database`: Fixture, @unchecked Sendable {
+            // swift-linter:disable:next untyped throws
+            // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
             init() async throws {
                 try await super.init()
                 let (saveZoneResults, _) = try syncEngine.private.database.modifyRecordZones(
@@ -692,20 +694,20 @@
 
             @Test func `modifying records beyond the limit fails with limit exceeded`() async throws {
                 let remindersListRecord = CKRecord(
-                    recordType: RemindersList.tableName,
-                    recordID: RemindersList.recordID(for: 1)
+                    recordType: Checklist.tableName,
+                    recordID: Checklist.recordID(for: 1)
                 )
-                remindersListRecord.setValue(1, forKey: "id", at: now)
-                remindersListRecord.setValue("Personal", forKey: "title", at: now)
+                remindersListRecord.set(1, forKey: "id", at: now)
+                remindersListRecord.set("Personal", forKey: "title", at: now)
 
                 let reminderRecords = (1...400).map { index in
                     let reminderRecord = CKRecord(
                         recordType: Reminder.tableName,
                         recordID: Reminder.recordID(for: index)
                     )
-                    reminderRecord.setValue(index, forKey: "id", at: now)
-                    reminderRecord.setValue("Reminder #\(index)", forKey: "title", at: now)
-                    reminderRecord.setValue(1, forKey: "remindersListID", at: now)
+                    reminderRecord.set(index, forKey: "id", at: now)
+                    reminderRecord.set("Reminder #\(index)", forKey: "title", at: now)
+                    reminderRecord.set(1, forKey: "remindersListID", at: now)
                     reminderRecord.parent = CKRecord.Reference(
                         record: remindersListRecord,
                         action: .none
@@ -723,20 +725,20 @@
 
             @Test func `fetching records beyond the limit fails with limit exceeded`() async throws {
                 let remindersListRecord = CKRecord(
-                    recordType: RemindersList.tableName,
-                    recordID: RemindersList.recordID(for: 1)
+                    recordType: Checklist.tableName,
+                    recordID: Checklist.recordID(for: 1)
                 )
-                remindersListRecord.setValue(1, forKey: "id", at: now)
-                remindersListRecord.setValue("Personal", forKey: "title", at: now)
+                remindersListRecord.set(1, forKey: "id", at: now)
+                remindersListRecord.set("Personal", forKey: "title", at: now)
 
                 let reminderRecords = (1...400).map { index in
                     let reminderRecord = CKRecord(
                         recordType: Reminder.tableName,
                         recordID: Reminder.recordID(for: index)
                     )
-                    reminderRecord.setValue(index, forKey: "id", at: now)
-                    reminderRecord.setValue("Reminder #\(index)", forKey: "title", at: now)
-                    reminderRecord.setValue(1, forKey: "remindersListID", at: now)
+                    reminderRecord.set(index, forKey: "id", at: now)
+                    reminderRecord.set("Reminder #\(index)", forKey: "title", at: now)
+                    reminderRecord.set(1, forKey: "remindersListID", at: now)
                     reminderRecord.parent = CKRecord.Reference(
                         record: remindersListRecord,
                         action: .none
@@ -789,7 +791,7 @@
                 let share = CKShare(rootRecord: record, shareID: CKRecord.ID(recordName: "share"))
                 _ = try syncEngine.private.database.modifyRecords(saving: [share, record])
 
-                let metadata = try await container.shareMetadata(for: share, shouldFetchRootRecord: true)
+                let metadata = try await container.metadata(for: share, shouldFetchRootRecord: true)
                 let rootRecord = try #require(metadata.rootRecord)
                 rootRecord["title"] = "mutated"
 

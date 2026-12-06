@@ -3,7 +3,7 @@
     import IETF_RFC_4122
     import Synchronization
 
-    final class IncrementingUUID: Sendable {
+    final class Incrementing: Sendable {
         private let count = Mutex<UInt64>(0)
 
         func callAsFunction() -> IETF.RFC.`4122`.UUID {

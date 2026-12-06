@@ -7,9 +7,9 @@
     import Testing
     import Tests_Inline_Snapshot
 
-    extension CloudKitTestBase {
+    extension Fixture {
         @MainActor
-        final class `Trigger generation`: CloudKitTestBase, @unchecked Sendable {
+        final class `Trigger generation`: Fixture, @unchecked Sendable {
             @Test func `installs, drops and reinstalls the synchronization triggers`() async throws {
                 let triggersAfterSetUp = try await userDatabase.userWrite { db in
                     try #sql("SELECT sql FROM sqlite_temp_master ORDER BY sql", as: String?.self).fetch.all(db)
@@ -92,7 +92,7 @@
                     """#
                 }
 
-                try await syncEngine.tearDown()
+                try await syncEngine.uninstall()
                 let triggersAfterTearDown = try await userDatabase.userWrite { db in
                     try #sql("SELECT sql FROM sqlite_temp_master", as: String?.self).fetch.all(db)
                 }
@@ -104,7 +104,7 @@
                     """
                 }
 
-                try await syncEngine.setUp()
+                try await syncEngine.install()
                 try await syncEngine.start()
                 let triggersAfterReSetUp = try await userDatabase.userWrite { db in
                     try #sql("SELECT sql FROM sqlite_temp_master ORDER BY sql", as: String?.self).fetch.all(db)

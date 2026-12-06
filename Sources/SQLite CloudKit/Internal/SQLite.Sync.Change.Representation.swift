@@ -3,10 +3,13 @@
         import Byte
         package import CloudKit
         public import SQL
+        public import SQLite_SQL
 
-        extension PendingRecordZoneChange {
+        extension SQLite.Sync.Change {
             /// A pending change as the keyed archive of its record's ID and its kind.
             package struct Representation: SQL.Query.Bindable, SQL.Query.Representable {
+                // swift-linter:disable:next compound identifier
+                // REASON: the name is the requirement of SQL's query representable and bindable protocols it witnesses.
                 package var queryOutput: CKSyncEngine.PendingRecordZoneChange
 
                 package init(queryOutput: CKSyncEngine.PendingRecordZoneChange) {
@@ -15,7 +18,9 @@
             }
         }
 
-        extension PendingRecordZoneChange.Representation {
+        extension SQLite.Sync.Change.Representation {
+            // swift-linter:disable:next compound identifier
+            // REASON: the name is the requirement of SQL's query representable and bindable protocols it witnesses.
             package var queryBinding: ISO.`9075`.Value {
                 let archiver = NSKeyedArchiver(requiringSecureCoding: true)
                 switch queryOutput {

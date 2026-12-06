@@ -10,19 +10,19 @@
     import Testing
     import Tests_Inline_Snapshot
 
-    extension CloudKitTestBase {
+    extension Fixture {
         @MainActor
-        final class `Sync metadata`: CloudKitTestBase, @unchecked Sendable {
+        final class `Sync metadata`: Fixture, @unchecked Sendable {
             @Test func `the parent record name updates after moving a reminder to a different list`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "Personal")
-                        RemindersList(id: 2, title: "Work")
+                        Checklist(id: 1, title: "Personal")
+                        Checklist(id: 2, title: "Work")
                         Reminder(id: 1, title: "Groceries", remindersListID: 1)
                     }
                 }
 
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 try await withTime(advancedBy: 60) {
                     try await userDatabase.userWrite { db in
@@ -32,9 +32,9 @@
                     }
                 }
 
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
                     Reminder.all
                 } matches: {
                     """
@@ -111,14 +111,14 @@
             @Test func `records with multiple foreign keys have no parent record`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "Personal")
+                        Checklist(id: 1, title: "Personal")
                         Reminder(id: 1, title: "Groceries", remindersListID: 1)
                         Tag(title: "weekend")
-                        ReminderTag(id: 1, reminderID: 1, tagID: "weekend")
+                        Tagging(id: 1, reminderID: 1, tagID: "weekend")
                     }
                 }
 
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
                 await snapshot(as: .state) {
                     container
                 } matches: {
@@ -190,20 +190,20 @@
             @Test func `metadata fields`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "Personal")
-                        RemindersList(id: 2, title: "Business")
+                        Checklist(id: 1, title: "Personal")
+                        Checklist(id: 2, title: "Business")
                         Reminder(id: 1, title: "Groceries", remindersListID: 1)
                         Reminder(id: 2, title: "Take a walk", remindersListID: 1)
                         Reminder(id: 3, title: "Call accountant", remindersListID: 2)
                         Tag(title: "weekend")
                         Tag(title: "optional")
-                        ReminderTag(id: 1, reminderID: 1, tagID: "weekend")
-                        ReminderTag(id: 2, reminderID: 2, tagID: "weekend")
-                        ReminderTag(id: 3, reminderID: 3, tagID: "optional")
+                        Tagging(id: 1, reminderID: 1, tagID: "weekend")
+                        Tagging(id: 2, reminderID: 2, tagID: "weekend")
+                        Tagging(id: 3, reminderID: 3, tagID: "optional")
                     }
                 }
 
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
                     SQLite.Sync.Metadata.order(by: \.recordName)
@@ -516,20 +516,20 @@
             @Test func `joining a table to its metadata`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "Personal")
-                        RemindersList(id: 2, title: "Work")
+                        Checklist(id: 1, title: "Personal")
+                        Checklist(id: 2, title: "Work")
                         Reminder(id: 1, title: "Groceries", remindersListID: 1)
                     }
                 }
 
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
-                await snapshot(as: .rows(writing: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    RemindersList.join(SQLite.Sync.Metadata.all) { $0.syncMetadataID.eq($1.id) }
+                await snapshot(as: .rows(writing: userDatabase.database, drawing: State.draw)) {
+                    Checklist.join(SQLite.Sync.Metadata.all) { $0.syncMetadataID.eq($1.id) }
                 } matches: {
                     """
                     ┌─────────────────────┬────────────────────────────────────────────────────────────────────┐
-                    │ RemindersList(      │ Metadata(                                                          │
+                    │ Checklist(          │ Metadata(                                                          │
                     │   id: 1,            │   id: ID(recordPrimaryKey: "1", recordType: "remindersLists"),     │
                     │   title: "Personal" │   zoneName: "zone",                                                │
                     │ )                   │   ownerName: "__defaultOwner__",                                   │
@@ -557,7 +557,7 @@
                     │                     │   userModificationTime: 0                                          │
                     │                     │ )                                                                  │
                     ├─────────────────────┼────────────────────────────────────────────────────────────────────┤
-                    │ RemindersList(      │ Metadata(                                                          │
+                    │ Checklist(          │ Metadata(                                                          │
                     │   id: 2,            │   id: ID(recordPrimaryKey: "2", recordType: "remindersLists"),     │
                     │   title: "Work"     │   zoneName: "zone",                                                │
                     │ )                   │   ownerName: "__defaultOwner__",                                   │
@@ -591,17 +591,19 @@
         }
 
         @MainActor
-        final class `Sync metadata observation`: CloudKitTestBase, @unchecked Sendable {
+        final class `Sync metadata observation`: Fixture, @unchecked Sendable {
+            // swift-linter:disable:next untyped throws
+            // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
             init() async throws {
                 try await super.init(attachMetadatabase: true)
             }
 
             @Test func `observes the shared state of metadata`() async throws {
-                let remindersList = RemindersList(id: 1, title: "Personal")
+                let remindersList = Checklist(id: 1, title: "Personal")
                 try await userDatabase.userWrite { db in
                     try db.seed { remindersList }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 @SQLite.Observed.All(
                     SQLite.Sync.Metadata
@@ -611,7 +613,7 @@
                                 isShared: $0.share.isNot(nil)
                             )
                         },
-                    database: userDatabase.sqliteDatabase
+                    database: userDatabase.database
                 )
                 var rows: [RecordNameAndIsShared]
                 #expect(rows == [RecordNameAndIsShared(recordName: "1:remindersLists", isShared: false)])
@@ -623,11 +625,11 @@
             }
 
             @Test func `observes the shared state of metadata through the generated column`() async throws {
-                let remindersList = RemindersList(id: 1, title: "Personal")
+                let remindersList = Checklist(id: 1, title: "Personal")
                 try await userDatabase.userWrite { db in
                     try db.seed { remindersList }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 @SQLite.Observed.All(
                     SQLite.Sync.Metadata
@@ -637,7 +639,7 @@
                                 isShared: $0.isShared
                             )
                         },
-                    database: userDatabase.sqliteDatabase
+                    database: userDatabase.database
                 )
                 var rows: [RecordNameAndIsShared]
                 #expect(rows == [RecordNameAndIsShared(recordName: "1:remindersLists", isShared: false)])

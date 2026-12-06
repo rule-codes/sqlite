@@ -2,7 +2,7 @@
     import CloudKit
     import Synchronization
 
-    final class ManualClock: Clock, Sendable {
+    final class Stepper: Clock, Sendable {
         struct Instant: InstantProtocol {
             let offset: Duration
 
@@ -76,6 +76,8 @@
             }
             for sleeper in due { sleeper.continuation.resume() }
             for _ in 0..<20 {
+                // swift-linter:disable:next task sleep
+                // REASON: The mock clock has no handle to await: it yields so that released sleepers run before the test reads state.
                 await Task.detached(priority: .background) { await Task.yield() }.value
             }
         }
@@ -87,6 +89,8 @@
             let sleeps = state.withLock { $0.sleeps }
             await advance(by: duration)
             for _ in 0..<500 where state.withLock({ $0.sleeps }) == sleeps {
+                // swift-linter:disable:next try optional
+                // REASON: The nil is intended: a failed lookup in this mock means the record or zone is absent.
                 try? await Task.sleep(for: .milliseconds(10))
             }
         }

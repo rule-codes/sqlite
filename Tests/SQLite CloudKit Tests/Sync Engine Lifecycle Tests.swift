@@ -9,16 +9,16 @@
     import Testing
     import Tests_Inline_Snapshot
 
-    extension CloudKitTestBase {
+    extension Fixture {
         @Suite(.timeLimit(.minutes(5))) struct `Sync engine lifecycle` {
             @MainActor
-            final class `Immediately started`: CloudKitTestBase, @unchecked Sendable {
+            final class `Immediately started`: Fixture, @unchecked Sendable {
                 @Test func `stopping and restarting sends changes written while stopped`() async throws {
                     syncEngine.stop()
 
                     try await userDatabase.userWrite { db in
                         try db.seed {
-                            RemindersList(id: 1, title: "Personal")
+                            Checklist(id: 1, title: "Personal")
                             Reminder(id: 1, title: "Get milk", remindersListID: 1)
                         }
                     }
@@ -82,8 +82,8 @@
                     }
 
                     try await syncEngine.start()
-                    try await syncEngine.processPendingDatabaseChanges(scope: .private)
-                    try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                    try await syncEngine.process(databaseChangesIn: .private)
+                    try await syncEngine.process(zoneChangesIn: .private)
 
                     await snapshot(as: .state) {
                         container
@@ -127,22 +127,22 @@
                 @Test func `a list deleted while stopped is deleted from CloudKit on restart`() async throws {
                     try await userDatabase.userWrite { db in
                         try db.seed {
-                            RemindersList(id: 1, title: "Personal")
+                            Checklist(id: 1, title: "Personal")
                         }
                     }
-                    try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                    try await syncEngine.process(zoneChangesIn: .private)
 
                     syncEngine.stop()
 
                     try await userDatabase.userWrite { db in
-                        try RemindersList.find(1).delete().execute(db)
+                        try Checklist.find(1).delete().execute(db)
                     }
 
                     try await Task.sleep(for: .seconds(1))
 
                     try await syncEngine.start()
-                    try await syncEngine.processPendingDatabaseChanges(scope: .private)
-                    try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                    try await syncEngine.process(databaseChangesIn: .private)
+                    try await syncEngine.process(zoneChangesIn: .private)
 
                     await snapshot(as: .state) {
                         container
@@ -165,37 +165,37 @@
                 @Test func `a list edited while stopped is updated in CloudKit on restart`() async throws {
                     try await userDatabase.userWrite { db in
                         try db.seed {
-                            RemindersList(id: 1, title: "Personal")
+                            Checklist(id: 1, title: "Personal")
                         }
                     }
-                    try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                    try await syncEngine.process(zoneChangesIn: .private)
 
                     syncEngine.stop()
 
                     try await withTime(advancedBy: 1) {
                         try await userDatabase.userWrite { db in
-                            try RemindersList.find(1).update { $0.title += "!" }.execute(db)
+                            try Checklist.find(1).update { $0.title += "!" }.execute(db)
                         }
                     }
                     try await Task.sleep(for: .seconds(0.5))
 
                     await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                        PendingRecordZoneChange.all
+                        SQLite.Sync.Change.all
                     } matches: {
                         """
                         ┌─────────────────────────────────────────────────────────────────────────────────────────────┐
-                        │ PendingRecordZoneChange(                                                                    │
+                        │ Change(                                                                                     │
                         │   pendingRecordZoneChange: .saveRecord(CKRecord.ID(1:remindersLists/zone/__defaultOwner__)) │
                         │ )                                                                                           │
                         └─────────────────────────────────────────────────────────────────────────────────────────────┘
                         """
                     }
-                    await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                        RemindersList.all
+                    await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
+                        Checklist.all
                     } matches: {
                         """
                         ┌──────────────────────┐
-                        │ RemindersList(       │
+                        │ Checklist(           │
                         │   id: 1,             │
                         │   title: "Personal!" │
                         │ )                    │
@@ -204,8 +204,8 @@
                     }
 
                     try await syncEngine.start()
-                    try await syncEngine.processPendingDatabaseChanges(scope: .private)
-                    try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                    try await syncEngine.process(databaseChangesIn: .private)
+                    try await syncEngine.process(zoneChangesIn: .private)
 
                     await snapshot(as: .state) {
                         container
@@ -233,7 +233,7 @@
                         """
                     }
                     await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                        PendingRecordZoneChange.all
+                        SQLite.Sync.Change.all
                     } matches: {
                         """
                         (No results)
@@ -249,12 +249,12 @@
                     let externalZone = CKRecordZone(zoneID: externalZoneID)
 
                     let remindersListRecord = CKRecord(
-                        recordType: RemindersList.tableName,
-                        recordID: RemindersList.recordID(for: 1, zoneID: externalZoneID)
+                        recordType: Checklist.tableName,
+                        recordID: Checklist.recordID(for: 1, zoneID: externalZoneID)
                     )
-                    remindersListRecord.setValue(1, forKey: "id", at: now)
-                    remindersListRecord.setValue(false, forKey: "isCompleted", at: now)
-                    remindersListRecord.setValue("Personal", forKey: "title", at: now)
+                    remindersListRecord.set(1, forKey: "id", at: now)
+                    remindersListRecord.set(false, forKey: "isCompleted", at: now)
+                    remindersListRecord.set("Personal", forKey: "title", at: now)
                     let share = CKShare(
                         rootRecord: remindersListRecord,
                         shareID: CKRecord.ID(
@@ -344,8 +344,8 @@
 
                     try await Task.sleep(for: .seconds(0.5))
                     try await syncEngine.start()
-                    try await syncEngine.processPendingDatabaseChanges(scope: .private)
-                    try await syncEngine.processPendingRecordZoneChanges(scope: .shared)
+                    try await syncEngine.process(databaseChangesIn: .private)
+                    try await syncEngine.process(zoneChangesIn: .shared)
 
                     await snapshot(as: .state) {
                         container
@@ -404,12 +404,12 @@
                     try await syncEngine.modifyRecordZones(scope: .shared, saving: [externalZone]).notify()
 
                     let remindersListRecord = CKRecord(
-                        recordType: RemindersList.tableName,
-                        recordID: RemindersList.recordID(for: 1, zoneID: externalZoneID)
+                        recordType: Checklist.tableName,
+                        recordID: Checklist.recordID(for: 1, zoneID: externalZoneID)
                     )
-                    remindersListRecord.setValue(1, forKey: "id", at: now)
-                    remindersListRecord.setValue(false, forKey: "isCompleted", at: now)
-                    remindersListRecord.setValue("Personal", forKey: "title", at: now)
+                    remindersListRecord.set(1, forKey: "id", at: now)
+                    remindersListRecord.set(false, forKey: "isCompleted", at: now)
+                    remindersListRecord.set("Personal", forKey: "title", at: now)
                     let share = CKShare(
                         rootRecord: remindersListRecord,
                         shareID: CKRecord.ID(
@@ -461,13 +461,13 @@
                     syncEngine.stop()
 
                     try await userDatabase.userWrite { db in
-                        try RemindersList.find(1).delete().execute(db)
+                        try Checklist.find(1).delete().execute(db)
                     }
                     try await Task.sleep(for: .seconds(1))
 
                     try await syncEngine.start()
-                    try await syncEngine.processPendingDatabaseChanges(scope: .private)
-                    try await syncEngine.processPendingRecordZoneChanges(scope: .shared)
+                    try await syncEngine.process(databaseChangesIn: .private)
+                    try await syncEngine.process(zoneChangesIn: .shared)
 
                     await snapshot(as: .state) {
                         container
@@ -500,11 +500,11 @@
                 }
 
                 @Test func `deleting an owned shared record while stopped deletes it and its share on restart`() async throws {
-                    let remindersList = RemindersList(id: 1, title: "Personal")
+                    let remindersList = Checklist(id: 1, title: "Personal")
                     try await userDatabase.userWrite { db in
                         try db.seed { remindersList }
                     }
-                    try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                    try await syncEngine.process(zoneChangesIn: .private)
 
                     _ = try await syncEngine.share(record: remindersList, configure: { _ in })
                     await snapshot(as: .state) {
@@ -544,13 +544,13 @@
                     syncEngine.stop()
 
                     try await userDatabase.userWrite { db in
-                        try RemindersList.find(1).delete().execute(db)
+                        try Checklist.find(1).delete().execute(db)
                     }
 
                     try await Task.sleep(for: .seconds(0.5))
                     try await syncEngine.start()
-                    try await syncEngine.processPendingDatabaseChanges(scope: .private)
-                    try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                    try await syncEngine.process(databaseChangesIn: .private)
+                    try await syncEngine.process(zoneChangesIn: .private)
 
                     await snapshot(as: .state) {
                         container
@@ -572,7 +572,7 @@
             }
 
             @MainActor
-            final class `Not started immediately`: CloudKitTestBase, @unchecked Sendable {
+            final class `Not started immediately`: Fixture, @unchecked Sendable {
                 init() async throws {
                     try await super.init(startImmediately: false)
                 }
@@ -580,7 +580,7 @@
                 @Test func `rows written before starting get metadata and are sent once started`() async throws {
                     try await userDatabase.userWrite { db in
                         try db.seed {
-                            RemindersList(id: 1, title: "Personal")
+                            Checklist(id: 1, title: "Personal")
                             Reminder(id: 1, title: "Get milk", remindersListID: 1)
                         }
                     }
@@ -644,8 +644,8 @@
 
                     try await syncEngine.start()
                     await signIn()
-                    try await syncEngine.processPendingDatabaseChanges(scope: .private)
-                    try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                    try await syncEngine.process(databaseChangesIn: .private)
+                    try await syncEngine.process(zoneChangesIn: .private)
 
                     await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
                         SQLite.Sync.Metadata.all

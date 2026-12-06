@@ -9,11 +9,11 @@
 
         extension CKRecord {
             func hasSet(key: String) -> Bool {
-                self.encryptedValues["\(CKRecord.userModificationTimeKey)_\(key)"] != nil
+                self.encryptedValues["\(CKRecord.modificationKey)_\(key)"] != nil
             }
 
             @discardableResult
-            package func setValue(
+            package func set(
                 _ newValue: some CKRecordValueProtocol & Equatable,
                 forKey key: CKRecord.FieldKey,
                 at userModificationTime: Int64
@@ -29,8 +29,8 @@
             }
 
             @discardableResult
-            package func setAsset(
-                _ newValue: CKAsset,
+            package func set(
+                asset newValue: CKAsset,
                 forKey key: CKRecord.FieldKey,
                 at userModificationTime: Int64,
                 files: some SQLite.Sync.Files
@@ -52,8 +52,8 @@
             }
 
             @discardableResult
-            package func setBytes(
-                _ newValue: [Byte],
+            package func set(
+                bytes newValue: [Byte],
                 forKey key: CKRecord.FieldKey,
                 at userModificationTime: Int64,
                 files: some SQLite.Sync.Files
@@ -78,7 +78,7 @@
             }
 
             @discardableResult
-            package func removeValue(
+            package func remove(
                 forKey key: CKRecord.FieldKey,
                 at userModificationTime: Int64
             ) -> Bool {
@@ -113,40 +113,40 @@
                     func open(_ column: (name: String, binding: ISO.`9075`.Value)) throws(SQLite.Sync.Engine.Error) {
                         switch column.binding {
                         case .blob(let value):
-                            try setBytes(
-                                value,
+                            try set(
+                                bytes: value,
                                 forKey: column.name,
                                 at: userModificationTime,
                                 files: files
                             )
 
                         case .bool(let value):
-                            setValue(value, forKey: column.name, at: userModificationTime)
+                            set(value, forKey: column.name, at: userModificationTime)
 
                         case .double(let value):
-                            setValue(value, forKey: column.name, at: userModificationTime)
+                            set(value, forKey: column.name, at: userModificationTime)
 
                         case .timestamp(let value):
-                            setValue(Date(value), forKey: column.name, at: userModificationTime)
+                            set(Date(value), forKey: column.name, at: userModificationTime)
 
                         case .int(let value):
-                            setValue(value, forKey: column.name, at: userModificationTime)
+                            set(value, forKey: column.name, at: userModificationTime)
 
                         case .null:
-                            removeValue(forKey: column.name, at: userModificationTime)
+                            remove(forKey: column.name, at: userModificationTime)
 
                         case .text(let value), .decimal(let value):
-                            setValue(value, forKey: column.name, at: userModificationTime)
+                            set(value, forKey: column.name, at: userModificationTime)
 
                         case .json(let value):
-                            setValue(
+                            set(
                                 String(decoding: value, as: UTF8.self),
                                 forKey: column.name,
                                 at: userModificationTime
                             )
 
                         case .uuid(let value):
-                            setValue(String(value).lowercased(), forKey: column.name, at: userModificationTime)
+                            set(String(value).lowercased(), forKey: column.name, at: userModificationTime)
 
                         case .array:
                             throw .binding(ISO.`9075`.Value.Failure("SQLite has no array values"))
@@ -183,16 +183,16 @@
                         let key = column.name
                         let didSet: Bool
                         if let value = other[key] as? CKAsset {
-                            didSet = setAsset(
-                                value,
+                            didSet = set(
+                                asset: value,
                                 forKey: key,
                                 at: other.encryptedValues[at: key],
                                 files: files
                             )
                         } else if let value = other.encryptedValues[key] as? any EquatableCKRecordValueProtocol {
-                            didSet = setValue(value, forKey: key, at: other.encryptedValues[at: key])
+                            didSet = set(value, forKey: key, at: other.encryptedValues[at: key])
                         } else if other.encryptedValues[key] == nil {
-                            didSet = removeValue(forKey: key, at: other.encryptedValues[at: key])
+                            didSet = remove(forKey: key, at: other.encryptedValues[at: key])
                         } else {
                             didSet = false
                         }
@@ -250,13 +250,13 @@
             }
 
             package var userModificationTime: Int64 {
-                get { encryptedValues[Self.userModificationTimeKey] as? Int64 ?? -1 }
+                get { encryptedValues[Self.modificationKey] as? Int64 ?? -1 }
                 set {
-                    encryptedValues[Self.userModificationTimeKey] = Swift.max(userModificationTime, newValue)
+                    encryptedValues[Self.modificationKey] = Swift.max(userModificationTime, newValue)
                 }
             }
 
-            package static let userModificationTimeKey =
+            package static let modificationKey =
                 "\(String.sqliteCloudKitSchemaName)_userModificationTime"
         }
 

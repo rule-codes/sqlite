@@ -9,21 +9,21 @@
     import Testing
     import Tests_Inline_Snapshot
 
-    extension CloudKitTestBase {
+    extension Fixture {
         @MainActor
-        final class `SQLite.Fetch record zone changes`: CloudKitTestBase, @unchecked Sendable {
+        final class `SQLite.Fetch record zone changes`: Fixture, @unchecked Sendable {
             @Test func `saves extra fields to the sync metadata`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "Personal")
+                        Checklist(id: 1, title: "Personal")
                         Reminder(id: 1, title: "Get milk", remindersListID: 1)
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 let reminderRecord = try syncEngine.private.database
                     .record(for: Reminder.recordID(for: 1))
-                reminderRecord.setValue("Hello world! 🌎🌎🌎", forKey: "newField", at: now)
+                reminderRecord.set("Hello world! 🌎🌎🌎", forKey: "newField", at: now)
 
                 try await syncEngine.modifyRecords(scope: .private, saving: [reminderRecord]).notify()
 
@@ -70,7 +70,7 @@
                         try Reminder.find(1).update { $0.isCompleted.toggle() }.execute(db)
                     }
 
-                    try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                    try await syncEngine.process(zoneChangesIn: .private)
 
                     do {
                         let lastKnownServerRecords = try await syncEngine.metadatabase.read { db in
@@ -115,19 +115,19 @@
             @Test func `remote change of the parent relationship`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "Personal")
-                        RemindersList(id: 2, title: "Business")
+                        Checklist(id: 1, title: "Personal")
+                        Checklist(id: 2, title: "Business")
                         Reminder(id: 1, title: "Get milk", remindersListID: 1)
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 try await withTime(advancedBy: 1) {
                     let reminderRecord = try syncEngine.private.database
                         .record(for: Reminder.recordID(for: 1))
-                    reminderRecord.setValue(2, forKey: "remindersListID", at: now)
+                    reminderRecord.set(2, forKey: "remindersListID", at: now)
                     reminderRecord.parent = CKRecord.Reference(
-                        recordID: RemindersList.recordID(for: 2),
+                        recordID: Checklist.recordID(for: 2),
                         action: .none
                     )
 
@@ -140,9 +140,9 @@
                     }
                 }
 
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
                     Reminder.all
                 } matches: {
                     """
@@ -218,27 +218,27 @@
 
             @Test func `editing a record received from CloudKit`() async throws {
                 let remindersListRecord = CKRecord(
-                    recordType: RemindersList.tableName,
-                    recordID: RemindersList.recordID(for: 1)
+                    recordType: Checklist.tableName,
+                    recordID: Checklist.recordID(for: 1)
                 )
-                remindersListRecord.setValue("1", forKey: "id", at: now)
-                remindersListRecord.setValue("Personal", forKey: "title", at: now)
+                remindersListRecord.set("1", forKey: "id", at: now)
+                remindersListRecord.set("Personal", forKey: "title", at: now)
 
                 try await syncEngine.modifyRecords(scope: .private, saving: [remindersListRecord]).notify()
 
                 try await withTime(advancedBy: 1) {
                     try await userDatabase.userWrite { db in
-                        try RemindersList.find(1).update { $0.title = "My stuff" }.execute(db)
+                        try Checklist.find(1).update { $0.title = "My stuff" }.execute(db)
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    RemindersList.all
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
+                    Checklist.all
                 } matches: {
                     """
                     ┌─────────────────────┐
-                    │ RemindersList(      │
+                    │ Checklist(          │
                     │   id: 1,            │
                     │   title: "My stuff" │
                     │ )                   │
@@ -283,21 +283,21 @@
 
             @Test func `receiving new records from CloudKit with the child before the parent`() async throws {
                 let remindersListRecord = CKRecord(
-                    recordType: RemindersList.tableName,
-                    recordID: RemindersList.recordID(for: 1)
+                    recordType: Checklist.tableName,
+                    recordID: Checklist.recordID(for: 1)
                 )
-                remindersListRecord.setValue("1", forKey: "id", at: now)
-                remindersListRecord.setValue("Personal", forKey: "title", at: now)
+                remindersListRecord.set("1", forKey: "id", at: now)
+                remindersListRecord.set("Personal", forKey: "title", at: now)
 
                 let reminderRecord = CKRecord(
                     recordType: Reminder.tableName,
                     recordID: Reminder.recordID(for: 1)
                 )
-                reminderRecord.setValue("1", forKey: "id", at: now)
-                reminderRecord.setValue("Get milk", forKey: "title", at: now)
-                reminderRecord.setValue("1", forKey: "remindersListID", at: now)
+                reminderRecord.set("1", forKey: "id", at: now)
+                reminderRecord.set("Get milk", forKey: "title", at: now)
+                reminderRecord.set("1", forKey: "remindersListID", at: now)
                 reminderRecord.parent = CKRecord.Reference(
-                    recordID: RemindersList.recordID(for: 1),
+                    recordID: Checklist.recordID(for: 1),
                     action: .none
                 )
 
@@ -313,9 +313,9 @@
                         try Reminder.find(1).update { $0.title = "Buy milk" }.execute(db)
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
                     Reminder.all
                 } matches: {
                     """
@@ -331,12 +331,12 @@
                     └───────────────────────┘
                     """
                 }
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    RemindersList.all
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
+                    Checklist.all
                 } matches: {
                     """
                     ┌─────────────────────┐
-                    │ RemindersList(      │
+                    │ Checklist(          │
                     │   id: 1,            │
                     │   title: "Personal" │
                     │ )                   │
@@ -385,19 +385,19 @@
             @Test func `deleting multiple records`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "Personal")
+                        Checklist(id: 1, title: "Personal")
                         Reminder(id: 3, title: "Get milk", remindersListID: 1)
-                        RemindersList(id: 2, title: "Business")
+                        Checklist(id: 2, title: "Business")
                         Reminder(id: 4, title: "Call accountant", remindersListID: 2)
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 try await syncEngine.modifyRecords(
                     scope: .private,
                     deleting: [
-                        RemindersList.recordID(for: 1),
-                        RemindersList.recordID(for: 2),
+                        Checklist.recordID(for: 1),
+                        Checklist.recordID(for: 2),
                         Reminder.recordID(for: 3),
                         Reminder.recordID(for: 4),
                     ]
@@ -406,13 +406,13 @@
 
                 try await userDatabase.read { db in
                     try #expect(Reminder.all.fetch.count(db) == 0)
-                    try #expect(RemindersList.all.fetch.count(db) == 0)
+                    try #expect(Checklist.all.fetch.count(db) == 0)
                 }
             }
 
             @Test func `receiving a record with a single-field primary key`() async throws {
                 let tagRecord = CKRecord(recordType: Tag.tableName, recordID: Tag.recordID(for: "weekend"))
-                tagRecord.setValue("weekend", forKey: "title", at: 0)
+                tagRecord.set("weekend", forKey: "title", at: 0)
                 try await syncEngine.modifyRecords(scope: .private, saving: [tagRecord]).notify()
 
                 try await userDatabase.read { db in
@@ -424,21 +424,21 @@
                 try await userDatabase.userWrite { db in
                     try db.seed {
                         Tag(title: "weekend")
-                        RemindersList(id: 1, title: "Personal")
+                        Checklist(id: 1, title: "Personal")
                         Reminder(id: 1, title: "Get milk", remindersListID: 1)
-                        ReminderTag(id: 1, reminderID: 1, tagID: "weekend")
+                        Tagging(id: 1, reminderID: 1, tagID: "weekend")
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 try await withTime(advancedBy: 1) {
                     try await userDatabase.userWrite { db in
                         try Tag.find("weekend").update { $0.title = "optional" }.execute(db)
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
-                await snapshot(as: .rows(writing: userDatabase.sqliteDatabase, drawing: State.draw)) {
+                await snapshot(as: .rows(writing: userDatabase.database, drawing: State.draw)) {
                     SQLite.Sync.Metadata.select(\.recordName)
                 } matches: {
                     """
@@ -511,16 +511,16 @@
                         Tag(title: "tag")
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 let tagRecord = CKRecord(
                     recordType: Tag.tableName,
                     recordID: Tag.recordID(for: "tag")
                 )
-                tagRecord.setValue("tag", forKey: "title", at: 0)
+                tagRecord.set("tag", forKey: "title", at: 0)
                 try await syncEngine.modifyRecords(scope: .private, saving: [tagRecord]).notify()
 
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
                     Tag.all
                 } matches: {
                     """
@@ -531,7 +531,7 @@
                     └────────────────┘
                     """
                 }
-                await snapshot(as: .rows(writing: userDatabase.sqliteDatabase, drawing: State.draw)) {
+                await snapshot(as: .rows(writing: userDatabase.database, drawing: State.draw)) {
                     SQLite.Sync.Metadata.all
                 } matches: {
                     """
@@ -596,7 +596,7 @@
                     recordType: Tag.tableName,
                     recordID: Tag.recordID(for: "tag")
                 )
-                tagRecord.setValue("tag", forKey: "title", at: 0)
+                tagRecord.set("tag", forKey: "title", at: 0)
                 let modifications = try syncEngine.modifyRecords(scope: .private, saving: [tagRecord])
 
                 try await userDatabase.userWrite { db in
@@ -604,10 +604,10 @@
                         Tag(title: "tag")
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
                 await modifications.notify()
 
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
                     Tag.all
                 } matches: {
                     """
@@ -618,7 +618,7 @@
                     └────────────────┘
                     """
                 }
-                await snapshot(as: .rows(writing: userDatabase.sqliteDatabase, drawing: State.draw)) {
+                await snapshot(as: .rows(writing: userDatabase.database, drawing: State.draw)) {
                     SQLite.Sync.Metadata.all
                 } matches: {
                     """
@@ -680,9 +680,9 @@
                 try await userDatabase.userWrite { db in
                     try Tag.find("tag").update { $0.title = "weekend" }.execute(db)
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
                     Tag.all
                 } matches: {
                     """
@@ -693,7 +693,7 @@
                     └────────────────────┘
                     """
                 }
-                await snapshot(as: .rows(writing: userDatabase.sqliteDatabase, drawing: State.draw)) {
+                await snapshot(as: .rows(writing: userDatabase.database, drawing: State.draw)) {
                     SQLite.Sync.Metadata.all
                 } matches: {
                     """

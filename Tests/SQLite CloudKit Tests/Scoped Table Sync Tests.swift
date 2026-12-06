@@ -6,18 +6,18 @@
     import Testing
     import Tests_Inline_Snapshot
 
-    extension CloudKitTestBase {
+    extension Fixture {
         @MainActor
-        final class `Scoped table synchronization`: CloudKitTestBase, @unchecked Sendable {
+        final class `Scoped table synchronization`: Fixture, @unchecked Sendable {
             @Test func `outgoing save lookup includes a scoped-out row`() async throws {
                 try await userDatabase.userWrite { db in
-                    try db.seed { ScopedModel(id: 1, title: "Important", isDeleted: false) }
+                    try db.seed { Sliced(id: 1, title: "Important", isDeleted: false) }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
                 try await userDatabase.userWrite { db in
-                    try ScopedModel.unscoped.find(1).update { $0.isDeleted = true }.execute(db)
+                    try Sliced.unscoped.find(1).update { $0.isDeleted = true }.execute(db)
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
                 await snapshot(as: .state) {
                     container.privateCloudDatabase
                 } matches: {
@@ -42,34 +42,34 @@
 
             @Test func `zone deletion removes a scoped-out row`() async throws {
                 try await userDatabase.userWrite { db in
-                    try db.seed { ScopedModel(id: 1, title: "x", isDeleted: false) }
+                    try db.seed { Sliced(id: 1, title: "x", isDeleted: false) }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
                 try await userDatabase.userWrite { db in
-                    try ScopedModel.unscoped.find(1).update { $0.isDeleted = true }.execute(db)
+                    try Sliced.unscoped.find(1).update { $0.isDeleted = true }.execute(db)
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 try await syncEngine.modifyRecordZones(
                     scope: .private,
                     deleting: [syncEngine.defaultZone.zoneID]
                 ).notify()
-                try await syncEngine.processPendingDatabaseChanges(scope: .private)
+                try await syncEngine.process(databaseChangesIn: .private)
 
                 try await userDatabase.read { db in
-                    try #expect(ScopedModel.unscoped.fetch.all(db) == [])
+                    try #expect(Sliced.unscoped.fetch.all(db) == [])
                 }
             }
 
             @Test func `encrypted data reset re-uploads a scoped-out row`() async throws {
                 try await userDatabase.userWrite { db in
-                    try db.seed { ScopedModel(id: 1, title: "x", isDeleted: false) }
+                    try db.seed { Sliced(id: 1, title: "x", isDeleted: false) }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
                 try await userDatabase.userWrite { db in
-                    try ScopedModel.unscoped.find(1).update { $0.isDeleted = true }.execute(db)
+                    try Sliced.unscoped.find(1).update { $0.isDeleted = true }.execute(db)
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 await syncEngine.handleEvent(
                     SQLite.Sync.Engine.Event.fetchedDatabaseChanges(
@@ -78,46 +78,46 @@
                     ),
                     syncEngine: syncEngine.private
                 )
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 try await userDatabase.read { db in
-                    try #expect(ScopedModel.unscoped.fetch.all(db).count == 1)
+                    try #expect(Sliced.unscoped.fetch.all(db).count == 1)
                 }
             }
 
             @Test func `server delete removes a scoped-out row`() async throws {
                 try await userDatabase.userWrite { db in
-                    try db.seed { ScopedModel(id: 1, title: "x", isDeleted: false) }
+                    try db.seed { Sliced(id: 1, title: "x", isDeleted: false) }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
                 try await userDatabase.userWrite { db in
-                    try ScopedModel.unscoped.find(1).update { $0.isDeleted = true }.execute(db)
+                    try Sliced.unscoped.find(1).update { $0.isDeleted = true }.execute(db)
                 }
 
                 try await syncEngine.modifyRecords(
                     scope: .private,
-                    deleting: [ScopedModel.recordID(for: 1)]
+                    deleting: [Sliced.recordID(for: 1)]
                 ).notify()
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 try await userDatabase.read { db in
-                    try #expect(ScopedModel.unscoped.fetch.all(db) == [])
+                    try #expect(Sliced.unscoped.fetch.all(db) == [])
                 }
             }
 
             @Test func `server modification merges a scoped-out row`() async throws {
                 try await userDatabase.userWrite { db in
-                    try db.seed { ScopedModel(id: 1, title: "x", isDeleted: false) }
+                    try db.seed { Sliced(id: 1, title: "x", isDeleted: false) }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
                 try await userDatabase.userWrite { db in
-                    try ScopedModel.unscoped.find(1).update { $0.isDeleted = true }.execute(db)
+                    try Sliced.unscoped.find(1).update { $0.isDeleted = true }.execute(db)
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 let serverRecord = CKRecord(
-                    recordType: ScopedModel.tableName,
-                    recordID: ScopedModel.recordID(for: 1)
+                    recordType: Sliced.tableName,
+                    recordID: Sliced.recordID(for: 1)
                 )
                 serverRecord["id"] = 1
                 serverRecord["title"] = "from-server"
@@ -131,7 +131,7 @@
                 )
 
                 try await userDatabase.read { db in
-                    let rows = try ScopedModel.unscoped.fetch.all(db)
+                    let rows = try Sliced.unscoped.fetch.all(db)
                     #expect(rows.count == 1)
                     #expect(rows.first?.isDeleted == true)
                 }

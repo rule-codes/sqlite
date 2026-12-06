@@ -12,7 +12,7 @@
     import Testing
     import Tests_Inline_Snapshot
 
-    extension CloudKitTestBase {
+    extension Fixture {
         @MainActor
         @Suite(.timeLimit(.minutes(5))) struct `Sync engine` {
             @Test func `in-memory URLs are detected`() throws {

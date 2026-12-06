@@ -8,10 +8,12 @@
     import Tests_Inline_Snapshot
     import UIKit
 
-    extension CloudKitTestBase {
+    extension Fixture {
         @MainActor
-        final class `App lifecycle`: CloudKitTestBase, @unchecked Sendable {
+        final class `App lifecycle`: Fixture, @unchecked Sendable {
 
+            // swift-linter:disable:next untyped throws
+            // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
             private func waitUntilChangesAreSent() async throws {
                 for _ in 0..<240 {
                     if syncEngine.private.state.pendingRecordZoneChanges.isEmpty
@@ -25,7 +27,7 @@
             @Test func `sends changes when the app moves to the background`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "Personal")
+                        Checklist(id: 1, title: "Personal")
                     }
                 }
                 notificationCenter.post(
@@ -70,11 +72,11 @@
                 try await syncEngine.modifyRecordZones(scope: .shared, saving: [externalZone]).notify()
 
                 let remindersListRecord = CKRecord(
-                    recordType: RemindersList.tableName,
-                    recordID: RemindersList.recordID(for: 1, zoneID: externalZone.zoneID)
+                    recordType: Checklist.tableName,
+                    recordID: Checklist.recordID(for: 1, zoneID: externalZone.zoneID)
                 )
-                remindersListRecord.setValue(1, forKey: "id", at: now)
-                remindersListRecord.setValue("Personal", forKey: "title", at: now)
+                remindersListRecord.set(1, forKey: "id", at: now)
+                remindersListRecord.set("Personal", forKey: "title", at: now)
                 let share = CKShare(
                     rootRecord: remindersListRecord,
                     shareID: CKRecord.ID(
@@ -153,7 +155,9 @@
         }
 
         @MainActor
-        final class `App lifecycle while not started`: CloudKitTestBase, @unchecked Sendable {
+        final class `App lifecycle while not started`: Fixture, @unchecked Sendable {
+            // swift-linter:disable:next untyped throws
+            // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
             init() async throws {
                 try await super.init(startImmediately: false)
             }

@@ -19,9 +19,13 @@
                 /// A selection of columns representing a synchronized record's unique identifier and type.
                 @Selection
                 public struct ID: Hashable, Sendable {
+                    // swift-linter:disable:next compound identifier
+                    // REASON: the name is a column of the stored sync metadata, which existing databases hold.
                     /// The unique identifier of the record synchronized.
                     public let recordPrimaryKey: String
 
+                    // swift-linter:disable:next compound identifier
+                    // REASON: the name is a column of the stored sync metadata, which existing databases hold.
                     /// The type of the record synchronized, _i.e._ its table name.
                     public let recordType: String
                 }
@@ -29,15 +33,23 @@
                 /// The unique identifier and type of the record synchronized.
                 public let id: ID
 
+                // swift-linter:disable:next compound identifier
+                // REASON: the name is a column of the stored sync metadata, which existing databases hold.
                 /// The unique identifier of the record synchronized.
                 public var recordPrimaryKey: String { id.recordPrimaryKey }
 
+                // swift-linter:disable:next compound identifier
+                // REASON: the name is a column of the stored sync metadata, which existing databases hold.
                 /// The type of the record synchronized, _i.e._ its table name.
                 public var recordType: String { id.recordType }
 
+                // swift-linter:disable:next compound identifier
+                // REASON: the name is a column of the stored sync metadata, which existing databases hold.
                 /// The record zone name.
                 public let zoneName: String
 
+                // swift-linter:disable:next compound identifier
+                // REASON: the name is a column of the stored sync metadata, which existing databases hold.
                 /// The record owner name.
                 public let ownerName: String
 
@@ -50,25 +62,37 @@
                 /// "8c4d1e4e-49b2-4f60-b6df-3c23881b87c6:reminders"
                 /// ```
                 @Column(generated: .virtual)
+                // swift-linter:disable:next compound identifier
+                // REASON: the name is a column of the stored sync metadata, which existing databases hold.
                 public let recordName: String
 
                 /// A selection of columns representing a synchronized parent record's unique identifier and
                 /// type.
                 @Selection
                 public struct ParentID: Hashable, Sendable {
+                    // swift-linter:disable:next compound identifier
+                    // REASON: the name is a column of the stored sync metadata, which existing databases hold.
                     /// The unique identifier of the parent record synchronized.
                     public let parentRecordPrimaryKey: String
 
+                    // swift-linter:disable:next compound identifier
+                    // REASON: the name is a column of the stored sync metadata, which existing databases hold.
                     /// The type of the parent record synchronized, _i.e._ its table name.
                     public let parentRecordType: String
                 }
 
+                // swift-linter:disable:next compound identifier
+                // REASON: the name is a column of the stored sync metadata, which existing databases hold.
                 /// The identifier and type of this record's parent, if any.
                 public let parentRecordID: ParentID?
 
+                // swift-linter:disable:next compound identifier
+                // REASON: the name is a column of the stored sync metadata, which existing databases hold.
                 /// The unique identifier of this record's parent, if any.
                 public var parentRecordPrimaryKey: String? { parentRecordID?.parentRecordPrimaryKey }
 
+                // swift-linter:disable:next compound identifier
+                // REASON: the name is a column of the stored sync metadata, which existing databases hold.
                 /// The type of this record's parent, _i.e._ its table name, if any.
                 public var parentRecordType: String? { parentRecordID?.parentRecordType }
 
@@ -81,12 +105,16 @@
                 /// "d35e1f81-46e4-45d1-904b-2b7df1661e3e:remindersLists"
                 /// ```
                 @Column(generated: .virtual)
+                // swift-linter:disable:next compound identifier
+                // REASON: the name is a column of the stored sync metadata, which existing databases hold.
                 public let parentRecordName: String?
 
                 /// The last known `CKRecord` received from the server.
                 ///
                 /// This record holds only the fields that are archived when using `encodeSystemFields(with:)`.
                 @Column(as: SQLite.Sync.Archive.System<CKRecord>?.self)
+                // swift-linter:disable:next compound identifier
+                // REASON: the name is a column of the stored sync metadata, which existing databases hold.
                 public let lastKnownServerRecord: CKRecord?
 
                 /// The last known `CKRecord` received from the server with all fields archived.
@@ -126,18 +154,26 @@
         }
 
         extension SQLite.Sync.Metadata.TableColumns {
+            // swift-linter:disable:next compound identifier
+            // REASON: the name is a column of the stored sync metadata, which existing databases hold.
             public var recordPrimaryKey: SQL.Columns.Stored<SQLite.Sync.Metadata, String> {
                 id.recordPrimaryKey
             }
 
+            // swift-linter:disable:next compound identifier
+            // REASON: the name is a column of the stored sync metadata, which existing databases hold.
             public var recordType: SQL.Columns.Stored<SQLite.Sync.Metadata, String> {
                 id.recordType
             }
 
+            // swift-linter:disable:next compound identifier
+            // REASON: the name is a column of the stored sync metadata, which existing databases hold.
             public var parentRecordPrimaryKey: SQL.Columns.Stored<SQLite.Sync.Metadata, String?> {
                 parentRecordID.parentRecordPrimaryKey
             }
 
+            // swift-linter:disable:next compound identifier
+            // REASON: the name is a column of the stored sync metadata, which existing databases hold.
             public var parentRecordType: SQL.Columns.Stored<SQLite.Sync.Metadata, String?> {
                 parentRecordID.parentRecordType
             }
@@ -203,7 +239,7 @@
                 }
             }
 
-            package static func findAll(_ recordIDs: some Swift.Collection<CKRecord.ID>) -> SQL.Where<Self> {
+            package static func find(all recordIDs: some Swift.Collection<CKRecord.ID>) -> SQL.Where<Self> {
                 let condition: ISO.`9075`.Fragment = recordIDs.map {
                     "(\(bind: $0.recordName), \(bind: $0.zoneID.zoneName), \(bind: $0.zoneID.ownerName))"
                 }
@@ -238,12 +274,12 @@
                 )
             }
 
-            package static func recordName(for id: PrimaryKey.QueryOutput) -> String {
+            package static func name(for id: PrimaryKey.QueryOutput) -> String {
                 "\(id.text):\(tableName)"
             }
 
             var recordName: String {
-                Self.recordName(for: self[keyPath: Self.columns.primaryKey.keyPath])
+                Self.name(for: self[keyPath: Self.columns.primaryKey.keyPath])
             }
         }
 

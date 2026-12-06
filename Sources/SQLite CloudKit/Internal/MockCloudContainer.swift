@@ -34,6 +34,8 @@
             }
 
             package var rawValue: CKContainer {
+                // swift-linter:disable:next fatal error outside tests
+                // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
                 fatalError("This should never be called in tests.")
             }
 
@@ -41,7 +43,7 @@
                 _accountStatus.withLock { $0 }
             }
 
-            package func shareMetadata(
+            package func metadata(
                 for share: CKShare,
                 shouldFetchRootRecord: Bool
             ) async throws(SQLite.Sync.Engine.Error) -> ShareMetadata {
@@ -79,7 +81,7 @@
                 return metadata.share
             }
 
-            package static func createContainer(
+            package static func container(
                 identifier containerIdentifier: String
             )
                 -> MockCloudContainer

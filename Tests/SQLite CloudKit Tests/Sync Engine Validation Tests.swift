@@ -11,9 +11,9 @@
     import Tests_Inline_Snapshot
 
     @MainActor
-    @Suite(.timeLimit(.minutes(5))) struct `Sync engine schema validation` {
+    @Suite(.timeLimit(.minutes(5))) struct Validation {
         @Table("invalid:table")
-        struct InvalidTable {
+        struct Malformed {
             let id: IETF.RFC.`4122`.UUID
         }
 
@@ -26,14 +26,14 @@
             let id: Int
         }
 
-        @Table("modelWithUniqueColumns") struct ModelWithUniqueColumn {
+        @Table("modelWithUniqueColumns") struct Uniqued {
             let id: Int
             let uniqueValue: Int
         }
 
-        @Table("recursiveTables") struct RecursiveTable: Identifiable {
+        @Table("recursiveTables") struct Recursive: Identifiable {
             let id: Int
-            let parentID: RecursiveTable.ID?
+            let parentID: Recursive.ID?
         }
 
         @Test func `rejects a table name containing a colon`() async throws {
@@ -47,7 +47,7 @@
                             sharedCloudDatabase: MockCloudDatabase(databaseScope: .shared)
                         ),
                         userDatabase: UserDatabase(database: database),
-                        tables: InvalidTable.self
+                        tables: Malformed.self
                     )
                 }
             )
@@ -297,7 +297,7 @@
                             sharedCloudDatabase: MockCloudDatabase(databaseScope: .shared)
                         ),
                         userDatabase: UserDatabase(database: database),
-                        tables: ModelWithUniqueColumn.self
+                        tables: Uniqued.self
                     )
                 }
             )
@@ -335,7 +335,7 @@
                             sharedCloudDatabase: MockCloudDatabase(databaseScope: .shared)
                         ),
                         userDatabase: UserDatabase(database: database),
-                        tables: RecursiveTable.self
+                        tables: Recursive.self
                     )
                 }
             )

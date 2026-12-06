@@ -13,14 +13,14 @@
             zoneID: CKRecordZone.ID? = nil
         ) -> CKRecord.ID {
             CKRecord.ID(
-                recordName: recordName(for: id),
+                recordName: name(for: id),
                 zoneID: zoneID ?? SQLite.Sync.Engine.defaultTestZone.zoneID
             )
         }
     }
 
     extension SQLite.Sync.Engine {
-        struct ModifyRecordsCallback {
+        struct Callback {
             fileprivate let operation: @Sendable () async -> Void
 
             func notify() async {
@@ -32,15 +32,19 @@
             scope: CKDatabase.Scope,
             saving recordZonesToSave: [CKRecordZone] = [],
             deleting recordZoneIDsToDelete: [CKRecordZone.ID] = []
-        ) throws -> ModifyRecordsCallback {
-            let syncEngine = syncEngine(for: scope)
+                // swift-linter:disable:next untyped throws
+                // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
+        ) throws -> Callback {
+            let syncEngine = mock(for: scope)
             let (saveResults, deleteResults) = try syncEngine.database.modifyRecordZones(
                 saving: recordZonesToSave,
                 deleting: recordZoneIDsToDelete
             )
-            return ModifyRecordsCallback {
-                await syncEngine.parentSyncEngine.handleEvent(
+            return Callback {
+                await syncEngine.parent.handleEvent(
                     .fetchedDatabaseChanges(
+                        // swift-linter:disable:next try optional
+                        // REASON: The nil is intended: a failed lookup in this mock means the record or zone is absent.
                         modifications: saveResults.values.compactMap { try? $0.get().zoneID },
                         deletions: deleteResults.compactMap { zoneID, result in
                             if case .success = result { (zoneID, .deleted) } else { nil }
@@ -56,8 +60,10 @@
             saving recordsToSave: [CKRecord] = [],
             deleting recordIDsToDelete: [CKRecord.ID] = [],
             atomically: Bool = true
-        ) throws -> ModifyRecordsCallback {
-            let syncEngine = syncEngine(for: scope)
+                // swift-linter:disable:next untyped throws
+                // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
+        ) throws -> Callback {
+            let syncEngine = mock(for: scope)
             let recordsToDeleteByID = Dictionary(
                 grouping: syncEngine.database.state.withLock { state in
                     recordIDsToDelete.compactMap { recordID in
@@ -72,7 +78,7 @@
                 deleting: recordIDsToDelete,
                 atomically: atomically
             )
-            return ModifyRecordsCallback {
+            return Callback {
                 let savedRecordIDs = saveResults.compactMap { recordID, result in
                     if case .success = result { recordID } else { nil }
                 }
@@ -80,16 +86,22 @@
                     if case .success = result { recordID } else { nil }
                 }
                 let freshRecords =
+                    // swift-linter:disable:next try optional
+                    // REASON: The nil is intended: a failed lookup in this mock means the record or zone is absent.
                     (try? syncEngine.database.records(
                         for: savedRecordIDs + deletedRecordIDs,
                         desiredKeys: nil
                     )) ?? [:]
-                await syncEngine.parentSyncEngine.handleEvent(
+                await syncEngine.parent.handleEvent(
                     .fetchedRecordZoneChanges(
                         modifications: savedRecordIDs.compactMap { recordID in
+                            // swift-linter:disable:next try optional
+                            // REASON: The nil is intended: a failed lookup in this mock means the record or zone is absent.
                             try? freshRecords[recordID]?.get()
                         },
                         deletions: deletedRecordIDs.compactMap { recordID in
+                            // swift-linter:disable:next try optional
+                            // REASON: The nil is intended: a failed lookup in this mock means the record or zone is absent.
                             (try? freshRecords[recordID]?.get()) == nil
                                 ? recordsToDeleteByID[recordID].map { (recordID, $0.recordType) }
                                 : nil
@@ -146,9 +158,15 @@
     extension UserDatabase {
         /// A write as the app makes it: the sync engine's triggers see it and queue it for CloudKit.
         func userWrite<T: Sendable>(
+            // swift-linter:disable:next untyped throws
+            // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
             _ updates: @Sendable (borrowing SQLite.Connection) throws -> T
+                // swift-linter:disable:next untyped throws
+                // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
         ) async throws -> T {
             try await $_isSynchronizingChanges.withValue(false) {
+                // swift-linter:disable:next untyped throws
+                // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
                 try await database.write { (connection: borrowing SQLite.Connection) throws -> T in
                     try updates(connection)
                 }

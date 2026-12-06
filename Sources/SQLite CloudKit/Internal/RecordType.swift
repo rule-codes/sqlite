@@ -7,9 +7,13 @@
         @Table("swiftsqlite_icloud_recordTypes")
         package struct RecordType: Hashable {
             @Column(primaryKey: true)
+            // swift-linter:disable:next compound identifier
+            // REASON: the name is a column of the stored sync metadata, which existing databases hold.
             package let tableName: String
             package let schema: String
             @Column(as: SQLite.JSON.Representation<Set<TableInfo>>.self)
+            // swift-linter:disable:next compound identifier
+            // REASON: the name is a column of the stored sync metadata, which existing databases hold.
             package let tableInfo: Set<TableInfo>
 
             package static func == (lhs: Self, rhs: Self) -> Bool {

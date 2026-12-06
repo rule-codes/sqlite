@@ -3,7 +3,7 @@
     import Foundation
     import Synchronization
 
-    final class ManualTime: Sendable {
+    final class Ticker: Sendable {
         private let seconds: Mutex<Int64>
 
         init(secondsSinceUnixEpoch: Int64 = 0) {

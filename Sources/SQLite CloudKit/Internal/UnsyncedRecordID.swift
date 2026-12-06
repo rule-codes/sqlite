@@ -6,8 +6,14 @@
 
         @Table("swiftsqlite_icloud_unsyncedRecordIDs")
         package struct UnsyncedRecordID: Equatable {
+            // swift-linter:disable:next compound identifier
+            // REASON: the name is a column of the stored sync metadata, which existing databases hold.
             package let recordName: String
+            // swift-linter:disable:next compound identifier
+            // REASON: the name is a column of the stored sync metadata, which existing databases hold.
             package let zoneName: String
+            // swift-linter:disable:next compound identifier
+            // REASON: the name is a column of the stored sync metadata, which existing databases hold.
             package let ownerName: String
         }
 
@@ -24,8 +30,8 @@
                         && $0.ownerName.eq(recordID.zoneID.ownerName)
                 }
             }
-            package static func findAll(
-                _ recordIDs: some Swift.Collection<CKRecord.ID>
+            package static func find(
+                all recordIDs: some Swift.Collection<CKRecord.ID>
             )
                 -> SQL.Where<
                     UnsyncedRecordID

@@ -9,9 +9,9 @@
     import Testing
     import Tests_Inline_Snapshot
 
-    extension CloudKitTestBase {
+    extension Fixture {
         @MainActor
-        final class `CloudKit synchronization`: CloudKitTestBase, @unchecked Sendable {
+        final class `CloudKit synchronization`: Fixture, @unchecked Sendable {
             @Test func `set up records the record types`() throws {
                 let zones = try syncEngine.metadatabase.read { db in
                     try RecordType.all.fetch.all(db)
@@ -329,16 +329,16 @@
             }
 
             @Test func `tears down and sets up again`() async throws {
-                try await syncEngine.tearDown()
-                try await syncEngine.setUp()
+                try await syncEngine.uninstall()
+                try await syncEngine.install()
                 try await syncEngine.start()
 
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "Personal")
+                        Checklist(id: 1, title: "Personal")
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
                     SQLite.Sync.Metadata.select(\.recordName)
@@ -402,7 +402,7 @@
                     ]
                     """
                 }
-                try await syncEngine.tearDown()
+                try await syncEngine.uninstall()
 
                 let snapshotValue2 = try { try userDatabase.read { try query.fetch.all($0) } }()
                 await snapshot(as: .state) {
@@ -413,16 +413,16 @@
                     """
                 }
 
-                try await syncEngine.setUp()
+                try await syncEngine.install()
             }
 
             @Test func `inserts, updates and deletes`() async throws {
                 try await userDatabase.userWrite { db in
-                    try RemindersList
-                        .insert { RemindersList(id: 1, title: "Personal") }
+                    try Checklist
+                        .insert { Checklist(id: 1, title: "Personal") }
                         .execute(db)
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
                 await snapshot(as: .state) {
                     container
                 } matches: {
@@ -451,13 +451,13 @@
 
                 try await withTime(advancedBy: 60) {
                     try await userDatabase.userWrite { db in
-                        try RemindersList
+                        try Checklist
                             .find(1)
                             .update { $0.title = "Work" }
                             .execute(db)
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
                 await snapshot(as: .state) {
                     container
                 } matches: {
@@ -485,12 +485,12 @@
                 }
 
                 try await userDatabase.userWrite { db in
-                    try RemindersList
+                    try Checklist
                         .find(1)
                         .delete()
                         .execute(db)
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
                 await snapshot(as: .state) {
                     container
                 } matches: {
@@ -512,23 +512,23 @@
             @Test func `remote server record update`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "Personal")
+                        Checklist(id: 1, title: "Personal")
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 try await withTime(advancedBy: 60) {
-                    let record = try syncEngine.private.database.record(for: RemindersList.recordID(for: 1))
-                    record.setValue("Work", forKey: "title", at: now)
+                    let record = try syncEngine.private.database.record(for: Checklist.recordID(for: 1))
+                    record.set("Work", forKey: "title", at: now)
                     try await syncEngine.modifyRecords(scope: .private, saving: [record]).notify()
                 }
 
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    RemindersList.all
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
+                    Checklist.all
                 } matches: {
                     """
                     ┌─────────────────┐
-                    │ RemindersList(  │
+                    │ Checklist(      │
                     │   id: 1,        │
                     │   title: "Work" │
                     │ )               │
@@ -577,7 +577,7 @@
             @Test func `remote edit of an existing row passes a sync-aware append-only trigger`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "Personal")
+                        Checklist(id: 1, title: "Personal")
                     }
                     try db.execute(
                         sql: """
@@ -588,20 +588,20 @@
                             """
                     )
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 try await withTime(advancedBy: 60) {
-                    let record = try syncEngine.private.database.record(for: RemindersList.recordID(for: 1))
-                    record.setValue("Work", forKey: "title", at: now)
+                    let record = try syncEngine.private.database.record(for: Checklist.recordID(for: 1))
+                    record.set("Work", forKey: "title", at: now)
                     try await syncEngine.modifyRecords(scope: .private, saving: [record]).notify()
                 }
 
                 #expect(
-                    try await userDatabase.read { db in try RemindersList.find(1).fetch.one(db)?.title } == "Work"
+                    try await userDatabase.read { db in try Checklist.find(1).fetch.one(db)?.title } == "Work"
                 )
                 await #expect(throws: (any Swift.Error).self) {
                     try await userDatabase.userWrite { db in
-                        try RemindersList.find(1).update { $0.title = "Local" }.execute(db)
+                        try Checklist.find(1).update { $0.title = "Local" }.execute(db)
                     }
                 }
             }
@@ -609,20 +609,20 @@
             @Test func `remote server sends a record with no changes`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "Personal")
+                        Checklist(id: 1, title: "Personal")
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 try await withTime(advancedBy: 1) {
                     try await userDatabase.userWrite { db in
-                        try RemindersList.find(1).update { $0.title = "My stuff" }.execute(db)
+                        try Checklist.find(1).update { $0.title = "My stuff" }.execute(db)
                     }
                 }
 
-                let record = try syncEngine.private.database.record(for: RemindersList.recordID(for: 1))
+                let record = try syncEngine.private.database.record(for: Checklist.recordID(for: 1))
                 try await syncEngine.modifyRecords(scope: .private, saving: [record]).notify()
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
                 await snapshot(as: .state) {
                     container
                 } matches: {
@@ -653,17 +653,17 @@
             @Test func `remote server record update with an old record`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "Personal")
+                        Checklist(id: 1, title: "Personal")
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
-                let record = try syncEngine.private.database.record(for: RemindersList.recordID(for: 1))
-                record.setValue("Work", forKey: "title", at: now)
+                let record = try syncEngine.private.database.record(for: Checklist.recordID(for: 1))
+                record.set("Work", forKey: "title", at: now)
                 record._recordChangeTag = .random(in: 9999 ... .max)
                 try await syncEngine.modifyRecords(scope: .private, saving: [record]).notify()
 
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
                     Reminder.all
                 } matches: {
                     """
@@ -709,19 +709,19 @@
             @Test func `remote server record deleted`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "Personal")
+                        Checklist(id: 1, title: "Personal")
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 try await syncEngine.modifyRecords(
                     scope: .private,
-                    deleting: [RemindersList.recordID(for: 1)]
+                    deleting: [Checklist.recordID(for: 1)]
                 )
                 .notify()
 
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    RemindersList.all
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
+                    Checklist.all
                 } matches: {
                     """
                     (No results)
@@ -762,30 +762,30 @@
                 for _ in 1...100 {
                     try await userDatabase.userWrite { db in
                         try db.seed {
-                            RemindersList(id: 1, title: "Personal")
-                            RemindersListPrivate(remindersListID: 1, position: 1)
+                            Checklist(id: 1, title: "Personal")
+                            Pin(remindersListID: 1, position: 1)
                             Reminder(id: 1, title: "", remindersListID: 1)
                             Reminder(id: 2, title: "", remindersListID: 1)
                             Reminder(id: 3, title: "", remindersListID: 1)
                             Reminder(id: 4, title: "", remindersListID: 1)
-                            ReminderTag(id: 1, reminderID: 1, tagID: "fun")
-                            ReminderTag(id: 2, reminderID: 2, tagID: "fun")
-                            ReminderTag(id: 3, reminderID: 3, tagID: "fun")
-                            ReminderTag(id: 4, reminderID: 4, tagID: "fun")
-                            ReminderTag(id: 5, reminderID: 1, tagID: "weekend")
-                            ReminderTag(id: 6, reminderID: 2, tagID: "weekend")
-                            ReminderTag(id: 7, reminderID: 3, tagID: "weekend")
-                            ReminderTag(id: 8, reminderID: 4, tagID: "weekend")
+                            Tagging(id: 1, reminderID: 1, tagID: "fun")
+                            Tagging(id: 2, reminderID: 2, tagID: "fun")
+                            Tagging(id: 3, reminderID: 3, tagID: "fun")
+                            Tagging(id: 4, reminderID: 4, tagID: "fun")
+                            Tagging(id: 5, reminderID: 1, tagID: "weekend")
+                            Tagging(id: 6, reminderID: 2, tagID: "weekend")
+                            Tagging(id: 7, reminderID: 3, tagID: "weekend")
+                            Tagging(id: 8, reminderID: 4, tagID: "weekend")
                         }
                     }
 
-                    try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                    try await syncEngine.process(zoneChangesIn: .private)
 
                     try await userDatabase.userWrite { db in
-                        try RemindersList.find(1).delete().execute(db)
+                        try Checklist.find(1).delete().execute(db)
                     }
 
-                    try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                    try await syncEngine.process(zoneChangesIn: .private)
                     await snapshot(as: .state) {
                         container
                     } matches: {
@@ -823,7 +823,7 @@
             @Test func `sends changes`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "Personal")
+                        Checklist(id: 1, title: "Personal")
                     }
                 }
                 try await syncEngine.send(CKSyncEngine.SendChangesOptions())
@@ -832,10 +832,10 @@
             @Test func `generated columns`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        ModelA(id: 1, count: 42, isEven: true)
+                        Alpha(id: 1, count: 42, isEven: true)
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
                 await snapshot(as: .state) {
                     container
                 } matches: {
@@ -862,8 +862,8 @@
                     """
                 }
 
-                let record = try syncEngine.private.database.record(for: ModelA.recordID(for: 1))
-                record.setValue(false, forKey: "isEven", at: 0)
+                let record = try syncEngine.private.database.record(for: Alpha.recordID(for: 1))
+                record.set(false, forKey: "isEven", at: 0)
                 try await syncEngine.modifyRecords(scope: .private, saving: [record]).notify()
 
                 await snapshot(as: .state) {
@@ -894,7 +894,7 @@
                 }
 
                 try await userDatabase.read { db in
-                    let modelA = try #require(try ModelA.find(1).fetch.one(db))
+                    let modelA = try #require(try Alpha.find(1).fetch.one(db))
                     #expect(modelA.isEven == true)
                 }
             }

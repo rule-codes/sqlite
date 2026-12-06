@@ -15,9 +15,6 @@
 
         extension UserDatabase {
 
-            /// The same database, as the Institute's ``SQLite/Database``.
-            package var sqliteDatabase: SQLite.Database { database }
-
             var path: String {
                 database.path == ":memory:" ? "" : database.path
             }

@@ -7,7 +7,7 @@
     import Testing
 
     @MainActor
-    @Suite(.timeLimit(.minutes(5))) struct `Unattached sync engine` {
+    @Suite(.timeLimit(.minutes(5))) struct Unattached {
         @Test func `starts on a database without an attached metadatabase`() async throws {
             let database = try SQLite.Database(
                 path: try Path::Path(

@@ -25,9 +25,11 @@
                 package let logger: Logger
                 package let metadatabase: UserDatabase
                 package let tables: [any SQLite.Sync.Table]
+                // swift-linter:disable:next compound identifier
+                // REASON: the property keeps the name of the public privateTables parameter it stores.
                 package let privateTables: [any SQLite.Sync.Table]
                 let tablesByName: [String: any SQLite.Sync.Table]
-                package let tablesByOrder: [String: Int]
+                package let order: [String: Int]
                 let foreignKeysByTableName: [String: [ForeignKey]]
                 package let engines = Mutex<SQLite.Sync.Engine.Pair>(SQLite.Sync.Engine.Pair())
                 package let defaultZone: CKRecordZone
@@ -112,12 +114,12 @@
                                 (
                                     private: MockSyncEngine(
                                         database: privateDatabase,
-                                        parentSyncEngine: syncEngine,
+                                        parent: syncEngine,
                                         state: MockSyncEngineState()
                                     ),
                                     shared: MockSyncEngine(
                                         database: sharedDatabase,
-                                        parentSyncEngine: syncEngine,
+                                        parent: syncEngine,
                                         state: MockSyncEngineState()
                                     )
                                 )
@@ -134,7 +136,7 @@
                             uuid: uuid,
                             clock: clock
                         )
-                        try await setUp()
+                        try await install()
                         if startImmediately ?? (context != .test) {
                             _ = try launch()
                         }
@@ -189,7 +191,7 @@
                         uuid: uuid,
                         clock: clock
                     )
-                    try await setUp()
+                    try await install()
                     if startImmediately ?? (context != .test) {
                         _ = try launch()
                     }
@@ -249,6 +251,7 @@
                                 )
                             }
                             var foreignKeys: [(String, [ForeignKey])] = []
+                            foreignKeys.reserveCapacity(allTables.count)
                             for table in allTables {
                                 foreignKeys.append(try open(table, db))
                             }
@@ -284,7 +287,7 @@
                         uniqueKeysWithValues: self.tables.map { ($0.base.tableName, $0) }
                     )
                     self.foreignKeysByTableName = foreignKeysByTableName
-                    tablesByOrder = try topologicalOrder(
+                    order = try topologicalOrder(
                         userDatabase: userDatabase,
                         tables: allTables,
                         tablesByName: tablesByName
@@ -323,7 +326,7 @@
         extension SQLite.Sync.Engine {
             /// Attaches the metadatabase to the writer's connection and gives it the engine's functions, outside of
             /// any transaction, then creates the triggers in one.
-            nonisolated package func setUp() async throws(Error) {
+            nonisolated package func install() async throws(Error) {
                 try await userDatabase.write(transaction: .omitted) { db in
                     try self.attach(on: db)
                 }
@@ -332,7 +335,7 @@
                 }
             }
 
-            nonisolated package func setUp(writableDB db: borrowing SQLite.Connection) throws(Error) {
+            nonisolated package func install(on db: borrowing SQLite.Connection) throws(Error) {
                 try attach(on: db)
                 try createTriggers(on: db)
             }
@@ -441,7 +444,7 @@
             }
 
             func surface(_ error: SQLite.Sync.Engine.Error) {
-                logger.error("\(String.sqliteCloudKitFailure): \(String(describing: error))")
+                logger.error("SQLite CloudKit Failure: \(String(describing: error))")
                 observationRegistrar.withMutation(of: self, keyPath: \.lastError) {
                     _lastError.withLock { $0 = error }
                 }
@@ -613,7 +616,7 @@
             ) async throws(Error) {
                 try await enqueueLocallyPendingChanges()
                 try await userDatabase.write { db in
-                    try PendingRecordZoneChange.delete().execute(db)
+                    try SQLite.Sync.Change.delete().execute(db)
 
                     let newTableNames = currentRecordTypeByTableName.keys.filter { tableName in
                         previousRecordTypeByTableName[tableName] == nil
@@ -640,7 +643,7 @@
             private func enqueueLocallyPendingChanges() async throws(Error) {
                 await stoppedSave.withLock { $0 }?.value
                 let pendingRecordZoneChanges = try await metadatabase.read { db in
-                    try PendingRecordZoneChange
+                    try SQLite.Sync.Change
                         .select(\.pendingRecordZoneChange)
                         .fetch.all(db)
                 }
@@ -734,7 +737,7 @@
 
             /// Drops the sync triggers, then every table of the metadatabase, its record of migrations too, and makes
             /// them again.
-            package func tearDown() async throws(Error) {
+            package func uninstall() async throws(Error) {
                 try await userDatabase.write { db in
                     for table in tables.reversed() {
                         try table.base
@@ -759,7 +762,7 @@
 
             public func removeAll() async throws(Error) {
                 stop()
-                try await tearDown()
+                try await uninstall()
                 do throws(Error) {
                     try await userDatabase.write { db in
                         for table in tables {
@@ -833,10 +836,10 @@
                     saveWhileStopped { [self, changes = oldChanges + newChanges] in
                         do throws(Error) {
                             try await userDatabase.write { db in
-                                try PendingRecordZoneChange
+                                try SQLite.Sync.Change
                                     .insert {
                                         for change in changes {
-                                            PendingRecordZoneChange(change)
+                                            SQLite.Sync.Change(change)
                                         }
                                     }
                                     .execute(db)
@@ -879,8 +882,8 @@
                     saveWhileStopped { [self, changes] in
                         do throws(Error) {
                             try await userDatabase.write { db in
-                                try PendingRecordZoneChange
-                                    .insert { changes.map { PendingRecordZoneChange($0) } }
+                                try SQLite.Sync.Change
+                                    .insert { changes.map { SQLite.Sync.Change($0) } }
                                     .execute(db)
                             }
                         } catch {
@@ -899,7 +902,7 @@
             package func accept(_ metadata: ShareMetadata) async throws(Error) {
                 guard let rootRecordID = metadata.hierarchicalRootRecordID
                 else { preconditionFailure("Attempting to share without root record information.") }
-                let container = type(of: container).createContainer(identifier: metadata.containerIdentifier)
+                let container = type(of: container).container(identifier: metadata.containerIdentifier)
                 _ = try await SQLite.Sync.Engine.Error.lift { try await container.accept(metadata) }
                 try await SQLite.Sync.Engine.Error.lift {
                     try await engines.withLock { $0.shared }?.fetchChanges(
@@ -992,7 +995,7 @@
                 await handleEvent(event, syncEngine: syncEngine)
             }
 
-            package func handleEvent(_ event: Event, syncEngine: any SyncEngineProtocol) async {
+            package func handleEvent(_ event: Event, syncEngine: some SyncEngineProtocol) async {
                 #if DEBUG
                     logger.log(event, syncEngine: syncEngine)
                 #endif
@@ -1084,7 +1087,7 @@
             package func nextRecordZoneChangeBatch(
                 reason: CKSyncEngine.SyncReason = .scheduled,
                 options: CKSyncEngine.SendChangesOptions = CKSyncEngine.SendChangesOptions(scope: .all),
-                syncEngine: any SyncEngineProtocol
+                syncEngine: some SyncEngineProtocol
             ) async -> CKSyncEngine.RecordZoneChangeBatch? {
                 var changes = await pendingRecordZoneChanges(options: options, syncEngine: syncEngine)
                 guard !changes.isEmpty
@@ -1095,18 +1098,18 @@
                     case (.saveRecord(let lhs), .saveRecord(let rhs)):
                         guard
                             let lhsRecordType = lhs.tableName,
-                            let lhsIndex = tablesByOrder[lhsRecordType],
+                            let lhsIndex = order[lhsRecordType],
                             let rhsRecordType = rhs.tableName,
-                            let rhsIndex = tablesByOrder[rhsRecordType]
+                            let rhsIndex = order[rhsRecordType]
                         else { return true }
                         return lhsIndex < rhsIndex
 
                     case (.deleteRecord(let lhs), .deleteRecord(let rhs)):
                         guard
                             let lhsRecordType = lhs.tableName,
-                            let lhsIndex = tablesByOrder[lhsRecordType],
+                            let lhsIndex = order[lhsRecordType],
                             let rhsRecordType = rhs.tableName,
-                            let rhsIndex = tablesByOrder[rhsRecordType]
+                            let rhsIndex = order[rhsRecordType]
                         else { return true }
                         return lhsIndex > rhsIndex
 
@@ -1248,7 +1251,7 @@
 
             private func pendingRecordZoneChanges(
                 options: CKSyncEngine.SendChangesOptions,
-                syncEngine: any SyncEngineProtocol
+                syncEngine: some SyncEngineProtocol
             ) async -> [CKSyncEngine.PendingRecordZoneChange] {
                 var changes = syncEngine.state.pendingRecordZoneChanges.filter(options.scope.contains)
                 guard !changes.isEmpty
@@ -1275,7 +1278,7 @@
                             (sharesToDelete, recordsWithRoot) = try await metadatabase.read { db in
                                 let sharesToDelete =
                                     try SQLite.Sync.Metadata
-                                    .findAll(deletedRecordIDs)
+                                    .find(all: deletedRecordIDs)
                                     .where(\.isShared)
                                     .select(\.share)
                                     .fetch.all(db)
@@ -1283,7 +1286,7 @@
                                 let recordsWithRoot =
                                     try SQL.With {
                                         SQLite.Sync.Metadata
-                                            .findAll(deletedRecordIDs)
+                                            .find(all: deletedRecordIDs)
                                             .where { $0.parentRecordName.is(nil) }
                                             .select {
                                                 RecordWithRoot.Columns(
@@ -1343,7 +1346,7 @@
                     do throws(Error) {
                         try await userDatabase.write { db in
                             try SQLite.Sync.Metadata
-                                .findAll(deletedRecordIDs)
+                                .find(all: deletedRecordIDs)
                                 .delete()
                                 .execute(db)
                         }
@@ -1357,7 +1360,7 @@
 
             package func handleAccountChange(
                 changeType: CKSyncEngine.Event.AccountChange.ChangeType,
-                syncEngine: any SyncEngineProtocol
+                syncEngine: some SyncEngineProtocol
             ) async {
                 guard syncEngine === engines.withLock({ $0.private })
                 else { return }
@@ -1391,7 +1394,7 @@
 
             package func handleStateUpdate(
                 stateSerialization: CKSyncEngine.State.Serialization,
-                syncEngine: any SyncEngineProtocol
+                syncEngine: some SyncEngineProtocol
             ) async {
                 do throws(Error) {
                     try await userDatabase.write { db in
@@ -1411,7 +1414,7 @@
             package func handleFetchedDatabaseChanges(
                 modifications: [CKRecordZone.ID],
                 deletions: [(zoneID: CKRecordZone.ID, reason: CKDatabase.DatabaseChange.Deletion.Reason)],
-                syncEngine: any SyncEngineProtocol
+                syncEngine: some SyncEngineProtocol
             ) async {
                 let defaultZoneDeleted: Bool
                 do throws(Error) {
@@ -1509,7 +1512,7 @@
             package func handleFetchedRecordZoneChanges(
                 modifications: [CKRecord] = [],
                 deletions: [(recordID: CKRecord.ID, recordType: CKRecord.RecordType)] = [],
-                syncEngine: any SyncEngineProtocol
+                syncEngine: some SyncEngineProtocol
             ) async {
                 let deletedRecordIDsByRecordType = OrderedDictionary(
                     grouping: deletions.sorted { lhs, rhs in
@@ -1531,7 +1534,7 @@
                                         .unscoped
                                         .where {
                                             #sql("\($0.primaryKey)").in(
-                                                SQLite.Sync.Metadata.findAll(recordIDs)
+                                                SQLite.Sync.Metadata.find(all: recordIDs)
                                                     .select(\.recordPrimaryKey)
                                             )
                                         }
@@ -1539,7 +1542,7 @@
                                         .execute(db)
 
                                     try UnsyncedRecordID
-                                        .findAll(recordIDs)
+                                        .find(all: recordIDs)
                                         .delete()
                                         .execute(db)
                                 }
@@ -1560,7 +1563,7 @@
                         do throws(Error) {
                             try await userDatabase.write { db in
                                 try SQLite.Sync.Metadata
-                                    .findAll(recordIDs)
+                                    .find(all: recordIDs)
                                     .delete()
                                     .execute(db)
                             }
@@ -1585,7 +1588,7 @@
                     if !unsyncedRecordIDsToDelete.isEmpty {
                         try await userDatabase.write { db in
                             try UnsyncedRecordID
-                                .findAll(unsyncedRecordIDsToDelete)
+                                .find(all: unsyncedRecordIDsToDelete)
                                 .delete()
                                 .execute(db)
                         }
@@ -1634,14 +1637,10 @@
                     )
                 }
 
-                enum ShareOrReference {
-                    case share(CKShare)
-                    case reference(CKShare.Reference)
-                }
-                let shares: [ShareOrReference]
+                let shares: [SQLite.Sync.Engine.Shared]
                 do throws(Error) {
                     shares = try await userDatabase.write { db in
-                        var shares: [ShareOrReference] = []
+                        var shares: [SQLite.Sync.Engine.Shared] = []
                         for record in modifications {
                             if let share = record as? CKShare {
                                 shares.append(.share(share))
@@ -1699,8 +1698,8 @@
                     return true
 
                 case (.some(let lhs), .some(let rhs)):
-                    let lhsIndex = tablesByOrder[lhs] ?? (rootFirst ? .max : .min)
-                    let rhsIndex = tablesByOrder[rhs] ?? (rootFirst ? .max : .min)
+                    let lhsIndex = order[lhs] ?? (rootFirst ? .max : .min)
+                    let rhsIndex = order[rhs] ?? (rootFirst ? .max : .min)
                     guard lhsIndex != rhsIndex
                     else {
                         return lhs < rhs
@@ -1714,7 +1713,7 @@
                 failedRecordSaves: [(record: CKRecord, error: CKError)] = [],
                 deletedRecordIDs: [CKRecord.ID] = [],
                 failedRecordDeletes: [CKRecord.ID: CKError] = [:],
-                syncEngine: any SyncEngineProtocol
+                syncEngine: some SyncEngineProtocol
             ) async {
                 for savedRecord in savedRecords {
                     await refreshLastKnownServerRecord(savedRecord)
@@ -1927,7 +1926,7 @@
             }
 
             private func cacheShare(_ share: CKShare) async throws(Error) {
-                let metadata = try await SQLite.Sync.Engine.Error.lift { try await container.shareMetadata(for: share, shouldFetchRootRecord: false) }
+                let metadata = try await SQLite.Sync.Engine.Error.lift { try await container.metadata(for: share, shouldFetchRootRecord: false) }
                 guard let rootRecordID = metadata.hierarchicalRootRecordID
                 else { return }
                 try await userDatabase.write { db in
@@ -1990,7 +1989,7 @@
                 do throws(Error) {
                     guard
                         let recordPrimaryKey = serverRecord.recordID.recordPrimaryKey,
-                        serverRecord.encryptedValues[CKRecord.userModificationTimeKey] != nil
+                        serverRecord.encryptedValues[CKRecord.modificationKey] != nil
                     else {
                         return
                     }
@@ -2221,7 +2220,6 @@
 
         extension String {
             package static let sqliteCloudKitSchemaName = "swiftsqlite_icloud"
-            package static let sqliteCloudKitFailure = "SQLite CloudKit Failure"
         }
 
         extension URL {

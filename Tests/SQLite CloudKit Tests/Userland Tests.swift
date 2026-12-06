@@ -15,9 +15,9 @@
             )
             let syncEngine = try await SQLite.Sync.Engine(
                 for: database,
-                tables: ModelA.self,
-                ModelB.self,
-                ModelC.self,
+                tables: Alpha.self,
+                Beta.self,
+                Gamma.self,
                 containerIdentifier: "tests",
                 context: .test,
                 now: { Date(timeIntervalSince1970: 1) }
@@ -27,11 +27,11 @@
                 defer { withExtendedLifetime(syncEngine) {} }
                 try await database.write { db in
                     try db.seed {
-                        ModelA.Draft(id: 1)
+                        Alpha.Draft(id: 1)
                     }
                 }
-                @SQLite.Observed.All(database: database) var modelAs: [ModelA]
-                #expect(modelAs == [ModelA(id: 1, isEven: true)])
+                @SQLite.Observed.All(database: database) var modelAs: [Alpha]
+                #expect(modelAs == [Alpha(id: 1, isEven: true)])
             }
         }
     }

@@ -16,30 +16,30 @@
         var isCompleted = false
         var priority: Int?
         var title = ""
-        var remindersListID: RemindersList.ID
+        var remindersListID: Checklist.ID
     }
-    @Table("remindersLists") struct RemindersList: Equatable, Identifiable {
+    @Table("remindersLists") struct Checklist: Equatable, Identifiable {
         let id: Int
         var title = ""
     }
-    @Table("remindersListAssets") struct RemindersListAsset: Equatable, Identifiable {
+    @Table("remindersListAssets") struct Cover: Equatable, Identifiable {
         @Column(primaryKey: true)
-        var remindersListID: RemindersList.ID
+        var remindersListID: Checklist.ID
         var coverImage: [Byte]?
-        var id: RemindersList.ID { remindersListID }
+        var id: Checklist.ID { remindersListID }
     }
-    @Table("remindersListPrivates") struct RemindersListPrivate: Equatable, Identifiable {
+    @Table("remindersListPrivates") struct Pin: Equatable, Identifiable {
         @Column(primaryKey: true)
-        var remindersListID: RemindersList.ID
+        var remindersListID: Checklist.ID
         var position = 0
-        var id: RemindersList.ID { remindersListID }
+        var id: Checklist.ID { remindersListID }
     }
     @Table("tags") struct Tag: Equatable, Identifiable {
         @Column(primaryKey: true)
         let title: String
         var id: String { title }
     }
-    @Table("reminderTags") struct ReminderTag: Equatable, Identifiable {
+    @Table("reminderTags") struct Tagging: Equatable, Identifiable {
         let id: Int
         var reminderID: Reminder.ID
         var tagID: Tag.ID
@@ -47,50 +47,52 @@
     @Table("parents") struct Parent: Equatable, Identifiable {
         let id: Int
     }
-    @Table("childWithOnDeleteSetNulls") struct ChildWithOnDeleteSetNull: Equatable, Identifiable {
+    @Table("childWithOnDeleteSetNulls") struct Nulling: Equatable, Identifiable {
         let id: Int
         let parentID: Parent.ID?
     }
-    @Table("childWithOnDeleteSetDefaults") struct ChildWithOnDeleteSetDefault: Equatable, Identifiable {
+    @Table("childWithOnDeleteSetDefaults") struct Defaulting: Equatable, Identifiable {
         let id: Int
         let parentID: Parent.ID
     }
-    @Table("localUsers") struct LocalUser: Equatable, Identifiable {
+    @Table("localUsers") struct Member: Equatable, Identifiable {
         let id: Int
         var name = ""
-        var parentID: LocalUser.ID?
+        var parentID: Member.ID?
     }
-    @Table("modelAs") struct ModelA: Equatable, Identifiable {
+    @Table("modelAs") struct Alpha: Equatable, Identifiable {
         let id: Int
         var count = 0
         @Column(generated: .virtual)
         let isEven: Bool
     }
-    @Table("modelBs") struct ModelB: Equatable, Identifiable {
+    @Table("modelBs") struct Beta: Equatable, Identifiable {
         let id: Int
         var isOn = false
-        var modelAID: ModelA.ID
+        var modelAID: Alpha.ID
     }
-    @Table("modelCs") struct ModelC: Equatable, Identifiable {
+    @Table("modelCs") struct Gamma: Equatable, Identifiable {
         let id: Int
         var title = ""
-        var modelBID: ModelB.ID
+        var modelBID: Beta.ID
     }
-    @Table("unsyncedModels") struct UnsyncedModel: Equatable, Identifiable {
+    @Table("unsyncedModels") struct Unsynced: Equatable, Identifiable {
         let id: Int
     }
-    @Table("scopedModels") struct ScopedModel: Equatable, Identifiable {
+    @Table("scopedModels") struct Sliced: Equatable, Identifiable {
         let id: Int
         var title = ""
         var isDeleted = false
     }
-    extension ScopedModel {
+    extension Sliced {
         static let all = Self.where { !$0.isDeleted }
     }
 
     func cloudKitTestDatabase(
         containerIdentifier: String,
         attachMetadatabase: Bool
+            // swift-linter:disable:next untyped throws
+            // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
     ) async throws -> SQLite.Database {
         var configuration = SQLite.Configuration()
         configuration.prepare { (db: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in

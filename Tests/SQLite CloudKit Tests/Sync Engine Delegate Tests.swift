@@ -9,9 +9,11 @@
     import Testing
     import Tests_Inline_Snapshot
 
-    extension CloudKitTestBase {
+    extension Fixture {
         @MainActor
-        final class `Sync engine delegate`: CloudKitTestBase, @unchecked Sendable {
+        final class `Sync engine delegate`: Fixture, @unchecked Sendable {
+            // swift-linter:disable:next untyped throws
+            // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
             init() async throws {
                 try await super.init(delegate: AccountChangeRecordingDelegate())
             }
@@ -19,19 +21,19 @@
             @Test func `account change calls the delegate`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "Personal")
+                        Checklist(id: 1, title: "Personal")
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 await signOut()
 
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    RemindersList.all
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
+                    Checklist.all
                 } matches: {
                     """
                     ┌─────────────────────┐
-                    │ RemindersList(      │
+                    │ Checklist(          │
                     │   id: 1,            │
                     │   title: "Personal" │
                     │ )                   │
@@ -100,15 +102,15 @@
                 }
 
                 try await userDatabase.userWrite { db in
-                    try RemindersList.find(1).update { $0.title = "My stuff" }.execute(db)
+                    try Checklist.find(1).update { $0.title = "My stuff" }.execute(db)
                 }
 
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    RemindersList.all
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
+                    Checklist.all
                 } matches: {
                     """
                     ┌─────────────────────┐
-                    │ RemindersList(      │
+                    │ Checklist(          │
                     │   id: 1,            │
                     │   title: "My stuff" │
                     │ )                   │
@@ -177,12 +179,14 @@
                 }
 
                 await signIn()
-                try await syncEngine.processPendingDatabaseChanges(scope: .private)
+                try await syncEngine.process(databaseChangesIn: .private)
             }
         }
 
         @MainActor
-        final class `Sync engine delegate default implementation`: CloudKitTestBase, @unchecked Sendable {
+        final class `Sync engine delegate default implementation`: Fixture, @unchecked Sendable {
+            // swift-linter:disable:next untyped throws
+            // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
             init() async throws {
                 try await super.init(delegate: DefaultImplementationDelegate())
             }
@@ -190,15 +194,15 @@
             @Test func `account change with the default implementation deletes local data`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "Personal")
+                        Checklist(id: 1, title: "Personal")
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 await signOut()
 
-                await snapshot(as: .rows(in: userDatabase.sqliteDatabase, drawing: State.draw)) {
-                    RemindersList.all
+                await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
+                    Checklist.all
                 } matches: {
                     """
                     (No results)

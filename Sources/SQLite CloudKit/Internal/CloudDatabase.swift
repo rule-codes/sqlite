@@ -3,6 +3,8 @@
         public import CloudKit
 
         package protocol CloudDatabase: AnyObject, Hashable, Sendable {
+            // swift-linter:disable:next compound identifier
+            // REASON: CKDatabase witnesses this requirement with its own member of this name.
             var databaseScope: CKDatabase.Scope { get }
 
             // swift-linter:disable:next untyped throws

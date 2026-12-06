@@ -6,36 +6,36 @@
     import Testing
     import Tests_Inline_Snapshot
 
-    extension CloudKitTestBase {
+    extension Fixture {
         @MainActor
-        final class `Fetched database changes`: CloudKitTestBase, @unchecked Sendable {
+        final class `Fetched database changes`: Fixture, @unchecked Sendable {
             @Test func `deleting the sync engine zone`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "Personal")
-                        RemindersList(id: 2, title: "Business")
+                        Checklist(id: 1, title: "Personal")
+                        Checklist(id: 2, title: "Business")
                         Reminder(id: 1, title: "Get milk", remindersListID: 1)
                         Reminder(id: 2, title: "Call accountant", remindersListID: 2)
-                        RemindersListPrivate(remindersListID: 1)
-                        RemindersListPrivate(remindersListID: 2)
-                        UnsyncedModel(id: 1)
-                        UnsyncedModel(id: 2)
+                        Pin(remindersListID: 1)
+                        Pin(remindersListID: 2)
+                        Unsynced(id: 1)
+                        Unsynced(id: 2)
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 try await syncEngine.modifyRecordZones(
                     scope: .private,
                     deleting: [syncEngine.defaultZone.zoneID]
                 ).notify()
-                try await syncEngine.processPendingDatabaseChanges(scope: .private)
+                try await syncEngine.process(databaseChangesIn: .private)
 
                 try await userDatabase.read { db in
                     try #expect(Reminder.all.fetch.all(db) == [])
-                    try #expect(RemindersList.all.fetch.all(db) == [])
-                    try #expect(RemindersListPrivate.all.fetch.all(db) == [])
+                    try #expect(Checklist.all.fetch.all(db) == [])
+                    try #expect(Pin.all.fetch.all(db) == [])
                     try #expect(
-                        UnsyncedModel.all.fetch.all(db) == [UnsyncedModel(id: 1), UnsyncedModel(id: 2)]
+                        Unsynced.all.fetch.all(db) == [Unsynced(id: 1), Unsynced(id: 2)]
                     )
                 }
             }
@@ -43,17 +43,17 @@
             @Test func `deleting the sync engine zone after an encrypted data reset`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "Personal")
-                        RemindersList(id: 2, title: "Business")
+                        Checklist(id: 1, title: "Personal")
+                        Checklist(id: 2, title: "Business")
                         Reminder(id: 1, title: "Get milk", remindersListID: 1)
                         Reminder(id: 2, title: "Call accountant", remindersListID: 2)
-                        RemindersListPrivate(remindersListID: 1)
-                        RemindersListPrivate(remindersListID: 2)
-                        UnsyncedModel(id: 1)
-                        UnsyncedModel(id: 2)
+                        Pin(remindersListID: 1)
+                        Pin(remindersListID: 2)
+                        Unsynced(id: 1)
+                        Unsynced(id: 2)
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 await syncEngine
                     .handleEvent(
@@ -63,13 +63,13 @@
                         ),
                         syncEngine: syncEngine.private
                     )
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 try await userDatabase.read { db in
                     try #expect(Reminder.count().fetch.one(db) == 2)
-                    try #expect(RemindersList.count().fetch.one(db) == 2)
-                    try #expect(RemindersListPrivate.count().fetch.one(db) == 2)
-                    try #expect(UnsyncedModel.count().fetch.one(db) == 2)
+                    try #expect(Checklist.count().fetch.one(db) == 2)
+                    try #expect(Pin.count().fetch.one(db) == 2)
+                    try #expect(Unsynced.count().fetch.one(db) == 2)
                 }
 
                 await snapshot(as: .state) {

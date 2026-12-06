@@ -8,45 +8,26 @@
 
             // swift-linter:disable:next untyped throws
             // REASON: CKContainer witnesses this requirement with its own method, which throws CloudKit's errors untyped.
+            // swift-linter:disable:next compound identifier
+            // REASON: CKContainer witnesses this requirement with its own member of this name.
             func accountStatus() async throws -> CKAccountStatus
+            // swift-linter:disable:next compound identifier
+            // REASON: CKContainer witnesses this requirement with its own member of this name.
             var containerIdentifier: String? { get }
             var rawValue: CKContainer { get }
+            // swift-linter:disable:next compound identifier
+            // REASON: CKContainer witnesses this requirement with its own member of this name.
             var privateCloudDatabase: Database { get }
             func accept(_ metadata: ShareMetadata) async throws(SQLite.Sync.Engine.Error) -> CKShare
-            static func createContainer(identifier containerIdentifier: String) -> Self
+            static func container(identifier containerIdentifier: String) -> Self
+            // swift-linter:disable:next compound identifier
+            // REASON: CKContainer witnesses this requirement with its own member of this name.
             var sharedCloudDatabase: Database { get }
-            func shareMetadata(
+            func metadata(
                 for share: CKShare,
                 shouldFetchRootRecord: Bool
             ) async throws(SQLite.Sync.Engine.Error)
                 -> ShareMetadata
-        }
-
-        package struct ShareMetadata: Hashable {
-            package var containerIdentifier: String
-            package var hierarchicalRootRecordID: CKRecord.ID?
-            package var rootRecord: CKRecord?
-            package var share: CKShare
-            package var cloudKit: CKShare.Metadata?
-            package init(_ metadata: CKShare.Metadata) {
-                self.containerIdentifier = metadata.containerIdentifier
-                self.hierarchicalRootRecordID = metadata.hierarchicalRootRecordID
-                self.rootRecord = metadata.rootRecord
-                self.share = metadata.share
-                self.cloudKit = metadata
-            }
-            package init(
-                containerIdentifier: String,
-                hierarchicalRootRecordID: CKRecord.ID?,
-                rootRecord: CKRecord?,
-                share: CKShare
-            ) {
-                self.containerIdentifier = containerIdentifier
-                self.hierarchicalRootRecordID = hierarchicalRootRecordID
-                self.rootRecord = rootRecord
-                self.share = share
-                self.cloudKit = nil
-            }
         }
 
         extension CloudContainer {
@@ -66,7 +47,7 @@
                 return try await SQLite.Sync.Engine.Error.lift { try await self.accept(metadata) }
             }
 
-            package static func createContainer(identifier containerIdentifier: String) -> Self {
+            package static func container(identifier containerIdentifier: String) -> Self {
                 Self(identifier: containerIdentifier)
             }
 
@@ -74,7 +55,7 @@
                 self
             }
 
-            package func shareMetadata(
+            package func metadata(
                 for share: CKShare,
                 shouldFetchRootRecord: Bool = false
             ) async throws(SQLite.Sync.Engine.Error) -> ShareMetadata {

@@ -12,12 +12,12 @@
     import Testing
     import Tests_Inline_Snapshot
 
-    extension CloudKitTestBase {
+    extension Fixture {
         @MainActor
-        final class `Schema changes`: CloudKitTestBase, @unchecked Sendable {
+        final class `Schema changes`: Fixture, @unchecked Sendable {
             @Test func `adds a column to reminders and reminders lists`() async throws {
-                let personalList = RemindersList(id: 1, title: "Personal")
-                let businessList = RemindersList(id: 2, title: "Business")
+                let personalList = Checklist(id: 1, title: "Personal")
+                let businessList = Checklist(id: 2, title: "Business")
                 let reminder = Reminder(id: 1, title: "Get milk", remindersListID: 1)
                 try await userDatabase.userWrite { db in
                     try db.seed {
@@ -27,23 +27,23 @@
                     }
                 }
 
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 try await withTime(advancedBy: 60) {
                     let personalListRecord = try syncEngine.private.database.record(
-                        for: RemindersList.recordID(for: 1)
+                        for: Checklist.recordID(for: 1)
                     )
-                    personalListRecord.setValue(1, forKey: "position", at: now)
+                    personalListRecord.set(1, forKey: "position", at: now)
 
                     let businessListRecord = try syncEngine.private.database.record(
-                        for: RemindersList.recordID(for: 2)
+                        for: Checklist.recordID(for: 2)
                     )
-                    businessListRecord.setValue(2, forKey: "position", at: now)
+                    businessListRecord.set(2, forKey: "position", at: now)
 
                     let reminderRecord = try syncEngine.private.database.record(
                         for: Reminder.recordID(for: 1)
                     )
-                    reminderRecord.setValue(3, forKey: "position", at: now)
+                    reminderRecord.set(3, forKey: "position", at: now)
 
                     try await syncEngine.modifyRecords(
                         scope: .private,
@@ -70,7 +70,7 @@
 
                     let relaunchedSyncEngine = try await relaunchSyncEngine(
                         tables: syncEngine.tables
-                            .filter { $0.base != Reminder.self && $0.base != RemindersList.self }
+                            .filter { $0.base != Reminder.self && $0.base != Checklist.self }
                             + [
                                 SQLite.Sync.Entry(for: ReminderWithPosition.self),
                                 SQLite.Sync.Entry(for: RemindersListWithPosition.self),
@@ -106,21 +106,21 @@
 
             @Test func `the old schema updates a record from the new schema`() async throws {
                 let remindersListRecord = CKRecord(
-                    recordType: RemindersList.tableName,
-                    recordID: RemindersList.recordID(for: 1)
+                    recordType: Checklist.tableName,
+                    recordID: Checklist.recordID(for: 1)
                 )
-                remindersListRecord.setValue(1, forKey: "id", at: now)
-                remindersListRecord.setValue("Personal", forKey: "title", at: now)
-                remindersListRecord.setValue(42, forKey: "position", at: 0)
+                remindersListRecord.set(1, forKey: "id", at: now)
+                remindersListRecord.set("Personal", forKey: "title", at: now)
+                remindersListRecord.set(42, forKey: "position", at: 0)
 
                 try await syncEngine.modifyRecords(scope: .private, saving: [remindersListRecord]).notify()
 
                 try await userDatabase.userWrite { db in
-                    try #expect(RemindersList.fetch.count(db) == 1)
-                    try #expect(RemindersList.find(1).fetch.one(db) == RemindersList(id: 1, title: "Personal"))
-                    try RemindersList.find(1).update { $0.title = "My Stuff" }.execute(db)
+                    try #expect(Checklist.fetch.count(db) == 1)
+                    try #expect(Checklist.find(1).fetch.one(db) == Checklist(id: 1, title: "Personal"))
+                    try Checklist.find(1).update { $0.title = "My Stuff" }.execute(db)
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
                     SQLite.Sync.Metadata.all
@@ -187,13 +187,13 @@
             }
 
             @Test func `adding a column syncs old records to the new schema`() async throws {
-                let remindersList = RemindersList(id: 1, title: "Personal")
+                let remindersList = Checklist(id: 1, title: "Personal")
                 try await userDatabase.userWrite { db in
                     try db.seed {
                         remindersList
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 syncEngine.stop()
 
@@ -209,7 +209,7 @@
 
                 _ = try await relaunchSyncEngine(
                     tables: syncEngine.tables
-                        .filter { $0.base != Reminder.self && $0.base != RemindersList.self }
+                        .filter { $0.base != Reminder.self && $0.base != Checklist.self }
                         + [
                             SQLite.Sync.Entry(for: ReminderWithPosition.self),
                             SQLite.Sync.Entry(for: RemindersListWithPosition.self),
@@ -226,13 +226,13 @@
             }
 
             @Test func `adding a nullable column syncs old records to the new schema`() async throws {
-                let remindersList = RemindersList(id: 1, title: "Personal")
+                let remindersList = Checklist(id: 1, title: "Personal")
                 try await userDatabase.userWrite { db in
                     try db.seed {
                         remindersList
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 syncEngine.stop()
 
@@ -248,7 +248,7 @@
 
                 _ = try await relaunchSyncEngine(
                     tables: syncEngine.tables
-                        .filter { $0.base != RemindersList.self }
+                        .filter { $0.base != Checklist.self }
                         + [
                             SQLite.Sync.Entry(for: RemindersListWithColor.self)
                         ]
@@ -278,7 +278,7 @@
 
                 let relaunchedSyncEngine = try await relaunchSyncEngine(
                     tables: syncEngine.tables
-                        .filter { $0.base != RemindersList.self }
+                        .filter { $0.base != Checklist.self }
                         + [
                             SQLite.Sync.Entry(for: RemindersListWithColor.self)
                         ]
@@ -286,11 +286,11 @@
 
                 try await withTime(advancedBy: 1) {
                     let remindersListRecord = CKRecord(
-                        recordType: RemindersList.tableName,
-                        recordID: RemindersList.recordID(for: 1)
+                        recordType: Checklist.tableName,
+                        recordID: Checklist.recordID(for: 1)
                     )
-                    remindersListRecord.setValue(1, forKey: "id", at: now)
-                    remindersListRecord.setValue("My stuff", forKey: "title", at: now)
+                    remindersListRecord.set(1, forKey: "id", at: now)
+                    remindersListRecord.set("My stuff", forKey: "title", at: now)
                     try await relaunchedSyncEngine
                         .modifyRecords(scope: .private, saving: [remindersListRecord])
                         .notify()
@@ -345,7 +345,7 @@
 
                 let relaunchedSyncEngine = try await relaunchSyncEngine(
                     tables: syncEngine.tables
-                        .filter { $0.base != RemindersList.self }
+                        .filter { $0.base != Checklist.self }
                         + [
                             SQLite.Sync.Entry(for: RemindersListWithColor.self)
                         ]
@@ -353,12 +353,12 @@
 
                 try await withTime(advancedBy: 1) {
                     let remindersListRecord = CKRecord(
-                        recordType: RemindersList.tableName,
-                        recordID: RemindersList.recordID(for: 1)
+                        recordType: Checklist.tableName,
+                        recordID: Checklist.recordID(for: 1)
                     )
-                    remindersListRecord.setValue(1, forKey: "id", at: now)
-                    remindersListRecord.setValue("My stuff", forKey: "title", at: now)
-                    remindersListRecord.removeValue(forKey: "color", at: now)
+                    remindersListRecord.set(1, forKey: "id", at: now)
+                    remindersListRecord.set("My stuff", forKey: "title", at: now)
+                    remindersListRecord.remove(forKey: "color", at: now)
                     try await relaunchedSyncEngine
                         .modifyRecords(scope: .private, saving: [remindersListRecord])
                         .notify()
@@ -399,21 +399,21 @@
             }
 
             @Test func `the new schema updates a record from the old schema`() async throws {
-                let remindersList = RemindersList(id: 1, title: "Personal")
+                let remindersList = Checklist(id: 1, title: "Personal")
                 try await userDatabase.userWrite { db in
                     try db.seed { remindersList }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 let remindersListRecord = try syncEngine.private.database.record(
-                    for: RemindersList.recordID(for: 1)
+                    for: Checklist.recordID(for: 1)
                 )
-                remindersListRecord.setValue("My Stuff", forKey: "title", at: 1_000_000_000)
-                remindersListRecord.setValue(42, forKey: "position", at: 1_000_000_000)
+                remindersListRecord.set("My Stuff", forKey: "title", at: 1_000_000_000)
+                remindersListRecord.set(42, forKey: "position", at: 1_000_000_000)
                 try await syncEngine.modifyRecords(scope: .private, saving: [remindersListRecord]).notify()
 
                 try await userDatabase.read { db in
-                    try #expect(RemindersList.find(1).fetch.one(db) == RemindersList(id: 1, title: "My Stuff"))
+                    try #expect(Checklist.find(1).fetch.one(db) == Checklist(id: 1, title: "My Stuff"))
                 }
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
@@ -482,7 +482,7 @@
 
             @Test func `running with the new schema when the old schema saves a record and the new schema updates it`() async throws {
                 syncEngine.stop()
-                try await syncEngine.tearDown()
+                try await syncEngine.uninstall()
 
                 try await userDatabase.userWrite { db in
                     try #sql(
@@ -495,7 +495,7 @@
                 }
                 let newSyncEngine = try await relaunchSyncEngine(
                     tables: syncEngine.tables
-                        .filter { $0.base != RemindersList.self }
+                        .filter { $0.base != Checklist.self }
                         + [
                             SQLite.Sync.Entry(for: RemindersListWithPosition.self)
                         ]
@@ -503,11 +503,11 @@
                 defer { _ = newSyncEngine }
 
                 let remindersListRecord = CKRecord(
-                    recordType: RemindersList.tableName,
-                    recordID: RemindersList.recordID(for: 1)
+                    recordType: Checklist.tableName,
+                    recordID: Checklist.recordID(for: 1)
                 )
-                remindersListRecord.setValue(1, forKey: "id", at: now)
-                remindersListRecord.setValue("Personal", forKey: "title", at: now)
+                remindersListRecord.set(1, forKey: "id", at: now)
+                remindersListRecord.set("Personal", forKey: "title", at: now)
 
                 try await newSyncEngine.modifyRecords(scope: .private, saving: [remindersListRecord])
                     .notify()
@@ -562,7 +562,7 @@
                     }
                     .execute(db)
                 }
-                try await newSyncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await newSyncEngine.process(zoneChangesIn: .private)
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
                     SQLite.Sync.Metadata.all
@@ -629,21 +629,21 @@
             }
 
             @Test func `adds an asset column to reminders lists`() async throws {
-                let personalList = RemindersList(id: 1, title: "Personal")
+                let personalList = Checklist(id: 1, title: "Personal")
                 try await userDatabase.userWrite { db in
                     try db.seed {
                         personalList
                     }
                 }
 
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 try await withTime(advancedBy: 60) {
                     let personalListRecord = try syncEngine.private.database.record(
-                        for: RemindersList.recordID(for: 1)
+                        for: Checklist.recordID(for: 1)
                     )
-                    try personalListRecord.setBytes(
-                        [Byte](utf8: "image"),
+                    try personalListRecord.set(
+                        bytes: [Byte](utf8: "image"),
                         forKey: "image",
                         at: now,
                         files: memory
@@ -667,7 +667,7 @@
 
                     let relaunchedSyncEngine = try await relaunchSyncEngine(
                         tables: syncEngine.tables
-                            .filter { $0.base != RemindersList.self }
+                            .filter { $0.base != Checklist.self }
                             + [SQLite.Sync.Entry(for: RemindersListWithData.self)]
                     )
                     defer { _ = relaunchedSyncEngine }
@@ -687,38 +687,38 @@
             @Test func `adds an asset column to reminders lists and redownloads the assets`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "Personal")
-                        RemindersList(id: 2, title: "Business")
-                        RemindersList(id: 3, title: "Secret")
+                        Checklist(id: 1, title: "Personal")
+                        Checklist(id: 2, title: "Business")
+                        Checklist(id: 3, title: "Secret")
                     }
                 }
 
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 try await withTime(advancedBy: 60) {
                     let personalListRecord = try syncEngine.private.database.record(
-                        for: RemindersList.recordID(for: 1)
+                        for: Checklist.recordID(for: 1)
                     )
-                    try personalListRecord.setBytes(
-                        [Byte](utf8: "personal-image"),
+                    try personalListRecord.set(
+                        bytes: [Byte](utf8: "personal-image"),
                         forKey: "image",
                         at: now,
                         files: memory
                     )
                     let businessListRecord = try syncEngine.private.database.record(
-                        for: RemindersList.recordID(for: 2)
+                        for: Checklist.recordID(for: 2)
                     )
-                    try businessListRecord.setBytes(
-                        [Byte](utf8: "business-image"),
+                    try businessListRecord.set(
+                        bytes: [Byte](utf8: "business-image"),
                         forKey: "image",
                         at: now,
                         files: memory
                     )
                     let secretListRecord = try syncEngine.private.database.record(
-                        for: RemindersList.recordID(for: 3)
+                        for: Checklist.recordID(for: 3)
                     )
-                    try secretListRecord.setBytes(
-                        [Byte](utf8: "secret-image"),
+                    try secretListRecord.set(
+                        bytes: [Byte](utf8: "secret-image"),
                         forKey: "image",
                         at: now,
                         files: memory
@@ -744,7 +744,7 @@
 
                     let relaunchedSyncEngine = try await relaunchSyncEngine(
                         tables: syncEngine.tables
-                            .filter { $0.base != RemindersList.self }
+                            .filter { $0.base != Checklist.self }
                             + [SQLite.Sync.Entry(for: RemindersListWithData.self)]
                     )
                     defer { _ = relaunchedSyncEngine }
@@ -769,9 +769,9 @@
                         recordType: "images",
                         recordID: Image.recordID(for: 1)
                     )
-                    imageRecord.setValue(1, forKey: "id", at: now)
-                    imageRecord.setValue("A good image", forKey: "caption", at: now)
-                    imageRecord.setValue(Data("image".utf8), forKey: "image", at: now)
+                    imageRecord.set(1, forKey: "id", at: now)
+                    imageRecord.set("A good image", forKey: "caption", at: now)
+                    imageRecord.set(Data("image".utf8), forKey: "image", at: now)
 
                     try await syncEngine.modifyRecords(
                         scope: .private,
@@ -873,6 +873,8 @@
                 }
             }
 
+            // swift-linter:disable:next untyped throws
+            // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
             private func relaunchSyncEngine(tables: [any SQLite.Sync.Table]) async throws -> SQLite.Sync.Engine {
                 try await SQLite.Sync.Engine(
                     container: container,
@@ -908,7 +910,7 @@
         let id: Int
         var title = ""
         var position = 0
-        var remindersListID: RemindersList.ID
+        var remindersListID: Checklist.ID
     }
 
     @Table("remindersLists")

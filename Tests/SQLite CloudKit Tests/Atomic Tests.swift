@@ -6,21 +6,21 @@
     import Testing
     import Tests_Inline_Snapshot
 
-    extension CloudKitTestBase {
+    extension Fixture {
         @MainActor
-        final class `Atomic zone changes`: CloudKitTestBase, @unchecked Sendable {
+        final class `Atomic zone changes`: Fixture, @unchecked Sendable {
             @Test func `an edit conflict and a new record`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "Personal")
+                        Checklist(id: 1, title: "Personal")
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(scope: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
 
                 let remindersListRecord = try syncEngine.private.database.record(
-                    for: RemindersList.recordID(for: 1)
+                    for: Checklist.recordID(for: 1)
                 )
-                remindersListRecord.setValue("My stuff", forKey: "title", at: 1_000_000_000)
+                remindersListRecord.set("My stuff", forKey: "title", at: 1_000_000_000)
                 let (saveResults, _) = try syncEngine.private.database.modifyRecords(saving: [
                     remindersListRecord
                 ])
@@ -28,12 +28,12 @@
 
                 try await withTime(advancedBy: 2) {
                     try await userDatabase.userWrite { db in
-                        try RemindersList.find(1).update { $0.title = "Stuff" }.execute(db)
-                        try RemindersList.insert { RemindersList(id: 2, title: "Business") }.execute(db)
+                        try Checklist.find(1).update { $0.title = "Stuff" }.execute(db)
+                        try Checklist.insert { Checklist(id: 2, title: "Business") }.execute(db)
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(
-                    scope: .private,
+                try await syncEngine.process(
+                    zoneChangesIn: .private,
                     forceAtomicByZone: true
                 )
 
@@ -63,8 +63,8 @@
                     """
                 }
 
-                try await syncEngine.processPendingRecordZoneChanges(
-                    scope: .private,
+                try await syncEngine.process(
+                    zoneChangesIn: .private,
                     forceAtomicByZone: true
                 )
 
@@ -106,19 +106,19 @@
             @Test func `an edit conflict and a deleted record`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
-                        RemindersList(id: 1, title: "Personal")
-                        RemindersList(id: 2, title: "Business")
+                        Checklist(id: 1, title: "Personal")
+                        Checklist(id: 2, title: "Business")
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(
-                    scope: .private,
+                try await syncEngine.process(
+                    zoneChangesIn: .private,
                     forceAtomicByZone: true
                 )
 
                 let remindersListRecord = try syncEngine.private.database.record(
-                    for: RemindersList.recordID(for: 1)
+                    for: Checklist.recordID(for: 1)
                 )
-                remindersListRecord.setValue("My stuff", forKey: "title", at: 1_000_000_000)
+                remindersListRecord.set("My stuff", forKey: "title", at: 1_000_000_000)
                 let (saveResults, _) = try syncEngine.private.database.modifyRecords(saving: [
                     remindersListRecord
                 ])
@@ -126,12 +126,12 @@
 
                 try await withTime(advancedBy: 2) {
                     try await userDatabase.userWrite { db in
-                        try RemindersList.find(1).update { $0.title = "Stuff" }.execute(db)
-                        try RemindersList.find(2).delete().execute(db)
+                        try Checklist.find(1).update { $0.title = "Stuff" }.execute(db)
+                        try Checklist.find(2).delete().execute(db)
                     }
                 }
-                try await syncEngine.processPendingRecordZoneChanges(
-                    scope: .private,
+                try await syncEngine.process(
+                    zoneChangesIn: .private,
                     forceAtomicByZone: true
                 )
 
@@ -169,8 +169,8 @@
                     """
                 }
 
-                try await syncEngine.processPendingRecordZoneChanges(
-                    scope: .private,
+                try await syncEngine.process(
+                    zoneChangesIn: .private,
                     forceAtomicByZone: true
                 )
 
