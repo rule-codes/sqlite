@@ -12,9 +12,9 @@
     import Testing
     import Tests_Inline_Snapshot
 
-    extension Fixture {
+    extension SQLite.Sync.Engine.Fixture {
         @MainActor
-        final class `Asset synchronization`: Fixture, @unchecked Sendable {
+        final class `Asset synchronization`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             @Test func `uploads bytes as an asset and re-uploads them when they change`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {

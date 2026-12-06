@@ -10,9 +10,9 @@
     import Testing
     import Tests_Inline_Snapshot
 
-    extension Fixture {
+    extension SQLite.Sync.Engine.Fixture {
         @MainActor
-        final class `Record types`: Fixture, @unchecked Sendable {
+        final class `Record types`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             @Test func `setting up records the schema of every synchronized table`() async throws {
                 let recordTypes = try await syncEngine.metadatabase.read { db in
                     try RecordType.all.fetch.all(db)

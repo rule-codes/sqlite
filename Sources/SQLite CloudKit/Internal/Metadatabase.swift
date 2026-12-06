@@ -9,9 +9,6 @@
         import SQL
         import SQL_Macros
 
-        /// A live sync engine was given a user database in memory.
-        struct InMemoryDatabase: Swift.Error {}
-
         /// The metadatabase at `url`. The user database's writer writes this file too, through its attached schema,
         /// so a write waits for it rather than fail at once.
         func defaultMetadatabase(

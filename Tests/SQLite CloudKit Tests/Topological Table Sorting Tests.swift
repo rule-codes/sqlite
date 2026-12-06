@@ -5,9 +5,9 @@
     @_spi(Testing) import SQLite_CloudKit_Test_Support
     import Testing
 
-    extension Fixture {
+    extension SQLite.Sync.Engine.Fixture {
         @MainActor
-        final class `Topological table sorting`: Fixture, @unchecked Sendable {
+        final class `Topological table sorting`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             @Test func `orders the synchronized tables so that parents precede their children`() async throws {
                 #expect(
                     syncEngine.order == [

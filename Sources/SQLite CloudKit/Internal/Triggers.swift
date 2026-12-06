@@ -569,17 +569,6 @@
         }
 
         @Selection
-        struct RecordWithRoot {
-            let parentRecordName: String?
-            let recordName: String
-            @Column(as: SQLite.Sync.Archive.System<CKRecord>?.self)
-            let lastKnownServerRecord: CKRecord?
-            let rootRecordName: String
-            @Column(as: SQLite.Sync.Archive.System<CKRecord>?.self)
-            let rootLastKnownServerRecord: CKRecord?
-        }
-
-        @Selection
         private struct RootShare {
             let parentRecordName: String?
             @Column(as: SQLite.Sync.Archive.System<CKShare>?.self)

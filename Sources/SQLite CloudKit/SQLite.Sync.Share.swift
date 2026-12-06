@@ -6,14 +6,14 @@
         public import SQL
         import SQL_Macros
 
-        extension SQLite {
-            public struct SharedRecord: Hashable, Identifiable, Sendable {
+        extension SQLite.Sync {
+            public struct Share: Hashable, Identifiable, Sendable {
                 let container: any CloudContainer
                 public let share: CKShare
             }
         }
 
-        extension SQLite.SharedRecord {
+        extension SQLite.Sync.Share {
             public var id: CKRecord.ID { share.recordID }
 
             public static func == (lhs: Self, rhs: Self) -> Bool {
@@ -30,7 +30,7 @@
             public func share<T: SQL.Keyed.Table>(
                 record: T,
                 configure: @Sendable (CKShare) -> Void
-            ) async throws(SQLite.Sync.Engine.Error) -> SQLite.SharedRecord
+            ) async throws(SQLite.Sync.Engine.Error) -> SQLite.Sync.Share
             where T.TableColumns.PrimaryKey.QueryOutput: SQLite.Sync.Identifier {
                 guard isRunning
                 else {
@@ -184,7 +184,7 @@
                         .execute(db)
                 }
 
-                return SQLite.SharedRecord(container: container, share: savedShare)
+                return SQLite.Sync.Share(container: container, share: savedShare)
             }
 
             public func unshare<T: SQL.Keyed.Table>(record: T) async throws(SQLite.Sync.Engine.Error)

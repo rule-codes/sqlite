@@ -9,9 +9,9 @@
     import Testing
     import Tests_Inline_Snapshot
 
-    extension Fixture {
+    extension SQLite.Sync.Engine.Fixture {
         @MainActor
-        final class `New table sync`: Fixture, @unchecked Sendable {
+        final class `New table sync`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             // swift-linter:disable:next untyped throws
             // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
             init() async throws {

@@ -19,169 +19,171 @@
         _ = unsafe setrlimit(RLIMIT_NOFILE, &limit)
     }()
 
-    @Suite(.timeLimit(.minutes(5)))
-    class Fixture: @unchecked Sendable {
-        let userDatabase: UserDatabase
-        let container: SQLite.Sync.Engine.Mock.Container
-        let syncEngine: SQLite.Sync.Engine
-        let memory: SQLite.Sync.Memory
-        let notificationCenter: NotificationCenter
-        let testClock: Stepper
-        let time: Ticker
-        let uuid: Incrementing
+    extension SQLite.Sync.Engine {
+        @Suite(.timeLimit(.minutes(5)))
+        class Fixture: @unchecked Sendable {
+            let userDatabase: UserDatabase
+            let container: SQLite.Sync.Engine.Mock.Container
+            let syncEngine: SQLite.Sync.Engine
+            let memory: SQLite.Sync.Memory
+            let notificationCenter: NotificationCenter
+            let testClock: Stepper
+            let time: Ticker
+            let uuid: Incrementing
 
-        var now: Int64 {
-            time.nanoseconds
-        }
+            var now: Int64 {
+                time.nanoseconds
+            }
 
-        init(
-            accountStatus: CKAccountStatus = .available,
-            attachMetadatabase: Bool = false,
-            startImmediately: Bool = true,
-            delegate: (any SQLite.Sync.Engine.Delegate)? = nil,
-            context: SQLite.Sync.Engine.Context = .test,
-            prepareDatabase: @Sendable (UserDatabase) async throws -> Void = { _ in }
-        ) async throws {
-            raisedOpenFileLimit
-            let containerIdentifier =
-                "iCloud.org.swift-institute.SQLite.Testing.\(ProcessInfo.processInfo.globallyUniqueString)"
-            let files = SQLite.Sync.Memory()
-            files.register()
-            let userDatabase = UserDatabase(
-                database: try await cloudKitTestDatabase(
-                    containerIdentifier: containerIdentifier,
-                    attachMetadatabase: attachMetadatabase
+            init(
+                accountStatus: CKAccountStatus = .available,
+                attachMetadatabase: Bool = false,
+                startImmediately: Bool = true,
+                delegate: (any SQLite.Sync.Engine.Delegate)? = nil,
+                context: SQLite.Sync.Engine.Context = .test,
+                prepareDatabase: @Sendable (UserDatabase) async throws -> Void = { _ in }
+            ) async throws {
+                raisedOpenFileLimit
+                let containerIdentifier =
+                    "iCloud.org.swift-institute.SQLite.Testing.\(ProcessInfo.processInfo.globallyUniqueString)"
+                let files = SQLite.Sync.Memory()
+                files.register()
+                let userDatabase = UserDatabase(
+                    database: try await cloudKitTestDatabase(
+                        containerIdentifier: containerIdentifier,
+                        attachMetadatabase: attachMetadatabase
+                    )
                 )
-            )
-            try await prepareDatabase(userDatabase)
-            let privateDatabase = SQLite.Sync.Engine.Mock.Database(databaseScope: .private, files: files)
-            let sharedDatabase = SQLite.Sync.Engine.Mock.Database(databaseScope: .shared, files: files)
-            let container = SQLite.Sync.Engine.Mock.Container(
-                accountStatus: accountStatus,
-                containerIdentifier: containerIdentifier,
-                privateCloudDatabase: privateDatabase,
-                sharedCloudDatabase: sharedDatabase
-            )
-            privateDatabase.set(container: container)
-            sharedDatabase.set(container: container)
-            let notificationCenter = NotificationCenter()
-            let testClock = Stepper()
-            let time = Ticker()
-            let uuid = Incrementing()
-            self.userDatabase = userDatabase
-            self.container = container
-            self.memory = files
-            self.notificationCenter = notificationCenter
-            self.testClock = testClock
-            self.time = time
-            self.uuid = uuid
-            self.syncEngine = try await SQLite.Sync.Engine(
-                container: container,
-                userDatabase: userDatabase,
-                delegate: delegate,
-                tables: Reminder.self,
-                Checklist.self,
-                Cover.self,
-                Tag.self,
-                Tagging.self,
-                Parent.self,
-                Nulling.self,
-                Defaulting.self,
-                Alpha.self,
-                Beta.self,
-                Gamma.self,
-                Sliced.self,
-                privateTables: Pin.self,
-                startImmediately: startImmediately,
-                files: files,
-                now: { time() },
-                uuid: { uuid() },
-                clock: testClock,
-                context: context
-            )
-            guard startImmediately, accountStatus == .available
-            else { return }
-            await syncEngine.handleEvent(
-                .accountChange(changeType: .signIn(currentUser: currentUserRecordID)),
-                syncEngine: syncEngine.private
-            )
-            await syncEngine.handleEvent(
-                .accountChange(changeType: .signIn(currentUser: currentUserRecordID)),
-                syncEngine: syncEngine.shared
-            )
-            try await syncEngine.process(databaseChangesIn: .private)
-        }
+                try await prepareDatabase(userDatabase)
+                let privateDatabase = SQLite.Sync.Engine.Mock.Database(databaseScope: .private, files: files)
+                let sharedDatabase = SQLite.Sync.Engine.Mock.Database(databaseScope: .shared, files: files)
+                let container = SQLite.Sync.Engine.Mock.Container(
+                    accountStatus: accountStatus,
+                    containerIdentifier: containerIdentifier,
+                    privateCloudDatabase: privateDatabase,
+                    sharedCloudDatabase: sharedDatabase
+                )
+                privateDatabase.set(container: container)
+                sharedDatabase.set(container: container)
+                let notificationCenter = NotificationCenter()
+                let testClock = Stepper()
+                let time = Ticker()
+                let uuid = Incrementing()
+                self.userDatabase = userDatabase
+                self.container = container
+                self.memory = files
+                self.notificationCenter = notificationCenter
+                self.testClock = testClock
+                self.time = time
+                self.uuid = uuid
+                self.syncEngine = try await SQLite.Sync.Engine(
+                    container: container,
+                    userDatabase: userDatabase,
+                    delegate: delegate,
+                    tables: Reminder.self,
+                    Checklist.self,
+                    Cover.self,
+                    Tag.self,
+                    Tagging.self,
+                    Parent.self,
+                    Nulling.self,
+                    Defaulting.self,
+                    Alpha.self,
+                    Beta.self,
+                    Gamma.self,
+                    Sliced.self,
+                    privateTables: Pin.self,
+                    startImmediately: startImmediately,
+                    files: files,
+                    now: { time() },
+                    uuid: { uuid() },
+                    clock: testClock,
+                    context: context
+                )
+                guard startImmediately, accountStatus == .available
+                else { return }
+                await syncEngine.handleEvent(
+                    .accountChange(changeType: .signIn(currentUser: currentUserRecordID)),
+                    syncEngine: syncEngine.private
+                )
+                await syncEngine.handleEvent(
+                    .accountChange(changeType: .signIn(currentUser: currentUserRecordID)),
+                    syncEngine: syncEngine.shared
+                )
+                try await syncEngine.process(databaseChangesIn: .private)
+            }
 
-        func signOut() async {
-            container._accountStatus.withLock { $0 = .noAccount }
-            await syncEngine.handleEvent(
-                .accountChange(changeType: .signOut(previousUser: previousUserRecordID)),
-                syncEngine: syncEngine.private
-            )
-            await syncEngine.handleEvent(
-                .accountChange(changeType: .signOut(previousUser: previousUserRecordID)),
-                syncEngine: syncEngine.shared
-            )
-        }
+            func signOut() async {
+                container._accountStatus.withLock { $0 = .noAccount }
+                await syncEngine.handleEvent(
+                    .accountChange(changeType: .signOut(previousUser: previousUserRecordID)),
+                    syncEngine: syncEngine.private
+                )
+                await syncEngine.handleEvent(
+                    .accountChange(changeType: .signOut(previousUser: previousUserRecordID)),
+                    syncEngine: syncEngine.shared
+                )
+            }
 
-        func softSignOut() async {
-            container._accountStatus.withLock { $0 = .temporarilyUnavailable }
-        }
+            func softSignOut() async {
+                container._accountStatus.withLock { $0 = .temporarilyUnavailable }
+            }
 
-        func signIn() async {
-            container._accountStatus.withLock { $0 = .available }
-            syncEngine.private.state.removeAll()
-            syncEngine.shared.state.removeAll()
-            await syncEngine.handleEvent(
-                .accountChange(changeType: .signIn(currentUser: currentUserRecordID)),
-                syncEngine: syncEngine.private
-            )
-            await syncEngine.handleEvent(
-                .accountChange(changeType: .signIn(currentUser: currentUserRecordID)),
-                syncEngine: syncEngine.shared
-            )
-        }
+            func signIn() async {
+                container._accountStatus.withLock { $0 = .available }
+                syncEngine.private.state.removeAll()
+                syncEngine.shared.state.removeAll()
+                await syncEngine.handleEvent(
+                    .accountChange(changeType: .signIn(currentUser: currentUserRecordID)),
+                    syncEngine: syncEngine.private
+                )
+                await syncEngine.handleEvent(
+                    .accountChange(changeType: .signIn(currentUser: currentUserRecordID)),
+                    syncEngine: syncEngine.shared
+                )
+            }
 
-        func withTime<R>(
-            advancedBy seconds: Int64,
-            _ operation: () throws -> R
-        ) rethrows -> R {
-            time.advance(by: seconds)
-            defer { time.advance(by: -seconds) }
-            return try operation()
-        }
+            func withTime<R>(
+                advancedBy seconds: Int64,
+                _ operation: () throws -> R
+            ) rethrows -> R {
+                time.advance(by: seconds)
+                defer { time.advance(by: -seconds) }
+                return try operation()
+            }
 
-        func withTime<R>(
-            advancedBy seconds: Int64,
-            _ operation: () async throws -> R
-        ) async rethrows -> R {
-            time.advance(by: seconds)
-            defer { time.advance(by: -seconds) }
-            return try await operation()
-        }
+            func withTime<R>(
+                advancedBy seconds: Int64,
+                _ operation: () async throws -> R
+            ) async rethrows -> R {
+                time.advance(by: seconds)
+                defer { time.advance(by: -seconds) }
+                return try await operation()
+            }
 
-        deinit {
-            defer { memory.unregister() }
-            guard syncEngine.isRunning
-            else { return }
+            deinit {
+                defer { memory.unregister() }
+                guard syncEngine.isRunning
+                else { return }
 
-            syncEngine.shared.assertFetchChangesScopes([])
-            syncEngine.shared.state.assertPendingDatabaseChanges([])
-            syncEngine.shared.state.assertPendingRecordZoneChanges([])
-            syncEngine.shared.assertAcceptedShareMetadata([])
-            syncEngine.private.assertFetchChangesScopes([])
-            syncEngine.private.state.assertPendingDatabaseChanges([])
-            syncEngine.private.state.assertPendingRecordZoneChanges([])
-            syncEngine.private.assertAcceptedShareMetadata([])
+                syncEngine.shared.assertFetchChangesScopes([])
+                syncEngine.shared.state.assertPendingDatabaseChanges([])
+                syncEngine.shared.state.assertPendingRecordZoneChanges([])
+                syncEngine.shared.assertAcceptedShareMetadata([])
+                syncEngine.private.assertFetchChangesScopes([])
+                syncEngine.private.state.assertPendingDatabaseChanges([])
+                syncEngine.private.state.assertPendingRecordZoneChanges([])
+                syncEngine.private.assertAcceptedShareMetadata([])
 
-            // swift-linter:disable:next do throws for typed catch
-            // REASON: The closure under test throws errors of several types, so the catch has no single type to name.
-            do {
-                try syncEngine.metadatabase.read { db in
-                    try #expect(UnsyncedRecordID.count().fetch.one(db) == 0)
+                // swift-linter:disable:next do throws for typed catch
+                // REASON: The closure under test throws errors of several types, so the catch has no single type to name.
+                do {
+                    try syncEngine.metadatabase.read { db in
+                        try #expect(UnsyncedRecordID.count().fetch.one(db) == 0)
+                    }
+                } catch {
+                    Issue.record(error)
                 }
-            } catch {
-                Issue.record(error)
             }
         }
     }

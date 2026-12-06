@@ -6,9 +6,9 @@
     @_spi(Testing) import SQLite_CloudKit_Test_Support
     import Testing
 
-    extension Fixture {
+    extension SQLite.Sync.Engine.Fixture {
         @MainActor
-        final class `Mock sync engine`: Fixture, @unchecked Sendable {
+        final class `Mock sync engine`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             @Test func `fetching changes does not mutate database`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {

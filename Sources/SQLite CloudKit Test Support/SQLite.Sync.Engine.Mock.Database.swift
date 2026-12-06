@@ -57,7 +57,7 @@
 
                 try state.withLock { state throws(SQLite.Sync.Engine.Error) in
                     for key in record.allKeys() {
-                        guard let assetData = state.assets[AssetID(recordID: record.recordID, key: key)]
+                        guard let assetData = state.assets[Asset.ID(recordID: record.recordID, key: key)]
                         else { continue }
                         let url = files.scratch.appending(path: UUID().uuidString)
                         try files.save(assetData, to: url)
@@ -194,7 +194,7 @@
                                     // swift-linter:disable:next try optional
                                     // REASON: an asset whose file cannot be loaded is stored as missing, as CloudKit leaves it.
                                     let data = try? files.load(assetURL)
-                                    state.assets[AssetID(recordID: databaseCopy.recordID, key: key)] = data
+                                    state.assets[Asset.ID(recordID: databaseCopy.recordID, key: key)] = data
                                 }
 
                                 state.storage[recordToSave.recordID.zoneID]?.records[recordToSave.recordID] =

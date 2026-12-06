@@ -11,9 +11,9 @@
     import Testing
     import Tests_Inline_Snapshot
 
-    extension Fixture {
+    extension SQLite.Sync.Engine.Fixture {
         @MainActor
-        final class `Foreign key constraints`: Fixture, @unchecked Sendable {
+        final class `Foreign key constraints`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             @Test func `synchronizes a child record received before its parent`() async throws {
                 let remindersListRecord = CKRecord(
                     recordType: Checklist.tableName,

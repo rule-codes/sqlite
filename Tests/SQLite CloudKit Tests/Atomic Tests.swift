@@ -7,9 +7,9 @@
     import Testing
     import Tests_Inline_Snapshot
 
-    extension Fixture {
+    extension SQLite.Sync.Engine.Fixture {
         @MainActor
-        final class `Atomic zone changes`: Fixture, @unchecked Sendable {
+        final class `Atomic zone changes`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             @Test func `an edit conflict and a new record`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {

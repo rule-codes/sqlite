@@ -4,8 +4,8 @@
         import SQLite_CloudKit
         import SQLite_SQL
 
-        extension SQLite.Sync.Engine.Mock.Database {
-            struct AssetID: Hashable {
+        extension SQLite.Sync.Engine.Mock.Database.Asset {
+            struct ID: Hashable {
                 let recordID: CKRecord.ID
                 let key: String
             }

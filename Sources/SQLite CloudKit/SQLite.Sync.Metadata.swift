@@ -69,7 +69,7 @@
                 /// A selection of columns representing a synchronized parent record's unique identifier and
                 /// type.
                 @Selection
-                public struct ParentID: Hashable, Sendable {
+                public struct Parent: Hashable, Sendable {
                     // swift-linter:disable:next compound identifier
                     // REASON: the name is a column of the stored sync metadata, which existing databases hold.
                     /// The unique identifier of the parent record synchronized.
@@ -84,7 +84,7 @@
                 // swift-linter:disable:next compound identifier
                 // REASON: the name is a column of the stored sync metadata, which existing databases hold.
                 /// The identifier and type of this record's parent, if any.
-                public let parentRecordID: ParentID?
+                public let parentRecordID: Parent?
 
                 // swift-linter:disable:next compound identifier
                 // REASON: the name is a column of the stored sync metadata, which existing databases hold.
@@ -213,7 +213,7 @@
                 self.zoneName = zoneName
                 self.ownerName = ownerName
                 if let parentRecordPrimaryKey, let parentRecordType {
-                    self.parentRecordID = ParentID(
+                    self.parentRecordID = Parent(
                         parentRecordPrimaryKey: parentRecordPrimaryKey,
                         parentRecordType: parentRecordType
                     )

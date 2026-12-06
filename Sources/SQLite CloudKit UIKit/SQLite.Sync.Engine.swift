@@ -10,25 +10,20 @@
             ///
             /// The engine stops observing when it is released. A second call replaces the first observation.
             public func send(onResignActive center: NotificationCenter = .default) {
-                // SAFETY: the token is only handed back to the center that made it, which is thread-safe.
-                nonisolated(unsafe) let token = center.addObserver(
-                    forName: UIApplication.willResignActiveNotification,
-                    object: nil,
-                    queue: nil
-                ) { [weak self] _ in
-                    _ = Task { @MainActor [weak self] in
+                let observation = Task { @MainActor [weak self] in
+                    for await _ in center.notifications(named: UIApplication.willResignActiveNotification) {
                         let identifier = UIApplication.shared.beginBackgroundTask()
-                        defer { UIApplication.shared.endBackgroundTask(identifier) }
                         do throws(SQLite.Sync.Engine.Error) {
                             try await self?.send()
                         } catch {
                             self?.surface(error)
                         }
+                        UIApplication.shared.endBackgroundTask(identifier)
                     }
                 }
                 observer.withLock { end in
                     end?()
-                    end = { center.removeObserver(unsafe token) }
+                    end = { observation.cancel() }
                 }
             }
         }

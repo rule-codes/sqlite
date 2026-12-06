@@ -10,9 +10,9 @@
     import Testing
     import Tests_Inline_Snapshot
 
-    extension Fixture {
+    extension SQLite.Sync.Engine.Fixture {
         @MainActor
-        final class `CloudKit synchronization`: Fixture, @unchecked Sendable {
+        final class `CloudKit synchronization`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             @Test func `set up records the record types`() throws {
                 let zones = try syncEngine.metadatabase.read { db in
                     try RecordType.all.fetch.all(db)

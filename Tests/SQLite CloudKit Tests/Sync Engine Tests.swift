@@ -13,7 +13,7 @@
     import Testing
     import Tests_Inline_Snapshot
 
-    extension Fixture {
+    extension SQLite.Sync.Engine.Fixture {
         @MainActor
         @Suite(.timeLimit(.minutes(5))) struct `Sync engine` {
             @Test func `in-memory URLs are detected`() throws {
@@ -99,7 +99,7 @@
                     error
                 } matches: {
                     """
-                    .underlying(InMemoryDatabase())
+                    .underlying(Memory())
                     """
                 }
             }

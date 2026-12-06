@@ -11,9 +11,9 @@
     import Testing
     import Tests_Inline_Snapshot
 
-    extension Fixture {
+    extension SQLite.Sync.Engine.Fixture {
         @MainActor
-        final class `Sharing`: Fixture, @unchecked Sendable {
+        final class `Sharing`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             @Test func `sharing a non-root record throws`() async throws {
                 let reminder = Reminder(id: 1, title: "Groceries", remindersListID: 1)
                 try await userDatabase.userWrite { db in
@@ -521,110 +521,110 @@
                     SQLite.Sync.Metadata.all
                 } matches: {
                     """
-                    ┌───────────────────────────────────────────────────────────────────────────────────────┐
-                    │ Metadata(                                                                             │
-                    │   id: ID(recordPrimaryKey: "1", recordType: "modelAs"),                               │
-                    │   zoneName: "external.zone",                                                          │
-                    │   ownerName: "external.owner",                                                        │
-                    │   recordName: "1:modelAs",                                                            │
-                    │   parentRecordID: nil,                                                                │
-                    │   parentRecordName: nil,                                                              │
-                    │   lastKnownServerRecord: CKRecord(                                                    │
-                    │     recordID: CKRecord.ID(1:modelAs/external.zone/external.owner),                    │
-                    │     recordType: "modelAs",                                                            │
-                    │     parent: nil,                                                                      │
-                    │     share: CKReference(                                                               │
-                    │       recordID: CKRecord.ID(share-1:modelAs/external.zone/external.owner)             │
-                    │     )                                                                                 │
-                    │   ),                                                                                  │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                          │
-                    │     recordID: CKRecord.ID(1:modelAs/external.zone/external.owner),                    │
-                    │     recordType: "modelAs",                                                            │
-                    │     parent: nil,                                                                      │
-                    │     share: CKReference(                                                               │
-                    │       recordID: CKRecord.ID(share-1:modelAs/external.zone/external.owner)             │
-                    │     ),                                                                                │
-                    │     count: 0,                                                                         │
-                    │     id: 1                                                                             │
-                    │   ),                                                                                  │
-                    │   share: CKRecord(                                                                    │
-                    │     recordID: CKRecord.ID(share-1:modelAs/external.zone/external.owner),              │
-                    │     recordType: "cloudkit.share",                                                     │
-                    │     parent: nil,                                                                      │
-                    │     share: nil                                                                        │
-                    │   ),                                                                                  │
-                    │   _isDeleted: false,                                                                  │
-                    │   _hasLastKnownServerRecord: true,                                                    │
-                    │   _isShared: true,                                                                    │
-                    │   userModificationTime: 0                                                             │
-                    │ )                                                                                     │
-                    ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ Metadata(                                                                             │
-                    │   id: ID(recordPrimaryKey: "1", recordType: "modelBs"),                               │
-                    │   zoneName: "external.zone",                                                          │
-                    │   ownerName: "external.owner",                                                        │
-                    │   recordName: "1:modelBs",                                                            │
-                    │   parentRecordID: ParentID(parentRecordPrimaryKey: "1", parentRecordType: "modelAs"), │
-                    │   parentRecordName: "1:modelAs",                                                      │
-                    │   lastKnownServerRecord: CKRecord(                                                    │
-                    │     recordID: CKRecord.ID(1:modelBs/external.zone/external.owner),                    │
-                    │     recordType: "modelBs",                                                            │
-                    │     parent: CKReference(                                                              │
-                    │       recordID: CKRecord.ID(1:modelAs/external.zone/external.owner)                   │
-                    │     ),                                                                                │
-                    │     share: nil                                                                        │
-                    │   ),                                                                                  │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                          │
-                    │     recordID: CKRecord.ID(1:modelBs/external.zone/external.owner),                    │
-                    │     recordType: "modelBs",                                                            │
-                    │     parent: CKReference(                                                              │
-                    │       recordID: CKRecord.ID(1:modelAs/external.zone/external.owner)                   │
-                    │     ),                                                                                │
-                    │     share: nil,                                                                       │
-                    │     id: 1,                                                                            │
-                    │     isOn: 0,                                                                          │
-                    │     modelAID: 1                                                                       │
-                    │   ),                                                                                  │
-                    │   share: nil,                                                                         │
-                    │   _isDeleted: false,                                                                  │
-                    │   _hasLastKnownServerRecord: true,                                                    │
-                    │   _isShared: false,                                                                   │
-                    │   userModificationTime: 60000000000                                                   │
-                    │ )                                                                                     │
-                    ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ Metadata(                                                                             │
-                    │   id: ID(recordPrimaryKey: "1", recordType: "modelCs"),                               │
-                    │   zoneName: "external.zone",                                                          │
-                    │   ownerName: "external.owner",                                                        │
-                    │   recordName: "1:modelCs",                                                            │
-                    │   parentRecordID: ParentID(parentRecordPrimaryKey: "1", parentRecordType: "modelBs"), │
-                    │   parentRecordName: "1:modelBs",                                                      │
-                    │   lastKnownServerRecord: CKRecord(                                                    │
-                    │     recordID: CKRecord.ID(1:modelCs/external.zone/external.owner),                    │
-                    │     recordType: "modelCs",                                                            │
-                    │     parent: CKReference(                                                              │
-                    │       recordID: CKRecord.ID(1:modelBs/external.zone/external.owner)                   │
-                    │     ),                                                                                │
-                    │     share: nil                                                                        │
-                    │   ),                                                                                  │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                          │
-                    │     recordID: CKRecord.ID(1:modelCs/external.zone/external.owner),                    │
-                    │     recordType: "modelCs",                                                            │
-                    │     parent: CKReference(                                                              │
-                    │       recordID: CKRecord.ID(1:modelBs/external.zone/external.owner)                   │
-                    │     ),                                                                                │
-                    │     share: nil,                                                                       │
-                    │     id: 1,                                                                            │
-                    │     modelBID: 1,                                                                      │
-                    │     title: ""                                                                         │
-                    │   ),                                                                                  │
-                    │   share: nil,                                                                         │
-                    │   _isDeleted: false,                                                                  │
-                    │   _hasLastKnownServerRecord: true,                                                    │
-                    │   _isShared: false,                                                                   │
-                    │   userModificationTime: 60000000000                                                   │
-                    │ )                                                                                     │
-                    └───────────────────────────────────────────────────────────────────────────────────────┘
+                    ┌─────────────────────────────────────────────────────────────────────────────────────┐
+                    │ Metadata(                                                                           │
+                    │   id: ID(recordPrimaryKey: "1", recordType: "modelAs"),                             │
+                    │   zoneName: "external.zone",                                                        │
+                    │   ownerName: "external.owner",                                                      │
+                    │   recordName: "1:modelAs",                                                          │
+                    │   parentRecordID: nil,                                                              │
+                    │   parentRecordName: nil,                                                            │
+                    │   lastKnownServerRecord: CKRecord(                                                  │
+                    │     recordID: CKRecord.ID(1:modelAs/external.zone/external.owner),                  │
+                    │     recordType: "modelAs",                                                          │
+                    │     parent: nil,                                                                    │
+                    │     share: CKReference(                                                             │
+                    │       recordID: CKRecord.ID(share-1:modelAs/external.zone/external.owner)           │
+                    │     )                                                                               │
+                    │   ),                                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                                        │
+                    │     recordID: CKRecord.ID(1:modelAs/external.zone/external.owner),                  │
+                    │     recordType: "modelAs",                                                          │
+                    │     parent: nil,                                                                    │
+                    │     share: CKReference(                                                             │
+                    │       recordID: CKRecord.ID(share-1:modelAs/external.zone/external.owner)           │
+                    │     ),                                                                              │
+                    │     count: 0,                                                                       │
+                    │     id: 1                                                                           │
+                    │   ),                                                                                │
+                    │   share: CKRecord(                                                                  │
+                    │     recordID: CKRecord.ID(share-1:modelAs/external.zone/external.owner),            │
+                    │     recordType: "cloudkit.share",                                                   │
+                    │     parent: nil,                                                                    │
+                    │     share: nil                                                                      │
+                    │   ),                                                                                │
+                    │   _isDeleted: false,                                                                │
+                    │   _hasLastKnownServerRecord: true,                                                  │
+                    │   _isShared: true,                                                                  │
+                    │   userModificationTime: 0                                                           │
+                    │ )                                                                                   │
+                    ├─────────────────────────────────────────────────────────────────────────────────────┤
+                    │ Metadata(                                                                           │
+                    │   id: ID(recordPrimaryKey: "1", recordType: "modelBs"),                             │
+                    │   zoneName: "external.zone",                                                        │
+                    │   ownerName: "external.owner",                                                      │
+                    │   recordName: "1:modelBs",                                                          │
+                    │   parentRecordID: Parent(parentRecordPrimaryKey: "1", parentRecordType: "modelAs"), │
+                    │   parentRecordName: "1:modelAs",                                                    │
+                    │   lastKnownServerRecord: CKRecord(                                                  │
+                    │     recordID: CKRecord.ID(1:modelBs/external.zone/external.owner),                  │
+                    │     recordType: "modelBs",                                                          │
+                    │     parent: CKReference(                                                            │
+                    │       recordID: CKRecord.ID(1:modelAs/external.zone/external.owner)                 │
+                    │     ),                                                                              │
+                    │     share: nil                                                                      │
+                    │   ),                                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                                        │
+                    │     recordID: CKRecord.ID(1:modelBs/external.zone/external.owner),                  │
+                    │     recordType: "modelBs",                                                          │
+                    │     parent: CKReference(                                                            │
+                    │       recordID: CKRecord.ID(1:modelAs/external.zone/external.owner)                 │
+                    │     ),                                                                              │
+                    │     share: nil,                                                                     │
+                    │     id: 1,                                                                          │
+                    │     isOn: 0,                                                                        │
+                    │     modelAID: 1                                                                     │
+                    │   ),                                                                                │
+                    │   share: nil,                                                                       │
+                    │   _isDeleted: false,                                                                │
+                    │   _hasLastKnownServerRecord: true,                                                  │
+                    │   _isShared: false,                                                                 │
+                    │   userModificationTime: 60000000000                                                 │
+                    │ )                                                                                   │
+                    ├─────────────────────────────────────────────────────────────────────────────────────┤
+                    │ Metadata(                                                                           │
+                    │   id: ID(recordPrimaryKey: "1", recordType: "modelCs"),                             │
+                    │   zoneName: "external.zone",                                                        │
+                    │   ownerName: "external.owner",                                                      │
+                    │   recordName: "1:modelCs",                                                          │
+                    │   parentRecordID: Parent(parentRecordPrimaryKey: "1", parentRecordType: "modelBs"), │
+                    │   parentRecordName: "1:modelBs",                                                    │
+                    │   lastKnownServerRecord: CKRecord(                                                  │
+                    │     recordID: CKRecord.ID(1:modelCs/external.zone/external.owner),                  │
+                    │     recordType: "modelCs",                                                          │
+                    │     parent: CKReference(                                                            │
+                    │       recordID: CKRecord.ID(1:modelBs/external.zone/external.owner)                 │
+                    │     ),                                                                              │
+                    │     share: nil                                                                      │
+                    │   ),                                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                                        │
+                    │     recordID: CKRecord.ID(1:modelCs/external.zone/external.owner),                  │
+                    │     recordType: "modelCs",                                                          │
+                    │     parent: CKReference(                                                            │
+                    │       recordID: CKRecord.ID(1:modelBs/external.zone/external.owner)                 │
+                    │     ),                                                                              │
+                    │     share: nil,                                                                     │
+                    │     id: 1,                                                                          │
+                    │     modelBID: 1,                                                                    │
+                    │     title: ""                                                                       │
+                    │   ),                                                                                │
+                    │   share: nil,                                                                       │
+                    │   _isDeleted: false,                                                                │
+                    │   _hasLastKnownServerRecord: true,                                                  │
+                    │   _isShared: false,                                                                 │
+                    │   userModificationTime: 60000000000                                                 │
+                    │ )                                                                                   │
+                    └─────────────────────────────────────────────────────────────────────────────────────┘
                     """
                 }
                 await snapshot(as: .state) {
@@ -1214,78 +1214,78 @@
                     SQLite.Sync.Metadata.all
                 } matches: {
                     """
-                    ┌──────────────────────────────────────────────────────────────────────────────────────────────┐
-                    │ Metadata(                                                                                    │
-                    │   id: ID(recordPrimaryKey: "1", recordType: "remindersLists"),                               │
-                    │   zoneName: "external.zone",                                                                 │
-                    │   ownerName: "external.owner",                                                               │
-                    │   recordName: "1:remindersLists",                                                            │
-                    │   parentRecordID: nil,                                                                       │
-                    │   parentRecordName: nil,                                                                     │
-                    │   lastKnownServerRecord: CKRecord(                                                           │
-                    │     recordID: CKRecord.ID(1:remindersLists/external.zone/external.owner),                    │
-                    │     recordType: "remindersLists",                                                            │
-                    │     parent: nil,                                                                             │
-                    │     share: CKReference(                                                                      │
-                    │       recordID: CKRecord.ID(share-1:remindersLists/external.zone/external.owner)             │
-                    │     )                                                                                        │
-                    │   ),                                                                                         │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                                 │
-                    │     recordID: CKRecord.ID(1:remindersLists/external.zone/external.owner),                    │
-                    │     recordType: "remindersLists",                                                            │
-                    │     parent: nil,                                                                             │
-                    │     share: CKReference(                                                                      │
-                    │       recordID: CKRecord.ID(share-1:remindersLists/external.zone/external.owner)             │
-                    │     ),                                                                                       │
-                    │     id: 1,                                                                                   │
-                    │     title: "Personal"                                                                        │
-                    │   ),                                                                                         │
-                    │   share: CKRecord(                                                                           │
-                    │     recordID: CKRecord.ID(share-1:remindersLists/external.zone/external.owner),              │
-                    │     recordType: "cloudkit.share",                                                            │
-                    │     parent: nil,                                                                             │
-                    │     share: nil                                                                               │
-                    │   ),                                                                                         │
-                    │   _isDeleted: false,                                                                         │
-                    │   _hasLastKnownServerRecord: true,                                                           │
-                    │   _isShared: true,                                                                           │
-                    │   userModificationTime: 0                                                                    │
-                    │ )                                                                                            │
-                    ├──────────────────────────────────────────────────────────────────────────────────────────────┤
-                    │ Metadata(                                                                                    │
-                    │   id: ID(recordPrimaryKey: "1", recordType: "reminders"),                                    │
-                    │   zoneName: "external.zone",                                                                 │
-                    │   ownerName: "external.owner",                                                               │
-                    │   recordName: "1:reminders",                                                                 │
-                    │   parentRecordID: ParentID(parentRecordPrimaryKey: "1", parentRecordType: "remindersLists"), │
-                    │   parentRecordName: "1:remindersLists",                                                      │
-                    │   lastKnownServerRecord: CKRecord(                                                           │
-                    │     recordID: CKRecord.ID(1:reminders/external.zone/external.owner),                         │
-                    │     recordType: "reminders",                                                                 │
-                    │     parent: CKReference(                                                                     │
-                    │       recordID: CKRecord.ID(1:remindersLists/external.zone/external.owner)                   │
-                    │     ),                                                                                       │
-                    │     share: nil                                                                               │
-                    │   ),                                                                                         │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                                 │
-                    │     recordID: CKRecord.ID(1:reminders/external.zone/external.owner),                         │
-                    │     recordType: "reminders",                                                                 │
-                    │     parent: CKReference(                                                                     │
-                    │       recordID: CKRecord.ID(1:remindersLists/external.zone/external.owner)                   │
-                    │     ),                                                                                       │
-                    │     share: nil,                                                                              │
-                    │     id: 1,                                                                                   │
-                    │     isCompleted: 0,                                                                          │
-                    │     remindersListID: 1,                                                                      │
-                    │     title: "Get milk"                                                                        │
-                    │   ),                                                                                         │
-                    │   share: nil,                                                                                │
-                    │   _isDeleted: false,                                                                         │
-                    │   _hasLastKnownServerRecord: true,                                                           │
-                    │   _isShared: false,                                                                          │
-                    │   userModificationTime: 0                                                                    │
-                    │ )                                                                                            │
-                    └──────────────────────────────────────────────────────────────────────────────────────────────┘
+                    ┌────────────────────────────────────────────────────────────────────────────────────────────┐
+                    │ Metadata(                                                                                  │
+                    │   id: ID(recordPrimaryKey: "1", recordType: "remindersLists"),                             │
+                    │   zoneName: "external.zone",                                                               │
+                    │   ownerName: "external.owner",                                                             │
+                    │   recordName: "1:remindersLists",                                                          │
+                    │   parentRecordID: nil,                                                                     │
+                    │   parentRecordName: nil,                                                                   │
+                    │   lastKnownServerRecord: CKRecord(                                                         │
+                    │     recordID: CKRecord.ID(1:remindersLists/external.zone/external.owner),                  │
+                    │     recordType: "remindersLists",                                                          │
+                    │     parent: nil,                                                                           │
+                    │     share: CKReference(                                                                    │
+                    │       recordID: CKRecord.ID(share-1:remindersLists/external.zone/external.owner)           │
+                    │     )                                                                                      │
+                    │   ),                                                                                       │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                                               │
+                    │     recordID: CKRecord.ID(1:remindersLists/external.zone/external.owner),                  │
+                    │     recordType: "remindersLists",                                                          │
+                    │     parent: nil,                                                                           │
+                    │     share: CKReference(                                                                    │
+                    │       recordID: CKRecord.ID(share-1:remindersLists/external.zone/external.owner)           │
+                    │     ),                                                                                     │
+                    │     id: 1,                                                                                 │
+                    │     title: "Personal"                                                                      │
+                    │   ),                                                                                       │
+                    │   share: CKRecord(                                                                         │
+                    │     recordID: CKRecord.ID(share-1:remindersLists/external.zone/external.owner),            │
+                    │     recordType: "cloudkit.share",                                                          │
+                    │     parent: nil,                                                                           │
+                    │     share: nil                                                                             │
+                    │   ),                                                                                       │
+                    │   _isDeleted: false,                                                                       │
+                    │   _hasLastKnownServerRecord: true,                                                         │
+                    │   _isShared: true,                                                                         │
+                    │   userModificationTime: 0                                                                  │
+                    │ )                                                                                          │
+                    ├────────────────────────────────────────────────────────────────────────────────────────────┤
+                    │ Metadata(                                                                                  │
+                    │   id: ID(recordPrimaryKey: "1", recordType: "reminders"),                                  │
+                    │   zoneName: "external.zone",                                                               │
+                    │   ownerName: "external.owner",                                                             │
+                    │   recordName: "1:reminders",                                                               │
+                    │   parentRecordID: Parent(parentRecordPrimaryKey: "1", parentRecordType: "remindersLists"), │
+                    │   parentRecordName: "1:remindersLists",                                                    │
+                    │   lastKnownServerRecord: CKRecord(                                                         │
+                    │     recordID: CKRecord.ID(1:reminders/external.zone/external.owner),                       │
+                    │     recordType: "reminders",                                                               │
+                    │     parent: CKReference(                                                                   │
+                    │       recordID: CKRecord.ID(1:remindersLists/external.zone/external.owner)                 │
+                    │     ),                                                                                     │
+                    │     share: nil                                                                             │
+                    │   ),                                                                                       │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                                               │
+                    │     recordID: CKRecord.ID(1:reminders/external.zone/external.owner),                       │
+                    │     recordType: "reminders",                                                               │
+                    │     parent: CKReference(                                                                   │
+                    │       recordID: CKRecord.ID(1:remindersLists/external.zone/external.owner)                 │
+                    │     ),                                                                                     │
+                    │     share: nil,                                                                            │
+                    │     id: 1,                                                                                 │
+                    │     isCompleted: 0,                                                                        │
+                    │     remindersListID: 1,                                                                    │
+                    │     title: "Get milk"                                                                      │
+                    │   ),                                                                                       │
+                    │   share: nil,                                                                              │
+                    │   _isDeleted: false,                                                                       │
+                    │   _hasLastKnownServerRecord: true,                                                         │
+                    │   _isShared: false,                                                                        │
+                    │   userModificationTime: 0                                                                  │
+                    │ )                                                                                          │
+                    └────────────────────────────────────────────────────────────────────────────────────────────┘
                     """
                 }
                 await snapshot(as: .state) {
@@ -1891,138 +1891,138 @@
                     SQLite.Sync.Metadata.order { ($0.recordType, $0.recordName) }
                 } matches: {
                     """
-                    ┌───────────────────────────────────────────────────────────────────────────────────────┐
-                    │ Metadata(                                                                             │
-                    │   id: ID(recordPrimaryKey: "1", recordType: "modelAs"),                               │
-                    │   zoneName: "zone",                                                                   │
-                    │   ownerName: "__defaultOwner__",                                                      │
-                    │   recordName: "1:modelAs",                                                            │
-                    │   parentRecordID: nil,                                                                │
-                    │   parentRecordName: nil,                                                              │
-                    │   lastKnownServerRecord: CKRecord(                                                    │
-                    │     recordID: CKRecord.ID(1:modelAs/zone/__defaultOwner__),                           │
-                    │     recordType: "modelAs",                                                            │
-                    │     parent: nil,                                                                      │
-                    │     share: nil                                                                        │
-                    │   ),                                                                                  │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                          │
-                    │     recordID: CKRecord.ID(1:modelAs/zone/__defaultOwner__),                           │
-                    │     recordType: "modelAs",                                                            │
-                    │     parent: nil,                                                                      │
-                    │     share: nil,                                                                       │
-                    │     count: 42,                                                                        │
-                    │     id: 1                                                                             │
-                    │   ),                                                                                  │
-                    │   share: nil,                                                                         │
-                    │   _isDeleted: false,                                                                  │
-                    │   _hasLastKnownServerRecord: true,                                                    │
-                    │   _isShared: false,                                                                   │
-                    │   userModificationTime: 0                                                             │
-                    │ )                                                                                     │
-                    ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ Metadata(                                                                             │
-                    │   id: ID(recordPrimaryKey: "2", recordType: "modelAs"),                               │
-                    │   zoneName: "external.zone",                                                          │
-                    │   ownerName: "external.owner",                                                        │
-                    │   recordName: "2:modelAs",                                                            │
-                    │   parentRecordID: nil,                                                                │
-                    │   parentRecordName: nil,                                                              │
-                    │   lastKnownServerRecord: CKRecord(                                                    │
-                    │     recordID: CKRecord.ID(2:modelAs/external.zone/external.owner),                    │
-                    │     recordType: "modelAs",                                                            │
-                    │     parent: nil,                                                                      │
-                    │     share: CKReference(                                                               │
-                    │       recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner)             │
-                    │     )                                                                                 │
-                    │   ),                                                                                  │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                          │
-                    │     recordID: CKRecord.ID(2:modelAs/external.zone/external.owner),                    │
-                    │     recordType: "modelAs",                                                            │
-                    │     parent: nil,                                                                      │
-                    │     share: CKReference(                                                               │
-                    │       recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner)             │
-                    │     ),                                                                                │
-                    │     count: 1729,                                                                      │
-                    │     id: 2                                                                             │
-                    │   ),                                                                                  │
-                    │   share: CKRecord(                                                                    │
-                    │     recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner),              │
-                    │     recordType: "cloudkit.share",                                                     │
-                    │     parent: nil,                                                                      │
-                    │     share: nil                                                                        │
-                    │   ),                                                                                  │
-                    │   _isDeleted: false,                                                                  │
-                    │   _hasLastKnownServerRecord: true,                                                    │
-                    │   _isShared: true,                                                                    │
-                    │   userModificationTime: 0                                                             │
-                    │ )                                                                                     │
-                    ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ Metadata(                                                                             │
-                    │   id: ID(recordPrimaryKey: "1", recordType: "modelBs"),                               │
-                    │   zoneName: "external.zone",                                                          │
-                    │   ownerName: "external.owner",                                                        │
-                    │   recordName: "1:modelBs",                                                            │
-                    │   parentRecordID: ParentID(parentRecordPrimaryKey: "2", parentRecordType: "modelAs"), │
-                    │   parentRecordName: "2:modelAs",                                                      │
-                    │   lastKnownServerRecord: CKRecord(                                                    │
-                    │     recordID: CKRecord.ID(1:modelBs/external.zone/external.owner),                    │
-                    │     recordType: "modelBs",                                                            │
-                    │     parent: CKReference(                                                              │
-                    │       recordID: CKRecord.ID(2:modelAs/external.zone/external.owner)                   │
-                    │     ),                                                                                │
-                    │     share: nil                                                                        │
-                    │   ),                                                                                  │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                          │
-                    │     recordID: CKRecord.ID(1:modelBs/external.zone/external.owner),                    │
-                    │     recordType: "modelBs",                                                            │
-                    │     parent: CKReference(                                                              │
-                    │       recordID: CKRecord.ID(2:modelAs/external.zone/external.owner)                   │
-                    │     ),                                                                                │
-                    │     share: nil,                                                                       │
-                    │     id: 1,                                                                            │
-                    │     isOn: 1,                                                                          │
-                    │     modelAID: 2                                                                       │
-                    │   ),                                                                                  │
-                    │   share: nil,                                                                         │
-                    │   _isDeleted: false,                                                                  │
-                    │   _hasLastKnownServerRecord: true,                                                    │
-                    │   _isShared: false,                                                                   │
-                    │   userModificationTime: 1000000000                                                    │
-                    │ )                                                                                     │
-                    ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ Metadata(                                                                             │
-                    │   id: ID(recordPrimaryKey: "1", recordType: "modelCs"),                               │
-                    │   zoneName: "external.zone",                                                          │
-                    │   ownerName: "external.owner",                                                        │
-                    │   recordName: "1:modelCs",                                                            │
-                    │   parentRecordID: ParentID(parentRecordPrimaryKey: "1", parentRecordType: "modelBs"), │
-                    │   parentRecordName: "1:modelBs",                                                      │
-                    │   lastKnownServerRecord: CKRecord(                                                    │
-                    │     recordID: CKRecord.ID(1:modelCs/external.zone/external.owner),                    │
-                    │     recordType: "modelCs",                                                            │
-                    │     parent: CKReference(                                                              │
-                    │       recordID: CKRecord.ID(1:modelBs/external.zone/external.owner)                   │
-                    │     ),                                                                                │
-                    │     share: nil                                                                        │
-                    │   ),                                                                                  │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                          │
-                    │     recordID: CKRecord.ID(1:modelCs/external.zone/external.owner),                    │
-                    │     recordType: "modelCs",                                                            │
-                    │     parent: CKReference(                                                              │
-                    │       recordID: CKRecord.ID(1:modelBs/external.zone/external.owner)                   │
-                    │     ),                                                                                │
-                    │     share: nil,                                                                       │
-                    │     id: 1,                                                                            │
-                    │     modelBID: 1,                                                                      │
-                    │     title: "Blob"                                                                     │
-                    │   ),                                                                                  │
-                    │   share: nil,                                                                         │
-                    │   _isDeleted: false,                                                                  │
-                    │   _hasLastKnownServerRecord: true,                                                    │
-                    │   _isShared: false,                                                                   │
-                    │   userModificationTime: 0                                                             │
-                    │ )                                                                                     │
-                    └───────────────────────────────────────────────────────────────────────────────────────┘
+                    ┌─────────────────────────────────────────────────────────────────────────────────────┐
+                    │ Metadata(                                                                           │
+                    │   id: ID(recordPrimaryKey: "1", recordType: "modelAs"),                             │
+                    │   zoneName: "zone",                                                                 │
+                    │   ownerName: "__defaultOwner__",                                                    │
+                    │   recordName: "1:modelAs",                                                          │
+                    │   parentRecordID: nil,                                                              │
+                    │   parentRecordName: nil,                                                            │
+                    │   lastKnownServerRecord: CKRecord(                                                  │
+                    │     recordID: CKRecord.ID(1:modelAs/zone/__defaultOwner__),                         │
+                    │     recordType: "modelAs",                                                          │
+                    │     parent: nil,                                                                    │
+                    │     share: nil                                                                      │
+                    │   ),                                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                                        │
+                    │     recordID: CKRecord.ID(1:modelAs/zone/__defaultOwner__),                         │
+                    │     recordType: "modelAs",                                                          │
+                    │     parent: nil,                                                                    │
+                    │     share: nil,                                                                     │
+                    │     count: 42,                                                                      │
+                    │     id: 1                                                                           │
+                    │   ),                                                                                │
+                    │   share: nil,                                                                       │
+                    │   _isDeleted: false,                                                                │
+                    │   _hasLastKnownServerRecord: true,                                                  │
+                    │   _isShared: false,                                                                 │
+                    │   userModificationTime: 0                                                           │
+                    │ )                                                                                   │
+                    ├─────────────────────────────────────────────────────────────────────────────────────┤
+                    │ Metadata(                                                                           │
+                    │   id: ID(recordPrimaryKey: "2", recordType: "modelAs"),                             │
+                    │   zoneName: "external.zone",                                                        │
+                    │   ownerName: "external.owner",                                                      │
+                    │   recordName: "2:modelAs",                                                          │
+                    │   parentRecordID: nil,                                                              │
+                    │   parentRecordName: nil,                                                            │
+                    │   lastKnownServerRecord: CKRecord(                                                  │
+                    │     recordID: CKRecord.ID(2:modelAs/external.zone/external.owner),                  │
+                    │     recordType: "modelAs",                                                          │
+                    │     parent: nil,                                                                    │
+                    │     share: CKReference(                                                             │
+                    │       recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner)           │
+                    │     )                                                                               │
+                    │   ),                                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                                        │
+                    │     recordID: CKRecord.ID(2:modelAs/external.zone/external.owner),                  │
+                    │     recordType: "modelAs",                                                          │
+                    │     parent: nil,                                                                    │
+                    │     share: CKReference(                                                             │
+                    │       recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner)           │
+                    │     ),                                                                              │
+                    │     count: 1729,                                                                    │
+                    │     id: 2                                                                           │
+                    │   ),                                                                                │
+                    │   share: CKRecord(                                                                  │
+                    │     recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner),            │
+                    │     recordType: "cloudkit.share",                                                   │
+                    │     parent: nil,                                                                    │
+                    │     share: nil                                                                      │
+                    │   ),                                                                                │
+                    │   _isDeleted: false,                                                                │
+                    │   _hasLastKnownServerRecord: true,                                                  │
+                    │   _isShared: true,                                                                  │
+                    │   userModificationTime: 0                                                           │
+                    │ )                                                                                   │
+                    ├─────────────────────────────────────────────────────────────────────────────────────┤
+                    │ Metadata(                                                                           │
+                    │   id: ID(recordPrimaryKey: "1", recordType: "modelBs"),                             │
+                    │   zoneName: "external.zone",                                                        │
+                    │   ownerName: "external.owner",                                                      │
+                    │   recordName: "1:modelBs",                                                          │
+                    │   parentRecordID: Parent(parentRecordPrimaryKey: "2", parentRecordType: "modelAs"), │
+                    │   parentRecordName: "2:modelAs",                                                    │
+                    │   lastKnownServerRecord: CKRecord(                                                  │
+                    │     recordID: CKRecord.ID(1:modelBs/external.zone/external.owner),                  │
+                    │     recordType: "modelBs",                                                          │
+                    │     parent: CKReference(                                                            │
+                    │       recordID: CKRecord.ID(2:modelAs/external.zone/external.owner)                 │
+                    │     ),                                                                              │
+                    │     share: nil                                                                      │
+                    │   ),                                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                                        │
+                    │     recordID: CKRecord.ID(1:modelBs/external.zone/external.owner),                  │
+                    │     recordType: "modelBs",                                                          │
+                    │     parent: CKReference(                                                            │
+                    │       recordID: CKRecord.ID(2:modelAs/external.zone/external.owner)                 │
+                    │     ),                                                                              │
+                    │     share: nil,                                                                     │
+                    │     id: 1,                                                                          │
+                    │     isOn: 1,                                                                        │
+                    │     modelAID: 2                                                                     │
+                    │   ),                                                                                │
+                    │   share: nil,                                                                       │
+                    │   _isDeleted: false,                                                                │
+                    │   _hasLastKnownServerRecord: true,                                                  │
+                    │   _isShared: false,                                                                 │
+                    │   userModificationTime: 1000000000                                                  │
+                    │ )                                                                                   │
+                    ├─────────────────────────────────────────────────────────────────────────────────────┤
+                    │ Metadata(                                                                           │
+                    │   id: ID(recordPrimaryKey: "1", recordType: "modelCs"),                             │
+                    │   zoneName: "external.zone",                                                        │
+                    │   ownerName: "external.owner",                                                      │
+                    │   recordName: "1:modelCs",                                                          │
+                    │   parentRecordID: Parent(parentRecordPrimaryKey: "1", parentRecordType: "modelBs"), │
+                    │   parentRecordName: "1:modelBs",                                                    │
+                    │   lastKnownServerRecord: CKRecord(                                                  │
+                    │     recordID: CKRecord.ID(1:modelCs/external.zone/external.owner),                  │
+                    │     recordType: "modelCs",                                                          │
+                    │     parent: CKReference(                                                            │
+                    │       recordID: CKRecord.ID(1:modelBs/external.zone/external.owner)                 │
+                    │     ),                                                                              │
+                    │     share: nil                                                                      │
+                    │   ),                                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                                        │
+                    │     recordID: CKRecord.ID(1:modelCs/external.zone/external.owner),                  │
+                    │     recordType: "modelCs",                                                          │
+                    │     parent: CKReference(                                                            │
+                    │       recordID: CKRecord.ID(1:modelBs/external.zone/external.owner)                 │
+                    │     ),                                                                              │
+                    │     share: nil,                                                                     │
+                    │     id: 1,                                                                          │
+                    │     modelBID: 1,                                                                    │
+                    │     title: "Blob"                                                                   │
+                    │   ),                                                                                │
+                    │   share: nil,                                                                       │
+                    │   _isDeleted: false,                                                                │
+                    │   _hasLastKnownServerRecord: true,                                                  │
+                    │   _isShared: false,                                                                 │
+                    │   userModificationTime: 0                                                           │
+                    │ )                                                                                   │
+                    └─────────────────────────────────────────────────────────────────────────────────────┘
                     """
                 }
                 await snapshot(as: .state) {
@@ -2200,138 +2200,138 @@
                     SQLite.Sync.Metadata.order { ($0.recordType, $0.recordName) }
                 } matches: {
                     """
-                    ┌───────────────────────────────────────────────────────────────────────────────────────┐
-                    │ Metadata(                                                                             │
-                    │   id: ID(recordPrimaryKey: "1", recordType: "modelAs"),                               │
-                    │   zoneName: "zone",                                                                   │
-                    │   ownerName: "__defaultOwner__",                                                      │
-                    │   recordName: "1:modelAs",                                                            │
-                    │   parentRecordID: nil,                                                                │
-                    │   parentRecordName: nil,                                                              │
-                    │   lastKnownServerRecord: CKRecord(                                                    │
-                    │     recordID: CKRecord.ID(1:modelAs/zone/__defaultOwner__),                           │
-                    │     recordType: "modelAs",                                                            │
-                    │     parent: nil,                                                                      │
-                    │     share: nil                                                                        │
-                    │   ),                                                                                  │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                          │
-                    │     recordID: CKRecord.ID(1:modelAs/zone/__defaultOwner__),                           │
-                    │     recordType: "modelAs",                                                            │
-                    │     parent: nil,                                                                      │
-                    │     share: nil,                                                                       │
-                    │     count: 42,                                                                        │
-                    │     id: 1                                                                             │
-                    │   ),                                                                                  │
-                    │   share: nil,                                                                         │
-                    │   _isDeleted: false,                                                                  │
-                    │   _hasLastKnownServerRecord: true,                                                    │
-                    │   _isShared: false,                                                                   │
-                    │   userModificationTime: 0                                                             │
-                    │ )                                                                                     │
-                    ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ Metadata(                                                                             │
-                    │   id: ID(recordPrimaryKey: "2", recordType: "modelAs"),                               │
-                    │   zoneName: "external.zone",                                                          │
-                    │   ownerName: "external.owner",                                                        │
-                    │   recordName: "2:modelAs",                                                            │
-                    │   parentRecordID: nil,                                                                │
-                    │   parentRecordName: nil,                                                              │
-                    │   lastKnownServerRecord: CKRecord(                                                    │
-                    │     recordID: CKRecord.ID(2:modelAs/external.zone/external.owner),                    │
-                    │     recordType: "modelAs",                                                            │
-                    │     parent: nil,                                                                      │
-                    │     share: CKReference(                                                               │
-                    │       recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner)             │
-                    │     )                                                                                 │
-                    │   ),                                                                                  │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                          │
-                    │     recordID: CKRecord.ID(2:modelAs/external.zone/external.owner),                    │
-                    │     recordType: "modelAs",                                                            │
-                    │     parent: nil,                                                                      │
-                    │     share: CKReference(                                                               │
-                    │       recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner)             │
-                    │     ),                                                                                │
-                    │     count: 1729,                                                                      │
-                    │     id: 2                                                                             │
-                    │   ),                                                                                  │
-                    │   share: CKRecord(                                                                    │
-                    │     recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner),              │
-                    │     recordType: "cloudkit.share",                                                     │
-                    │     parent: nil,                                                                      │
-                    │     share: nil                                                                        │
-                    │   ),                                                                                  │
-                    │   _isDeleted: false,                                                                  │
-                    │   _hasLastKnownServerRecord: true,                                                    │
-                    │   _isShared: true,                                                                    │
-                    │   userModificationTime: 0                                                             │
-                    │ )                                                                                     │
-                    ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ Metadata(                                                                             │
-                    │   id: ID(recordPrimaryKey: "1", recordType: "modelBs"),                               │
-                    │   zoneName: "external.zone",                                                          │
-                    │   ownerName: "external.owner",                                                        │
-                    │   recordName: "1:modelBs",                                                            │
-                    │   parentRecordID: ParentID(parentRecordPrimaryKey: "2", parentRecordType: "modelAs"), │
-                    │   parentRecordName: "2:modelAs",                                                      │
-                    │   lastKnownServerRecord: CKRecord(                                                    │
-                    │     recordID: CKRecord.ID(1:modelBs/external.zone/external.owner),                    │
-                    │     recordType: "modelBs",                                                            │
-                    │     parent: CKReference(                                                              │
-                    │       recordID: CKRecord.ID(2:modelAs/external.zone/external.owner)                   │
-                    │     ),                                                                                │
-                    │     share: nil                                                                        │
-                    │   ),                                                                                  │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                          │
-                    │     recordID: CKRecord.ID(1:modelBs/external.zone/external.owner),                    │
-                    │     recordType: "modelBs",                                                            │
-                    │     parent: CKReference(                                                              │
-                    │       recordID: CKRecord.ID(2:modelAs/external.zone/external.owner)                   │
-                    │     ),                                                                                │
-                    │     share: nil,                                                                       │
-                    │     id: 1,                                                                            │
-                    │     isOn: 1,                                                                          │
-                    │     modelAID: 2                                                                       │
-                    │   ),                                                                                  │
-                    │   share: nil,                                                                         │
-                    │   _isDeleted: false,                                                                  │
-                    │   _hasLastKnownServerRecord: true,                                                    │
-                    │   _isShared: false,                                                                   │
-                    │   userModificationTime: 0                                                             │
-                    │ )                                                                                     │
-                    ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ Metadata(                                                                             │
-                    │   id: ID(recordPrimaryKey: "1", recordType: "modelCs"),                               │
-                    │   zoneName: "external.zone",                                                          │
-                    │   ownerName: "external.owner",                                                        │
-                    │   recordName: "1:modelCs",                                                            │
-                    │   parentRecordID: ParentID(parentRecordPrimaryKey: "1", parentRecordType: "modelBs"), │
-                    │   parentRecordName: "1:modelBs",                                                      │
-                    │   lastKnownServerRecord: CKRecord(                                                    │
-                    │     recordID: CKRecord.ID(1:modelCs/external.zone/external.owner),                    │
-                    │     recordType: "modelCs",                                                            │
-                    │     parent: CKReference(                                                              │
-                    │       recordID: CKRecord.ID(1:modelBs/external.zone/external.owner)                   │
-                    │     ),                                                                                │
-                    │     share: nil                                                                        │
-                    │   ),                                                                                  │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                          │
-                    │     recordID: CKRecord.ID(1:modelCs/external.zone/external.owner),                    │
-                    │     recordType: "modelCs",                                                            │
-                    │     parent: CKReference(                                                              │
-                    │       recordID: CKRecord.ID(1:modelBs/external.zone/external.owner)                   │
-                    │     ),                                                                                │
-                    │     share: nil,                                                                       │
-                    │     id: 1,                                                                            │
-                    │     modelBID: 1,                                                                      │
-                    │     title: "Blob"                                                                     │
-                    │   ),                                                                                  │
-                    │   share: nil,                                                                         │
-                    │   _isDeleted: false,                                                                  │
-                    │   _hasLastKnownServerRecord: true,                                                    │
-                    │   _isShared: false,                                                                   │
-                    │   userModificationTime: 0                                                             │
-                    │ )                                                                                     │
-                    └───────────────────────────────────────────────────────────────────────────────────────┘
+                    ┌─────────────────────────────────────────────────────────────────────────────────────┐
+                    │ Metadata(                                                                           │
+                    │   id: ID(recordPrimaryKey: "1", recordType: "modelAs"),                             │
+                    │   zoneName: "zone",                                                                 │
+                    │   ownerName: "__defaultOwner__",                                                    │
+                    │   recordName: "1:modelAs",                                                          │
+                    │   parentRecordID: nil,                                                              │
+                    │   parentRecordName: nil,                                                            │
+                    │   lastKnownServerRecord: CKRecord(                                                  │
+                    │     recordID: CKRecord.ID(1:modelAs/zone/__defaultOwner__),                         │
+                    │     recordType: "modelAs",                                                          │
+                    │     parent: nil,                                                                    │
+                    │     share: nil                                                                      │
+                    │   ),                                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                                        │
+                    │     recordID: CKRecord.ID(1:modelAs/zone/__defaultOwner__),                         │
+                    │     recordType: "modelAs",                                                          │
+                    │     parent: nil,                                                                    │
+                    │     share: nil,                                                                     │
+                    │     count: 42,                                                                      │
+                    │     id: 1                                                                           │
+                    │   ),                                                                                │
+                    │   share: nil,                                                                       │
+                    │   _isDeleted: false,                                                                │
+                    │   _hasLastKnownServerRecord: true,                                                  │
+                    │   _isShared: false,                                                                 │
+                    │   userModificationTime: 0                                                           │
+                    │ )                                                                                   │
+                    ├─────────────────────────────────────────────────────────────────────────────────────┤
+                    │ Metadata(                                                                           │
+                    │   id: ID(recordPrimaryKey: "2", recordType: "modelAs"),                             │
+                    │   zoneName: "external.zone",                                                        │
+                    │   ownerName: "external.owner",                                                      │
+                    │   recordName: "2:modelAs",                                                          │
+                    │   parentRecordID: nil,                                                              │
+                    │   parentRecordName: nil,                                                            │
+                    │   lastKnownServerRecord: CKRecord(                                                  │
+                    │     recordID: CKRecord.ID(2:modelAs/external.zone/external.owner),                  │
+                    │     recordType: "modelAs",                                                          │
+                    │     parent: nil,                                                                    │
+                    │     share: CKReference(                                                             │
+                    │       recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner)           │
+                    │     )                                                                               │
+                    │   ),                                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                                        │
+                    │     recordID: CKRecord.ID(2:modelAs/external.zone/external.owner),                  │
+                    │     recordType: "modelAs",                                                          │
+                    │     parent: nil,                                                                    │
+                    │     share: CKReference(                                                             │
+                    │       recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner)           │
+                    │     ),                                                                              │
+                    │     count: 1729,                                                                    │
+                    │     id: 2                                                                           │
+                    │   ),                                                                                │
+                    │   share: CKRecord(                                                                  │
+                    │     recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner),            │
+                    │     recordType: "cloudkit.share",                                                   │
+                    │     parent: nil,                                                                    │
+                    │     share: nil                                                                      │
+                    │   ),                                                                                │
+                    │   _isDeleted: false,                                                                │
+                    │   _hasLastKnownServerRecord: true,                                                  │
+                    │   _isShared: true,                                                                  │
+                    │   userModificationTime: 0                                                           │
+                    │ )                                                                                   │
+                    ├─────────────────────────────────────────────────────────────────────────────────────┤
+                    │ Metadata(                                                                           │
+                    │   id: ID(recordPrimaryKey: "1", recordType: "modelBs"),                             │
+                    │   zoneName: "external.zone",                                                        │
+                    │   ownerName: "external.owner",                                                      │
+                    │   recordName: "1:modelBs",                                                          │
+                    │   parentRecordID: Parent(parentRecordPrimaryKey: "2", parentRecordType: "modelAs"), │
+                    │   parentRecordName: "2:modelAs",                                                    │
+                    │   lastKnownServerRecord: CKRecord(                                                  │
+                    │     recordID: CKRecord.ID(1:modelBs/external.zone/external.owner),                  │
+                    │     recordType: "modelBs",                                                          │
+                    │     parent: CKReference(                                                            │
+                    │       recordID: CKRecord.ID(2:modelAs/external.zone/external.owner)                 │
+                    │     ),                                                                              │
+                    │     share: nil                                                                      │
+                    │   ),                                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                                        │
+                    │     recordID: CKRecord.ID(1:modelBs/external.zone/external.owner),                  │
+                    │     recordType: "modelBs",                                                          │
+                    │     parent: CKReference(                                                            │
+                    │       recordID: CKRecord.ID(2:modelAs/external.zone/external.owner)                 │
+                    │     ),                                                                              │
+                    │     share: nil,                                                                     │
+                    │     id: 1,                                                                          │
+                    │     isOn: 1,                                                                        │
+                    │     modelAID: 2                                                                     │
+                    │   ),                                                                                │
+                    │   share: nil,                                                                       │
+                    │   _isDeleted: false,                                                                │
+                    │   _hasLastKnownServerRecord: true,                                                  │
+                    │   _isShared: false,                                                                 │
+                    │   userModificationTime: 0                                                           │
+                    │ )                                                                                   │
+                    ├─────────────────────────────────────────────────────────────────────────────────────┤
+                    │ Metadata(                                                                           │
+                    │   id: ID(recordPrimaryKey: "1", recordType: "modelCs"),                             │
+                    │   zoneName: "external.zone",                                                        │
+                    │   ownerName: "external.owner",                                                      │
+                    │   recordName: "1:modelCs",                                                          │
+                    │   parentRecordID: Parent(parentRecordPrimaryKey: "1", parentRecordType: "modelBs"), │
+                    │   parentRecordName: "1:modelBs",                                                    │
+                    │   lastKnownServerRecord: CKRecord(                                                  │
+                    │     recordID: CKRecord.ID(1:modelCs/external.zone/external.owner),                  │
+                    │     recordType: "modelCs",                                                          │
+                    │     parent: CKReference(                                                            │
+                    │       recordID: CKRecord.ID(1:modelBs/external.zone/external.owner)                 │
+                    │     ),                                                                              │
+                    │     share: nil                                                                      │
+                    │   ),                                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                                        │
+                    │     recordID: CKRecord.ID(1:modelCs/external.zone/external.owner),                  │
+                    │     recordType: "modelCs",                                                          │
+                    │     parent: CKReference(                                                            │
+                    │       recordID: CKRecord.ID(1:modelBs/external.zone/external.owner)                 │
+                    │     ),                                                                              │
+                    │     share: nil,                                                                     │
+                    │     id: 1,                                                                          │
+                    │     modelBID: 1,                                                                    │
+                    │     title: "Blob"                                                                   │
+                    │   ),                                                                                │
+                    │   share: nil,                                                                       │
+                    │   _isDeleted: false,                                                                │
+                    │   _hasLastKnownServerRecord: true,                                                  │
+                    │   _isShared: false,                                                                 │
+                    │   userModificationTime: 0                                                           │
+                    │ )                                                                                   │
+                    └─────────────────────────────────────────────────────────────────────────────────────┘
                     """
                 }
                 await snapshot(as: .state) {
@@ -2509,138 +2509,138 @@
                     SQLite.Sync.Metadata.order { ($0.recordType, $0.recordName) }
                 } matches: {
                     """
-                    ┌───────────────────────────────────────────────────────────────────────────────────────┐
-                    │ Metadata(                                                                             │
-                    │   id: ID(recordPrimaryKey: "1", recordType: "modelAs"),                               │
-                    │   zoneName: "zone",                                                                   │
-                    │   ownerName: "__defaultOwner__",                                                      │
-                    │   recordName: "1:modelAs",                                                            │
-                    │   parentRecordID: nil,                                                                │
-                    │   parentRecordName: nil,                                                              │
-                    │   lastKnownServerRecord: CKRecord(                                                    │
-                    │     recordID: CKRecord.ID(1:modelAs/zone/__defaultOwner__),                           │
-                    │     recordType: "modelAs",                                                            │
-                    │     parent: nil,                                                                      │
-                    │     share: nil                                                                        │
-                    │   ),                                                                                  │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                          │
-                    │     recordID: CKRecord.ID(1:modelAs/zone/__defaultOwner__),                           │
-                    │     recordType: "modelAs",                                                            │
-                    │     parent: nil,                                                                      │
-                    │     share: nil,                                                                       │
-                    │     count: 42,                                                                        │
-                    │     id: 1                                                                             │
-                    │   ),                                                                                  │
-                    │   share: nil,                                                                         │
-                    │   _isDeleted: false,                                                                  │
-                    │   _hasLastKnownServerRecord: true,                                                    │
-                    │   _isShared: false,                                                                   │
-                    │   userModificationTime: 0                                                             │
-                    │ )                                                                                     │
-                    ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ Metadata(                                                                             │
-                    │   id: ID(recordPrimaryKey: "2", recordType: "modelAs"),                               │
-                    │   zoneName: "external.zone",                                                          │
-                    │   ownerName: "external.owner",                                                        │
-                    │   recordName: "2:modelAs",                                                            │
-                    │   parentRecordID: nil,                                                                │
-                    │   parentRecordName: nil,                                                              │
-                    │   lastKnownServerRecord: CKRecord(                                                    │
-                    │     recordID: CKRecord.ID(2:modelAs/external.zone/external.owner),                    │
-                    │     recordType: "modelAs",                                                            │
-                    │     parent: nil,                                                                      │
-                    │     share: CKReference(                                                               │
-                    │       recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner)             │
-                    │     )                                                                                 │
-                    │   ),                                                                                  │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                          │
-                    │     recordID: CKRecord.ID(2:modelAs/external.zone/external.owner),                    │
-                    │     recordType: "modelAs",                                                            │
-                    │     parent: nil,                                                                      │
-                    │     share: CKReference(                                                               │
-                    │       recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner)             │
-                    │     ),                                                                                │
-                    │     count: 1729,                                                                      │
-                    │     id: 2                                                                             │
-                    │   ),                                                                                  │
-                    │   share: CKRecord(                                                                    │
-                    │     recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner),              │
-                    │     recordType: "cloudkit.share",                                                     │
-                    │     parent: nil,                                                                      │
-                    │     share: nil                                                                        │
-                    │   ),                                                                                  │
-                    │   _isDeleted: false,                                                                  │
-                    │   _hasLastKnownServerRecord: true,                                                    │
-                    │   _isShared: true,                                                                    │
-                    │   userModificationTime: 0                                                             │
-                    │ )                                                                                     │
-                    ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ Metadata(                                                                             │
-                    │   id: ID(recordPrimaryKey: "1", recordType: "modelBs"),                               │
-                    │   zoneName: "external.zone",                                                          │
-                    │   ownerName: "external.owner",                                                        │
-                    │   recordName: "1:modelBs",                                                            │
-                    │   parentRecordID: ParentID(parentRecordPrimaryKey: "2", parentRecordType: "modelAs"), │
-                    │   parentRecordName: "2:modelAs",                                                      │
-                    │   lastKnownServerRecord: CKRecord(                                                    │
-                    │     recordID: CKRecord.ID(1:modelBs/external.zone/external.owner),                    │
-                    │     recordType: "modelBs",                                                            │
-                    │     parent: CKReference(                                                              │
-                    │       recordID: CKRecord.ID(2:modelAs/external.zone/external.owner)                   │
-                    │     ),                                                                                │
-                    │     share: nil                                                                        │
-                    │   ),                                                                                  │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                          │
-                    │     recordID: CKRecord.ID(1:modelBs/external.zone/external.owner),                    │
-                    │     recordType: "modelBs",                                                            │
-                    │     parent: CKReference(                                                              │
-                    │       recordID: CKRecord.ID(2:modelAs/external.zone/external.owner)                   │
-                    │     ),                                                                                │
-                    │     share: nil,                                                                       │
-                    │     id: 1,                                                                            │
-                    │     isOn: 1,                                                                          │
-                    │     modelAID: 2                                                                       │
-                    │   ),                                                                                  │
-                    │   share: nil,                                                                         │
-                    │   _isDeleted: false,                                                                  │
-                    │   _hasLastKnownServerRecord: true,                                                    │
-                    │   _isShared: false,                                                                   │
-                    │   userModificationTime: 0                                                             │
-                    │ )                                                                                     │
-                    ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ Metadata(                                                                             │
-                    │   id: ID(recordPrimaryKey: "1", recordType: "modelCs"),                               │
-                    │   zoneName: "external.zone",                                                          │
-                    │   ownerName: "external.owner",                                                        │
-                    │   recordName: "1:modelCs",                                                            │
-                    │   parentRecordID: ParentID(parentRecordPrimaryKey: "1", parentRecordType: "modelBs"), │
-                    │   parentRecordName: "1:modelBs",                                                      │
-                    │   lastKnownServerRecord: CKRecord(                                                    │
-                    │     recordID: CKRecord.ID(1:modelCs/external.zone/external.owner),                    │
-                    │     recordType: "modelCs",                                                            │
-                    │     parent: CKReference(                                                              │
-                    │       recordID: CKRecord.ID(1:modelBs/external.zone/external.owner)                   │
-                    │     ),                                                                                │
-                    │     share: nil                                                                        │
-                    │   ),                                                                                  │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                          │
-                    │     recordID: CKRecord.ID(1:modelCs/external.zone/external.owner),                    │
-                    │     recordType: "modelCs",                                                            │
-                    │     parent: CKReference(                                                              │
-                    │       recordID: CKRecord.ID(1:modelBs/external.zone/external.owner)                   │
-                    │     ),                                                                                │
-                    │     share: nil,                                                                       │
-                    │     id: 1,                                                                            │
-                    │     modelBID: 1,                                                                      │
-                    │     title: "Blob"                                                                     │
-                    │   ),                                                                                  │
-                    │   share: nil,                                                                         │
-                    │   _isDeleted: false,                                                                  │
-                    │   _hasLastKnownServerRecord: true,                                                    │
-                    │   _isShared: false,                                                                   │
-                    │   userModificationTime: 0                                                             │
-                    │ )                                                                                     │
-                    └───────────────────────────────────────────────────────────────────────────────────────┘
+                    ┌─────────────────────────────────────────────────────────────────────────────────────┐
+                    │ Metadata(                                                                           │
+                    │   id: ID(recordPrimaryKey: "1", recordType: "modelAs"),                             │
+                    │   zoneName: "zone",                                                                 │
+                    │   ownerName: "__defaultOwner__",                                                    │
+                    │   recordName: "1:modelAs",                                                          │
+                    │   parentRecordID: nil,                                                              │
+                    │   parentRecordName: nil,                                                            │
+                    │   lastKnownServerRecord: CKRecord(                                                  │
+                    │     recordID: CKRecord.ID(1:modelAs/zone/__defaultOwner__),                         │
+                    │     recordType: "modelAs",                                                          │
+                    │     parent: nil,                                                                    │
+                    │     share: nil                                                                      │
+                    │   ),                                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                                        │
+                    │     recordID: CKRecord.ID(1:modelAs/zone/__defaultOwner__),                         │
+                    │     recordType: "modelAs",                                                          │
+                    │     parent: nil,                                                                    │
+                    │     share: nil,                                                                     │
+                    │     count: 42,                                                                      │
+                    │     id: 1                                                                           │
+                    │   ),                                                                                │
+                    │   share: nil,                                                                       │
+                    │   _isDeleted: false,                                                                │
+                    │   _hasLastKnownServerRecord: true,                                                  │
+                    │   _isShared: false,                                                                 │
+                    │   userModificationTime: 0                                                           │
+                    │ )                                                                                   │
+                    ├─────────────────────────────────────────────────────────────────────────────────────┤
+                    │ Metadata(                                                                           │
+                    │   id: ID(recordPrimaryKey: "2", recordType: "modelAs"),                             │
+                    │   zoneName: "external.zone",                                                        │
+                    │   ownerName: "external.owner",                                                      │
+                    │   recordName: "2:modelAs",                                                          │
+                    │   parentRecordID: nil,                                                              │
+                    │   parentRecordName: nil,                                                            │
+                    │   lastKnownServerRecord: CKRecord(                                                  │
+                    │     recordID: CKRecord.ID(2:modelAs/external.zone/external.owner),                  │
+                    │     recordType: "modelAs",                                                          │
+                    │     parent: nil,                                                                    │
+                    │     share: CKReference(                                                             │
+                    │       recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner)           │
+                    │     )                                                                               │
+                    │   ),                                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                                        │
+                    │     recordID: CKRecord.ID(2:modelAs/external.zone/external.owner),                  │
+                    │     recordType: "modelAs",                                                          │
+                    │     parent: nil,                                                                    │
+                    │     share: CKReference(                                                             │
+                    │       recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner)           │
+                    │     ),                                                                              │
+                    │     count: 1729,                                                                    │
+                    │     id: 2                                                                           │
+                    │   ),                                                                                │
+                    │   share: CKRecord(                                                                  │
+                    │     recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner),            │
+                    │     recordType: "cloudkit.share",                                                   │
+                    │     parent: nil,                                                                    │
+                    │     share: nil                                                                      │
+                    │   ),                                                                                │
+                    │   _isDeleted: false,                                                                │
+                    │   _hasLastKnownServerRecord: true,                                                  │
+                    │   _isShared: true,                                                                  │
+                    │   userModificationTime: 0                                                           │
+                    │ )                                                                                   │
+                    ├─────────────────────────────────────────────────────────────────────────────────────┤
+                    │ Metadata(                                                                           │
+                    │   id: ID(recordPrimaryKey: "1", recordType: "modelBs"),                             │
+                    │   zoneName: "external.zone",                                                        │
+                    │   ownerName: "external.owner",                                                      │
+                    │   recordName: "1:modelBs",                                                          │
+                    │   parentRecordID: Parent(parentRecordPrimaryKey: "2", parentRecordType: "modelAs"), │
+                    │   parentRecordName: "2:modelAs",                                                    │
+                    │   lastKnownServerRecord: CKRecord(                                                  │
+                    │     recordID: CKRecord.ID(1:modelBs/external.zone/external.owner),                  │
+                    │     recordType: "modelBs",                                                          │
+                    │     parent: CKReference(                                                            │
+                    │       recordID: CKRecord.ID(2:modelAs/external.zone/external.owner)                 │
+                    │     ),                                                                              │
+                    │     share: nil                                                                      │
+                    │   ),                                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                                        │
+                    │     recordID: CKRecord.ID(1:modelBs/external.zone/external.owner),                  │
+                    │     recordType: "modelBs",                                                          │
+                    │     parent: CKReference(                                                            │
+                    │       recordID: CKRecord.ID(2:modelAs/external.zone/external.owner)                 │
+                    │     ),                                                                              │
+                    │     share: nil,                                                                     │
+                    │     id: 1,                                                                          │
+                    │     isOn: 1,                                                                        │
+                    │     modelAID: 2                                                                     │
+                    │   ),                                                                                │
+                    │   share: nil,                                                                       │
+                    │   _isDeleted: false,                                                                │
+                    │   _hasLastKnownServerRecord: true,                                                  │
+                    │   _isShared: false,                                                                 │
+                    │   userModificationTime: 0                                                           │
+                    │ )                                                                                   │
+                    ├─────────────────────────────────────────────────────────────────────────────────────┤
+                    │ Metadata(                                                                           │
+                    │   id: ID(recordPrimaryKey: "1", recordType: "modelCs"),                             │
+                    │   zoneName: "external.zone",                                                        │
+                    │   ownerName: "external.owner",                                                      │
+                    │   recordName: "1:modelCs",                                                          │
+                    │   parentRecordID: Parent(parentRecordPrimaryKey: "1", parentRecordType: "modelBs"), │
+                    │   parentRecordName: "1:modelBs",                                                    │
+                    │   lastKnownServerRecord: CKRecord(                                                  │
+                    │     recordID: CKRecord.ID(1:modelCs/external.zone/external.owner),                  │
+                    │     recordType: "modelCs",                                                          │
+                    │     parent: CKReference(                                                            │
+                    │       recordID: CKRecord.ID(1:modelBs/external.zone/external.owner)                 │
+                    │     ),                                                                              │
+                    │     share: nil                                                                      │
+                    │   ),                                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                                        │
+                    │     recordID: CKRecord.ID(1:modelCs/external.zone/external.owner),                  │
+                    │     recordType: "modelCs",                                                          │
+                    │     parent: CKReference(                                                            │
+                    │       recordID: CKRecord.ID(1:modelBs/external.zone/external.owner)                 │
+                    │     ),                                                                              │
+                    │     share: nil,                                                                     │
+                    │     id: 1,                                                                          │
+                    │     modelBID: 1,                                                                    │
+                    │     title: "Blob"                                                                   │
+                    │   ),                                                                                │
+                    │   share: nil,                                                                       │
+                    │   _isDeleted: false,                                                                │
+                    │   _hasLastKnownServerRecord: true,                                                  │
+                    │   _isShared: false,                                                                 │
+                    │   userModificationTime: 0                                                           │
+                    │ )                                                                                   │
+                    └─────────────────────────────────────────────────────────────────────────────────────┘
                     """
                 }
                 await snapshot(as: .state) {
@@ -2796,105 +2796,105 @@
                     SQLite.Sync.Metadata.order { ($0.recordType, $0.recordName) }
                 } matches: {
                     """
-                    ┌───────────────────────────────────────────────────────────────────────────────────────┐
-                    │ Metadata(                                                                             │
-                    │   id: ID(recordPrimaryKey: "1", recordType: "modelAs"),                               │
-                    │   zoneName: "zone",                                                                   │
-                    │   ownerName: "__defaultOwner__",                                                      │
-                    │   recordName: "1:modelAs",                                                            │
-                    │   parentRecordID: nil,                                                                │
-                    │   parentRecordName: nil,                                                              │
-                    │   lastKnownServerRecord: CKRecord(                                                    │
-                    │     recordID: CKRecord.ID(1:modelAs/zone/__defaultOwner__),                           │
-                    │     recordType: "modelAs",                                                            │
-                    │     parent: nil,                                                                      │
-                    │     share: nil                                                                        │
-                    │   ),                                                                                  │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                          │
-                    │     recordID: CKRecord.ID(1:modelAs/zone/__defaultOwner__),                           │
-                    │     recordType: "modelAs",                                                            │
-                    │     parent: nil,                                                                      │
-                    │     share: nil,                                                                       │
-                    │     count: 42,                                                                        │
-                    │     id: 1                                                                             │
-                    │   ),                                                                                  │
-                    │   share: nil,                                                                         │
-                    │   _isDeleted: false,                                                                  │
-                    │   _hasLastKnownServerRecord: true,                                                    │
-                    │   _isShared: false,                                                                   │
-                    │   userModificationTime: 0                                                             │
-                    │ )                                                                                     │
-                    ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ Metadata(                                                                             │
-                    │   id: ID(recordPrimaryKey: "2", recordType: "modelAs"),                               │
-                    │   zoneName: "external.zone",                                                          │
-                    │   ownerName: "external.owner",                                                        │
-                    │   recordName: "2:modelAs",                                                            │
-                    │   parentRecordID: nil,                                                                │
-                    │   parentRecordName: nil,                                                              │
-                    │   lastKnownServerRecord: CKRecord(                                                    │
-                    │     recordID: CKRecord.ID(2:modelAs/external.zone/external.owner),                    │
-                    │     recordType: "modelAs",                                                            │
-                    │     parent: nil,                                                                      │
-                    │     share: CKReference(                                                               │
-                    │       recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner)             │
-                    │     )                                                                                 │
-                    │   ),                                                                                  │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                          │
-                    │     recordID: CKRecord.ID(2:modelAs/external.zone/external.owner),                    │
-                    │     recordType: "modelAs",                                                            │
-                    │     parent: nil,                                                                      │
-                    │     share: CKReference(                                                               │
-                    │       recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner)             │
-                    │     ),                                                                                │
-                    │     count: 1729,                                                                      │
-                    │     id: 2                                                                             │
-                    │   ),                                                                                  │
-                    │   share: CKRecord(                                                                    │
-                    │     recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner),              │
-                    │     recordType: "cloudkit.share",                                                     │
-                    │     parent: nil,                                                                      │
-                    │     share: nil                                                                        │
-                    │   ),                                                                                  │
-                    │   _isDeleted: false,                                                                  │
-                    │   _hasLastKnownServerRecord: true,                                                    │
-                    │   _isShared: true,                                                                    │
-                    │   userModificationTime: 0                                                             │
-                    │ )                                                                                     │
-                    ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ Metadata(                                                                             │
-                    │   id: ID(recordPrimaryKey: "1", recordType: "modelBs"),                               │
-                    │   zoneName: "zone",                                                                   │
-                    │   ownerName: "__defaultOwner__",                                                      │
-                    │   recordName: "1:modelBs",                                                            │
-                    │   parentRecordID: ParentID(parentRecordPrimaryKey: "1", parentRecordType: "modelAs"), │
-                    │   parentRecordName: "1:modelAs",                                                      │
-                    │   lastKnownServerRecord: CKRecord(                                                    │
-                    │     recordID: CKRecord.ID(1:modelBs/zone/__defaultOwner__),                           │
-                    │     recordType: "modelBs",                                                            │
-                    │     parent: CKReference(                                                              │
-                    │       recordID: CKRecord.ID(1:modelAs/zone/__defaultOwner__)                          │
-                    │     ),                                                                                │
-                    │     share: nil                                                                        │
-                    │   ),                                                                                  │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                          │
-                    │     recordID: CKRecord.ID(1:modelBs/zone/__defaultOwner__),                           │
-                    │     recordType: "modelBs",                                                            │
-                    │     parent: CKReference(                                                              │
-                    │       recordID: CKRecord.ID(1:modelAs/zone/__defaultOwner__)                          │
-                    │     ),                                                                                │
-                    │     share: nil,                                                                       │
-                    │     id: 1,                                                                            │
-                    │     isOn: 0,                                                                          │
-                    │     modelAID: 1                                                                       │
-                    │   ),                                                                                  │
-                    │   share: nil,                                                                         │
-                    │   _isDeleted: false,                                                                  │
-                    │   _hasLastKnownServerRecord: true,                                                    │
-                    │   _isShared: false,                                                                   │
-                    │   userModificationTime: 1000000000                                                    │
-                    │ )                                                                                     │
-                    └───────────────────────────────────────────────────────────────────────────────────────┘
+                    ┌─────────────────────────────────────────────────────────────────────────────────────┐
+                    │ Metadata(                                                                           │
+                    │   id: ID(recordPrimaryKey: "1", recordType: "modelAs"),                             │
+                    │   zoneName: "zone",                                                                 │
+                    │   ownerName: "__defaultOwner__",                                                    │
+                    │   recordName: "1:modelAs",                                                          │
+                    │   parentRecordID: nil,                                                              │
+                    │   parentRecordName: nil,                                                            │
+                    │   lastKnownServerRecord: CKRecord(                                                  │
+                    │     recordID: CKRecord.ID(1:modelAs/zone/__defaultOwner__),                         │
+                    │     recordType: "modelAs",                                                          │
+                    │     parent: nil,                                                                    │
+                    │     share: nil                                                                      │
+                    │   ),                                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                                        │
+                    │     recordID: CKRecord.ID(1:modelAs/zone/__defaultOwner__),                         │
+                    │     recordType: "modelAs",                                                          │
+                    │     parent: nil,                                                                    │
+                    │     share: nil,                                                                     │
+                    │     count: 42,                                                                      │
+                    │     id: 1                                                                           │
+                    │   ),                                                                                │
+                    │   share: nil,                                                                       │
+                    │   _isDeleted: false,                                                                │
+                    │   _hasLastKnownServerRecord: true,                                                  │
+                    │   _isShared: false,                                                                 │
+                    │   userModificationTime: 0                                                           │
+                    │ )                                                                                   │
+                    ├─────────────────────────────────────────────────────────────────────────────────────┤
+                    │ Metadata(                                                                           │
+                    │   id: ID(recordPrimaryKey: "2", recordType: "modelAs"),                             │
+                    │   zoneName: "external.zone",                                                        │
+                    │   ownerName: "external.owner",                                                      │
+                    │   recordName: "2:modelAs",                                                          │
+                    │   parentRecordID: nil,                                                              │
+                    │   parentRecordName: nil,                                                            │
+                    │   lastKnownServerRecord: CKRecord(                                                  │
+                    │     recordID: CKRecord.ID(2:modelAs/external.zone/external.owner),                  │
+                    │     recordType: "modelAs",                                                          │
+                    │     parent: nil,                                                                    │
+                    │     share: CKReference(                                                             │
+                    │       recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner)           │
+                    │     )                                                                               │
+                    │   ),                                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                                        │
+                    │     recordID: CKRecord.ID(2:modelAs/external.zone/external.owner),                  │
+                    │     recordType: "modelAs",                                                          │
+                    │     parent: nil,                                                                    │
+                    │     share: CKReference(                                                             │
+                    │       recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner)           │
+                    │     ),                                                                              │
+                    │     count: 1729,                                                                    │
+                    │     id: 2                                                                           │
+                    │   ),                                                                                │
+                    │   share: CKRecord(                                                                  │
+                    │     recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner),            │
+                    │     recordType: "cloudkit.share",                                                   │
+                    │     parent: nil,                                                                    │
+                    │     share: nil                                                                      │
+                    │   ),                                                                                │
+                    │   _isDeleted: false,                                                                │
+                    │   _hasLastKnownServerRecord: true,                                                  │
+                    │   _isShared: true,                                                                  │
+                    │   userModificationTime: 0                                                           │
+                    │ )                                                                                   │
+                    ├─────────────────────────────────────────────────────────────────────────────────────┤
+                    │ Metadata(                                                                           │
+                    │   id: ID(recordPrimaryKey: "1", recordType: "modelBs"),                             │
+                    │   zoneName: "zone",                                                                 │
+                    │   ownerName: "__defaultOwner__",                                                    │
+                    │   recordName: "1:modelBs",                                                          │
+                    │   parentRecordID: Parent(parentRecordPrimaryKey: "1", parentRecordType: "modelAs"), │
+                    │   parentRecordName: "1:modelAs",                                                    │
+                    │   lastKnownServerRecord: CKRecord(                                                  │
+                    │     recordID: CKRecord.ID(1:modelBs/zone/__defaultOwner__),                         │
+                    │     recordType: "modelBs",                                                          │
+                    │     parent: CKReference(                                                            │
+                    │       recordID: CKRecord.ID(1:modelAs/zone/__defaultOwner__)                        │
+                    │     ),                                                                              │
+                    │     share: nil                                                                      │
+                    │   ),                                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                                        │
+                    │     recordID: CKRecord.ID(1:modelBs/zone/__defaultOwner__),                         │
+                    │     recordType: "modelBs",                                                          │
+                    │     parent: CKReference(                                                            │
+                    │       recordID: CKRecord.ID(1:modelAs/zone/__defaultOwner__)                        │
+                    │     ),                                                                              │
+                    │     share: nil,                                                                     │
+                    │     id: 1,                                                                          │
+                    │     isOn: 0,                                                                        │
+                    │     modelAID: 1                                                                     │
+                    │   ),                                                                                │
+                    │   share: nil,                                                                       │
+                    │   _isDeleted: false,                                                                │
+                    │   _hasLastKnownServerRecord: true,                                                  │
+                    │   _isShared: false,                                                                 │
+                    │   userModificationTime: 1000000000                                                  │
+                    │ )                                                                                   │
+                    └─────────────────────────────────────────────────────────────────────────────────────┘
                     """
                 }
                 await snapshot(as: .state) {
@@ -3043,138 +3043,138 @@
                     SQLite.Sync.Metadata.order { ($0.recordType, $0.recordName) }
                 } matches: {
                     """
-                    ┌───────────────────────────────────────────────────────────────────────────────────────┐
-                    │ Metadata(                                                                             │
-                    │   id: ID(recordPrimaryKey: "1", recordType: "modelAs"),                               │
-                    │   zoneName: "zone",                                                                   │
-                    │   ownerName: "__defaultOwner__",                                                      │
-                    │   recordName: "1:modelAs",                                                            │
-                    │   parentRecordID: nil,                                                                │
-                    │   parentRecordName: nil,                                                              │
-                    │   lastKnownServerRecord: CKRecord(                                                    │
-                    │     recordID: CKRecord.ID(1:modelAs/zone/__defaultOwner__),                           │
-                    │     recordType: "modelAs",                                                            │
-                    │     parent: nil,                                                                      │
-                    │     share: nil                                                                        │
-                    │   ),                                                                                  │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                          │
-                    │     recordID: CKRecord.ID(1:modelAs/zone/__defaultOwner__),                           │
-                    │     recordType: "modelAs",                                                            │
-                    │     parent: nil,                                                                      │
-                    │     share: nil,                                                                       │
-                    │     count: 42,                                                                        │
-                    │     id: 1                                                                             │
-                    │   ),                                                                                  │
-                    │   share: nil,                                                                         │
-                    │   _isDeleted: false,                                                                  │
-                    │   _hasLastKnownServerRecord: true,                                                    │
-                    │   _isShared: false,                                                                   │
-                    │   userModificationTime: 0                                                             │
-                    │ )                                                                                     │
-                    ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ Metadata(                                                                             │
-                    │   id: ID(recordPrimaryKey: "2", recordType: "modelAs"),                               │
-                    │   zoneName: "external.zone",                                                          │
-                    │   ownerName: "external.owner",                                                        │
-                    │   recordName: "2:modelAs",                                                            │
-                    │   parentRecordID: nil,                                                                │
-                    │   parentRecordName: nil,                                                              │
-                    │   lastKnownServerRecord: CKRecord(                                                    │
-                    │     recordID: CKRecord.ID(2:modelAs/external.zone/external.owner),                    │
-                    │     recordType: "modelAs",                                                            │
-                    │     parent: nil,                                                                      │
-                    │     share: CKReference(                                                               │
-                    │       recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner)             │
-                    │     )                                                                                 │
-                    │   ),                                                                                  │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                          │
-                    │     recordID: CKRecord.ID(2:modelAs/external.zone/external.owner),                    │
-                    │     recordType: "modelAs",                                                            │
-                    │     parent: nil,                                                                      │
-                    │     share: CKReference(                                                               │
-                    │       recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner)             │
-                    │     ),                                                                                │
-                    │     count: 1729,                                                                      │
-                    │     id: 2                                                                             │
-                    │   ),                                                                                  │
-                    │   share: CKRecord(                                                                    │
-                    │     recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner),              │
-                    │     recordType: "cloudkit.share",                                                     │
-                    │     parent: nil,                                                                      │
-                    │     share: nil                                                                        │
-                    │   ),                                                                                  │
-                    │   _isDeleted: false,                                                                  │
-                    │   _hasLastKnownServerRecord: true,                                                    │
-                    │   _isShared: true,                                                                    │
-                    │   userModificationTime: 0                                                             │
-                    │ )                                                                                     │
-                    ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ Metadata(                                                                             │
-                    │   id: ID(recordPrimaryKey: "1", recordType: "modelBs"),                               │
-                    │   zoneName: "external.zone",                                                          │
-                    │   ownerName: "external.owner",                                                        │
-                    │   recordName: "1:modelBs",                                                            │
-                    │   parentRecordID: ParentID(parentRecordPrimaryKey: "2", parentRecordType: "modelAs"), │
-                    │   parentRecordName: "2:modelAs",                                                      │
-                    │   lastKnownServerRecord: CKRecord(                                                    │
-                    │     recordID: CKRecord.ID(1:modelBs/external.zone/external.owner),                    │
-                    │     recordType: "modelBs",                                                            │
-                    │     parent: CKReference(                                                              │
-                    │       recordID: CKRecord.ID(2:modelAs/external.zone/external.owner)                   │
-                    │     ),                                                                                │
-                    │     share: nil                                                                        │
-                    │   ),                                                                                  │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                          │
-                    │     recordID: CKRecord.ID(1:modelBs/external.zone/external.owner),                    │
-                    │     recordType: "modelBs",                                                            │
-                    │     parent: CKReference(                                                              │
-                    │       recordID: CKRecord.ID(2:modelAs/external.zone/external.owner)                   │
-                    │     ),                                                                                │
-                    │     share: nil,                                                                       │
-                    │     id: 1,                                                                            │
-                    │     isOn: 1,                                                                          │
-                    │     modelAID: 2                                                                       │
-                    │   ),                                                                                  │
-                    │   share: nil,                                                                         │
-                    │   _isDeleted: false,                                                                  │
-                    │   _hasLastKnownServerRecord: true,                                                    │
-                    │   _isShared: false,                                                                   │
-                    │   userModificationTime: 1000000000                                                    │
-                    │ )                                                                                     │
-                    ├───────────────────────────────────────────────────────────────────────────────────────┤
-                    │ Metadata(                                                                             │
-                    │   id: ID(recordPrimaryKey: "1", recordType: "modelCs"),                               │
-                    │   zoneName: "external.zone",                                                          │
-                    │   ownerName: "external.owner",                                                        │
-                    │   recordName: "1:modelCs",                                                            │
-                    │   parentRecordID: ParentID(parentRecordPrimaryKey: "1", parentRecordType: "modelBs"), │
-                    │   parentRecordName: "1:modelBs",                                                      │
-                    │   lastKnownServerRecord: CKRecord(                                                    │
-                    │     recordID: CKRecord.ID(1:modelCs/external.zone/external.owner),                    │
-                    │     recordType: "modelCs",                                                            │
-                    │     parent: CKReference(                                                              │
-                    │       recordID: CKRecord.ID(1:modelBs/external.zone/external.owner)                   │
-                    │     ),                                                                                │
-                    │     share: nil                                                                        │
-                    │   ),                                                                                  │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                          │
-                    │     recordID: CKRecord.ID(1:modelCs/external.zone/external.owner),                    │
-                    │     recordType: "modelCs",                                                            │
-                    │     parent: CKReference(                                                              │
-                    │       recordID: CKRecord.ID(1:modelBs/external.zone/external.owner)                   │
-                    │     ),                                                                                │
-                    │     share: nil,                                                                       │
-                    │     id: 1,                                                                            │
-                    │     modelBID: 1,                                                                      │
-                    │     title: "Blob"                                                                     │
-                    │   ),                                                                                  │
-                    │   share: nil,                                                                         │
-                    │   _isDeleted: false,                                                                  │
-                    │   _hasLastKnownServerRecord: true,                                                    │
-                    │   _isShared: false,                                                                   │
-                    │   userModificationTime: 0                                                             │
-                    │ )                                                                                     │
-                    └───────────────────────────────────────────────────────────────────────────────────────┘
+                    ┌─────────────────────────────────────────────────────────────────────────────────────┐
+                    │ Metadata(                                                                           │
+                    │   id: ID(recordPrimaryKey: "1", recordType: "modelAs"),                             │
+                    │   zoneName: "zone",                                                                 │
+                    │   ownerName: "__defaultOwner__",                                                    │
+                    │   recordName: "1:modelAs",                                                          │
+                    │   parentRecordID: nil,                                                              │
+                    │   parentRecordName: nil,                                                            │
+                    │   lastKnownServerRecord: CKRecord(                                                  │
+                    │     recordID: CKRecord.ID(1:modelAs/zone/__defaultOwner__),                         │
+                    │     recordType: "modelAs",                                                          │
+                    │     parent: nil,                                                                    │
+                    │     share: nil                                                                      │
+                    │   ),                                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                                        │
+                    │     recordID: CKRecord.ID(1:modelAs/zone/__defaultOwner__),                         │
+                    │     recordType: "modelAs",                                                          │
+                    │     parent: nil,                                                                    │
+                    │     share: nil,                                                                     │
+                    │     count: 42,                                                                      │
+                    │     id: 1                                                                           │
+                    │   ),                                                                                │
+                    │   share: nil,                                                                       │
+                    │   _isDeleted: false,                                                                │
+                    │   _hasLastKnownServerRecord: true,                                                  │
+                    │   _isShared: false,                                                                 │
+                    │   userModificationTime: 0                                                           │
+                    │ )                                                                                   │
+                    ├─────────────────────────────────────────────────────────────────────────────────────┤
+                    │ Metadata(                                                                           │
+                    │   id: ID(recordPrimaryKey: "2", recordType: "modelAs"),                             │
+                    │   zoneName: "external.zone",                                                        │
+                    │   ownerName: "external.owner",                                                      │
+                    │   recordName: "2:modelAs",                                                          │
+                    │   parentRecordID: nil,                                                              │
+                    │   parentRecordName: nil,                                                            │
+                    │   lastKnownServerRecord: CKRecord(                                                  │
+                    │     recordID: CKRecord.ID(2:modelAs/external.zone/external.owner),                  │
+                    │     recordType: "modelAs",                                                          │
+                    │     parent: nil,                                                                    │
+                    │     share: CKReference(                                                             │
+                    │       recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner)           │
+                    │     )                                                                               │
+                    │   ),                                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                                        │
+                    │     recordID: CKRecord.ID(2:modelAs/external.zone/external.owner),                  │
+                    │     recordType: "modelAs",                                                          │
+                    │     parent: nil,                                                                    │
+                    │     share: CKReference(                                                             │
+                    │       recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner)           │
+                    │     ),                                                                              │
+                    │     count: 1729,                                                                    │
+                    │     id: 2                                                                           │
+                    │   ),                                                                                │
+                    │   share: CKRecord(                                                                  │
+                    │     recordID: CKRecord.ID(share-2:modelAs/external.zone/external.owner),            │
+                    │     recordType: "cloudkit.share",                                                   │
+                    │     parent: nil,                                                                    │
+                    │     share: nil                                                                      │
+                    │   ),                                                                                │
+                    │   _isDeleted: false,                                                                │
+                    │   _hasLastKnownServerRecord: true,                                                  │
+                    │   _isShared: true,                                                                  │
+                    │   userModificationTime: 0                                                           │
+                    │ )                                                                                   │
+                    ├─────────────────────────────────────────────────────────────────────────────────────┤
+                    │ Metadata(                                                                           │
+                    │   id: ID(recordPrimaryKey: "1", recordType: "modelBs"),                             │
+                    │   zoneName: "external.zone",                                                        │
+                    │   ownerName: "external.owner",                                                      │
+                    │   recordName: "1:modelBs",                                                          │
+                    │   parentRecordID: Parent(parentRecordPrimaryKey: "2", parentRecordType: "modelAs"), │
+                    │   parentRecordName: "2:modelAs",                                                    │
+                    │   lastKnownServerRecord: CKRecord(                                                  │
+                    │     recordID: CKRecord.ID(1:modelBs/external.zone/external.owner),                  │
+                    │     recordType: "modelBs",                                                          │
+                    │     parent: CKReference(                                                            │
+                    │       recordID: CKRecord.ID(2:modelAs/external.zone/external.owner)                 │
+                    │     ),                                                                              │
+                    │     share: nil                                                                      │
+                    │   ),                                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                                        │
+                    │     recordID: CKRecord.ID(1:modelBs/external.zone/external.owner),                  │
+                    │     recordType: "modelBs",                                                          │
+                    │     parent: CKReference(                                                            │
+                    │       recordID: CKRecord.ID(2:modelAs/external.zone/external.owner)                 │
+                    │     ),                                                                              │
+                    │     share: nil,                                                                     │
+                    │     id: 1,                                                                          │
+                    │     isOn: 1,                                                                        │
+                    │     modelAID: 2                                                                     │
+                    │   ),                                                                                │
+                    │   share: nil,                                                                       │
+                    │   _isDeleted: false,                                                                │
+                    │   _hasLastKnownServerRecord: true,                                                  │
+                    │   _isShared: false,                                                                 │
+                    │   userModificationTime: 1000000000                                                  │
+                    │ )                                                                                   │
+                    ├─────────────────────────────────────────────────────────────────────────────────────┤
+                    │ Metadata(                                                                           │
+                    │   id: ID(recordPrimaryKey: "1", recordType: "modelCs"),                             │
+                    │   zoneName: "external.zone",                                                        │
+                    │   ownerName: "external.owner",                                                      │
+                    │   recordName: "1:modelCs",                                                          │
+                    │   parentRecordID: Parent(parentRecordPrimaryKey: "1", parentRecordType: "modelBs"), │
+                    │   parentRecordName: "1:modelBs",                                                    │
+                    │   lastKnownServerRecord: CKRecord(                                                  │
+                    │     recordID: CKRecord.ID(1:modelCs/external.zone/external.owner),                  │
+                    │     recordType: "modelCs",                                                          │
+                    │     parent: CKReference(                                                            │
+                    │       recordID: CKRecord.ID(1:modelBs/external.zone/external.owner)                 │
+                    │     ),                                                                              │
+                    │     share: nil                                                                      │
+                    │   ),                                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                                        │
+                    │     recordID: CKRecord.ID(1:modelCs/external.zone/external.owner),                  │
+                    │     recordType: "modelCs",                                                          │
+                    │     parent: CKReference(                                                            │
+                    │       recordID: CKRecord.ID(1:modelBs/external.zone/external.owner)                 │
+                    │     ),                                                                              │
+                    │     share: nil,                                                                     │
+                    │     id: 1,                                                                          │
+                    │     modelBID: 1,                                                                    │
+                    │     title: "Blob"                                                                   │
+                    │   ),                                                                                │
+                    │   share: nil,                                                                       │
+                    │   _isDeleted: false,                                                                │
+                    │   _hasLastKnownServerRecord: true,                                                  │
+                    │   _isShared: false,                                                                 │
+                    │   userModificationTime: 0                                                           │
+                    │ )                                                                                   │
+                    └─────────────────────────────────────────────────────────────────────────────────────┘
                     """
                 }
                 await snapshot(as: .state) {

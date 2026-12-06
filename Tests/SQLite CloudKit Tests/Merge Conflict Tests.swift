@@ -12,9 +12,9 @@
     import Tests_Inline_Snapshot
     import Time
 
-    extension Fixture {
+    extension SQLite.Sync.Engine.Fixture {
         @MainActor
-        final class `Merge conflicts`: Fixture, @unchecked Sendable {
+        final class `Merge conflicts`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             @Test func `merge when the client record was updated before the server record`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {

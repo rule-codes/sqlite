@@ -7,9 +7,9 @@
     import Testing
     import Tests_Inline_Snapshot
 
-    extension Fixture {
+    extension SQLite.Sync.Engine.Fixture {
         @MainActor
-        final class `Scoped table synchronization`: Fixture, @unchecked Sendable {
+        final class `Scoped table synchronization`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             @Test func `outgoing save lookup includes a scoped-out row`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed { Sliced(id: 1, title: "Important", isDeleted: false) }

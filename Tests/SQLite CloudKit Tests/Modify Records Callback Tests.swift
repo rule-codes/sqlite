@@ -6,9 +6,9 @@
     @_spi(Testing) import SQLite_CloudKit_Test_Support
     import Testing
 
-    extension Fixture {
+    extension SQLite.Sync.Engine.Fixture {
         @MainActor
-        final class `Modify records callback`: Fixture, @unchecked Sendable {
+        final class `Modify records callback`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             @Test func `deferred callback delivers the latest records`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed { Checklist(id: 1, title: "Original") }

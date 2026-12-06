@@ -10,9 +10,9 @@
     import Tests_Inline_Snapshot
     import UIKit
 
-    extension Fixture {
+    extension SQLite.Sync.Engine.Fixture {
         @MainActor
-        final class `App lifecycle`: Fixture, @unchecked Sendable {
+        final class `App lifecycle`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
 
             // swift-linter:disable:next untyped throws
             // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
@@ -160,7 +160,7 @@
         }
 
         @MainActor
-        final class `App lifecycle while not started`: Fixture, @unchecked Sendable {
+        final class `App lifecycle while not started`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             // swift-linter:disable:next untyped throws
             // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
             init() async throws {

@@ -218,7 +218,7 @@
                     self.clock = clock
                     guard !userDatabase.path.isEmpty || context != .live
                     else {
-                        throw SQLite.Sync.Engine.Error.underlying(InMemoryDatabase())
+                        throw SQLite.Sync.Engine.Error.underlying(SQLite.Sync.Engine.Error.Memory())
                     }
                     let metadatabase = try defaultMetadatabase(
                         logger: logger,
@@ -915,7 +915,7 @@
 
         extension SQLite.Sync.Engine: CKSyncEngineDelegate {
             public func handleEvent(_ event: CKSyncEngine.Event, syncEngine: CKSyncEngine) async {
-                guard let event = Event(event)
+                guard let event = event.local
                 else { return surface(.unrecognizedEvent(event)) }
                 await handleEvent(event, syncEngine: syncEngine)
             }
@@ -1215,7 +1215,7 @@
                                             .find(all: deletedRecordIDs)
                                             .where { $0.parentRecordName.is(nil) }
                                             .select {
-                                                RecordWithRoot.Columns(
+                                                SQLite.Sync.Metadata.Rooted.Columns(
                                                     parentRecordName: $0.parentRecordName,
                                                     recordName: $0.recordName,
                                                     lastKnownServerRecord: $0.lastKnownServerRecord,
@@ -1226,9 +1226,9 @@
                                             .union(
                                                 all: true,
                                                 SQLite.Sync.Metadata
-                                                    .join(RecordWithRoot.all) { $1.recordName.is($0.parentRecordName) }
+                                                    .join(SQLite.Sync.Metadata.Rooted.all) { $1.recordName.is($0.parentRecordName) }
                                                     .select { metadata, tree in
-                                                        RecordWithRoot.Columns(
+                                                        SQLite.Sync.Metadata.Rooted.Columns(
                                                             parentRecordName: metadata.parentRecordName,
                                                             recordName: metadata.recordName,
                                                             lastKnownServerRecord: metadata.lastKnownServerRecord,
@@ -1238,7 +1238,7 @@
                                                     }
                                             )
                                     } query: {
-                                        RecordWithRoot
+                                        SQLite.Sync.Metadata.Rooted
                                             .select { ($0.lastKnownServerRecord, $0.rootLastKnownServerRecord) }
                                     }
                                     .fetch.all(db)

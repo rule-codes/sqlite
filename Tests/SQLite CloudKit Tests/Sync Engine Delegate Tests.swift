@@ -10,9 +10,9 @@
     import Testing
     import Tests_Inline_Snapshot
 
-    extension Fixture {
+    extension SQLite.Sync.Engine.Fixture {
         @MainActor
-        final class `Sync engine delegate`: Fixture, @unchecked Sendable {
+        final class `Sync engine delegate`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             // swift-linter:disable:next untyped throws
             // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
             init() async throws {
@@ -185,7 +185,7 @@
         }
 
         @MainActor
-        final class `Sync engine delegate default implementation`: Fixture, @unchecked Sendable {
+        final class `Sync engine delegate default implementation`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             // swift-linter:disable:next untyped throws
             // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
             init() async throws {
