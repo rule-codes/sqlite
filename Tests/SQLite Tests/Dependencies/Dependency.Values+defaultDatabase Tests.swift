@@ -1,5 +1,5 @@
 #if Dependencies
-    import Dependencies
+    import Dependency
     import Foundation
     import Path
     import SQLite

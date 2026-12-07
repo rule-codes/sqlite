@@ -1,5 +1,5 @@
 #if Dependencies
-    public import Dependencies
+    public import Dependency
 
     extension SQLite.Database {
         /// The key of ``Dependency/Values/defaultDatabase``: until a database is wired, each graph gets a fresh, empty

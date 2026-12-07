@@ -44,7 +44,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/json", branch: "main"),
         .package(url: "https://github.com/rule-codes/tagged", branch: "main"),
         .package(url: "https://github.com/rule-codes/time", branch: "main"),
-        .package(url: "https://github.com/rule-codes/dependencies", branch: "main"),
+        .package(url: "https://github.com/rule-codes/dependency", branch: "main"),
         .package(url: "https://github.com/rule-codes/test", branch: "main"),
         .package(url: "https://github.com/rule-codes/tests", branch: "main", traits: ["SwiftSyntax"]),
     ],
@@ -101,7 +101,7 @@ let package = Package(
                 .product(name: "Time", package: "time"),
                 .product(name: "IETF RFC 4122", package: "ietf-rfc-4122"),
                 .product(name: "Tagged", package: "tagged"),
-                .product(name: "Dependencies", package: "dependencies"),
+                .product(name: "Dependency", package: "dependency"),
             ]
         ),
         // The database's observed fetches in SwiftUI: a change delivered inside an animation.
@@ -189,7 +189,7 @@ let package = Package(
                 .product(name: "SQL Migrations", package: "sql"),
                 .product(name: "SQL Test Support", package: "sql"),
                 .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
-                .product(name: "Dependencies", package: "dependencies"),
+                .product(name: "Dependency", package: "dependency"),
                 .product(name: "Tests Inline Snapshot", package: "tests"),
                 .product(name: "Tests Apple Testing Bridge", package: "tests"),
             ],
