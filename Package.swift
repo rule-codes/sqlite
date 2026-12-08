@@ -242,7 +242,7 @@ for target in package.targets where ![.system, .binary, .plugin, .macro].contain
         ]
 }
 
-// rule-codes/sqlite#3: in SQLite CloudKit the compiler reports a package import as unused where a
+// rule-codes/sql#2: in SQLite CloudKit the compiler reports a package import as unused where a
 // macro expansion or a package declaration uses it. Until that issue closes, that one diagnostic
 // stays a warning in that target; this block goes when the issue closes.
 for target in package.targets where target.name == "SQLite CloudKit" {
