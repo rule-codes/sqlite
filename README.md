@@ -1,6 +1,6 @@
 # sqlite
 
-Use this package when your app keeps its data in an SQLite file and you want to read, write and observe it with typed statements, without importing the driver underneath. Start from `SQLite.Database`; for values that follow the database into SwiftUI or other observers, use `SQLite.Observed.All`, `SQLite.Observed.One` or `SQLite.Observed.Store`. To keep the rows of that database in sync with iCloud through CloudKit, add the `SQLite CloudKit` product and start from `SQLite.SyncEngine`. For PostgreSQL, use swift-postgresql instead.
+Use this package when your app keeps its data in an SQLite file and you want to read, write and observe it with typed statements, without importing the driver underneath. Start from `SQLite.Database`; for values that follow the database into SwiftUI or other observers, use `SQLite.Observed.All`, `SQLite.Observed.One` or `SQLite.Observed.Store`. To keep the rows of that database in sync with iCloud through CloudKit, add the `SQLite CloudKit` product and start from `SQLite.SyncEngine`. For PostgreSQL, use postgresql instead.
 
 ## Laws
 
