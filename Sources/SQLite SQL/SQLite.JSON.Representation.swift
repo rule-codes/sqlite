@@ -1,10 +1,11 @@
 internal import Byte
 public import ISO_9075
 internal import JSON
+internal import JSON_Standard_Library_Integration
 public import SQL
 
 extension SQLite.JSON {
-    public struct Representation<QueryOutput: Codable>: Codable, SQL.Query.Representable {
+    @frozen public struct Representation<QueryOutput: Codable>: Codable, SQL.Query.Representable {
         // swift-linter:disable:next compound identifier
         // REASON: witness of SQL.QueryRepresentable.queryOutput, a requirement the sql package names.
         public var queryOutput: QueryOutput
@@ -46,6 +47,5 @@ extension SQLite.JSON.Representation {
         "json(\(queryFragment))"
     }
 
-    /// JSON text with the members of each object sorted by key, and `/` escaped.
     static var options: IETF.RFC.`8259`.Encode.Options { IETF.RFC.`8259`.Encode.Options(sortKeys: true, escapeSlashes: true) }
 }

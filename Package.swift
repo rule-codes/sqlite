@@ -64,6 +64,7 @@ let package = Package(
                 .product(name: "IETF RFC 4122", package: "ietf-rfc-4122"),
                 .product(name: "Tagged", package: "tagged"),
                 .product(name: "JSON", package: "json"),
+                .product(name: "JSON Standard Library Integration", package: "json"),
             ]
         ),
         // SQLite, and the one call Swift cannot make of it. No logic. Apple platforms use the system's SQLite; elsewhere
