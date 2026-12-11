@@ -5,7 +5,7 @@
 
     extension SQLite.Observed {
         @frozen public struct Subscription: Sendable {
-            private let cancellable = Cancellable()
+            private let cancellable: Cancellable = Cancellable()
             private let onCancel: @MainActor @Sendable () -> Void
 
             @MainActor
@@ -44,8 +44,12 @@
     }
 
     extension SQLite.Observed.Subscription {
-        private final class Cancellable: Sendable {
+        @usableFromInline
+        internal final class Cancellable: Sendable {
             let task = Mutex<Task<Void, Never>?>(nil)
+
+            @usableFromInline
+            internal init() {}
         }
     }
 #endif
