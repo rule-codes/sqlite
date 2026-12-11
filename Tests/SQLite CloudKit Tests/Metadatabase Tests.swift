@@ -27,8 +27,6 @@
             #expect(mainDatabaseFile?.hasSuffix(url.lastPathComponent) == true)
         }
 
-        /// A metadatabase GRDB made records its migrations in `grdb_migrations`. The driver takes those names over:
-        /// no migration runs a second time and the rows stay.
         @Test func `a metadatabase made by GRDB is taken over as it is`() async throws {
             let url = try URL.metadatabase(databasePath: ":memory:", containerIdentifier: nil)
             let metadatabase = try defaultMetadatabase(
@@ -46,9 +44,7 @@
                     """
                 )
                 .execute(db)
-                // The shape GRDB's migrator leaves: its own table of names, and none of the driver's.
                 try #sql(#"CREATE TABLE "grdb_migrations" ("identifier" TEXT NOT NULL PRIMARY KEY)"#).execute(db)
-                // The one migration the GRDB version registered, by the name it recorded.
                 try #sql(#"INSERT INTO "grdb_migrations" VALUES ('Create Metadata Tables')"#).execute(db)
                 try #sql(#"DROP TABLE "_sql_migrations""#).execute(db)
             }

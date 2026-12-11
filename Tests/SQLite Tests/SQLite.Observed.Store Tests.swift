@@ -10,7 +10,6 @@
         import SwiftUI
     #endif
 
-    /// Counts the changes a scheduler was given, on the actor that takes them.
     @MainActor
     final class Deliveries {
         var count = 0
@@ -22,14 +21,12 @@
         }
     }
 
-    /// Fails for as long as there is no table "late".
     struct Late: SQLite.Request {
         func fetch(_ connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> [String] {
             try #sql(#"SELECT "title" FROM "late""#, as: String.self).fetch.all(connection)
         }
     }
 
-    /// A value that is not `Equatable`.
     struct Count: Sendable {
         var rows: Int
     }
@@ -125,7 +122,6 @@
             try await database.write { connection throws(ISO.`9075`.Error) in
                 try #sql(#"INSERT INTO "note" VALUES ('unrelated')"#).execute(connection)
             }
-            // A commit to a table the fetch does not read leaves its value as it is.
             #expect(deliveries.count == 0)
             try await database.write { connection throws(ISO.`9075`.Error) in
                 try #sql(#"UPDATE "reminder" SET "title" = "title""#).execute(connection)

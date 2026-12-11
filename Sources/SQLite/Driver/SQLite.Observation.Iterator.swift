@@ -3,7 +3,7 @@ internal import SQL
 public import SQLite_SQL
 
 extension SQLite.Observation {
-    public struct Iterator: AsyncIteratorProtocol {
+    @frozen public struct Iterator: AsyncIteratorProtocol {
         let token: Token
     }
 }

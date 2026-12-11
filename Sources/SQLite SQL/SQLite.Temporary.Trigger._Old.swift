@@ -3,7 +3,7 @@ public import SQL
 import Time
 
 extension SQLite.Temporary.Trigger {
-    public enum _Old: SQL.Alias {}
+    @frozen public enum _Old: SQL.Alias {}
 }
 
 extension SQLite.Temporary.Trigger._Old {

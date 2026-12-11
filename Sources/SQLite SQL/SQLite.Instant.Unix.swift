@@ -3,7 +3,7 @@ public import SQL
 public import Time
 
 extension SQLite.Instant {
-    public struct Unix: SQL.Query.Representable, Sendable {
+    @frozen public struct Unix: SQL.Query.Representable, Sendable {
         // swift-linter:disable:next compound identifier
         // REASON: witness of SQL.QueryRepresentable.queryOutput, a requirement the sql package names.
         public var queryOutput: Time.Instant

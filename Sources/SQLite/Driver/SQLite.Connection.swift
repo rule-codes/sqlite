@@ -3,12 +3,7 @@ public import SQL
 public import SQLite_SQL
 
 extension SQLite {
-    /// One open connection, lent to the body of a ``SQLite/Database`` read or write for as long as the body runs: what
-    /// every typed statement executes against.
-    ///
-    /// A connection is neither copyable nor escapable. A body cannot return it, store it, or capture it in a task or
-    /// an escaping closure, so no statement runs on it after its scope is over or from a second thread.
-    public struct Connection: ISO.`9075`.Connection, ~Copyable, ~Escapable {
+    @frozen public struct Connection: ISO.`9075`.Connection, ~Copyable, ~Escapable {
         let core: Core
 
         @_lifetime(borrow core)
@@ -42,11 +37,8 @@ extension SQLite.Connection {
 extension SQLite.Connection: Sendable {}
 
 extension SQLite.Connection {
-    /// Whether a transaction is open on this connection.
     public var isInsideTransaction: Bool { core.isInsideTransaction }
 
-    /// Runs `body` inside a savepoint: what it changes is kept when it returns ``Completion/commit``, and undone when
-    /// it returns ``Completion/rollback`` or throws.
     public func savepoint<Thrown: Swift.Error>(
         _ body: () throws(Thrown) -> Completion
     ) throws(ISO.`9075`.Failure<Thrown>) {
@@ -58,17 +50,12 @@ extension SQLite.Connection {
         )
     }
 
-    /// Runs `body` inside a transaction, which must not already be open: what it changes is committed when it
-    /// returns ``Completion/commit``, and rolled back when it returns ``Completion/rollback`` or throws. For a
-    /// ``SQLite/Database/write(transaction:_:)-(_,_)`` with ``SQLite/Database/Transaction/omitted`` that turns foreign keys off around its transaction.
     public func transaction<Thrown: Swift.Error>(
         _ body: () throws(Thrown) -> Completion
     ) throws(ISO.`9075`.Failure<Thrown>) {
         try scope(begin: "BEGIN IMMEDIATE TRANSACTION", commit: "COMMIT TRANSACTION", rollback: "ROLLBACK TRANSACTION", body)
     }
 
-    /// ``savepoint(_:)-(_)`` for a body that throws any error: it is thrown as the body threw it, and an error of
-    /// the database as its `ISO.9075.Error`.
     @_disfavoredOverload
     // swift-linter:disable:next untyped throws
     // REASON: the overload for a body with an untyped `throws`: what the body throws is any error, and it is thrown as the body threw it.
@@ -85,8 +72,6 @@ extension SQLite.Connection {
         }
     }
 
-    /// ``transaction(_:)-(_)`` for a body that throws any error: it is thrown as the body threw it, and an error of
-    /// the database as its `ISO.9075.Error`.
     @_disfavoredOverload
     // swift-linter:disable:next untyped throws
     // REASON: the overload for a body with an untyped `throws`: what the body throws is any error, and it is thrown as the body threw it.
@@ -133,8 +118,6 @@ extension SQLite.Connection {
 }
 
 extension SQLite.Connection {
-    /// Runs every statement in `script`, in order, with no bindings and no rows: a schema, or a pragma. A statement
-    /// with values to bind or rows to read goes through `execute` or the `fetch` family.
     public func execute(script: String) throws(ISO.`9075`.Error) {
         do throws(SQLite.Error) {
             try core.run(script: script)
@@ -145,15 +128,12 @@ extension SQLite.Connection {
 }
 
 extension SQL.Fetching where Base: SQL::SQL.Statement & Copyable {
-    /// Every row the statement returns, kept: each column by name, whatever its type, for a reader that compares whole
-    /// rows or reads a column by its name.
     public func rows(_ connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> [SQLite.Row] {
         try connection.fetchAll(base.query) { row in SQLite.Row(row) }
     }
 }
 
 extension SQLite.Connection {
-    /// Inserts the rows `build` lists, in order.
     public borrowing func seed(@SQL.Seeds.Builder _ build: () -> [SQL.Seed]) throws(ISO.`9075`.Error) {
         for insert in SQL.Seeds(build) {
             try insert.execute(self)

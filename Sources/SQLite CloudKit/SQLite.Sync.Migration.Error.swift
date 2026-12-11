@@ -4,16 +4,11 @@
         public import SQLite_SQL
 
         extension SQLite.Sync.Migration {
-            public enum Error: Swift.Error, Sendable {
-                /// The table does not exist in the database.
+            @frozen public enum Error: Swift.Error, Sendable {
                 case tableNotFound(String)
-                /// The table has a primary key that is not a single integer.
                 case invalidPrimaryKey
-                /// A foreign key references a table outside the migration.
                 case invalidForeignKey
-                /// After the migration, these references point at no row.
                 case foreignKeyViolations([SQLite.Pragma.Foreign.Key.Check])
-                /// A table's schema could not be read.
                 case syntax
             }
         }

@@ -2,7 +2,6 @@ import ISO_9075
 import SQL
 
 extension SQLite.Function {
-    /// A function that a connection can register and SQL can call.
     public protocol `Protocol`<Input, Output> {
         associatedtype Input
 

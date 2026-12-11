@@ -2,8 +2,7 @@ import ISO_9075
 public import SQL
 
 extension SQLite {
-    /// Functions that a connection registers with SQLite, so that SQL can call them.
-    public enum Function {}
+    @frozen public enum Function {}
 }
 
 @_transparent

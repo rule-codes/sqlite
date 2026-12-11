@@ -3,8 +3,7 @@ public import SQLite_SQL
 internal import SQLite_Shims
 
 extension SQLite.Error {
-    /// An SQLite result code (<https://www.sqlite.org/rescode.html>).
-    public struct Code: RawRepresentable, Hashable, Sendable {
+    @frozen public struct Code: RawRepresentable, Hashable, Sendable {
         public let rawValue: Int32
 
         public init(rawValue: Int32) {
@@ -36,36 +35,29 @@ extension SQLite.Error.Code {
     public static let misuse = Self(rawValue: 21)
     public static let authorization = Self(rawValue: 23)
     public static let range = Self(rawValue: 25)
-    /// The file is not a database (`SQLITE_NOTADB`).
     public static let unrecognized = Self(rawValue: 26)
 
-    /// The extended result code of a ``constraint`` that `kind` failed, such as `SQLITE_CONSTRAINT_UNIQUE`.
     public static func constraint(_ kind: Constraint) -> Self {
         Self(rawValue: 19 | kind.rawValue << 8)
     }
 }
 
 extension SQLite.Error.Code {
-    /// The extended result code SQLite reported for `diagnostic`: its native code. `nil` for a diagnostic that carries
-    /// none, which SQLite did not report.
     public init?(_ diagnostic: ISO.`9075`.Diagnostic) {
         guard let code = diagnostic.native else { return nil }
         self.init(rawValue: code)
     }
 
-    /// The extended result code SQLite reported for `error`, when it is a diagnostic SQLite reported.
     public init?(_ error: ISO.`9075`.Error) {
         guard case .diagnostic(let diagnostic) = error else { return nil }
         self.init(diagnostic)
     }
 
-    /// The primary result code of `code`: its least significant 8 bits.
     public init(primary code: Self) {
         self.init(rawValue: code.rawValue & 0xFF)
     }
 }
 
 extension SQLite.Error.Code: CustomStringConvertible {
-    /// The result code as SQLite numbers it.
     public var description: String { "\(rawValue)" }
 }

@@ -1,6 +1,5 @@
 extension SQLite.Modifier {
-    /// A calendar unit that a time can be moved back to the start of.
-    public enum Unit: Sendable {
+    @frozen public enum Unit: Sendable {
         case day
 
         case month

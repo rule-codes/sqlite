@@ -70,7 +70,6 @@
         }
 
         extension Array where Element: Hashable {
-            /// Appends each of `elements` that the array does not hold yet, in order.
             fileprivate mutating func merge(_ elements: [Element]) {
                 var members = Set(self)
                 for element in elements where members.insert(element).inserted {
@@ -78,7 +77,6 @@
                 }
             }
 
-            /// Removes every element that `elements` holds.
             fileprivate mutating func subtract(_ elements: [Element]) {
                 let removed = Set(elements)
                 removeAll { removed.contains($0) }

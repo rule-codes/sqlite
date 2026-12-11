@@ -3,12 +3,7 @@ public import SQL
 public import SQLite_SQL
 
 extension SQLite.Database {
-    /// A database that is still opening: for a place that cannot wait, such as a synchronous initializer.
-    ///
-    /// It opens, and does what else `open` does, such as migrating, in a task that starts at once. Every read, write
-    /// and followed read awaits that task first. When `open` threw, each of them throws that error as the
-    /// database's; nothing is opened a second time.
-    public struct Opening: Sendable {
+    @frozen public struct Opening: Sendable {
         let opened: Task<Result<SQLite.Database, ISO.`9075`.Error>, Never>
 
         public init(_ open: @escaping @Sendable () async throws(ISO.`9075`.Error) -> SQLite.Database) {
@@ -24,7 +19,6 @@ extension SQLite.Database {
 }
 
 extension SQLite.Database.Opening {
-    /// The database, once it is open; throws what `open` threw.
     public var database: SQLite.Database {
         get async throws(ISO.`9075`.Error) { try await opened.value.get() }
     }
@@ -54,7 +48,6 @@ extension SQLite.Database.Opening: ISO.`9075`.Database {
         try await open(Thrown.self).writer.run(.rollback, body)
     }
 
-    /// The database, with the error `open` threw as a failure of the database.
     nonisolated(nonsending) private func open<Thrown: Swift.Error>(
         _: Thrown.Type = Thrown.self
     ) async throws(ISO.`9075`.Failure<Thrown>) -> SQLite.Database {
@@ -125,8 +118,6 @@ extension SQLite.Database.Opening: SQL.Follow.Database {
         try await database.follow(on: isolation, body)
     }
 
-    /// ``SQLite/Database/commits(to:)`` of the database, from when it is open. The stream ends when the database
-    /// could not open.
     public func commits(to tables: [String]? = nil) -> AsyncStream<Void> {
         AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
             let task = Task {

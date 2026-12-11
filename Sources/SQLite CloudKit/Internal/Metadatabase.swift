@@ -9,8 +9,6 @@
         import SQL
         import SQL_Macros
 
-        /// The metadatabase at `url`. The user database's writer writes this file too, through its attached schema,
-        /// so a write waits for it rather than fail at once.
         func defaultMetadatabase(
             logger: Logger,
             url: URL,
@@ -31,14 +29,8 @@
             return UserDatabase(database: database)
         }
 
-        /// GRDB's record of the migrations it ran, in a metadatabase made before the driver.
         private let legacyBookkeeping = "grdb_migrations"
 
-        /// Brings the metadatabase's tables up to date, in the caller's transaction.
-        ///
-        /// A metadatabase made before the driver recorded its migrations in GRDB's table. Those names are taken over
-        /// first, so that a migration that ran there does not run again. The first `migrate`, with no migration
-        /// registered yet, makes the bookkeeping table and nothing else.
         func prepare(metadatabase connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) {
             var migrator = SQL.Migrator<SQLite.Database>()
             try migrator.migrate(in: connection)

@@ -7,7 +7,7 @@
         import SQL_Macros
 
         extension SQLite.Sync {
-            public struct Share: Hashable, Identifiable, Sendable {
+            @frozen public struct Share: Hashable, Identifiable, Sendable {
                 let container: any CloudContainer
                 public let share: CKShare
             }

@@ -6,12 +6,10 @@
         public import SQLite_SQL
 
         extension SQLite.Sync {
-            /// A CloudKit record stored as its keyed archive: ``System`` keeps its system fields, ``All`` every field.
-            public enum Archive {}
+            @frozen public enum Archive {}
         }
 
         extension SQLite.Sync.Archive {
-            /// The record that `bytes` archive, with the change tag the archive kept.
             static func record<Record: CKRecord>(
                 _ bytes: [Byte]
             ) throws(SQL.Query.Decoding.Error) -> Record {
@@ -31,7 +29,6 @@
                 return record
             }
 
-            /// The archive that `encode` writes, with the record's change tag.
             static func bytes(
                 of record: CKRecord,
                 _ encode: (NSKeyedArchiver) -> Void

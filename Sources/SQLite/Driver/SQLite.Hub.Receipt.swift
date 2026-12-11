@@ -3,7 +3,6 @@ internal import SQLite_SQL
 internal import Synchronization
 
 extension SQLite.Hub {
-    /// What one commit published, for the wait that follows it.
     final class Receipt: Sendable {
         let hub: SQLite.Hub
         private let settlements = Mutex<[any SQLite.Settlement]>([])

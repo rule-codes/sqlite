@@ -4,25 +4,16 @@ internal import SQLite_Shims
 internal import Synchronization
 
 extension SQLite.Connection {
-    /// Where one connection lives: behind a lock, until the database closes. Every use of the connection goes
-    /// through ``run(_:_:)``, which holds the lock for the whole scope, so one thread at a time is inside it. A use
-    /// after ``close()`` finds the slot empty and throws; none reaches a closed connection.
+    @usableFromInline
     final class Slot: Sendable {
         private let core: Mutex<Core?>
 
-        /// The log's page count at which the write that commits copies the log back; `nil` when the driver does
-        /// not checkpoint on this connection.
         private let limit: Int?
 
-        /// The log's page count from which the log is copied back beside the writer; `nil` as ``limit`` is.
         let threshold: Int?
 
-        /// How many pages the log held after the last commit on this connection, when the driver checkpoints on it.
         let logged = Atomic<Int>(0)
 
-        /// Opens the connection at `path`. Opening waits for a busy file, also with no timeout configured: the last
-        /// connection of an earlier database on this file holds the file while it closes, and a database that was let
-        /// go closes on another thread.
         init(path: String, flags: Int32, journal: Journal, configuration: SQLite.Configuration) throws(SQLite.Error) {
             let core = try Core(path: path, flags: flags)
             if let trace = configuration.trace { core.trace(trace) }
@@ -71,12 +62,6 @@ extension SQLite.Connection {
 }
 
 extension SQLite.Connection.Slot {
-    /// Lends the connection to `body` inside `scope`. The body comes in by `sending` and its result leaves by
-    /// `sending`: neither has to be Sendable, and neither can keep the connection.
-    ///
-    /// After the commit the followed reads are read again here, on the writer, so their answers are in commit order.
-    /// When the copy beside the writer did not keep up, the write that reaches the limit copies the log back, as
-    /// SQLite's automatic checkpoint would.
     func run<Value, Thrown: Swift.Error>(
         _ scope: Scope,
         publishing receipt: SQLite.Hub.Receipt? = nil,
@@ -116,8 +101,6 @@ extension SQLite.Connection.Slot {
         }
     }
 
-    /// Copies the write-ahead log back into the database file, as far as the readers allow. Does nothing on a slot
-    /// that is closed.
     func checkpoint() {
         core.withLock { (core: inout sending SQLite.Connection.Core?) in
             guard let live = core else { return }
@@ -125,14 +108,10 @@ extension SQLite.Connection.Slot {
         }
     }
 
-    /// Lets the connection go, which closes it. Waits for a scope that is running. Closing twice does nothing.
     func close() {
         core.withLock { $0 = nil }
     }
 
-    /// Copies every page of `source`'s database into this slot's, replacing what it held. The destination is carried
-    /// into the source's lock as an address, not a pointer, so that the two connections stay in the regions of their
-    /// own locks.
     func restore(from source: SQLite.Connection.Slot) throws(SQLite.Error) {
         guard source !== self else {
             throw SQLite.Error(extendedCode: .misuse, message: "a database is not backed up to itself")
@@ -181,7 +160,6 @@ extension SQLite.Connection.Slot.Scope {
         }
     }
 
-    /// Leaves the connection as the next scope expects it, after a body or a commit that failed.
     fileprivate func abandon(_ core: SQLite.Connection.Core) {
         core.guarded = false
         if case .bare = self { return }

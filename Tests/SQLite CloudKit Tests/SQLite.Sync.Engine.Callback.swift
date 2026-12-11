@@ -157,7 +157,6 @@
     }
 
     extension UserDatabase {
-        /// A write as the app makes it: the sync engine's triggers see it and queue it for CloudKit.
         func userWrite<T: Sendable>(
             // swift-linter:disable:next untyped throws
             // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.

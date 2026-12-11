@@ -2,8 +2,6 @@ public import ISO_9075_Call_Level_Interface
 public import SQL
 public import SQLite_SQL
 
-/// The rows of a statement in sections: ordered by the section first, ascending unless the section is an ordering
-/// term, and within a section in the statement's own order.
 extension SQL.Query.Select where QueryValue == (), Joins == () {
     public func sections<Key: SQL.Query.Representable>(
         _ connection: borrowing SQLite.Connection,

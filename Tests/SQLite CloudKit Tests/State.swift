@@ -12,14 +12,12 @@
         @TaskLocal static var recordChangeTags = false
     }
 
-    /// A value that draws itself in a state snapshot through the children of a mirror.
     package protocol StateMirroring {
         // swift-linter:disable:next compound identifier
         // REASON: The member is a requirement of a test-local protocol whose name is read by the state snapshots.
         var stateMirror: Mirror { get }
     }
 
-    /// A value that draws itself in a state snapshot as one line.
     package protocol StateDescribing {
         // swift-linter:disable:next compound identifier
         // REASON: The member is a requirement of a test-local protocol whose name is read by the state snapshots.
@@ -27,7 +25,6 @@
     }
 
     extension Test::Test.Snapshot.Strategy where Format == String {
-        /// The value drawn as the CloudKit tests' state: one line per property, nested by two spaces.
         static var state: Self {
             state(timestamps: false)
         }
@@ -44,7 +41,6 @@
     }
 
     enum State {
-        /// Draws a value for a rows snapshot when it draws itself in a state snapshot.
         static func draw(_ value: Any) -> String? {
             let mirror = Mirror(reflecting: value)
             if mirror.displayStyle == .optional {

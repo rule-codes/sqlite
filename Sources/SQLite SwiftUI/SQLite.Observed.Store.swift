@@ -5,8 +5,6 @@
     public import SwiftUI
 
     extension SQLite.Observed.Store {
-        /// ``load(_:database:scheduling:)`` with every change delivered inside `animation`, as sqlite-data's
-        /// `load(_:database:animation:)`.
         @discardableResult
         public func load(
             _ request: some SQLite.Request<Value>,

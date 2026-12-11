@@ -3,8 +3,7 @@ package import SQL
 public import SQLite_SQL
 
 extension SQLite {
-    /// What a statement's rows are sectioned by: the section's column, and the order the sections come in.
-    public struct Sectioning<Key>: Sendable {
+    @frozen public struct Sectioning<Key>: Sendable {
         let select: ISO.`9075`.Fragment
         let order: ISO.`9075`.Fragment
 

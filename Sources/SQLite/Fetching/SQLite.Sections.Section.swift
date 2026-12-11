@@ -1,8 +1,7 @@
 import SQLite_SQL
 
 extension SQLite.Sections {
-    /// The rows of one name, in the rows' order.
-    public struct Section: Identifiable {
+    @frozen public struct Section: Identifiable {
         public let name: SectionName
 
         private let base: [Element]
@@ -23,7 +22,6 @@ extension SQLite.Sections.Section {
 }
 
 extension SQLite.Sections.Section: RandomAccessCollection {
-    /// An element's position in its section, from zero.
     public typealias Index = Int
 
     public var startIndex: Index {

@@ -4,7 +4,6 @@ internal import Synchronization
 
 extension SQLite.Hub {
     struct State {
-        /// The number of the last publication. Each commit that is published gets the next one.
         var number = 0
         var followers: [any SQLite.Follower] = []
     }

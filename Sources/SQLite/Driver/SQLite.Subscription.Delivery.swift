@@ -3,7 +3,6 @@ internal import SQLite_SQL
 internal import Synchronization
 
 extension SQLite.Subscription {
-    /// An answer and the number of its publication.
     struct Delivery: Sendable {
         let number: Int
         let element: Element

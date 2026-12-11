@@ -4,7 +4,6 @@
         package import SQLite_SQL
 
         extension SQLite.Sync {
-            /// A table the engine synchronizes, with the type of its rows.
             package protocol Table<Base>: Hashable, Sendable {
                 associatedtype Base: SQL.Keyed.Table & _SendableMetatype
                 where

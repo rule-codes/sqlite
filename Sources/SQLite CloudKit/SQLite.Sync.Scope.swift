@@ -5,8 +5,7 @@
         public import SQLite_SQL
 
         extension SQLite.Sync {
-            /// A CloudKit database scope stored as its raw value.
-            public struct Scope: SQL.Query.Bindable, SQL.Query.Representable {
+            @frozen public struct Scope: SQL.Query.Bindable, SQL.Query.Representable {
                 // swift-linter:disable:next compound identifier
                 // REASON: the name is the requirement of SQL's query representable and bindable protocols it witnesses.
                 public let queryOutput: CKDatabase.Scope

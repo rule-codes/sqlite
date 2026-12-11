@@ -7,7 +7,7 @@
         public import SQLite_SQL
 
         extension SQLite.Sync.Engine {
-            public enum Error: Swift.Error {
+            @frozen public enum Error: Swift.Error {
                 case accountUnavailable(CKAccountStatus)
                 case assetDataNotFound(column: String)
                 case binding(ISO.`9075`.Value.Failure)
@@ -49,7 +49,6 @@
         }
 
         extension SQLite.Sync.Engine.Error {
-            /// Runs `body` and throws what it throws as the engine's error.
             package static func lift<T, Thrown>(
                 _ body: () throws(Thrown) -> T
             ) throws(SQLite.Sync.Engine.Error) -> T {
@@ -60,7 +59,6 @@
                 }
             }
 
-            /// Awaits `body` and keeps what it returns or throws, as the engine's error.
             package static func result<T, Thrown>(
                 _ body: () async throws(Thrown) -> T
             ) async -> Result<T, SQLite.Sync.Engine.Error> {
@@ -71,7 +69,6 @@
                 }
             }
 
-            /// Awaits `body` and throws what it throws as the engine's error.
             package static func lift<T, Thrown>(
                 _ body: () async throws(Thrown) -> T
             ) async throws(SQLite.Sync.Engine.Error) -> T {

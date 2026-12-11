@@ -5,50 +5,27 @@ internal import SQLite_SQL
 internal import SQLite_Shims
 
 extension SQLite.Connection {
-    /// The one owner of a `sqlite3 *`, opened with `SQLITE_OPEN_NOMUTEX`: SQLite takes no lock of its own for it, so
-    /// at most one thread may be inside it at a time. Its ``SQLite/Connection/Slot`` holds it behind a lock and lends it
-    /// only as a ``SQLite/Connection``, which cannot escape. It closes when the slot lets it go.
-    ///
-    /// Not Sendable, and never shared: the slot's lock is the only way to it.
     @safe
+    @usableFromInline
     final class Core {
         let pointer: OpaquePointer
 
-        /// The prepared statements, by their text. A statement in use is not handed out twice.
         private var statements: [String: Kept]
 
-        /// What SQLite reported since it was last taken: filled while a statement compiles.
         private var pending = SQLite.Footprint()
 
-        /// What the statements of the scope that runs have read and written so far. The slot empties it when a
-        /// scope begins. The driver's own statements, such as the ones that begin and end a transaction, are not in it.
         var footprint = SQLite.Footprint()
 
-        /// True while the scope that runs may only read, on a connection that can write: a statement that could change
-        /// the database is refused before it steps, as `PRAGMA query_only` would refuse it. The pragma itself costs a
-        /// compilation each time it is set, which a read on a database in memory paid twice.
         var guarded = false
 
-        /// How many pages the write-ahead log held after the last commit, once ``followLog()`` was called.
         var logged = 0
 
-        /// The page count at which an attached database's log is copied back, once ``followLog(attachedAt:)`` was called.
         private var attachedThreshold: Int32 = 1_000
 
-        /// True while a statement runs that a cancelled task must not interrupt: the end of a transaction.
         private var shielded = false
 
-        /// What ``trace(_:)`` was given: called with the text of each statement as it starts.
         private var tracer: (@Sendable (String) -> Void)?
 
-        /// Opens the connection at `path` and configures it.
-        ///
-        /// A quoted name that matches no column is an error, not a string literal. A cancelled task interrupts the
-        /// statement it runs: the progress handler runs on the thread that steps the statement, which is the thread
-        /// of the task that asked for it, so it reads that task's cancellation. The authorizer is where SQLite
-        /// reports, while it compiles a statement, each table the statement reads and each it writes. A pragma with a
-        /// value, the schema, an attached database and an analysis count as a write of everything: no table names
-        /// what a reader then sees.
         init(path: String, flags: Int32) throws(SQLite.Error) {
             guard sqlite3_libversion_number() >= Self.lowestVersion else {
                 throw SQLite.Error(
@@ -121,17 +98,12 @@ extension SQLite.Connection {
 }
 
 extension SQLite.Connection.Core {
-    /// The lowest SQLite the driver runs on: 3.29.0, the first that can refuse double-quoted string literals.
     static let lowestVersion: Int32 = 3_029_000
 
     var isInsideTransaction: Bool { unsafe sqlite3_get_autocommit(pointer) == 0 }
 
     var changes: Int { Int(unsafe sqlite3_changes(pointer)) }
 
-    /// Runs every statement in `script`, with no bindings and no rows, for the body of a scope. A cancelled task does
-    /// not interrupt them. What they read and write is added to ``footprint``. SQLite runs a script's statements
-    /// itself, so the driver cannot ask each whether it only reads: a guarded connection runs the script with
-    /// `query_only` set.
     func run(script: String) throws(SQLite.Error) {
         shielded = true
         defer {
@@ -148,8 +120,6 @@ extension SQLite.Connection.Core {
         }
     }
 
-    /// Runs the driver's own `script`: the pragmas that configure the connection. It is compiled each time, because
-    /// some pragmas act while they are compiled. It is not part of ``footprint``.
     func control(_ script: String) throws(SQLite.Error) {
         shielded = true
         defer {
@@ -161,8 +131,6 @@ extension SQLite.Connection.Core {
         }
     }
 
-    /// Runs the driver's own `statement`, one that begins or ends a transaction or a savepoint, from the kept
-    /// statements: it is compiled once. A cancelled task does not interrupt it. It is not part of ``footprint``.
     func transact(_ statement: String) throws(SQLite.Error) {
         shielded = true
         defer {
@@ -191,7 +159,6 @@ extension SQLite.Connection.Core {
         }
     }
 
-    /// Runs `body` and gives what its statements read, apart from the scope around it.
     func measure<Value>(_ body: () -> Value) -> (value: Value, reads: SQLite.Region) {
         let outer = footprint
         footprint = SQLite.Footprint()
@@ -200,9 +167,6 @@ extension SQLite.Connection.Core {
         return (value, footprint.reads)
     }
 
-    /// Has SQLite call `tracer` with the text of each statement this connection starts. A statement that a trigger
-    /// runs is not reported apart from the statement that fired it: SQLite reports it as a comment that starts with
-    /// two dashes, which is left out.
     func trace(_ tracer: @escaping @Sendable (String) -> Void) {
         self.tracer = tracer
         _ = unsafe sqlite3_trace_v2(
@@ -225,14 +189,10 @@ extension SQLite.Connection.Core {
         unsafe sqlite3_busy_timeout(pointer, Int32(clamping: seconds * 1000 + attoseconds / 1_000_000_000_000_000))
     }
 
-    /// Sets the page count of the log at which SQLite copies it back in the write that commits; zero for never.
     func checkpointAutomatically(at pages: Int) {
         unsafe sqlite3_wal_autocheckpoint(pointer, Int32(clamping: max(0, pages)))
     }
 
-    /// Has SQLite report the size of the log after each commit, in place of its automatic checkpoint, which uses the
-    /// same hook. The size of the main database's log goes into ``logged``. An attached database's log is copied back
-    /// here, in the write that commits, once it holds `pages` pages: nothing else copies it.
     func followLog(attachedAt pages: Int) {
         attachedThreshold = Int32(clamping: max(1, pages))
         unsafe sqlite3_wal_hook(
@@ -253,22 +213,12 @@ extension SQLite.Connection.Core {
         )
     }
 
-    /// Copies the log back into the database file, as far as the readers allow, and does not wait for them. A
-    /// cancelled task does not interrupt it. A log that was copied whole starts again at the next write. When another
-    /// connection is copying the log, this does nothing.
     func checkpoint() {
         shielded = true
         defer { shielded = false }
         _ = unsafe sqlite3_wal_checkpoint_v2(pointer, "main", SQLITE_CHECKPOINT_PASSIVE, nil, nil)
     }
 
-    /// Makes the write-ahead log the same on every platform, on the connection that writes.
-    ///
-    /// The log and its index are removed when the last connection closes: Apple's SQLite keeps them by default, and
-    /// this turns that off. And the log exists before a reader opens: a read-only connection cannot create it, and on
-    /// Apple's SQLite it then fails with `SQLITE_CANTOPEN`. A read opens the log, which creates its file. Only if
-    /// there is still no file, the user version is written back as it is: one page, and no change to the schema.
-    /// Whether the file exists is asked of SQLite's default VFS, which this connection opened with.
     func establishWriteAheadLog(at path: String) throws(SQLite.Error) {
         var persistent: Int32 = 0
         _ = unsafe sqlite3_file_control(pointer, nil, SQLITE_FCNTL_PERSIST_WAL, &persistent)
@@ -289,10 +239,6 @@ extension SQLite.Connection.Core {
         try control("PRAGMA user_version = \(version)")
     }
 
-    /// Steps `rendering` to its end, giving each row to `body`. The row is lent: the body cannot keep it past this
-    /// call, so nothing is copied out of the statement. What SQLite compiled while the statement ran, such as a
-    /// virtual table's own statements or the statement again after a change of the schema, is added to
-    /// ``footprint``.
     func step(
         _ rendering: ISO.`9075`.Rendering,
         _ body: (SQLite.Connection.Row) throws(ISO.`9075`.Error) -> Void
@@ -343,9 +289,6 @@ extension SQLite.Connection.Core {
         }
     }
 
-    /// The statement for `sql`: the one kept for that text, or, while that one is in use by an outer fetch, one of its
-    /// own that the caller finalizes. More than one statement in `sql` is refused, as a statement that would be dropped.
-    /// Text that is only whitespace or a comment gets a statement that runs nothing.
     @unsafe
     private func prepare(
         _ sql: String
@@ -433,7 +376,6 @@ extension SQLite.Connection.Core {
 }
 
 extension ISO.`9075`.Value {
-    /// Binds this value at `index`, and gives SQLite's result code.
     @unsafe
     fileprivate func bind(to statement: OpaquePointer, at index: Int32) throws(ISO.`9075`.Error) -> Int32 {
         switch self {

@@ -8,8 +8,6 @@ import SQLite_Test_Support
 import Synchronization
 import Testing
 
-// What the driver offers its callers beyond the call-level interface (rule-codes/sqlite#29, #30).
-
 private struct Refused: Swift.Error, Equatable {}
 
 private func items(in database: SQLite.Database) async throws(ISO.`9075`.Error) -> SQLite.Database {
@@ -23,12 +21,10 @@ private func names(_ connection: borrowing SQLite.Connection) throws(ISO.`9075`.
     try String.fetchAll(connection, sql: "SELECT name FROM item ORDER BY name")
 }
 
-/// A read from code with no asynchronous context.
 private func namesNow(_ database: SQLite.Database) throws(ISO.`9075`.Error) -> [String] {
     try database.read { connection throws(ISO.`9075`.Error) in try names(connection) }
 }
 
-/// Opens the database at `path`, writes and reads it, and closes it, `rounds` times.
 private func reopen(at path: Path::Path, rounds: Int) async throws(ISO.`9075`.Error) {
     for round in 0..<rounds {
         let database = try Scratch.database(at: path)
@@ -51,8 +47,6 @@ private func add(_ name: String, to database: SQLite.Database) async throws(ISO.
 @Suite struct `Caller Tests` {
     @Suite struct Integration {}
 }
-
-// MARK: - Errors
 
 extension `Caller Tests`.Integration {
     @Test func `a body that throws any error has it thrown as it threw it`() async throws {
@@ -102,8 +96,6 @@ extension `Caller Tests`.Integration {
         }
     }
 
-    /// An enum with two cases that carry a value, typed in the body's literal: the shape that stops the compiler when
-    /// such a literal reaches an untyped parameter with a generic result (rule-codes/toolchain-issues#16).
     private enum Choice: Swift.Error, Equatable {
         case first(String)
         case second(String)
@@ -131,15 +123,12 @@ extension `Caller Tests`.Integration {
     @Test func `asynchronous code that reads with the database's error awaits the read`() async throws {
         let database = try await items(in: SQLite.Database(path: Scratch.path()))
         try await add("a", to: database)
-        // With only the synchronous overload to choose, this `await` is a warning, and warnings are errors here.
         let read = try await database.read { (connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in
             try names(connection)
         }
         #expect(read == ["a"])
     }
 }
-
-// MARK: - Opening
 
 extension `Caller Tests`.Integration {
     @Test func `a database that is still opening answers once it is open`() async throws {
@@ -177,8 +166,6 @@ extension `Caller Tests`.Integration {
     }
 }
 
-// MARK: - Streams
-
 extension `Caller Tests`.Integration {
     @Test func `a followed stream gives the answer now and after each commit that changes it`() async throws {
         let database = try await items(in: SQLite.Database())
@@ -213,7 +200,6 @@ extension `Caller Tests`.Integration {
         try await database.read { connection throws(ISO.`9075`.Error) in _ = try names(connection) }
         try await add("a", to: database)
         #expect(await commits.next() != nil)
-        // The write to `other` gave no element: after the one write to `item` there is none waiting.
         let waiting = Task { () -> Bool in
             var commits = commits
             return await commits.next() != nil
@@ -235,8 +221,6 @@ extension `Caller Tests`.Integration {
         #expect(await commits.next() != nil)
     }
 }
-
-// MARK: - Trace
 
 extension `Caller Tests`.Integration {
     @Test func `the trace names each statement, the driver's transactions among them, on the thread that runs it`() async throws {
@@ -268,8 +252,6 @@ extension `Caller Tests`.Integration {
     }
 }
 
-// MARK: - Files
-
 extension `Caller Tests`.Integration {
     @Test func `the path of a database in memory gives one database, not one for each connection`() async throws {
         let database = try await items(in: SQLite.Database(path: ":memory:"))
@@ -297,8 +279,6 @@ extension `Caller Tests`.Integration {
         try await reopen(at: try Scratch.path(), rounds: 40)
     }
 }
-
-// MARK: - Errors
 
 extension `Caller Tests`.Integration {
     @Test func `a statement's rows are kept, each column by name`() async throws {

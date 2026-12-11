@@ -2,7 +2,7 @@ public import ISO_9075
 public import SQL
 
 extension SQLite.JSON.Each {
-    public struct Selection: SQL.Selection {
+    @frozen public struct Selection: SQL.Selection {
         public let all: [ISO.`9075`.Fragment]
 
         public init(all: [ISO.`9075`.Fragment]) {

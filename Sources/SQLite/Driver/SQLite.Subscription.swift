@@ -3,19 +3,13 @@ internal import SQLite_SQL
 internal import Synchronization
 
 extension SQLite {
-    /// One listener of one followed read: the latest answer it has not taken, and the writes that wait for it.
     final class Subscription<Value: Sendable>: Follower {
-        /// The listener's actor, known from `observe` on.
         let isolation: any Actor
         let body: @Sendable (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Value
-        /// Whether two answers are the same, for a read whose equal answers yield nothing.
         let same: (@Sendable (Value, Value) -> Bool)?
-        /// Whether the tables are the ones the body read last. False for a listener that named its tables itself.
         let measures: Bool
         private let state: Mutex<State>
 
-        /// `first` is the answer at registration. With `yieldsFirst` it is the sequence's first element; without, the
-        /// one that registers has it already, and the sequence starts at the next answer.
         init(
             isolation: some Actor,
             first: Value,
@@ -52,7 +46,6 @@ extension SQLite.Subscription {
         state.withLock { $0.region.isEmpty || $0.region.intersects(written) }
     }
 
-    /// A read that failed may have named fewer tables than it reads: it keeps the ones it had.
     func refresh(on core: SQLite.Connection.Core, number: Int) -> (any SQLite.Settlement)? {
         let (element, region): (Element, SQLite.Region) = core.measure {
             do throws(ISO.`9075`.Error) {
@@ -81,13 +74,6 @@ extension SQLite.Subscription {
         return published.map { Publication(subscription: self, published: $0, number: number, element: element) }
     }
 
-    /// Runs on the listener's actor, and returns on it. So it returns when no job of the listener runs there.
-    ///
-    /// When the listener left, or was cancelled, after `refresh` took its waiter out, that waiter must still be
-    /// resumed by the one that holds it: here. For a listener that waited, the handshake stores the acknowledgement
-    /// before the listener is resumed. For a kept answer, the write does not wait when the listener took this answer,
-    /// or a later one, in a job that is over, since this runs on its actor. Otherwise the listener is on its way back
-    /// to its actor, or its body has suspended, and the write waits until it has taken this answer or a later one.
     func settle(
         _ published: Published,
         _ number: Int,
@@ -124,16 +110,6 @@ extension SQLite.Subscription {
 }
 
 extension SQLite.Subscription {
-    /// The next answer for the listener on `actor`.
-    ///
-    /// The function that gives out the sequence takes the listener's actor and the sequence is not Sendable, so the
-    /// compiler refuses a listener on another actor or on none: the check of `actor` here is the last line of defence.
-    /// A cancelled listener is a listener that is gone: nothing may wait for it. One cancelled while it waits for an
-    /// answer gets `nil`, and the writes that wait go on.
-    ///
-    /// An answer that is there already is taken with no suspension: the body for it runs in the job that runs now.
-    /// Back on the listener's actor, the listener keeps that actor until its body suspends or asks for the next
-    /// answer. A write that is released then must get this actor to return, so it returns after the body.
     func next(isolation actor: isolated (any Actor)?) async -> Element? {
         guard actor === isolation else {
             leave()
@@ -183,7 +159,6 @@ extension SQLite.Subscription {
         return done
     }
 
-    /// The listener's sequence is gone, or its task was cancelled. Nobody may wait for this listener any more.
     func leave() {
         let (waiter, waiting) = state.withLock { state in
             state.gone = true

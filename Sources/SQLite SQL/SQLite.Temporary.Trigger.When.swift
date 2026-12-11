@@ -1,7 +1,8 @@
 import ISO_9075
 
 extension SQLite.Temporary.Trigger {
-    enum When: Sendable {
+    @usableFromInline
+    internal enum When: Sendable {
         case before
         case after
         case insteadOf

@@ -166,7 +166,6 @@ extension SQL.Definition where QueryValue: SQL::_OptionalProtocol & Codable {
 }
 
 extension SQL.Definition where QueryValue: Codable {
-    /// The row as a JSON object (`json_object`), one member per column.
     public var json: some SQL.Query.Expression<SQLite.JSON.Representation<QueryValue>> {
         SQL.Query.Function("json_object", SQL.Expression(_jsonObjectArguments))
     }
@@ -184,7 +183,6 @@ extension SQL.Definition where QueryValue: Codable {
 }
 
 extension SQL.Definition where QueryValue: Codable {
-    /// The row as a JSONB object (`jsonb_object`), one member per column.
     public var jsonb: some SQL.Query.Expression<SQLite.JSONB.Representation<QueryValue>> {
         SQL.Query.Function("jsonb_object", SQL.Expression(_jsonObjectArguments))
     }

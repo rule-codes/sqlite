@@ -2,6 +2,7 @@ import ISO_9075
 public import SQL
 
 extension SQLite.JSONB {
+    @frozen
     public struct Each<
         Key: SQL.Query.Representable & SQL.Query.Bindable,
         Value: SQL.Query.Representable & SQL.Query.Bindable

@@ -6,7 +6,6 @@
         import SQL
 
         extension SQLite.Sync.Metadata {
-            /// A synchronized record with the record at the root of its parent chain.
             @Selection
             struct Rooted {
                 let parentRecordName: String?

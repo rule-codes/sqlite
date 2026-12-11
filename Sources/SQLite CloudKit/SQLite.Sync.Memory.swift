@@ -6,7 +6,6 @@
         public import SQLite_SQL
 
         extension SQLite.Sync {
-            /// The files of the assets in memory, for previews and tests.
             public final class Memory: SQLite.Sync.Files {
                 package let storage = Mutex<[URL: Data]>([:])
 

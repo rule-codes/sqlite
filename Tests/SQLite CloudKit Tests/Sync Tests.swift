@@ -572,9 +572,6 @@
                 }
             }
 
-            /// An append-only table guarded by a trigger that lets the sync engine
-            /// through: a remote edit of an existing row, from a freshly fetched
-            /// server record, is applied, while a local edit is still refused.
             @Test func `remote edit of an existing row passes a sync-aware append-only trigger`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {

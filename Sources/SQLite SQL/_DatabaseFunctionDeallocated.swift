@@ -1,4 +1,4 @@
-public struct _DatabaseFunctionDeallocated: Swift.Error, CustomStringConvertible, Sendable {
+@frozen public struct _DatabaseFunctionDeallocated: Swift.Error, CustomStringConvertible, Sendable {
     let message: String
     public init(_ message: String) {
         self.message = message

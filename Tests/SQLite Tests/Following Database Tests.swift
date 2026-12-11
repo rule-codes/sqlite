@@ -4,9 +4,6 @@ import SQL_Macros
 import SQLite
 import Testing
 
-// SQLite's database through `FollowingDatabase` alone, as a store written for any engine that follows a read sees it.
-
-/// What a listener has handled, on the actor that listens.
 @MainActor
 private final class Handled {
     var values: [Int] = []
@@ -60,7 +57,6 @@ extension `Following Tests`.Integration {
                 signal.yield()
             }
         }
-        // The listener has taken its first answer before the first write.
         for await _ in first { break }
         let written = Array(1...200)
         for number in written {

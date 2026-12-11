@@ -1111,7 +1111,6 @@
                 .execute(db)
             }
 
-            /// What a migration's failure says, as a person reads it.
             private func describe(_ error: any Swift.Error) -> String {
                 if case .migration(let failure)? = error as? SQLite.Sync.Engine.Error { return failure.description }
                 return String(describing: error)
@@ -1128,7 +1127,6 @@
                 repeat (each T).PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
                 repeat (each T).TableColumns.PrimaryColumn: SQL.Columns.Expression
             {
-                // What the migration throws comes out as it was thrown.
                 try await database.write(transaction: .omitted) { db in
                     try #sql("PRAGMA foreign_keys = OFF").execute(db)
                     try db.transaction {

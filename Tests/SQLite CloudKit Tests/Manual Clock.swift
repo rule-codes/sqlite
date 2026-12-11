@@ -82,9 +82,6 @@
             }
         }
 
-        /// Advances the clock and waits until something sleeps on it again. A loop that sleeps, works and sleeps again,
-        /// as the sync engine's preview timer does, has then finished the work this advance released, so what it wrote
-        /// can be asserted without racing it (coenttb/work#202).
         func cycle(by duration: Duration) async {
             let sleeps = state.withLock { $0.sleeps }
             await advance(by: duration)

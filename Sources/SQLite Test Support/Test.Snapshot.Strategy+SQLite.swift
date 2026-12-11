@@ -5,8 +5,6 @@ public import SQLite
 public import Test
 
 extension Test::Test.Snapshot.Strategy where Format == Swift.String {
-    /// The rows the statement returns when read from `database`, drawn as SQL Test Support's `.rows` draws them,
-    /// with `drawing` first.
     @_disfavoredOverload
     public static func rows<each V: SQL.Query.Representable>(
         in database: SQLite.Database,
@@ -24,8 +22,6 @@ extension Test::Test.Snapshot.Strategy where Format == Swift.String {
         )
     }
 
-    /// The rows the statement returns when run in a write on the writer's connection of `database`, which also sees
-    /// what is attached to that connection alone. Followed reads are not told of what the statement changes.
     @_disfavoredOverload
     public static func rows<each V: SQL.Query.Representable>(
         writing database: SQLite.Database,
@@ -48,7 +44,6 @@ extension Test::Test.Snapshot.Strategy where Format == Swift.String {
         )
     }
 
-    /// Every column of the selected tables, read from `database`.
     public static func rows<each J: SQL::SQL.Table>(
         in database: SQLite.Database,
         drawing: @escaping (Any) -> Swift.String? = { _ in nil }
@@ -65,7 +60,6 @@ extension Test::Test.Snapshot.Strategy where Format == Swift.String {
         )
     }
 
-    /// Every column of the selected tables, read in a write on the writer's connection of `database`.
     public static func rows<each J: SQL::SQL.Table>(
         writing database: SQLite.Database,
         drawing: @escaping (Any) -> Swift.String? = { _ in nil }

@@ -4,8 +4,6 @@ public import SQLite_SQL
 internal import SQLite_Shims
 
 extension SQLite.Connection {
-    /// Adds `collation` to this connection. Call it from ``SQLite/Configuration/prepare(_:)`` to have it on
-    /// every connection.
     public func add(collation: some SQLite_SQL::SQLite.Collation) {
         core.add(collation: collation)
     }
@@ -61,8 +59,7 @@ extension SQL.Collation where Self == SQLite.Canonical {
 }
 
 extension SQLite {
-    /// The collation that orders text by its Unicode canonical equivalence: `canonical` in SQL.
-    nonisolated public struct Canonical: SQLite_SQL::SQLite.Collation, Sendable {
+    @frozen nonisolated public struct Canonical: SQLite_SQL::SQLite.Collation, Sendable {
         public init() {}
     }
 }

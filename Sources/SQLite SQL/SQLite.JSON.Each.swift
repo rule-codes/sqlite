@@ -232,6 +232,7 @@ extension SQL.Query.Expression where QueryValue: _AnyJSONRepresentable {
 }
 
 extension SQLite.JSON {
+    @frozen
     public struct Each<
         Key: SQL.Query.Representable & SQL.Query.Bindable,
         Value: SQL.Query.Representable & SQL.Query.Bindable

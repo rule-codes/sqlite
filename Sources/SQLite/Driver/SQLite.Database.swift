@@ -4,40 +4,23 @@ public import SQLite_SQL
 internal import SQLite_Shims
 
 extension SQLite {
-    /// A SQLite database: one file, or one in memory, and the connections that read and write it.
-    ///
-    /// A database with a file is in WAL mode. Its writes run one at a time on the writer, an actor on a thread of its
-    /// own, each in a transaction. Its reads run on reader actors, each on a thread of its own, and do not wait for a
-    /// write. A database in memory has one connection, the writer's, and its reads take their turn on it.
-    ///
-    /// A body is lent the connection: it cannot keep it. A body is `sending` and so is its result, so neither has to be
-    /// Sendable; a body returns values it made, not ones it captured.
-    public struct Database: ISO.`9075`.Database, Sendable {
+    @frozen public struct Database: ISO.`9075`.Database, Sendable {
         let writer: SQLite.Worker
 
-        /// The reader actors of a database with a file; `nil` for a database in memory.
         let readers: SQLite.Readers?
 
-        /// The connection a synchronous read runs on, on the caller's thread: one of its own for a database with a
-        /// file, the writer's for a database in memory.
         let direct: SQLite.Connection.Slot
 
-        /// Holds the `-shm` file of a read-only database that had none: only a connection that can write creates it.
         let holder: SQLite.Connection.Slot?
 
-        /// The worker that copies the write-ahead log back beside the writer, on a connection of its own; `nil`
-        /// unless the configuration asks for ``SQLite/Configuration/Checkpoint/concurrent(pages:limit:)``.
         let checkpointer: SQLite.Worker?
 
-        /// The followed reads of this database.
         let hub: SQLite.Hub
 
         // swift-linter:disable:next raw concept
         // REASON: SQLite's name of the database location: a file path, or :memory: for a database with no file, which File.Path does not describe.
-        /// The path of the database file; for a database in memory, `:memory:`.
         public let path: String
 
-        /// A new, empty database in memory, gone when the last copy of this value is.
         public init(configuration: SQLite.Configuration = SQLite.Configuration()) throws(SQLite.Error) {
             let slot = try SQLite.Connection.Slot(
                 path: ":memory:",
@@ -54,16 +37,6 @@ extension SQLite {
             self.path = ":memory:"
         }
 
-        /// The database at `path`, created when there is none, in WAL mode. A read-only database is never created:
-        /// with none at `path` this throws ``SQLite/Error/Code/cannotOpen``. One with no `-shm` file beside it, such
-        /// as a copied or restored one, gets that file for as long as the database stays open, which takes write
-        /// access to its folder.
-        ///
-        /// `:memory:` is SQLite's name for a database in memory: each connection that opened it by path would get an
-        /// empty database of its own, so that path gives the one database in memory that every read and write shares.
-        /// The connection that copies the write-ahead log back is in WAL mode as the writer's: its first read tells it
-        /// that the database has a write-ahead log, without which its checkpoint does nothing, and it does not keep the
-        /// log's files when it is the last to close.
         public init(
             path: Path::Path,
             configuration: SQLite.Configuration = SQLite.Configuration()
@@ -131,8 +104,6 @@ extension SQLite.Database {
         try await reading(body)
     }
 
-    /// The asynchronous read for a body that throws the database's error. Declared here, beside the synchronous
-    /// ``read(_:)-(_)``, so that asynchronous code gets this one and does not block its thread.
     nonisolated(nonsending) public func read<Value>(
         _ body: sending (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> sending Value
     ) async throws(ISO.`9075`.Error) -> sending Value {
@@ -175,11 +146,6 @@ extension SQLite.Database {
 }
 
 extension SQLite.Database {
-    /// Runs `body` on the writer in `scope`. With followed reads, the writer publishes their new answers after the
-    /// commit, and this returns when each listener has run its loop body for them.
-    ///
-    /// Whether there is a followed read is decided on the writer, at the commit: a read that registered just before
-    /// this write, on the writer, then gets this write's answer.
     nonisolated(nonsending) func publishing<Value, Thrown: Swift.Error>(
         _ scope: SQLite.Connection.Slot.Scope,
         _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
@@ -193,12 +159,6 @@ extension SQLite.Database {
 
 extension SQLite.Database {
     // swift-format-ignore
-    /// The asynchronous read for a body that throws any error.
-    ///
-    /// A body with an untyped `throws` has its error thrown as it threw it, not wrapped in `ISO.9075.Failure.body`,
-    /// and an error of the database is thrown as its `ISO.9075.Error`: so `catch let error as Mine` matches what the
-    /// body threw. The same holds for the other overloads of this extension. A body with a typed `throws` gets the
-    /// overloads whose error says which of the two it was.
     @_disfavoredOverload
     nonisolated(nonsending) public func read<Value>(
         // swift-linter:disable:next untyped throws
@@ -266,7 +226,6 @@ extension SQLite.Database {
     }
 
     // swift-format-ignore
-    /// The synchronous ``read(_:)-(_)`` for a body that throws any error.
     @_disfavoredOverload
     public func read<Value>(
         // swift-linter:disable:next untyped throws
@@ -284,8 +243,6 @@ extension SQLite.Database {
 }
 
 extension ISO.`9075`.Failure {
-    /// The error as the body threw it, or the database's. A body that ran a scope of its own and let that scope's
-    /// failure pass throws what that scope's body threw.
     var thrown: any Swift.Error {
         switch self {
         case .database(let error): error
@@ -295,9 +252,6 @@ extension ISO.`9075`.Failure {
 }
 
 extension SQLite.Database {
-    /// Runs `body` on the writer, in a transaction of its own when `transaction` is ``Transaction/opened``. With
-    /// ``Transaction/omitted`` what it executes commits statement by statement, unless it opens a transaction itself
-    /// with ``SQLite/Connection/transaction(_:)``.
     @_disfavoredOverload
     nonisolated(nonsending) public func write<Value, Thrown: Swift.Error>(
         transaction: SQLite.Database.Transaction,
@@ -317,11 +271,6 @@ extension SQLite.Database {
         }
     }
 
-    /// Reads on the caller's thread, for code with no asynchronous context. The read waits behind a lock for the
-    /// connection it runs on: for another synchronous read, and on a database in memory for a write too. Its body is
-    /// `sending`, as an asynchronous read's is.
-    ///
-    /// Do not call it from the body of a read or write of the same database in memory: it would wait for itself.
     @_disfavoredOverload
     public func read<Value, Thrown: Swift.Error>(
         _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
@@ -339,30 +288,20 @@ extension SQLite.Database {
         }
     }
 
-    /// Runs `body` in a write transaction on the writer's connection, on the caller's thread: it waits behind a lock
-    /// for a write that is running, and it sees what is attached to that connection alone. The followed reads of
-    /// the database are not told of what it changes. For test support, whose snapshots are synchronous.
-    ///
-    /// Do not call it from the body of a read or write of the same database: it would wait for itself.
     package func write<Value, Thrown: Swift.Error>(
         onCaller body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
     ) throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
         try writer.slot.run(.write, body)
     }
 
-    /// Returns when no copy of the write-ahead log that an earlier write started is running. For tests.
     package nonisolated(nonsending) func settled() async {
         await writer.settled()
     }
 
-    /// Copies every page of this database into `destination`, replacing what it held. Runs on `destination`'s writer.
     nonisolated(nonsending) public func backup(to destination: SQLite.Database) async throws(SQLite.Error) {
         try await destination.writer.restore(from: direct)
     }
 
-    /// Closes the database's connections, after the reads and writes that are running. A read or write after this
-    /// throws a diagnostic with code ``SQLite/Error/Code/misuse``. Every copy of this value is closed with it. Closing
-    /// twice does nothing.
     public func close() {
         readers?.close()
         direct.close()

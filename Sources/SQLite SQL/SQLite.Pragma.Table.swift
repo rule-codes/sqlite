@@ -1,4 +1,3 @@
 extension SQLite.Pragma {
-    /// Pragmas that inspect table definitions.
-    public enum Table {}
+    @frozen public enum Table {}
 }

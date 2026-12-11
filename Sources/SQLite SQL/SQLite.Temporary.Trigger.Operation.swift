@@ -3,7 +3,7 @@ public import SQL
 public import Time
 
 extension SQLite.Temporary.Trigger {
-    public struct Operation: Sendable, SQL.Query.Expression {
+    @frozen public struct Operation: Sendable, SQL.Query.Expression {
         private let kind: Kind
         private let when: ISO.`9075`.Fragment?
 
@@ -25,12 +25,6 @@ extension SQLite.Temporary.Trigger.Operation {
 
     public typealias Old = SQL.Aliased<On, SQLite.Temporary.Trigger<On>._Old>.TableColumns
     public typealias New = SQL.Aliased<On, SQLite.Temporary.Trigger<On>._New>.TableColumns
-
-    fileprivate enum Kind {
-        case insert(operations: [ISO.`9075`.Fragment])
-        case update(operations: [ISO.`9075`.Fragment], columnNames: [String])
-        case delete(operations: [ISO.`9075`.Fragment])
-    }
 
     public static func insert(
         @SQL.Query.Builder<_StatementClause>

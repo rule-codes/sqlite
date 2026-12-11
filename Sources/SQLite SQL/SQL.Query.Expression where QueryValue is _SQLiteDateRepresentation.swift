@@ -23,7 +23,6 @@ extension SQL.Query.Expression where QueryValue: _SQLiteDateRepresentation {
 
     public var weekday: some SQL.Query.Expression<Int> { component("%w") }
 
-    /// The day's number within its month (1–31) or year (1–366).
     public func day(of period: SQLite.Period) -> some SQL.Query.Expression<Int> {
         let format: ISO.`9075`.Fragment =
             switch period {

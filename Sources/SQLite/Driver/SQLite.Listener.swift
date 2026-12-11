@@ -3,7 +3,6 @@ internal import SQL
 internal import SQLite_SQL
 
 extension SQLite {
-    /// The actor the stream of ``SQLite/Database/commits(to:)`` listens on.
     actor Listener {}
 }
 

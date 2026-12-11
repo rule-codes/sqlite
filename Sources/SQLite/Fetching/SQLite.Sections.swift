@@ -1,13 +1,10 @@
 import SQLite_SQL
 
 extension SQLite {
-    /// The rows of a statement in sections: each ``Section`` holds the rows of one name.
-    public struct Sections<Element, SectionName: Hashable> {
+    @frozen public struct Sections<Element, SectionName: Hashable> {
         private(set) var elements: [Element]
 
-        /// The sections' names, in the order each first appears in the rows.
         public private(set) var names: [SectionName]
-        /// The indices of each section's elements, in the order of `names`.
         private var elementIndices: [ElementIndices]
         private var sectionIndexByName: [SectionName: Int]
 
@@ -25,8 +22,6 @@ extension SQLite {
             sectionIndexByName = elements.isEmpty ? [:] : [sectionName: 0]
         }
 
-        /// The rows of a sectioned statement, each with the name of its section: a section is every row of one name,
-        /// in the rows' order, and the sections are in the order their names first appear.
         init(sectioned rows: some Swift.Sequence<(Element, SectionName)>) {
             self.init()
             var elements: [Element] = []
@@ -62,7 +57,6 @@ extension SQLite.Sections {
 }
 
 extension SQLite.Sections: RandomAccessCollection {
-    /// A section's position: its place among the sections, from zero.
     public typealias Index = Int
 
     public var startIndex: Index { 0 }

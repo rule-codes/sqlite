@@ -6,9 +6,6 @@
         import Synchronization
 
         extension SQLite.Sync.Engine {
-            /// Sends the pending changes each time the app resigns active, in the background time iOS grants it.
-            ///
-            /// The engine stops observing when it is released. A second call replaces the first observation.
             public func send(onResignActive center: NotificationCenter = .default) {
                 let observation = Task { @MainActor [weak self] in
                     for await _ in center.notifications(named: UIApplication.willResignActiveNotification) {

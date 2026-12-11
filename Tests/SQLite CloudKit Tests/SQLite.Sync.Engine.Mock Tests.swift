@@ -8,7 +8,6 @@
     @_spi(Testing) import SQLite_CloudKit_Test_Support
     import Testing
 
-    /// Several devices on one ``SQLite/SQLite.Sync.Engine/Mock``: what each one writes, and deletes, reaches every other.
     extension SQLite.Sync.Engine.Mock {
         @Suite(.timeLimit(.minutes(5))) struct Devices {
             @Table("notes") struct Note: Equatable {

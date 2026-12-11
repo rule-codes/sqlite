@@ -3,10 +3,7 @@ internal import SQLite_SQL
 internal import Synchronization
 
 extension SQLite {
-    /// The followed reads of one database. After each commit the writer reads every followed read again, on its own
-    /// connection and so in commit order, and publishes the answers that changed. The write then waits until each
-    /// listener has run its loop body for the answer, by a handshake on the listener's actor
-    /// (rule-codes/sqlite#25).
+    @usableFromInline
     final class Hub: Sendable {
         private let state = Mutex(State())
     }
@@ -23,11 +20,6 @@ extension SQLite.Hub {
         state.withLock { state in state.followers.removeAll { $0 === follower } }
     }
 
-    /// Called by the writer, with its connection, after a commit.
-    ///
-    /// A scope whose statements could write nothing left every answer as it was. A follower that reads none of the
-    /// tables that were written keeps its answer and is not read. A followed read only reads: the writer's connection
-    /// refuses a write for as long as they run.
     func publish(on core: SQLite.Connection.Core, into receipt: Receipt) {
         let written = core.footprint.writes
         guard !written.isEmpty else { return }
@@ -46,18 +38,6 @@ extension SQLite.Hub {
         core.guarded = false
     }
 
-    /// Called by `write` after its commit, on the caller's isolation.
-    ///
-    /// A write from anywhere but a listener's loop body returns when every listener has run its body for the answer
-    /// the commit left, up to the body's first suspension. A write from inside a listener's loop body delivers to
-    /// every listener and does not wait: two listeners that write in reaction to each other would wait for each other.
-    ///
-    /// Listeners that waited for an answer are served one after another on each actor, in the order they registered,
-    /// and the actors together: each body runs up to its first suspension before the next listener on its actor gets
-    /// the answer. A listener that was busy is waited for beside them, so that it holds back the write and no
-    /// listener. So the settlements form one line per actor, in registration order, and one line for each busy
-    /// listener. Each line starts at once, so that a line on the caller's actor makes no detour over the global
-    /// executor.
     nonisolated(nonsending) func settle(_ receipt: Receipt) async {
         let settlements = receipt.take()
         guard !settlements.isEmpty else { return }
@@ -94,9 +74,6 @@ extension SQLite.Hub {
         }
     }
 
-    /// The identity of the current task, to know a write that a listener's loop body makes. An address: it is an
-    /// identity only while that task lives, and a listener's task lives while its loop runs. A body that writes from
-    /// a child task is another task, and is not seen as the listener.
     static func currentTask() -> UInt {
         unsafe withUnsafeCurrentTask { task in unsafe task.map { unsafe unsafeBitCast($0, to: UInt.self) } ?? 0 }
     }

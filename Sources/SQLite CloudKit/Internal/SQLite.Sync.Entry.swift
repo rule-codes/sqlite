@@ -4,7 +4,6 @@
         package import SQLite_SQL
 
         extension SQLite.Sync {
-            /// The table of `Base` in the engine's list of tables.
             package struct Entry<
                 Base: SQL.Keyed.Table & _SendableMetatype
             >: SQLite.Sync.Table

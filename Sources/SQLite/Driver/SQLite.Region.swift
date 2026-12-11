@@ -1,10 +1,7 @@
 extension SQLite {
-    /// Tables, by name: the ones a statement reads, or the ones it writes. The database a table is in is not part of
-    /// its name here, so two tables with one name in two attached databases count as one.
     struct Region: Sendable {
         var tables: Set<String> = []
 
-        /// What has no table to name: a change to the schema, a pragma that sets a value, an attached database.
         var everything = false
     }
 }

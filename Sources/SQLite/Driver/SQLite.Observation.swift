@@ -3,13 +3,7 @@ public import SQL
 public import SQLite_SQL
 
 extension SQLite {
-    /// The answers a read gives over time: the answer when ``SQLite/Database/observe(isolation:_:)`` returned, then
-    /// each answer a later committed write changes, in commit order. A write that leaves the answer equal yields
-    /// nothing. A listener that is behind gets the latest answer, not each one in between.
-    ///
-    /// A sequence for one listener, on the actor that asked for it: it is not Sendable. The observation ends when the
-    /// iterating task is cancelled, or when the sequence and its iterators are gone.
-    public struct Observation<Value: Sendable>: AsyncSequence {
+    @frozen public struct Observation<Value: Sendable>: AsyncSequence {
         let token: Token
     }
 }
@@ -22,15 +16,6 @@ extension SQLite.Observation {
 }
 
 extension SQLite.Database {
-    /// Follows the answer `body` reads: returns once the current answer is in, as the sequence's first element, or
-    /// throws the error reading it gave.
-    ///
-    /// Every write committed after `observe` returns is observed. A ``write(_:)`` returns when each listener has run
-    /// its loop body for the answer the write left, up to the body's first suspension; so after `await write`, what
-    /// the listeners show is what was written. A write made from inside a listener's loop body does not wait for the
-    /// listeners. A listener is on an actor: a caller on none does not compile.
-    ///
-    /// `body` runs again on the writer after every commit, and must only read.
     public func observe<Value: Equatable & Sendable>(
         isolation: isolated any Actor = #isolation,
         _ body: @escaping @Sendable (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Value
@@ -38,8 +23,6 @@ extension SQLite.Database {
         try await follow(isolation: isolation, same: { $0 == $1 }, body)
     }
 
-    /// ``observe(isolation:_:)`` for answers that are not compared: `same` is `nil`, and every commit yields. The
-    /// first answer is read and the read registered on the writer, so no commit falls between the two.
     func follow<Value: Sendable>(
         isolation: isolated any Actor = #isolation,
         same: (@Sendable (Value, Value) -> Bool)?,
@@ -70,8 +53,6 @@ extension SQLite.Database {
 }
 
 extension SQLite.Database {
-    /// Follows `body` for a listener that takes the first answer itself: returns the answer at registration, and a
-    /// sequence of the answers after it. The listener's value is then in before its loop has run.
     func following<Value: Sendable>(
         isolation: isolated any Actor = #isolation,
         same: (@Sendable (Value, Value) -> Bool)?,
@@ -91,10 +72,6 @@ extension SQLite.Database {
         return (registered.first, SQLite.Observation(token: SQLite.Observation.Token(registered.subscription, hub: hub)))
     }
 
-    /// ``following(isolation:same:_:)`` for code with no asynchronous context, for a listener on `listener`. It runs
-    /// on the writer's connection, on the caller's thread, and waits behind a lock for a write that is running.
-    ///
-    /// Do not call it from the body of a read or write of the same database: it would wait for itself.
     func following<Value: Sendable>(
         on listener: some Actor,
         same: (@Sendable (Value, Value) -> Bool)?,
@@ -115,13 +92,6 @@ extension SQLite.Database {
 }
 
 extension SQLite.Database {
-    /// An element after each committed write that could change one of `tables`, or any table or the schema when
-    /// `tables` is `nil`: for a caller on no actor that derives something from the tables itself. A table that a
-    /// trigger or a foreign key action writes counts, and so does a write that changes no row. Writes that commit
-    /// before the last element is taken fold into one. With no table named, there is no element.
-    ///
-    /// Every write committed after `commits` returns is in it. The stream ends when its task is cancelled or it is
-    /// let go.
     public func commits(to tables: [String]? = nil) -> AsyncStream<Void> {
         if let tables, tables.isEmpty { return AsyncStream { $0.finish() } }
         let listener = SQLite.Listener()
@@ -144,9 +114,6 @@ extension SQLite.Database {
 }
 
 extension SQLite.Database: SQL.Follow.Database {
-    /// A followed read for the engine. The registration lasts as long as the sequence that holds the returned closure,
-    /// which is not Sendable. The closure is the engine's own `next`, called in the task that iterates and on its
-    /// actor: the hub knows the listener by both.
     public func follow<Value: Equatable & Sendable>(
         on isolation: isolated any Actor,
         _ body: @escaping @Sendable (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Value
@@ -159,7 +126,6 @@ extension SQLite.Database: SQL.Follow.Database {
 }
 
 extension SQLite.Connection {
-    /// Runs a followed read's `body` on this connection, and gives its answer and the tables it took it from.
     func measure<Value>(
         _ body: (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Value
     ) throws(ISO.`9075`.Error) -> (value: Value, region: SQLite.Region) {

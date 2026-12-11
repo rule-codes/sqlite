@@ -4,19 +4,12 @@ public import SQLite_SQL
 internal import SQLite_Shims
 
 extension SQLite.Connection {
-    /// The row a connection lends to `decode`, while its statement is on that row.
-    ///
-    /// It reads SQLite's own memory: a value is read when it is asked for, and ``bytes(at:)`` and ``text(at:)`` give
-    /// a blob and a text where SQLite holds them, with no copy. It is not escapable, so `decode` cannot return it,
-    /// store it or capture it, and neither can a span leave: the statement steps on when `decode` returns. To keep
-    /// a row, copy it: ``SQLite/Row/init(_:)``.
     @safe
-    public struct Row: ISO.`9075`.Row, ~Escapable {
+    @frozen public struct Row: ISO.`9075`.Row, ~Escapable {
         public let columns: [String]
         private let statement: OpaquePointer
         private let count: Int32
 
-        /// The row `statement` is on. The row depends on the connection that steps the statement.
         @unsafe
         @_lifetime(borrow core)
         init(_ core: borrowing SQLite.Connection.Core, statement: OpaquePointer, columns: [String]) {
@@ -35,13 +28,10 @@ extension SQLite.Connection.Row {
         unsafe SQLite.Connection.Core.value(statement, try column(index))
     }
 
-    /// A copy of every value, in column order.
     var values: [ISO.`9075`.Value] {
         (0..<count).map { unsafe SQLite.Connection.Core.value(statement, $0) }
     }
 
-    /// The bytes of the blob in column `index`, in SQLite's memory; `nil` for NULL. A column that holds anything but
-    /// a blob throws: SQLite would convert it, and a conversion moves the bytes that an earlier span reads.
     @_lifetime(borrow self)
     public func bytes(at index: Int) throws(ISO.`9075`.Error) -> Span<Byte>? {
         let column = try column(index)
@@ -60,8 +50,6 @@ extension SQLite.Connection.Row {
         }
     }
 
-    /// The text in column `index`, in SQLite's memory; `nil` for NULL. A column that holds anything but text, or
-    /// text that is not UTF-8, throws.
     @_lifetime(borrow self)
     public func text(at index: Int) throws(ISO.`9075`.Error) -> UTF8Span? {
         let column = try column(index)

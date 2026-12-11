@@ -6,7 +6,6 @@
         package import SQLite_SQL
 
         extension SQLite.Sync {
-            /// A change that waits to be sent, kept between launches.
             @Table("swiftsqlite_icloud_pendingRecordZoneChanges")
             package struct Change {
                 @Column(as: SQLite.Sync.Change.Representation.self)

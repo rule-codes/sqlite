@@ -1,4 +1,3 @@
 extension SQLite.Pragma {
-    /// Pragmas about foreign keys.
-    public enum Foreign {}
+    @frozen public enum Foreign {}
 }

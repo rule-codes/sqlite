@@ -38,8 +38,6 @@ private struct Attachment {
         }
         let elapsed = clock.now - start
         #expect(fetched == [payload])
-        // A per-byte conversion took tens of seconds for this size in a debug
-        // build; the bulk path takes a small fraction of a second.
         #expect(elapsed < .seconds(3))
     }
 }

@@ -4,14 +4,6 @@
     public import Observation
 
     extension SQLite.Observed {
-        /// The value of a request, kept up to date: the value when the store started, then the value each later write
-        /// leaves.
-        ///
-        /// When a write returns, every store that follows the database holds what was written: the write waits for the
-        /// store's loop on the main actor. A request whose value is `Equatable` changes the store only when its value does.
-        ///
-        /// It is observed by hand, not with `@Observable`: inside `SQLite` the macro's `Observation.ObservationRegistrar`
-        /// would name ``SQLite/Observation``.
         @MainActor
         public final class Store<Value: Sendable>: Observable {
             private let registrar = ObservationRegistrar()
@@ -19,10 +11,8 @@
             private var storedFailure: ISO.`9075`.Error?
             private var storedIsLoading = false
 
-            /// The loop over the followed read. It is the only task that asks the read for its next answer.
             private var following: Task<Void, Never>?
 
-            /// Counts the starts, so that a start that was replaced while it waited knows it.
             private var generation = 0
 
             public init(value: Value) {
@@ -46,8 +36,6 @@
     }
 
     extension SQLite.Observed.Store {
-        /// One fetch of the request: its value, or the error reading it gave. A read that fails is an answer, so the
-        /// store keeps following after it.
         typealias Answer = Result<Value, ISO.`9075`.Error>
 
         public private(set) var value: Value {
@@ -60,7 +48,6 @@
             }
         }
 
-        /// The error the last fetch gave; `nil` once a fetch gives a value.
         public private(set) var failure: ISO.`9075`.Error? {
             get {
                 registrar.access(self, keyPath: \.failure)
@@ -81,10 +68,6 @@
             }
         }
 
-        /// Replaces the value with the request's and follows it, as sqlite-data's `load`: returns once the first value
-        /// is in, or throws its error; the observation lasts until ``cancel()`` or the returned subscription is cancelled.
-        /// A start made while this one waits for its first value replaces it: this one then throws the diagnostic of a
-        /// cancelled read, whose state is `operationCanceled`.
         @discardableResult
         public func load(
             _ request: some SQLite.Request<Value>,
@@ -108,8 +91,6 @@
             return SQLite.Observed.Subscription(store: self)
         }
 
-        /// Starts following the request with its first value in on return, as the property wrappers do. The first
-        /// value is read on the writer, on the caller's thread: it waits for a write that is running.
         func start(
             _ request: some SQLite.Request<Value>,
             database: SQLite.Database,
@@ -141,7 +122,6 @@
             return generation
         }
 
-        /// Hands each answer to `scheduler` with no suspension between, so the write that waits for it returns after.
         private func follow(_ answers: SQLite.Observation<Answer>, scheduling scheduler: SQLite.Scheduler) {
             following = Task { [weak self] in
                 do throws(ISO.`9075`.Error) {
@@ -181,14 +161,11 @@
             }
         }
 
-        /// Whether two answers are the same, for a value that is `Equatable`; `nil` for one that is not, and then
-        /// every commit is an answer. Two errors are never the same.
         nonisolated static var same: (@Sendable (Answer, Answer) -> Bool)? {
             guard let equatable = Value.self as? any Equatable.Type else { return nil }
             return comparison(equatable)
         }
 
-        /// Compares two answers as `Compared`, which `same` passes as `Value`'s own type.
         nonisolated private static func comparison<Compared: Equatable>(
             _: Compared.Type
         ) -> @Sendable (Answer, Answer) -> Bool {

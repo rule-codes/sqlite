@@ -2,7 +2,7 @@ public import ISO_9075
 public import SQL
 
 extension SQLite.JSONB {
-    public struct Representation<QueryOutput: Codable>: Codable, SQL.Query.Representable {
+    @frozen public struct Representation<QueryOutput: Codable>: Codable, SQL.Query.Representable {
         // swift-linter:disable:next compound identifier
         // REASON: witness of SQL.QueryRepresentable.queryOutput, a requirement the sql package names.
         public var queryOutput: QueryOutput

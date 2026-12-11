@@ -21,7 +21,6 @@ private func set(_ database: SQLite.Database, to value: Int) async throws(ISO.`9
     }
 }
 
-/// What a listener has handled, on the actor that listens.
 @MainActor
 private final class Seen {
     private(set) var values: [Int] = []
@@ -43,14 +42,12 @@ private final class Seen {
         values = []
     }
 
-    /// Returns once what was handled meets `condition`.
     func wait(until condition: ([Int]) -> Bool) async {
         if condition(values) { return }
         for await _ in appended where condition(values) { return }
     }
 }
 
-/// How many times a listener had not handled a write when the write returned, over `writes` writes.
 private func breaks(_ database: SQLite.Database, _ listeners: [Listener], writes: Int) async throws(ISO.`9075`.Error) -> Int {
     var breaks = 0
     for number in 1...writes {
@@ -60,7 +57,6 @@ private func breaks(_ database: SQLite.Database, _ listeners: [Listener], writes
     return breaks
 }
 
-/// How many of `writes` writes the listeners did not handle in the order of `labels`.
 @MainActor
 private func jumbled(_ database: SQLite.Database, _ seen: Seen, labels: [Int], writes: Int) async throws(ISO.`9075`.Error) -> Int {
     var jumbled = 0
@@ -72,7 +68,6 @@ private func jumbled(_ database: SQLite.Database, _ seen: Seen, labels: [Int], w
     return jumbled
 }
 
-/// A listener on an actor of its own.
 private actor Listener {
     var last = -1
     var count = 0
@@ -109,7 +104,6 @@ extension `Observation Tests`.Integration {
         let listening = Task { @MainActor in
             for try await answer in answers { seen.append(answer) }
         }
-        // The listener reads its first answer before the first write: a listener that is behind gets only the latest.
         await seen.wait { !$0.isEmpty }
         let written = Array(1...500)
         for number in written {
@@ -117,7 +111,6 @@ extension `Observation Tests`.Integration {
             #expect(seen.last == number)
         }
         listening.cancel()
-        // 0, the first answer, then each write once, in order.
         #expect(seen.values == [0] + written)
     }
 
@@ -142,7 +135,6 @@ extension `Observation Tests`.Integration {
         let listening = Task { @MainActor in
             for try await answer in answers { seen.append(answer) }
         }
-        // The listener reads its first answer before the first write: a listener that is behind gets only the latest.
         await seen.wait { !$0.isEmpty }
         try await set(database, to: 1)
         try await set(database, to: 1)
@@ -159,7 +151,6 @@ extension `Observation Tests`.Integration {
         let listening = Task { @MainActor in
             for try await answer in answers { seen.append(answer) }
         }
-        // The listener reads its first answer before the first write: a listener that is behind gets only the latest.
         await seen.wait { !$0.isEmpty }
         try await set(database, to: 1)
         _ = try await database.withRollback { connection throws(ISO.`9075`.Error) in
@@ -178,7 +169,6 @@ extension `Observation Tests`.Integration {
         let listening = Task { @MainActor in
             for try await answer in answers {
                 seen.append(answer)
-                // Busy after the first answer: the body suspends until the gate opens.
                 if answer == 0 { for await _ in gate { break } }
             }
         }
@@ -191,7 +181,6 @@ extension `Observation Tests`.Integration {
         // swift-linter:disable:next task sleep
         // REASON: nothing is awaited here; the yields give a write that does not wait for the listener the chance to return.
         for _ in 0..<200 { await Task.yield() }
-        // The first write has not returned: its listener has not read again.
         #expect(seen.values == [0])
         open.yield()
         #expect(try await writing.value == 2)
@@ -219,7 +208,6 @@ extension `Observation Tests`.Integration {
                 }
             },
         ]
-        // The two listeners drive the counter up between them. Nothing stops.
         await first.wait { ($0.last ?? -1) >= 20 }
         await second.wait { ($0.last ?? -1) >= 20 }
         for task in reacting { task.cancel() }
@@ -235,7 +223,6 @@ extension `Observation Tests`.Integration {
         let listening = Task { @MainActor in
             for try await answer in answers {
                 entered.append(answer)
-                // Stays in its body until it is cancelled.
                 for await _ in gate {}
             }
         }
@@ -294,7 +281,6 @@ extension `Observation Tests`.Integration {
         let labels = Array(1...10)
         for label in labels {
             let answers = try await database.observe { connection throws(ISO.`9075`.Error) in try value(connection) }
-            // Runs at once, up to the listener's wait for its second answer.
             listening.append(Task.immediate { @MainActor in for try await _ in answers { seen.append(label) } })
         }
         #expect(seen.values == labels)
@@ -313,7 +299,6 @@ extension `Observation Tests`.Integration {
             Task.immediate { @MainActor in
                 for try await answer in one {
                     first.append(answer)
-                    // Busy after 1, until the later listener has handled 2.
                     if answer == 1 { for await _ in gate { break } }
                 }
             },

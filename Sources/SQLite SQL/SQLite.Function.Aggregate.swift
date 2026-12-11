@@ -2,7 +2,6 @@ public import ISO_9075
 public import SQL
 
 extension SQLite.Function {
-    /// A function that SQL calls once per group, over the values of the group's rows.
     public protocol Aggregate<Input, Output>: SQLite.Function.`Protocol` {
         associatedtype Element = Input
 

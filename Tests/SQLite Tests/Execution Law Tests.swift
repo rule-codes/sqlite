@@ -38,7 +38,6 @@ extension SQLite.Database.Test.Integration {
     }
 }
 
-/// A database that commits what a failing body ran: it runs the body outside of any transaction.
 struct Committing: ISO.`9075`.Database {
     let base: SQLite.Database
 
@@ -64,7 +63,6 @@ struct Committing: ISO.`9075`.Database {
     }
 }
 
-/// A database whose connection loses the last row of every fetch.
 struct Dropping: ISO.`9075`.Database {
     let base: SQLite.Database
 

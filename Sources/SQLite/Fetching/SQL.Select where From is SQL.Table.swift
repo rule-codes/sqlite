@@ -40,7 +40,6 @@ where Key.QueryOutput: Hashable {
     )
 }
 
-/// `statement` ordered by the section first, with the section as its last column.
 func sectionedQuery<Value: SQL.Query.Representable, From: SQL::SQL.Table, each J: SQL::SQL.Table, Key: SQL.Query.Representable>(
     _ statement: SQL.Select<Value, From, (repeat each J)>,
     _ sectioning: SQLite.Sectioning<Key>

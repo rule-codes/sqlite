@@ -4,8 +4,7 @@ internal import SQLite_Shims
 internal import Synchronization
 
 extension SQLite {
-    /// The reader actors of a database with a file. Each opens when a read finds every open one in use, up to the
-    /// configuration's count; after that a read queues on the one with the fewest reads.
+    @usableFromInline
     final class Readers: Sendable {
         private let path: String
         private let configuration: SQLite.Configuration

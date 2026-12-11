@@ -2,9 +2,8 @@ public import SQL
 public import SQLite_SQL
 
 extension SQLite.Sectioning {
-    /// Builds a ``SQLite/Sectioning`` from one expression or ordering term.
     @resultBuilder
-    public enum Builder {}
+    @frozen public enum Builder {}
 }
 
 extension SQLite.Sectioning.Builder {

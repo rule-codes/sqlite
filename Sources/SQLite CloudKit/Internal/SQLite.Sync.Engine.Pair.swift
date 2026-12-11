@@ -3,7 +3,6 @@
         import SQLite_SQL
 
         extension SQLite.Sync.Engine {
-            /// The private and the shared CloudKit engines, once the engine has made them.
             package struct Pair {
                 private let rawValue: (private: any SyncEngineProtocol, shared: any SyncEngineProtocol)?
                 init() {

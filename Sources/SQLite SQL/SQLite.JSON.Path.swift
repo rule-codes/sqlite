@@ -3,7 +3,7 @@ public import SQL
 
 extension SQLite.JSON {
     @dynamicMemberLookup
-    public struct Path<Context, QueryValue> {
+    @frozen public struct Path<Context, QueryValue> {
         var components: [String] = []
         var caseName: String?
     }

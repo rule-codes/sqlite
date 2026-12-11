@@ -3,7 +3,6 @@ internal import SQL
 internal import SQLite_SQL
 
 extension SQLite.Observation {
-    /// The registration of one followed read: it ends when this is gone.
     final class Lease: Sendable {
         let subscription: SQLite.Subscription<Value>
         let hub: SQLite.Hub

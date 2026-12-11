@@ -3,8 +3,7 @@
         public import SQLite_SQL
 
         extension SQLite.Sync.Engine.Error {
-            /// Why a record could not be shared or unshared.
-            public struct Sharing: Sendable {
+            @frozen public struct Sharing: Sendable {
                 public var table: String?
                 public var primaryKey: String?
                 public let reason: Reason

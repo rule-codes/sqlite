@@ -10,8 +10,6 @@
     @_spi(Testing) import SQLite_CloudKit_Test_Support
     import Testing
 
-    /// Raises the limit of open files, once. Every test opens a user database and a metadatabase, and the tests run
-    /// at once: on the iOS simulator, where each takes seconds, they pass the default limit of 256 together.
     private let raisedOpenFileLimit: Void = {
         var limit = rlimit()
         guard unsafe getrlimit(RLIMIT_NOFILE, &limit) == 0 else { return }

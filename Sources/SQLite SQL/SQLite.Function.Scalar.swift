@@ -2,7 +2,6 @@ public import ISO_9075
 public import SQL
 
 extension SQLite.Function {
-    /// A function that SQL calls once per row.
     public protocol Scalar<Input, Output>: SQLite.Function.`Protocol` {
         // swift-linter:disable:next untyped throws
         // REASON: the requirement is witnessed by @DatabaseFunction code that calls the user's function, which may throw any error; SQLite reports it as text.

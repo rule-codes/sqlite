@@ -6,8 +6,6 @@ public import SQLite_SQL
 internal import SQLite_Shims
 
 extension SQLite.Connection {
-    /// Adds `function` to this connection, for every statement it executes after. Call it from
-    /// ``SQLite/Configuration/prepare(_:)`` to have it on every connection.
     public func add(function: some SQLite_SQL::SQLite.Function.Scalar) {
         core.add(function: function)
     }
@@ -122,8 +120,6 @@ private final class ScalarDatabaseFunctionDefinition {
 }
 
 extension ScalarDatabaseFunctionDefinition {
-    /// The function's value for the arguments `decoder` holds. The function throws any error: it is the failure of
-    /// the value, as SQLite reports it.
     func invoke() throws(ISO.`9075`.Value.Failure) -> ISO.`9075`.Value {
         do {
             return try function.invoke(&decoder)
@@ -259,8 +255,6 @@ extension AggregateDatabaseFunctionIterator {
         }
     }
 
-    /// The function's value for the elements its steps gave. The function throws any error: it is the failure of
-    /// the value, as SQLite reports it.
     private func invoke() throws(ISO.`9075`.Value.Failure) -> ISO.`9075`.Value {
         do {
             return try body.invoke(elements)
@@ -269,7 +263,6 @@ extension AggregateDatabaseFunctionIterator {
         }
     }
 
-    /// One step's element. The function throws any error: it is the failure of the step, as SQLite reports it.
     func step(_ decoder: inout some SQL.Query.Decoder) throws(ISO.`9075`.Value.Failure) {
         do {
             elements.append(try body.step(&decoder))

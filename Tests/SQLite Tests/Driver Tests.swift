@@ -6,14 +6,12 @@ import SQLite
 import SQLite_Test_Support
 import Testing
 
-/// Neither Sendable nor a value: what a body may capture and what it may return.
 private final class Tally {
     var count = 0
 }
 
 private struct Refused: Swift.Error, Equatable {}
 
-/// One of the operations that race a close: a write of a name, a synchronous read or an asynchronous one.
 private enum Race: Sendable {
     case write(String)
     case read
@@ -40,8 +38,6 @@ private func count(_ database: SQLite.Database) async throws(ISO.`9075`.Error) -
 @Suite struct `Driver Tests` {
     @Suite struct Integration {}
 }
-
-// MARK: - Scopes
 
 extension `Driver Tests`.Integration {
     @Test func `a write commits what its body ran, and a read sees it`() async throws {
@@ -138,7 +134,6 @@ extension `Driver Tests`.Integration {
                 }
             }
             #expect(error.flatMap(SQLite.Error.Code.init).map(SQLite.Error.Code.init(primary:)) == .readonly)
-            // The connection writes again afterwards.
             try await database.write { connection throws(ISO.`9075`.Error) in
                 try connection.execute(sql: "INSERT INTO item (name) VALUES ('b')")
             }
@@ -200,8 +195,6 @@ extension `Driver Tests`.Integration {
     }
 }
 
-// MARK: - Threads
-
 extension `Driver Tests`.Integration {
     @Test @MainActor func `a write runs off the caller's thread and returns to the caller's actor`() async throws {
         let database = try await items(in: SQLite.Database(path: Scratch.path()))
@@ -239,7 +232,6 @@ extension `Driver Tests`.Integration {
             }
         }
         for await _ in entered { break }
-        // The write holds its transaction open. The read answers from the last commit.
         #expect(try await count(database) == 0)
         release.signal()
         try await write.value
@@ -297,7 +289,6 @@ extension `Driver Tests`.Integration {
             try await database.write { connection throws(ISO.`9075`.Error) in
                 try connection.execute(sql: "INSERT INTO item (name) VALUES ('undone')")
                 signal.yield()
-                // A statement with no end: only an interrupt stops it.
                 _ = try Int.fetchOne(
                     connection,
                     sql: "WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n) SELECT COUNT(*) FROM n"
@@ -309,7 +300,6 @@ extension `Driver Tests`.Integration {
         let error = await #expect(throws: ISO.`9075`.Error.self) { try await task.value }
         #expect(error.flatMap(SQLite.Error.Code.init) == .interrupt)
         #expect(try await count(database) == 0)
-        // The writer works for the next task.
         try await database.write { connection throws(ISO.`9075`.Error) in
             try connection.execute(sql: "INSERT INTO item (name) VALUES ('next')")
         }
@@ -323,8 +313,6 @@ extension `Driver Tests`.Integration {
         }
     }
 }
-
-// MARK: - Synchronous
 
 extension `Driver Tests`.Integration {
     @Test func `a synchronous read sees committed work, in memory and in a file`() async throws {
@@ -364,13 +352,10 @@ extension `Driver Tests`.Integration {
         do throws(ISO.`9075`.Error) { return try reading(database, sql) } catch { return nil }
     }
 
-    /// A synchronous read, from a function that is not asynchronous: in one that is, `read` is the asynchronous read.
     static func reading(_ database: SQLite.Database, _ sql: String) throws(ISO.`9075`.Error) -> Int? {
         try database.read { connection throws(ISO.`9075`.Error) in try Int.fetchOne(connection, sql: sql) }
     }
 }
-
-// MARK: - Statements
 
 extension `Driver Tests`.Integration {
     @Test func `rows that are kept beyond their decode call each keep their own values`() async throws {
@@ -412,7 +397,6 @@ extension `Driver Tests`.Integration {
             try connection.execute(script: "CREATE TABLE cell (number INTEGER, word TEXT, bytes BLOB); INSERT INTO cell VALUES (7, 'seven', x'07')")
             return try connection.fetchAll("SELECT number, word, bytes FROM cell") { row throws(ISO.`9075`.Error) in
                 var seen: [String] = []
-                // Each column is asked in every way, in turn: a refusal converts nothing, so every answer stays.
                 for index in 0..<3 {
                     let before = try row.value(at: index)
                     do throws(ISO.`9075`.Error) {
@@ -511,8 +495,6 @@ extension `Driver Tests`.Integration {
     }
 }
 
-// MARK: - Failures
-
 extension `Driver Tests`.Integration {
     @Test func `a constraint violation is a diagnostic with SQLite's extended code`() async throws {
         let database = try await items(in: SQLite.Database())
@@ -566,8 +548,6 @@ extension `Driver Tests`.Integration {
         #expect(error.flatMap(SQLite.Error.Code.init).map(SQLite.Error.Code.init(primary:)) == .readonly)
     }
 }
-
-// MARK: - Closing
 
 extension `Driver Tests`.Integration {
     static func closed(file: Bool) async throws -> SQLite.Database {
@@ -658,8 +638,6 @@ extension `Driver Tests`.Integration {
     }
 }
 
-// MARK: - Copies
-
 extension `Driver Tests`.Integration {
     @Test func `a backup copies every row into the destination, replacing what it held`() async throws {
         for (source, destination) in [
@@ -690,7 +668,6 @@ extension `Driver Tests`.Integration {
     }
 }
 
-/// Returns once the current task is cancelled.
 private func untilCancelled() async {
     let (cancellation, cancel) = AsyncStream<Void>.makeStream()
     await withTaskCancellationHandler {

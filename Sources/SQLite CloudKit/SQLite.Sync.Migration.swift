@@ -8,12 +8,10 @@
         public import SQLite_SQL
 
         extension SQLite.Sync {
-            /// What a migration of tables to synchronizable primary keys keeps, and how it fails.
-            public enum Migration {}
+            @frozen public enum Migration {}
         }
 
         extension SQLite.Sync.Migration {
-            /// Migrates `tables` from integer primary keys to UUIDs, made by `uuid`, in the caller's transaction.
             public static func run<each T: SQL.Keyed.Table>(
                 _ db: borrowing SQLite.Connection,
                 primaryKeys tables: repeat (each T).Type,
@@ -36,8 +34,6 @@
                 )
             }
 
-            /// Migrates `tables` from integer primary keys to UUIDs, made by SQLite's `uuid()`, in the caller's
-            /// transaction.
             public static func run<each T: SQL.Keyed.Table>(
                 _ db: borrowing SQLite.Connection,
                 primaryKeys tables: repeat (each T).Type,

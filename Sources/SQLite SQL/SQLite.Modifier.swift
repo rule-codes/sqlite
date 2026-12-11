@@ -3,10 +3,15 @@ import SQL
 import Time
 
 extension SQLite {
-    /// A list of SQLite date and time modifiers, such as `'+1 days'` or `'start of month'`.
     @dynamicMemberLookup
-    public struct Modifier: Sendable {
-        var fragments: [ISO.`9075`.Fragment] = []
+    @frozen public struct Modifier: Sendable {
+        @usableFromInline
+        internal var fragments: [ISO.`9075`.Fragment]
+
+        @usableFromInline
+        internal init(fragments: [ISO.`9075`.Fragment] = []) {
+            self.fragments = fragments
+        }
     }
 }
 
@@ -33,7 +38,6 @@ extension SQLite.Modifier {
 
     public static func milliseconds(_ count: some BinaryInteger) -> Self { Self().milliseconds(count) }
 
-    /// The modifier that moves a time back to the start of its day, month or year.
     public static func start(of unit: Unit) -> Self { Self().start(of: unit) }
 
     public static func weekday(_ day: some BinaryInteger) -> Self { Self().weekday(day) }
@@ -68,7 +72,6 @@ extension SQLite.Modifier {
         return appending("'\(raw: sign)\(raw: count.magnitude / 1000).\(raw: fraction) seconds'")
     }
 
-    /// Appends the modifier that moves a time back to the start of its day, month or year.
     public func start(of unit: Unit) -> Self { appending("'start of \(raw: unit.name)'") }
 
     public func weekday(_ day: some BinaryInteger) -> Self { appending("'weekday \(raw: String(day))'") }

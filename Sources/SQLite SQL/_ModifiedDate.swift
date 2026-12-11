@@ -2,7 +2,7 @@ public import ISO_9075
 public import SQL
 public import Time
 
-public struct _ModifiedDate<QueryValue: _SQLiteDateRepresentation>: SQL.Query.Expression, Modified {
+@frozen public struct _ModifiedDate<QueryValue: _SQLiteDateRepresentation>: SQL.Query.Expression, Modified {
     var base: [ISO.`9075`.Fragment] = ["'now'"]
     var modifier = SQLite.Modifier()
 }

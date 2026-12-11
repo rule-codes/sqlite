@@ -114,7 +114,6 @@
                 return try body(&substring)
             }
 
-            /// What `body` parses, or `nil` with this substring as it was when it cannot.
             mutating func parsed<R>(_ body: (inout Self) throws(SQLite.Sync.Migration.Error) -> R) -> R? {
                 let substring = self
                 do throws(SQLite.Sync.Migration.Error) {

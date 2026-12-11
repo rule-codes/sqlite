@@ -11,7 +11,6 @@ extension SQLite.JSON.Index {
 }
 
 extension SQLite.JSON.Index.Test.Integration {
-    /// The element a JSON path names in `["a","b","c"]`.
     private func element(
         _ path: KeyPath<
             SQLite.JSON.Path<_JSONPathRoot, SQLite.JSON.Representation<[String]>>,

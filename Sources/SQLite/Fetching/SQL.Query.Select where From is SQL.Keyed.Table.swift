@@ -3,7 +3,6 @@ public import SQL
 public import SQLite_SQL
 
 extension SQL.Query.Select where QueryValue == (), From: SQL::SQL.Keyed.Table, Joins == () {
-    /// The row with `primaryKey`; throws a diagnostic with SQLSTATE `02000`, no data, when there is none.
     public func find(
         _ connection: borrowing SQLite.Connection,
         key primaryKey: some SQL.Query.Expression<From.PrimaryKey>

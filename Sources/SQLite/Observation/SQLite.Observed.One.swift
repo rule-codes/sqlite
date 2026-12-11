@@ -3,10 +3,9 @@
     public import SQL
 
     extension SQLite.Observed {
-        /// The first row of a statement, kept up to date, as a property wrapper.
         @MainActor
         @propertyWrapper
-        public struct One<Value: Sendable> {
+        @frozen public struct One<Value: Sendable> {
             // swift-linter:disable:next compound identifier
             // REASON: Swift names the storage of a property wrapper `wrappedValue` and its projection `projectedValue`.
             public let projectedValue: SQLite.Observed.Store<Value>

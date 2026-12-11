@@ -10,7 +10,6 @@ import Time
 // valid only inside SQLite's callback; every callback calls `reset` with its own
 // array before decoding, and the decoder reads it only during that call.
 extension SQLite.Connection {
-    /// The arguments of one call of a function the connection added, decoded in order.
     @safe
     struct Arguments: SQL.Query.Decoder {
         let name: String

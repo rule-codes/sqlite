@@ -4,7 +4,6 @@
         import SQLite_SQL
 
         extension CKSyncEngine.Event {
-            /// This event as the sync engine handles it, or `nil` for an event it does not know.
             var local: SQLite.Sync.Engine.Event? {
                 switch self {
                 case .stateUpdate(let event):

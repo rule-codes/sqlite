@@ -2,8 +2,7 @@ import ISO_9075
 public import SQL
 
 extension SQLite.JSONB.Each {
-    /// The columns of the table-valued function: its key and its value.
-    public struct Columns: SQL.Definition, Sendable {}
+    @frozen public struct Columns: SQL.Definition, Sendable {}
 
     public typealias TableColumns = Columns
 }

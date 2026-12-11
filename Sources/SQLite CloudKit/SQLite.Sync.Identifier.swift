@@ -3,7 +3,6 @@
     public import SQLite_SQL
 
     extension SQLite.Sync {
-        /// A primary key as the text a CloudKit record name spells it with.
         public protocol Identifier {
             var text: String { get }
         }

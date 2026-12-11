@@ -3,7 +3,7 @@ internal import SQL
 internal import SQLite_SQL
 
 extension SQLite.Observation {
-    /// Lives as long as the sequence and its iterators. Not Sendable, which keeps the sequence on its actor.
+    @usableFromInline
     final class Token {
         let lease: Lease
 

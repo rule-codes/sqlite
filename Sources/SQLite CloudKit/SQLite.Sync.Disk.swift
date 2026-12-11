@@ -5,8 +5,7 @@
         public import SQLite_SQL
 
         extension SQLite.Sync {
-            /// The files of the assets on disk, in the system's temporary directory.
-            public struct Disk: SQLite.Sync.Files {
+            @frozen public struct Disk: SQLite.Sync.Files {
                 public init() {}
             }
         }
@@ -28,7 +27,6 @@
                 }
             }
 
-            /// The digest of the file at `url`, read a megabyte at a time, or nil when it cannot be read.
             public func sha256(of url: URL) -> Data? {
                 // swift-linter:disable:next try optional
                 // REASON: a file that cannot be opened has no hash, which this method returns as nil.

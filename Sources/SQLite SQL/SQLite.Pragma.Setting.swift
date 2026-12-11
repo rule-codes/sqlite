@@ -1,10 +1,7 @@
 extension SQLite.Pragma {
-    /// Whether a pragma that switches a behavior on or off has it on.
-    public enum Setting: Sendable {
-        /// The behavior is on (the pragma's value is 1).
+    @frozen public enum Setting: Sendable {
         case enabled
 
-        /// The behavior is off (the pragma's value is 0).
         case disabled
     }
 }

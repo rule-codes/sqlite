@@ -3,7 +3,6 @@ public import SQL
 public import SQLite_SQL
 
 extension SQL::SQL.Keyed.Table {
-    /// The row with `primaryKey`; throws a diagnostic with SQLSTATE `02000`, no data, when there is none.
     public static func find(
         _ connection: borrowing SQLite.Connection,
         key primaryKey: some SQL.Query.Expression<PrimaryKey>

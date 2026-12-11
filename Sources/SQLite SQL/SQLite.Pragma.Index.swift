@@ -1,4 +1,3 @@
 extension SQLite.Pragma {
-    /// Pragmas that inspect table indices.
-    public enum Index {}
+    @frozen public enum Index {}
 }

@@ -2,8 +2,6 @@
     public import Dependency
 
     extension SQLite.Database {
-        /// The key of ``Dependency/Values/defaultDatabase``: until a database is wired, each graph gets a fresh, empty
-        /// database in memory, so nothing it writes outlives it.
         fileprivate enum Key: Dependency.Key {}
     }
 
@@ -25,9 +23,6 @@
     extension Dependency.Values {
         // swift-linter:disable:next compound identifier
         // REASON: defaultDatabase is the name every SQLite consumer and the examples already read through @Dependency.
-        /// The ambient database. Wire the application's at launch with
-        /// `withDependencies { $0.defaultDatabase = try SQLite.Database(path: …) }`; until then it is an empty database in
-        /// memory.
         public var defaultDatabase: SQLite.Database {
             get { self[SQLite.Database.Key.self] }
             set { self[SQLite.Database.Key.self] = newValue }

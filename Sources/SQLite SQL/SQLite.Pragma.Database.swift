@@ -1,4 +1,3 @@
 extension SQLite.Pragma {
-    /// Pragmas that describe attached databases.
-    public enum Database {}
+    @frozen public enum Database {}
 }

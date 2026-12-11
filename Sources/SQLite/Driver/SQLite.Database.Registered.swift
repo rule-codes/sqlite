@@ -3,8 +3,6 @@ internal import SQL
 internal import SQLite_SQL
 
 extension SQLite.Database {
-    /// A followed read that is registered, and the answer it had then. Made on the writer, so that no commit falls
-    /// between the answer and the registration.
     struct Registered<Value: Sendable>: Sendable {
         let first: Value
         let subscription: SQLite.Subscription<Value>

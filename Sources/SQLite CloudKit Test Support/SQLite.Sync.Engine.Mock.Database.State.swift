@@ -9,8 +9,6 @@
                 private var lastRecordChangeTag = 0
                 package var storage: [CKRecordZone.ID: SQLite.Sync.Engine.Mock.Database.Zone] = [:]
                 var assets: [Asset.ID: Data] = [:]
-                /// Every deletion with the change tag it was made at, kept so that each device fetching after it
-                /// receives it once (a deviation from upstream, which forgets a deletion after its first fetch).
                 var deletedRecords: [(CKRecord.ID, CKRecord.RecordType, changeTag: Int)] = []
             }
         }

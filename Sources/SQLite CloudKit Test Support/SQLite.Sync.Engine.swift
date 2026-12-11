@@ -10,7 +10,6 @@
         import Synchronization
 
         extension SQLite.Sync.Engine {
-            /// An engine on mock CloudKit databases, for previews and tests: nothing leaves the device.
             public convenience init<
                 each T1: SQL.Keyed.Table & _SendableMetatype,
                 each T2: SQL.Keyed.Table & _SendableMetatype

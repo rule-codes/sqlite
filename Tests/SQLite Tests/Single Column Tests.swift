@@ -52,7 +52,6 @@ extension `Column Tests`.Integration {
 
     @Test func `a single returned column is its value`() async throws {
         let id = try await database.write { connection throws(ISO.`9075`.Error) in
-            // The connection is a parameter: a local function that captures the lent connection crashes the compiler.
             func insert(_ value: Int, _ connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Int {
                 try Reading.insert { Reading.Draft(value: value) }.returning(\.id).fetch.one(connection)!
             }

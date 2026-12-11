@@ -18,8 +18,6 @@
                 try await super.init(attachMetadatabase: true)
             }
 
-            /// `attachMetadatabase` in `prepareDatabase` runs on every connection the driver opens: the writer, each
-            /// reader, and the connection of the synchronous read.
             @Test func `every connection of the database sees the metadata`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
@@ -32,7 +30,6 @@
 
                 let onWriter = try await database.write { try count.fetch.one($0) }
                 let onReader = try await database.read { try count.fetch.one($0) }
-                // In a synchronous function, so that the synchronous read is the one called.
                 func read() throws -> Int? { try database.read { try count.fetch.one($0) } }
                 let synchronous = try read()
 

@@ -3,7 +3,7 @@ import SQL
 import Time
 
 extension SQLite.Modifier {
-    public enum Overflow: Sendable {
+    @frozen public enum Overflow: Sendable {
         case ceiling
 
         case floor

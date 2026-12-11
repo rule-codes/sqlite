@@ -22,7 +22,6 @@ import Testing
             }
             database.close()
         }
-        // A copied or restored store has only its main file.
         do { try FileManager.default.removeItem(atPath: path + "-shm") } catch {}
         do { try FileManager.default.removeItem(atPath: path + "-wal") } catch {}
         return path

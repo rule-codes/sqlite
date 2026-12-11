@@ -6,127 +6,81 @@
         public import SQLite_SQL
 
         extension SQLite.Sync {
-            /// A table that tracks metadata related to synchronized data.
-            ///
-            /// Each row of this table represents a synchronized record across all tables synchronized with
-            /// CloudKit. This means that the sum of the count of rows across all synchronized tables in your
-            /// application is the number of rows this one single table holds. However, this table is held
-            /// in a database separate from your app's database.
-            ///
-            /// See <doc:CloudKitSync#Accessing-CloudKit-metadata> for more info.
             @Table("swiftsqlite_icloud_metadata")
-            public struct Metadata: Hashable, Identifiable, Sendable {
-                /// A selection of columns representing a synchronized record's unique identifier and type.
+            @frozen public struct Metadata: Hashable, Identifiable, Sendable {
                 @Selection
-                public struct ID: Hashable, Sendable {
+                @frozen public struct ID: Hashable, Sendable {
                     // swift-linter:disable:next compound identifier
                     // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-                    /// The unique identifier of the record synchronized.
                     public let recordPrimaryKey: String
 
                     // swift-linter:disable:next compound identifier
                     // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-                    /// The type of the record synchronized, _i.e._ its table name.
                     public let recordType: String
                 }
 
-                /// The unique identifier and type of the record synchronized.
                 public let id: ID
 
                 // swift-linter:disable:next compound identifier
                 // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-                /// The unique identifier of the record synchronized.
                 public var recordPrimaryKey: String { id.recordPrimaryKey }
 
                 // swift-linter:disable:next compound identifier
                 // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-                /// The type of the record synchronized, _i.e._ its table name.
                 public var recordType: String { id.recordType }
 
                 // swift-linter:disable:next compound identifier
                 // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-                /// The record zone name.
                 public let zoneName: String
 
                 // swift-linter:disable:next compound identifier
                 // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-                /// The record owner name.
                 public let ownerName: String
 
-                /// The name of the record synchronized.
-                ///
-                /// This field encodes both the table name and primary key of the record synchronized in
-                /// the format "primaryKey:tableName", for example:
-                ///
-                /// ```swift
-                /// "8c4d1e4e-49b2-4f60-b6df-3c23881b87c6:reminders"
-                /// ```
                 @Column(generated: .virtual)
                 // swift-linter:disable:next compound identifier
                 // REASON: the name is a column of the stored sync metadata, which existing databases hold.
                 public let recordName: String
 
-                /// A selection of columns representing a synchronized parent record's unique identifier and
-                /// type.
                 @Selection
-                public struct Parent: Hashable, Sendable {
+                @frozen public struct Parent: Hashable, Sendable {
                     // swift-linter:disable:next compound identifier
                     // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-                    /// The unique identifier of the parent record synchronized.
                     public let parentRecordPrimaryKey: String
 
                     // swift-linter:disable:next compound identifier
                     // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-                    /// The type of the parent record synchronized, _i.e._ its table name.
                     public let parentRecordType: String
                 }
 
                 // swift-linter:disable:next compound identifier
                 // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-                /// The identifier and type of this record's parent, if any.
                 public let parentRecordID: Parent?
 
                 // swift-linter:disable:next compound identifier
                 // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-                /// The unique identifier of this record's parent, if any.
                 public var parentRecordPrimaryKey: String? { parentRecordID?.parentRecordPrimaryKey }
 
                 // swift-linter:disable:next compound identifier
                 // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-                /// The type of this record's parent, _i.e._ its table name, if any.
                 public var parentRecordType: String? { parentRecordID?.parentRecordType }
 
-                /// The name of this record's parent, if any.
-                ///
-                /// This field encodes both the table name and primary key of the parent record in the format
-                /// "primaryKey:tableName", for example:
-                ///
-                /// ```swift
-                /// "d35e1f81-46e4-45d1-904b-2b7df1661e3e:remindersLists"
-                /// ```
                 @Column(generated: .virtual)
                 // swift-linter:disable:next compound identifier
                 // REASON: the name is a column of the stored sync metadata, which existing databases hold.
                 public let parentRecordName: String?
 
-                /// The last known `CKRecord` received from the server.
-                ///
-                /// This record holds only the fields that are archived when using `encodeSystemFields(with:)`.
                 @Column(as: SQLite.Sync.Archive.System<CKRecord>?.self)
                 // swift-linter:disable:next compound identifier
                 // REASON: the name is a column of the stored sync metadata, which existing databases hold.
                 public let lastKnownServerRecord: CKRecord?
 
-                /// The last known `CKRecord` received from the server with all fields archived.
                 @Column(as: SQLite.Sync.Archive.All<CKRecord>?.self)
                 public let _lastKnownServerRecordAllFields: CKRecord?
 
-                /// The `CKShare` associated with this record, if it is shared.
                 @Column(as: SQLite.Sync.Archive.System<CKShare>?.self)
                 public let share: CKShare?
 
-                /// Determines if the metadata has been "soft" deleted. It will be fully deleted once the
-                /// next batch of pending changes is processed.
                 public let _isDeleted: Bool
 
                 @Column("hasLastKnownServerRecord", generated: .virtual)
@@ -135,18 +89,12 @@
                 @Column("isShared", generated: .virtual)
                 fileprivate let _isShared: Bool
 
-                /// The time the user last modified the record.
                 public let userModificationTime: Int64
 
                 public var hasLastKnownServerRecord: Bool {
                     lastKnownServerRecord != nil
                 }
 
-                /// Determines if the record associated with this metadata is currently shared in CloudKit.
-                ///
-                /// This can only return `true` for root records. For example, the metadata associated with a
-                /// `RemindersList` can have `isShared == true`, but a `Reminder` associated with the list
-                /// will have `isShared == false`.
                 public var isShared: Bool {
                     _isShared
                 }
@@ -251,9 +199,6 @@
         }
 
         extension SQL.Keyed.Table where PrimaryKey.QueryOutput: SQLite.Sync.Identifier {
-            /// A query for finding the metadata associated with a record.
-            ///
-            /// - Parameter primaryKey: The primary key of the record whose metadata to look up.
             @available(*, deprecated, message: "Use 'SQLite.Sync.Metadata.find(record.syncMetadataID)', instead")
             public static func metadata(for primaryKey: PrimaryKey.QueryOutput) -> SQL.Where<SQLite.Sync.Metadata> {
                 SQLite.Sync.Metadata.where {
@@ -266,7 +211,6 @@
                 }
             }
 
-            /// An identifier representing any associated synchronization metadata.
             public var syncMetadataID: SQLite.Sync.Metadata.ID {
                 SQLite.Sync.Metadata.ID(
                     recordPrimaryKey: primaryKey.text,
@@ -284,14 +228,6 @@
         }
 
         extension SQL.Keyed.Definition where PrimaryKey.QueryOutput: SQLite.Sync.Identifier {
-            /// A query expression for whether or not this row has associated sync metadata.
-            ///
-            /// This helper can be useful when joining your tables to the ``SQLite/SQLite.Sync.Metadata`` table:
-            ///
-            /// ```swift
-            /// RemindersList
-            ///   .leftJoin(SQLite.Sync.Metadata.all) { $0.hasMetadata.in($1) }
-            /// ```
             @available(
                 *,
                 deprecated,
@@ -304,14 +240,6 @@
                     && #sql("\(primaryKey)").eq(metadata.recordPrimaryKey)
             }
 
-            /// An identifier representing any associated synchronization metadata.
-            ///
-            /// This helper can be useful when joining your tables to the ``SQLite/SQLite.Sync.Metadata`` table:
-            ///
-            /// ```swift
-            /// RemindersList
-            ///   .leftJoin(SQLite.Sync.Metadata.all) { $0.syncMetadataID.eq($1.id) }
-            /// ```
             public var syncMetadataID: some SQL.Query.Expression<SQLite.Sync.Metadata.ID> {
                 #sql("\(primaryKey), \(bind: QueryValue.tableName)")
             }

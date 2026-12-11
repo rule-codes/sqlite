@@ -4,7 +4,6 @@ import SQLite_Test_Support
 import Synchronization
 import Testing
 
-/// How often a followed read's body ran.
 private final class Runs: Sendable {
     private let count = Atomic<Int>(0)
 
@@ -13,7 +12,6 @@ private final class Runs: Sendable {
     var value: Int { count.load(ordering: .relaxed) }
 }
 
-/// What a listener has handled, on the actor that listens.
 @MainActor
 private final class Seen {
     var values: [Int] = []
@@ -43,7 +41,6 @@ private func library() async throws(ISO.`9075`.Error) -> SQLite.Database {
     return database
 }
 
-/// A listener on the main actor that follows the number of rows of `table`. Returns when it has its first answer.
 @MainActor
 private func follow(
     _ table: String,

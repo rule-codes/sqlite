@@ -9,7 +9,6 @@
             package final class Database: CloudDatabase {
                 package let state = Mutex(State())
                 package let databaseScope: CKDatabase.Scope
-                /// The container this database belongs to, held weakly because the container owns the database.
                 private let _container = Mutex(Owner())
                 let files: any SQLite.Sync.Files
 

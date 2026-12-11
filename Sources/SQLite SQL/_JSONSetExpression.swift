@@ -1,7 +1,7 @@
 public import ISO_9075
 public import SQL
 
-public struct _JSONSetExpression<QueryValue: SQL.Query.Representable>: _JSONMutationExpression {
+@frozen public struct _JSONSetExpression<QueryValue: SQL.Query.Representable>: _JSONMutationExpression {
     let function: ISO.`9075`.Fragment
     let base: ISO.`9075`.Fragment
     let arguments: [ISO.`9075`.Fragment]

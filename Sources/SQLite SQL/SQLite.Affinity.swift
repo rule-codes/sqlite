@@ -3,7 +3,7 @@ public import ISO_9075
 import SQL
 
 extension SQLite {
-    public struct Affinity: RawRepresentable, Sendable {
+    @frozen public struct Affinity: RawRepresentable, Sendable {
         public let rawValue: ISO.`9075`.Fragment
 
         public init(rawValue: ISO.`9075`.Fragment) {

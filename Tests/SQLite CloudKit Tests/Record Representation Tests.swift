@@ -6,8 +6,6 @@
     @_spi(Testing) import SQLite_CloudKit_Test_Support
     import Testing
 
-    /// A record's change tag survives its stored representation. Encoded as an integer, the unarchiver refused it as
-    /// "not an object", logged a runtime warning for every record read, and dropped the tag.
     extension SQLite.Sync.Archive {
         @Suite(.timeLimit(.minutes(5))) struct Representation {
             static func record() -> CKRecord {

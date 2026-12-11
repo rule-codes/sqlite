@@ -6,8 +6,7 @@ public import SQLite
 public import Time
 
 extension SQLite.Row {
-    /// Decodes one value of a row, as a typed fetch decodes a column.
-    public struct Decoder: SQL.Query.Decoder {
+    @frozen public struct Decoder: SQL.Query.Decoder {
         let value: ISO.`9075`.Value
 
         public init(value: ISO.`9075`.Value) {

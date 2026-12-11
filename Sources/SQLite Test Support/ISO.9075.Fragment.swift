@@ -3,12 +3,10 @@ import ISO_9075_Call_Level_Interface
 package import SQL
 
 extension ISO.`9075`.Fragment {
-    /// `sql` with each `?` outside a quoted literal or identifier bound to the next of `arguments`, in order.
     package init<each Argument: SQL.Query.Bindable>(text sql: String, binding arguments: repeat each Argument) {
         self.init(text: sql, arguments: Self.values(repeat each arguments))
     }
 
-    /// The value each of `arguments` binds, in order.
     package static func values<each Argument: SQL.Query.Bindable>(
         _ arguments: repeat each Argument
     ) -> [ISO.`9075`.Value] {
@@ -22,7 +20,6 @@ extension ISO.`9075`.Fragment {
         return values
     }
 
-    /// `sql` with each `?` outside a quoted literal or identifier bound to the next of `arguments`.
     package init(text sql: String, arguments: [ISO.`9075`.Value]) {
         var segments: [Segment] = []
         segments.reserveCapacity(2 * arguments.count + 1)

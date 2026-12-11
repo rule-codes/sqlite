@@ -6,7 +6,7 @@ import SwiftSyntaxBuilder
 public import SwiftSyntaxMacros
 
 extension Plugin {
-    public enum Function {}
+    @frozen public enum Function {}
 }
 
 extension Plugin.Function: PeerMacro {
@@ -981,7 +981,6 @@ extension DeclModifierListSyntax {
 }
 
 extension TypeSyntax {
-    /// The generic arguments of `Sequence<…>` or `Swift.Sequence<…>`, or nil for any other type.
     fileprivate var sequenceArguments: GenericArgumentClauseSyntax? {
         if let type = self.as(IdentifierTypeSyntax.self), type.name.text == "Sequence" {
             return type.genericArgumentClause

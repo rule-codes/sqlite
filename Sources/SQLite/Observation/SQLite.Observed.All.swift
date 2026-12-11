@@ -4,10 +4,9 @@
     public import SQL
 
     extension SQLite.Observed {
-        /// Every row of a statement, kept up to date, as a property wrapper.
         @MainActor
         @propertyWrapper
-        public struct All<Element: Sendable> {
+        @frozen public struct All<Element: Sendable> {
             // swift-linter:disable:next compound identifier
             // REASON: Swift names the storage of a property wrapper `wrappedValue` and its projection `projectedValue`.
             public let projectedValue: SQLite.Observed.Store<SQLite.Sections<Element, String?>>
@@ -96,12 +95,10 @@
     }
 
     extension SQLite.Observed.All {
-        /// The rows in their sections; one section named `nil` for an unsectioned statement.
         public var sections: SQLite.Sections<Element, String?> { projectedValue.value }
     }
 
     extension SQLite.Observed.Store {
-        /// Starts without waiting for the first value, as the property wrappers do.
         func start<Element: Sendable, QueryValue: SQL.Query.Representable>(
             _ statement: some SQL::SQL.Statement<QueryValue>,
             database: SQLite.Database,
@@ -133,7 +130,6 @@
     }
 
     extension SQLite.Observed.Store {
-        /// As sqlite-data's `load`: returns once the first value is in, and follows the statement until cancelled.
         @discardableResult
         public func load<Element: Sendable, QueryValue: SQL.Query.Representable>(
             _ statement: some SQL::SQL.Statement<QueryValue>,

@@ -1,6 +1,6 @@
 public import ISO_9075
 
-public struct SQLite: ISO.`9075`.Dialect {
+@frozen public struct SQLite: ISO.`9075`.Dialect {
     public init() {}
 }
 

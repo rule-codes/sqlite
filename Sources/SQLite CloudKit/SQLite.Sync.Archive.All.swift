@@ -6,8 +6,7 @@
         public import SQLite_SQL
 
         extension SQLite.Sync.Archive {
-            /// A record stored as the archive of every field.
-            public struct All<Record: CKRecord>: SQL.Query.Bindable, SQL.Query.Representable {
+            @frozen public struct All<Record: CKRecord>: SQL.Query.Bindable, SQL.Query.Representable {
                 // swift-linter:disable:next compound identifier
                 // REASON: the name is the requirement of SQL's query representable and bindable protocols it witnesses.
                 public let queryOutput: Record

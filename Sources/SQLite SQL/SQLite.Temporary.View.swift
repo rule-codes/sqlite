@@ -2,7 +2,7 @@ public import ISO_9075
 public import SQL
 
 extension SQLite.Temporary {
-    public struct View<View: SQL.Table, Selection: SQL.Query.Partial>: SQL.Statement
+    @frozen public struct View<View: SQL.Table, Selection: SQL.Query.Partial>: SQL.Statement
     where Selection.QueryValue == View {
         let existing: SQLite.Handling
         let select: Selection

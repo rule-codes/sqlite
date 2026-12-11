@@ -6,7 +6,6 @@ import SQLite
 import SQLite_Test_Support
 import Testing
 
-/// The size of the file at `path`, in bytes. A file whose attributes cannot be read is a failed execution.
 private func size(_ path: Path::Path) throws(ISO.`9075`.Error) -> Int {
     do {
         return try FileManager.default.attributesOfItem(atPath: path.string)[.size] as? Int ?? 0
@@ -15,7 +14,6 @@ private func size(_ path: Path::Path) throws(ISO.`9075`.Error) -> Int {
     }
 }
 
-/// One write of 100 rows of 2 KB: some fifty pages of log.
 private func fill(_ database: SQLite.Database) async throws(ISO.`9075`.Error) {
     let body = String(repeating: "y", count: 2_048)
     try await database.write { connection throws(ISO.`9075`.Error) in
@@ -27,8 +25,6 @@ private func fill(_ database: SQLite.Database) async throws(ISO.`9075`.Error) {
 @Suite struct `Configuration Tests` {
     @Suite struct Integration {}
 }
-
-// MARK: - Settings
 
 extension `Configuration Tests`.Integration {
     @Test func `every connection has the cache and the memory mapping that were asked for`() async throws {
@@ -81,8 +77,6 @@ extension `Configuration Tests`.Integration {
     }
 }
 
-// MARK: - Checkpoints
-
 extension `Configuration Tests`.Integration {
     @Test func `the log is copied back beside the writer after a write that fills it`() async throws {
         var never = SQLite.Configuration()
@@ -120,7 +114,6 @@ extension `Configuration Tests`.Integration {
         }
         await database.settled()
         #expect(try size(attached) >= 200_000)
-        // The attached log is not counted as the main one: nothing was written to the main database.
         #expect(try size(path) <= 8_192)
     }
 
