@@ -1,3 +1,3 @@
 extension SQLite.Pragma {
-    @frozen public enum Index {}
+    public enum Index {}
 }

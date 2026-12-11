@@ -4,7 +4,8 @@ public import SQLite_SQL
 internal import SQLite_Shims
 
 extension SQLite {
-    @frozen public struct Database: ISO.`9075`.Database, Sendable {
+    // UNFROZEN: its workers and connection slots are still being designed.
+    public struct Database: ISO.`9075`.Database, Sendable {
         let writer: SQLite.Worker
 
         let readers: SQLite.Readers?

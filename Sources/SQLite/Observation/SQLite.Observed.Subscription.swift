@@ -4,7 +4,8 @@
     import Synchronization
 
     extension SQLite.Observed {
-        @frozen public struct Subscription: Sendable {
+        // UNFROZEN: its cancellation state is an implementation detail and can change.
+        public struct Subscription: Sendable {
             private let cancellable: Cancellable = Cancellable()
             private let onCancel: @MainActor @Sendable () -> Void
 

@@ -2,8 +2,9 @@ import ISO_9075
 public import SQL
 
 extension SQLite.JSON {
+    // UNFROZEN: the path keeps its components as text, with caseName beside them; its form is still being designed.
     @dynamicMemberLookup
-    @frozen public struct Path<Context, QueryValue> {
+    public struct Path<Context, QueryValue> {
         var components: [String] = []
         var caseName: String?
     }

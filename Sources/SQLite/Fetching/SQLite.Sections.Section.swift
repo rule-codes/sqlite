@@ -1,7 +1,8 @@
 import SQLite_SQL
 
 extension SQLite.Sections {
-    @frozen public struct Section: Identifiable {
+    // UNFROZEN: its index into the elements is a choice of the fetching code and can change.
+    public struct Section: Identifiable {
         public let name: SectionName
 
         private let base: [Element]

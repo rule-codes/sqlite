@@ -3,7 +3,8 @@ public import SQLite_SQL
 internal import SQLite_Shims
 
 extension SQLite {
-    @frozen public struct Error: Swift.Error, Hashable, Sendable, CustomStringConvertible {
+    // UNFROZEN: an error can carry more of SQLite's context, such as the offset of the error in the statement.
+    public struct Error: Swift.Error, Hashable, Sendable, CustomStringConvertible {
         public let extendedCode: Code
 
         public let message: String?

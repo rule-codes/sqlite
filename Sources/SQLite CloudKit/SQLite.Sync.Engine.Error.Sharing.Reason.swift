@@ -3,7 +3,8 @@
         public import SQLite_SQL
 
         extension SQLite.Sync.Engine.Error.Sharing {
-            @frozen public enum Reason: Sendable {
+            // UNFROZEN: more sharing failures can be added.
+            public enum Reason: Sendable {
                 case shareCouldNotBeCreated
                 case recordMetadataNotFound
                 case recordNotRoot([String])

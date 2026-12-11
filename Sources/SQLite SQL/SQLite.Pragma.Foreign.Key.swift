@@ -1,3 +1,3 @@
 extension SQLite.Pragma.Foreign {
-    @frozen public enum Key {}
+    public enum Key {}
 }

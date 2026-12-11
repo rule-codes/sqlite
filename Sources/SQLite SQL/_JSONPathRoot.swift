@@ -1,1 +1,1 @@
-@frozen public enum _JSONPathRoot {}
+public enum _JSONPathRoot {}

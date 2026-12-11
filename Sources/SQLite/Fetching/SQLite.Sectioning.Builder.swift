@@ -3,7 +3,7 @@ public import SQLite_SQL
 
 extension SQLite.Sectioning {
     @resultBuilder
-    @frozen public enum Builder {}
+    public enum Builder {}
 }
 
 extension SQLite.Sectioning.Builder {

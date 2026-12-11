@@ -4,7 +4,6 @@ internal import Synchronization
 internal import Thread
 
 extension SQLite {
-    @usableFromInline
     actor Worker {
         nonisolated let executor: Thread.Executor
         nonisolated let slot: SQLite.Connection.Slot

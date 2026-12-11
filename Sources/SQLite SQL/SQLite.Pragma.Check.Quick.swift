@@ -1,7 +1,7 @@
 public import SQL
 
 extension SQLite.Pragma.Check {
-    @frozen public enum Quick {}
+    public enum Quick {}
 }
 
 extension SQLite.Pragma.Check.Quick {

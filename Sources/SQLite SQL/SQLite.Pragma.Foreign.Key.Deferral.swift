@@ -1,7 +1,7 @@
 public import SQL
 
 extension SQLite.Pragma.Foreign.Key {
-    @frozen public enum Deferral {}
+    public enum Deferral {}
 }
 
 extension SQLite.Pragma.Foreign.Key.Deferral {

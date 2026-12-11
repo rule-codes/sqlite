@@ -6,7 +6,7 @@ import SwiftSyntaxBuilder
 public import SwiftSyntaxMacros
 
 extension Plugin {
-    @frozen public enum Function {}
+    public enum Function {}
 }
 
 extension Plugin.Function: PeerMacro {

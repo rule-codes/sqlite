@@ -6,8 +6,9 @@
         public import SQLite_SQL
 
         extension SQLite.Sync {
+            // UNFROZEN: a record of sync fields that is still being designed.
             @Table("swiftsqlite_icloud_metadata")
-            @frozen public struct Metadata: Hashable, Identifiable, Sendable {
+            public struct Metadata: Hashable, Identifiable, Sendable {
                 @Selection
                 @frozen public struct ID: Hashable, Sendable {
                     // swift-linter:disable:next compound identifier

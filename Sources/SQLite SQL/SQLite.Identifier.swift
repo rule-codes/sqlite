@@ -1,3 +1,3 @@
 extension SQLite {
-    @frozen public enum Identifier {}
+    public enum Identifier {}
 }

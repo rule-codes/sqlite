@@ -1,7 +1,7 @@
 public import SQL
 
 extension SQLite.Pragma.Foreign.Key {
-    @frozen public enum Enforcement {}
+    public enum Enforcement {}
 }
 
 extension SQLite.Pragma.Foreign.Key.Enforcement {

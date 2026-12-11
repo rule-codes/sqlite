@@ -7,7 +7,8 @@
         public import SQLite_SQL
 
         extension SQLite.Sync.Engine {
-            @frozen public enum Error: Swift.Error {
+            // UNFROZEN: more failures of the sync engine can be added.
+            public enum Error: Swift.Error {
                 case accountUnavailable(CKAccountStatus)
                 case assetDataNotFound(column: String)
                 case binding(ISO.`9075`.Value.Failure)

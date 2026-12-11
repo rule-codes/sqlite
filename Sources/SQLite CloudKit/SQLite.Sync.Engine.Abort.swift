@@ -3,7 +3,7 @@
         public import SQLite_SQL
 
         extension SQLite.Sync.Engine {
-            @frozen public enum Abort {
+            public enum Abort {
             }
         }
 

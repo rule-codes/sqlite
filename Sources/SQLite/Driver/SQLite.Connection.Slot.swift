@@ -4,7 +4,6 @@ internal import SQLite_Shims
 internal import Synchronization
 
 extension SQLite.Connection {
-    @usableFromInline
     final class Slot: Sendable {
         private let core: Mutex<Core?>
 

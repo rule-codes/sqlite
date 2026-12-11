@@ -4,7 +4,8 @@
         public import SQLite_SQL
 
         extension SQLite.Sync.Migration {
-            @frozen public enum Error: Swift.Error, Sendable {
+            // UNFROZEN: more migration failures can be added.
+            public enum Error: Swift.Error, Sendable {
                 case tableNotFound(String)
                 case invalidPrimaryKey
                 case invalidForeignKey

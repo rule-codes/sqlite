@@ -3,7 +3,7 @@ public import SwiftSyntax
 public import SwiftSyntaxMacros
 
 extension Plugin.Isolation {
-    @frozen public enum Main {}
+    public enum Main {}
 }
 
 extension Plugin.Isolation.Main: DeclarationMacro {

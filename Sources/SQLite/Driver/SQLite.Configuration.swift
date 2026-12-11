@@ -3,7 +3,8 @@ public import ISO_9075_Call_Level_Interface
 public import SQLite_SQL
 
 extension SQLite {
-    @frozen public struct Configuration: Sendable {
+    // UNFROZEN: more of SQLite's connection settings can be added.
+    public struct Configuration: Sendable {
         public var readonly = false
 
         public var foreignKeysEnabled = true

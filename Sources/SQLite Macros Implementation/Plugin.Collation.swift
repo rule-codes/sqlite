@@ -5,7 +5,7 @@ import SwiftSyntaxBuilder
 public import SwiftSyntaxMacros
 
 extension Plugin {
-    @frozen public enum Collation {}
+    public enum Collation {}
 }
 
 extension Plugin.Collation: PeerMacro {

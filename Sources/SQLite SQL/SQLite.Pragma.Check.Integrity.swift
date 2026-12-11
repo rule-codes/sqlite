@@ -1,7 +1,7 @@
 public import SQL
 
 extension SQLite.Pragma.Check {
-    @frozen public enum Integrity {}
+    public enum Integrity {}
 }
 
 extension SQLite.Pragma.Check.Integrity {

@@ -8,7 +8,7 @@
         public import SQLite_SQL
 
         extension SQLite.Sync {
-            @frozen public enum Migration {}
+            public enum Migration {}
         }
 
         extension SQLite.Sync.Migration {

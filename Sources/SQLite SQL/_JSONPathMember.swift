@@ -1,1 +1,1 @@
-@frozen public enum _JSONPathMember {}
+public enum _JSONPathMember {}

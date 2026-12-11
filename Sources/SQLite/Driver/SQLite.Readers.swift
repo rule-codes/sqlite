@@ -4,7 +4,6 @@ internal import SQLite_Shims
 internal import Synchronization
 
 extension SQLite {
-    @usableFromInline
     final class Readers: Sendable {
         private let path: String
         private let configuration: SQLite.Configuration

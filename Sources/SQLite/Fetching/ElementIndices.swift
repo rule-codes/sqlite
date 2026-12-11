@@ -1,6 +1,5 @@
 import SQLite_SQL
 
-@usableFromInline
 package struct ElementIndices: Sendable {
     var range: Range<Int>
     var overflow: [Int] = []

@@ -2,7 +2,7 @@ import ISO_9075
 public import SQL
 
 extension SQLite {
-    @frozen public enum Function {}
+    public enum Function {}
 }
 
 @_transparent

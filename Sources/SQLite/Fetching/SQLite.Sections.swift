@@ -1,7 +1,8 @@
 import SQLite_SQL
 
 extension SQLite {
-    @frozen public struct Sections<Element, SectionName: Hashable> {
+    // UNFROZEN: its index of sections is a choice of the fetching code and can change.
+    public struct Sections<Element, SectionName: Hashable> {
         private(set) var elements: [Element]
 
         public private(set) var names: [SectionName]

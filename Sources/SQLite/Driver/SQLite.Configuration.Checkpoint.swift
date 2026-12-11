@@ -1,5 +1,6 @@
 extension SQLite.Configuration {
-    @frozen public enum Checkpoint: Sendable, Equatable {
+    // UNFROZEN: more checkpoint strategies can be added.
+    public enum Checkpoint: Sendable, Equatable {
         case automatic(pages: Int)
 
         case concurrent(pages: Int, limit: Int)

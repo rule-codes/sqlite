@@ -1,7 +1,7 @@
 public import SQL
 
 extension SQLite.Pragma.Version {
-    @frozen public enum Data {}
+    public enum Data {}
 }
 
 extension SQLite.Pragma.Version.Data {

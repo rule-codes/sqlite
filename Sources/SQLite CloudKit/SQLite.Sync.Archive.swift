@@ -6,7 +6,7 @@
         public import SQLite_SQL
 
         extension SQLite.Sync {
-            @frozen public enum Archive {}
+            public enum Archive {}
         }
 
         extension SQLite.Sync.Archive {
