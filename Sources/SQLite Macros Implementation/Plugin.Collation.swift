@@ -262,6 +262,16 @@ extension Plugin.Collation: PeerMacro {
         }
 
         func witnessBody(prologue: String = "", _ call: (String, String) -> String) -> String {
+            """
+            lhs.withUnsafeBytes { lhs in
+            rhs.withUnsafeBytes { rhs in
+            \(bufferBody(prologue: prologue, call))
+            }
+            }
+            """
+        }
+
+        func bufferBody(prologue: String, _ call: (String, String) -> String) -> String {
             let invocation = "\(call(argument("lhs"), argument("rhs")))"
             switch argumentType {
             case .string, .unsafeRawBufferPointer, .byteSpan:
@@ -384,7 +394,7 @@ extension Plugin.Collation: PeerMacro {
             }
             \(raw: storage)
             public func compare(
-            _ lhs: Swift.UnsafeRawBufferPointer, _ rhs: Swift.UnsafeRawBufferPointer
+            _ lhs: Swift.RawSpan, _ rhs: Swift.RawSpan
             ) -> Order::Order.Comparison {
             \(raw: compareBody)
             }

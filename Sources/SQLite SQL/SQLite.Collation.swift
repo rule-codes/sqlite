@@ -3,6 +3,6 @@ public import SQL
 
 extension SQLite {
     public protocol Collation: SQL.Collation {
-        func compare(_ lhs: UnsafeRawBufferPointer, _ rhs: UnsafeRawBufferPointer) -> Order.Comparison
+        func compare(_ lhs: RawSpan, _ rhs: RawSpan) -> Order.Comparison
     }
 }
