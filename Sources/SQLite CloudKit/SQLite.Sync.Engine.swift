@@ -13,6 +13,11 @@
         import TabularData
         public import ISO_9075_Call_Level_Interface
         import Path
+        public import Dependency
+
+        extension SQLite.Sync.Engine {
+            public typealias Context = __Dependency.Scope.Mode
+        }
 
         extension SQLite.Sync {
             public final class Engine: Observable, Sendable {
@@ -35,13 +40,9 @@
                 let uuid: @Sendable () -> IETF.RFC.`4122`.UUID
                 let clock: any Clock<Duration>
                 private let observationRegistrar = ObservationRegistrar()
-                /// Ends the engine's observation of the app's lifecycle, if it has one.
                 package let observer = Mutex<(@Sendable () -> Void)?>(nil)
                 private let activityCounts = Mutex(ActivityCounts())
                 private let startTask = Mutex<Task<Void, Never>?>(nil)
-                /// The last save of a change that was made while the engine was stopped. A change is made inside a write,
-                /// which cannot write again, so its save runs after it, and after the save before it. A start waits for
-                /// the last one before it reads what was saved.
                 private let stoppedSave = Mutex<Task<Void, Never>?>(nil)
                 private let _lastError = Mutex<SQLite.Sync.Engine.Error?>(nil)
                 #if DEBUG && canImport(DeveloperToolsSupport)
@@ -136,8 +137,6 @@
                     }
                 }
 
-                /// A live engine throws for a user database in memory: it keeps what CloudKit told it, and a database in
-                /// memory would lose that at each launch.
                 package init(
                     container: some CloudContainer,
                     defaultZone: CKRecordZone,
@@ -231,8 +230,6 @@
         }
 
         extension SQLite.Sync.Engine {
-            /// Attaches the metadatabase to the writer's connection and gives it the engine's functions, outside of
-            /// any transaction, then creates the triggers in one.
             nonisolated package func install() async throws(Error) {
                 try await userDatabase.write(transaction: .omitted) { db in
                     try self.attach(on: db)
@@ -536,7 +533,6 @@
                 }
             }
 
-            /// Runs `save` after the saves before it, and keeps it for the next start to wait for.
             private func saveWhileStopped(_ save: @escaping @Sendable () async -> Void) {
                 stoppedSave.withLock { last in
                     last = Task { [previous = last] in
@@ -641,8 +637,6 @@
                 }
             }
 
-            /// Drops the sync triggers, then every table of the metadatabase, its record of migrations too, and makes
-            /// them again.
             package func uninstall() async throws(Error) {
                 try await userDatabase.write { db in
                     for table in registry.all.reversed() {
@@ -2074,7 +2068,6 @@
                 return query
             }
 
-            /// The bytes of `asset`'s file, for the column it was received in.
             private func data(of asset: CKAsset, column: String) throws(Error) -> Data {
                 guard let url = asset.fileURL else { throw .assetDataNotFound(column: column) }
                 do throws(Error) {
@@ -2128,9 +2121,6 @@
         }
 
         extension URL {
-            /// Where the metadatabase of the database at `databasePath` is: a hidden file beside it, named for the
-            /// container. A database in memory has no place of its own, so its metadatabase is a new file in the
-            /// temporary directory: every call gives another one.
             package static func metadatabase(
                 databasePath: String,
                 containerIdentifier: String?
@@ -2154,10 +2144,6 @@
                     .appendingPathExtension("metadata\(containerIdentifier.map { "-\($0)" } ?? "").sqlite")
             }
 
-            /// The metadatabase a sync engine opens for `userDatabase`.
-            ///
-            /// A database in memory that attached one in `prepareDatabase` keeps that one: the engine must open the
-            /// same file. Otherwise the engine attaches its own.
             package static func metadatabase(
                 userDatabase: UserDatabase,
                 containerIdentifier: String?
@@ -2188,12 +2174,6 @@
         }
 
         extension SQLite.Connection {
-            /// Attaches the sync engine's metadatabase to this connection, as sqlite-data's `attachMetadatabase`: call it
-            /// from ``SQLite/Configuration/prepare(_:)`` to query `SQLite.Sync.Metadata` alongside the synced tables.
-            ///
-            /// With no CloudKit container to name the metadatabase by, it throws `ISO.9075.Error.connection` with
-            /// the reason. The metadatabase file is made, in WAL mode, before it is attached: a read-only connection
-            /// can make neither.
             public borrowing func attach(
                 metadatabaseOf containerIdentifier: String? = nil,
                 context: SQLite.Sync.Engine.Context = .live
@@ -2306,7 +2286,6 @@
             }
         }
 
-        /// The position of each table that references another synchronized table, after every table it references.
         private func topologicalOrder(
             names: [String],
             foreignKeysByTableName: [String: [ForeignKey]]

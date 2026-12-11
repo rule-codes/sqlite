@@ -128,6 +128,7 @@ let package = Package(
                 .product(name: "Time Foundation Integration", package: "time"),
                 .product(name: "IETF RFC 4122", package: "ietf-rfc-4122"),
                 .product(name: "Tagged", package: "tagged"),
+                .product(name: "Dependency", package: "dependency"),
             ],
             path: "Sources/SQLite CloudKit"
         ),
