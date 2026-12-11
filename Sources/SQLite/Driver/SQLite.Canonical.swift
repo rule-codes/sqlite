@@ -22,14 +22,13 @@ extension SQLite.Connection.Core {
             Unmanaged.passRetained(DatabaseCollationDefinition(collation)).toOpaque(),
             { context, lhsCount, lhs, rhsCount, rhs in
                 guard let context = unsafe context else { return 0 }
+                let left = unsafe UnsafeRawBufferPointer(start: lhs, count: Int(lhsCount))
+                let right = unsafe UnsafeRawBufferPointer(start: rhs, count: Int(rhsCount))
                 switch unsafe Unmanaged<DatabaseCollationDefinition>
                     .fromOpaque(context)
                     .takeUnretainedValue()
                     .collation
-                    .compare(
-                        UnsafeRawBufferPointer(start: lhs, count: Int(lhsCount)),
-                        UnsafeRawBufferPointer(start: rhs, count: Int(rhsCount))
-                    )
+                    .compare(left.bytes, right.bytes)
                 {
                 case .less: return -1
                 case .equal: return 0
@@ -67,10 +66,15 @@ extension SQLite {
 extension SQLite.Canonical {
     public var name: String { "canonical" }
 
-    public func compare(
-        _ lhs: UnsafeRawBufferPointer,
-        _ rhs: UnsafeRawBufferPointer
-    ) -> Order.Comparison {
+    public func compare(_ lhs: RawSpan, _ rhs: RawSpan) -> Order.Comparison {
+        lhs.withUnsafeBytes { lhs in
+            rhs.withUnsafeBytes { rhs in
+                unsafe Self.compare(lhs, rhs)
+            }
+        }
+    }
+
+    private static func compare(_ lhs: UnsafeRawBufferPointer, _ rhs: UnsafeRawBufferPointer) -> Order.Comparison {
         do {
             let lhsSpan = unsafe try UTF8Span(validating: lhs.assumingMemoryBound(to: UInt8.self).span)
             let rhsSpan = unsafe try UTF8Span(validating: rhs.assumingMemoryBound(to: UInt8.self).span)

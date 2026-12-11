@@ -73,9 +73,13 @@ struct `Macro Tests` {
               public init() {
               }
               public func compare(
-                _ lhs: Swift.UnsafeRawBufferPointer, _ rhs: Swift.UnsafeRawBufferPointer
+                _ lhs: Swift.RawSpan, _ rhs: Swift.RawSpan
               ) -> Order::Order.Comparison {
-                return unsafe __macro_local_9localizedfMu0_(Swift.String(decoding: lhs, as: Swift.UTF8.self), Swift.String(decoding: rhs, as: Swift.UTF8.self))
+                lhs.withUnsafeBytes { lhs in
+                  rhs.withUnsafeBytes { rhs in
+                    return unsafe __macro_local_9localizedfMu0_(Swift.String(decoding: lhs, as: Swift.UTF8.self), Swift.String(decoding: rhs, as: Swift.UTF8.self))
+                  }
+                }
               }
             }
             """
@@ -118,9 +122,13 @@ struct `Macro Tests` {
               public init() {
               }
               public func compare(
-                _ lhs: Swift.UnsafeRawBufferPointer, _ rhs: Swift.UnsafeRawBufferPointer
+                _ lhs: Swift.RawSpan, _ rhs: Swift.RawSpan
               ) -> Order::Order.Comparison {
-                return unsafe __macro_local_5bytesfMu0_(lhs, rhs)
+                lhs.withUnsafeBytes { lhs in
+                  rhs.withUnsafeBytes { rhs in
+                    return unsafe __macro_local_5bytesfMu0_(lhs, rhs)
+                  }
+                }
               }
             }
             """
@@ -168,16 +176,20 @@ struct `Macro Tests` {
               public init() {
               }
               public func compare(
-                _ lhs: Swift.UnsafeRawBufferPointer, _ rhs: Swift.UnsafeRawBufferPointer
+                _ lhs: Swift.RawSpan, _ rhs: Swift.RawSpan
               ) -> Order::Order.Comparison {
-                do {
-                  let lhsSpan = try unsafe Swift.UTF8Span(validating: lhs.assumingMemoryBound(to: Swift.UInt8.self).span)
-                  let rhsSpan = try unsafe Swift.UTF8Span(validating: rhs.assumingMemoryBound(to: Swift.UInt8.self).span)
-                  return __macro_local_4textfMu0_(lhsSpan, rhsSpan)
-                } catch {
-                  return unsafe lhs.elementsEqual(rhs)
-                  ? .equal
-                  : lhs.lexicographicallyPrecedes(rhs) ? .less : .greater
+                lhs.withUnsafeBytes { lhs in
+                  rhs.withUnsafeBytes { rhs in
+                    do {
+                      let lhsSpan = try unsafe Swift.UTF8Span(validating: lhs.assumingMemoryBound(to: Swift.UInt8.self).span)
+                      let rhsSpan = try unsafe Swift.UTF8Span(validating: rhs.assumingMemoryBound(to: Swift.UInt8.self).span)
+                      return __macro_local_4textfMu0_(lhsSpan, rhsSpan)
+                    } catch {
+                      return unsafe lhs.elementsEqual(rhs)
+                      ? .equal
+                      : lhs.lexicographicallyPrecedes(rhs) ? .less : .greater
+                    }
+                  }
                 }
               }
             }
@@ -226,9 +238,13 @@ struct `Macro Tests` {
               public init() {
               }
               public func compare(
-                _ lhs: Swift.UnsafeRawBufferPointer, _ rhs: Swift.UnsafeRawBufferPointer
+                _ lhs: Swift.RawSpan, _ rhs: Swift.RawSpan
               ) -> Order::Order.Comparison {
-                return unsafe __macro_local_5spansfMu0_(lhs.assumingMemoryBound(to: Swift.UInt8.self).span, rhs.assumingMemoryBound(to: Swift.UInt8.self).span)
+                lhs.withUnsafeBytes { lhs in
+                  rhs.withUnsafeBytes { rhs in
+                    return unsafe __macro_local_5spansfMu0_(lhs.assumingMemoryBound(to: Swift.UInt8.self).span, rhs.assumingMemoryBound(to: Swift.UInt8.self).span)
+                  }
+                }
               }
             }
             """
