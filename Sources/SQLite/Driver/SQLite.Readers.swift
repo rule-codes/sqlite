@@ -48,11 +48,10 @@ extension SQLite.Readers {
         }
     }
 
-    func close() {
-        let workers = state.withLock { state in
+    func close() -> [SQLite.Connection.Slot] {
+        state.withLock { state in
             state.closed = true
-            return state.workers
+            return state.workers.map(\.slot)
         }
-        for worker in workers { worker.slot.close() }
     }
 }

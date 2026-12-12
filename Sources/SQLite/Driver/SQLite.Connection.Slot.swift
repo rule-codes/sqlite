@@ -107,8 +107,10 @@ extension SQLite.Connection.Slot {
         }
     }
 
-    func close() {
-        core.withLock { $0 = nil }
+    func detach() -> sending SQLite.Connection.Core? {
+        core.withLock { (core: inout sending SQLite.Connection.Core?) -> sending SQLite.Connection.Core? in
+            core.take()
+        }
     }
 
     func restore(from source: SQLite.Connection.Slot) throws(SQLite.Error) {

@@ -304,11 +304,17 @@ extension SQLite.Database {
     }
 
     public func close() {
-        readers?.close()
-        direct.close()
-        checkpointer?.slot.close()
-        writer.slot.close()
-        holder?.close()
+        var slots = readers?.close() ?? []
+        slots.append(direct)
+        if let checkpointer { slots.append(checkpointer.slot) }
+        slots.append(writer.slot)
+        if let holder { slots.append(holder) }
+        var detached: [SQLite.Connection.Core] = []
+        detached.reserveCapacity(slots.count)
+        for slot in slots {
+            if let core = slot.detach() { detached.append(core) }
+        }
+        detached.removeAll()
     }
 }
 
