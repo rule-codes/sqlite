@@ -16,7 +16,7 @@
     import Time
 
     extension Allocations {
-        nonisolated(unsafe) static let sqlite2: SQLite.Configuration = SQLite.Configuration()
+        static let sqlite2: SQLite.Configuration = SQLite.Configuration()
 
         @Test
         func `SQLite.Configuration.prepare(_:) allocates 2`() {
@@ -26,7 +26,7 @@
 
         @Test
         func `SQLite.Database.init(configuration:) allocates 83`() {
-            Self.record("SQLite.Database.init(configuration:)", expected: 83) { Benchmark.consume(try? SQLite.Database()) }
+            Self.record("SQLite.Database.init(configuration:)", expected: 83) { Benchmark.consume(Result { () throws(SQLite.Error) in try SQLite.Database() }) }
         }
     }
 #endif

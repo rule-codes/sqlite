@@ -13,11 +13,11 @@
     import Time
 
     extension Allocations {
-        nonisolated(unsafe) static let sqlite6: Swift.Int = 1
-        nonisolated(unsafe) static let sqlite7: SQLite.JSON.Representation<Swift.Int> = SQLite.JSON.Representation<Int>(queryOutput: Self.sqlite6)
-        nonisolated(unsafe) static let sqlite8: SQLite.JSONB.Representation<Swift.Int> = SQLite.JSONB.Representation<Int>(queryOutput: Self.sqlite6)
-        nonisolated(unsafe) static let sqlite9: Swift.Double = 1.5
-        nonisolated(unsafe) static let sqlite10: SQLite.Modifier.Unit = SQLite.Modifier.Unit.day
+        static let sqlite6: Swift.Int = 1
+        static let sqlite7: SQLite.JSON.Representation<Swift.Int> = SQLite.JSON.Representation<Int>(queryOutput: Self.sqlite6)
+        static let sqlite8: SQLite.JSONB.Representation<Swift.Int> = SQLite.JSONB.Representation<Int>(queryOutput: Self.sqlite6)
+        static let sqlite9: Swift.Double = 1.5
+        static let sqlite10: SQLite.Modifier.Unit = SQLite.Modifier.Unit.day
 
         @Test
         func `SQLite.JSON.Each.Columns.all allocates 19`() {
