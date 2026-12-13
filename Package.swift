@@ -35,7 +35,7 @@ let package = Package(
         ),
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
         .package(url: "https://github.com/rule-codes/order", branch: "main"),
-        .package(url: "https://github.com/rule-codes/iso-9075", branch: "main"),
+        .package(url: "https://github.com/rule-codes/iso-9075", branch: "main", traits: ["Interface"]),
         .package(url: "https://github.com/rule-codes/thread", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-4122", branch: "main"),
         .package(url: "https://github.com/swiftlang/swift-syntax.git", "604.0.0"..<"605.0.0"),
