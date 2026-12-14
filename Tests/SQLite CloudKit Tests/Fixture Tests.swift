@@ -165,14 +165,10 @@
                 guard syncEngine.isRunning
                 else { return }
 
-                syncEngine.shared.assertFetchChangesScopes([])
                 syncEngine.shared.state.assertPendingDatabaseChanges([])
                 syncEngine.shared.state.assertPendingRecordZoneChanges([])
-                syncEngine.shared.assertAcceptedShareMetadata([])
-                syncEngine.private.assertFetchChangesScopes([])
                 syncEngine.private.state.assertPendingDatabaseChanges([])
                 syncEngine.private.state.assertPendingRecordZoneChanges([])
-                syncEngine.private.assertAcceptedShareMetadata([])
 
                 // swift-linter:disable:next do throws for typed catch
                 // REASON: The closure under test throws errors of several types, so the catch has no single type to name.

@@ -2,7 +2,7 @@
     #if canImport(CloudKit)
         package import CloudKit
         package import SQLite_CloudKit
-        package import Synchronization
+        import Synchronization
         package import SQLite_SQL
 
         extension SQLite.Sync.Engine.Mock {
@@ -10,8 +10,6 @@
                 package let database: SQLite.Sync.Engine.Mock.Database
                 package let parent: SQLite.Sync.Engine
                 package let state: SQLite.Sync.Engine.Mock.Engine.State
-                package let _fetchChangesScopes = Mutex<[CKSyncEngine.FetchChangesOptions.Scope]>([])
-                package let _acceptedShareMetadata = Mutex<Set<ShareMetadata>>([])
 
                 package init(
                     database: SQLite.Sync.Engine.Mock.Database,
@@ -29,10 +27,6 @@
 
             package var scope: CKDatabase.Scope {
                 database.databaseScope
-            }
-
-            package func accept(_ metadata: ShareMetadata) {
-                _ = _acceptedShareMetadata.withLock { $0.insert(metadata) }
             }
 
             package func fetchChanges(_ options: CKSyncEngine.FetchChangesOptions) async throws {

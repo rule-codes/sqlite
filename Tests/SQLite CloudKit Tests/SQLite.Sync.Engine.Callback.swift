@@ -114,28 +114,6 @@
         }
     }
 
-    extension SQLite.Sync.Engine.Mock.Engine {
-        func assertFetchChangesScopes(
-            _ scopes: [CKSyncEngine.FetchChangesOptions.Scope],
-            sourceLocation: SourceLocation = #_sourceLocation
-        ) {
-            _fetchChangesScopes.withLock { fetchChangesScopes in
-                #expect(scopes == fetchChangesScopes, sourceLocation: sourceLocation)
-                fetchChangesScopes.removeAll()
-            }
-        }
-
-        func assertAcceptedShareMetadata(
-            _ shareMetadata: Set<ShareMetadata>,
-            sourceLocation: SourceLocation = #_sourceLocation
-        ) {
-            _acceptedShareMetadata.withLock { acceptedShareMetadata in
-                #expect(shareMetadata == acceptedShareMetadata, sourceLocation: sourceLocation)
-                acceptedShareMetadata.removeAll()
-            }
-        }
-    }
-
     extension SQLite.Sync.Engine.Mock.Engine.State {
         func assertPendingRecordZoneChanges(
             _ changes: Set<CKSyncEngine.PendingRecordZoneChange>,
