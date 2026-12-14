@@ -42,3 +42,33 @@ Use this package when your app keeps its data in an SQLite file and you want to 
 - After `close()`, every read and write throws a diagnostic with native code `SQLITE_MISUSE` and the message `Connection is closed`. A read or write that runs when `close()` is called ends first. Every copy of the database is closed with it.
 - One `execute` runs one statement; a second statement in the same text is refused. `execute(script:)` runs every statement of a text that binds no values.
 - Every connection opens with `SQLITE_OPEN_NOMUTEX`. SQLite is the system's library on every platform: no copy is compiled in. On Linux, install the distribution's SQLite development package (`libsqlite3-dev` on Debian and Ubuntu) where the package is built, and its library where it runs. The driver needs SQLite 3.29.0 or later and refuses to open a database on an older one. A platform with no system SQLite is not served.
+
+## Notice
+
+This repository is derived from [pointfreeco/sqlite-data](https://github.com/pointfreeco/sqlite-data).
+
+That work is under the MIT License:
+
+```
+MIT License
+
+Copyright (c) 2025 Point-Free, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
