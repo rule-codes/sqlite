@@ -1,4 +1,5 @@
 #if CloudKit && canImport(CloudKit)
+    import Dependency
     import Synchronization
     import CloudKit
     import Foundation

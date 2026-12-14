@@ -5,6 +5,8 @@ internal import Synchronization
 extension SQLite {
     @usableFromInline
     final class Hub: Sendable {
+        // swift-linter:disable:next lock without reason
+        // REASON: followers are published to from SQLite's synchronous commit hook on the writer's connection; no await inside.
         private let state = Mutex(State())
     }
 }

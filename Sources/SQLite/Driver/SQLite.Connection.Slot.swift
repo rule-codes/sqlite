@@ -5,6 +5,8 @@ internal import Synchronization
 
 extension SQLite.Connection {
     final class Slot: Sendable {
+        // swift-linter:disable:next lock without reason
+        // REASON: the lock owns the non-copyable connection and gives one caller at a time synchronous use of SQLite's C handle; no await inside.
         private let core: Mutex<Core?>
 
         private let limit: Int?

@@ -3,13 +3,13 @@
         package import CloudKit
         package import SQLite_CloudKit
         package import Synchronization
-        import SQLite_SQL
+        package import SQLite_SQL
 
         extension SQLite.Sync.Engine.Mock.Engine {
             package final class State: CKSyncEngineStateProtocol {
-                package let changeTag = Mutex(0)
-                package let _pendingRecordZoneChanges = Mutex<[CKSyncEngine.PendingRecordZoneChange]>([])
-                package let _pendingDatabaseChanges = Mutex<[CKSyncEngine.PendingDatabaseChange]>([])
+                // swift-linter:disable:next lock without reason
+                // REASON: SQLite triggers add pending changes synchronously on the writer's connection, and CKSyncEngineStateProtocol is synchronous; no await inside.
+                package let pending = Mutex(Pending())
                 private let fileID: StaticString
                 private let filePath: StaticString
                 private let line: UInt
@@ -32,39 +32,41 @@
         extension SQLite.Sync.Engine.Mock.Engine.State {
 
             package var pendingRecordZoneChanges: [CKSyncEngine.PendingRecordZoneChange] {
-                _pendingRecordZoneChanges.withLock { $0 }
+                pending.withLock { $0.recordZoneChanges }
             }
 
             package var pendingDatabaseChanges: [CKSyncEngine.PendingDatabaseChange] {
-                _pendingDatabaseChanges.withLock { $0 }
+                pending.withLock { $0.databaseChanges }
             }
 
             package func removeAll() {
-                _pendingDatabaseChanges.withLock { $0.removeAll() }
-                _pendingRecordZoneChanges.withLock { $0.removeAll() }
+                pending.withLock {
+                    $0.databaseChanges.removeAll()
+                    $0.recordZoneChanges.removeAll()
+                }
             }
 
             package func add(pendingRecordZoneChanges: [CKSyncEngine.PendingRecordZoneChange]) {
-                self._pendingRecordZoneChanges.withLock {
-                    $0.merge(pendingRecordZoneChanges)
+                pending.withLock {
+                    $0.recordZoneChanges.merge(pendingRecordZoneChanges)
                 }
             }
 
             package func remove(pendingRecordZoneChanges: [CKSyncEngine.PendingRecordZoneChange]) {
-                self._pendingRecordZoneChanges.withLock {
-                    $0.subtract(pendingRecordZoneChanges)
+                pending.withLock {
+                    $0.recordZoneChanges.subtract(pendingRecordZoneChanges)
                 }
             }
 
             package func add(pendingDatabaseChanges: [CKSyncEngine.PendingDatabaseChange]) {
-                self._pendingDatabaseChanges.withLock {
-                    $0.merge(pendingDatabaseChanges)
+                pending.withLock {
+                    $0.databaseChanges.merge(pendingDatabaseChanges)
                 }
             }
 
             package func remove(pendingDatabaseChanges: [CKSyncEngine.PendingDatabaseChange]) {
-                self._pendingDatabaseChanges.withLock {
-                    $0.subtract(pendingDatabaseChanges)
+                pending.withLock {
+                    $0.databaseChanges.subtract(pendingDatabaseChanges)
                 }
             }
         }

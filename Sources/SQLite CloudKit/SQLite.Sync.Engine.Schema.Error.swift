@@ -4,7 +4,8 @@
         public import SQLite_SQL
 
         extension SQLite.Sync.Engine.Schema {
-            @frozen public struct Error: LocalizedError {
+            // UNFROZEN: its reason is package, so its layout cannot be part of the ABI.
+            public struct Error: LocalizedError {
                 package let reason: Reason
                 public let debugDescription: String
             }

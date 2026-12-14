@@ -27,7 +27,6 @@
                 package let registry: SQLite.Sync.Registry
                 package let order: [String: Int]
                 let foreignKeysByTableName: [String: [ForeignKey]]
-                package let engines = Mutex<SQLite.Sync.Engine.Pair>(SQLite.Sync.Engine.Pair())
                 package let defaultZone: CKRecordZone
                 let delegate: any SQLite.Sync.Engine.Delegate
                 let defaultSyncEngines:
@@ -40,14 +39,9 @@
                 let uuid: @Sendable () -> IETF.RFC.`4122`.UUID
                 let clock: any Clock<Duration>
                 private let observationRegistrar = ObservationRegistrar()
-                package let observer = Mutex<(@Sendable () -> Void)?>(nil)
-                private let activityCounts = Mutex(ActivityCounts())
-                private let startTask = Mutex<Task<Void, Never>?>(nil)
-                private let stoppedSave = Mutex<Task<Void, Never>?>(nil)
-                private let _lastError = Mutex<SQLite.Sync.Engine.Error?>(nil)
-                #if DEBUG && canImport(DeveloperToolsSupport)
-                    private let previewTimerTask = Mutex<Task<Void, Never>?>(nil)
-                #endif
+                // swift-linter:disable:next lock without reason
+                // REASON: SQLite triggers call didUpdate and didDelete synchronously on the writer's connection, and isRunning, lastError, stop() and the deinit are synchronous; no await inside.
+                package let state = Mutex(SQLite.Sync.Engine.State())
 
                 public convenience init<
                     each T1: SQL.Keyed.Table & _SendableMetatype,
@@ -224,7 +218,9 @@
                 }
 
                 deinit {
-                    observer.withLock { $0?() }
+                    let (observer, tasks) = state.withLock { ($0.observer, $0.takeTasks()) }
+                    observer?()
+                    for task in tasks { task.cancel() }
                 }
             }
         }
@@ -308,11 +304,13 @@
             }
 
             public var isSendingChanges: Bool {
-                sendingChangesCount > 0
+                observationRegistrar.access(self, keyPath: \.isSendingChanges)
+                return state.withLock { $0.sending > 0 }
             }
 
             public var isFetchingChanges: Bool {
-                fetchingChangesCount > 0
+                observationRegistrar.access(self, keyPath: \.isFetchingChanges)
+                return state.withLock { $0.fetching > 0 }
             }
 
             public var isSynchronizing: Bool {
@@ -320,50 +318,46 @@
             }
 
             public func stop() {
-                guard isRunning else { return }
-                #if DEBUG && canImport(DeveloperToolsSupport)
-                    previewTimerTask.withLock {
-                        $0?.cancel()
-                        $0 = nil
-                    }
-                #endif
-                observationRegistrar.withMutation(of: self, keyPath: \.isRunning) {
-                    engines.withLock {
-                        $0 = SQLite.Sync.Engine.Pair()
+                let tasks: [Task<Void, Never>]? = observationRegistrar.withMutation(of: self, keyPath: \.isRunning) {
+                    state.withLock { state in
+                        guard state.engines.isRunning else { return nil }
+                        state.engines = SQLite.Sync.Engine.Pair()
+                        return state.takeTasks()
                     }
                 }
+                for task in tasks ?? [] { task.cancel() }
             }
 
             public var isRunning: Bool {
                 observationRegistrar.access(self, keyPath: \.isRunning)
-                return engines.withLock {
-                    $0.isRunning
-                }
+                return state.withLock { $0.engines.isRunning }
             }
 
             public var lastError: SQLite.Sync.Engine.Error? {
                 observationRegistrar.access(self, keyPath: \.lastError)
-                return _lastError.withLock { $0 }
+                return state.withLock { $0.lastError }
             }
 
             package func surface(_ error: SQLite.Sync.Engine.Error) {
                 logger.error("SQLite CloudKit Failure: \(String(describing: error))")
                 observationRegistrar.withMutation(of: self, keyPath: \.lastError) {
-                    _lastError.withLock { $0 = error }
+                    state.withLock { $0.lastError = error }
                 }
             }
 
             package func launch() throws(Error) -> Task<Void, Never> {
-                guard !isRunning else { return Task {} }
-                observationRegistrar.withMutation(of: self, keyPath: \.isRunning) {
-                    engines.withLock {
+                let launched = observationRegistrar.withMutation(of: self, keyPath: \.isRunning) {
+                    state.withLock { state in
+                        guard !state.engines.isRunning else { return false }
                         let (privateSyncEngine, sharedSyncEngine) = defaultSyncEngines(metadatabase, self)
-                        $0 = SQLite.Sync.Engine.Pair(
+                        state.engines = SQLite.Sync.Engine.Pair(
                             private: privateSyncEngine,
                             shared: sharedSyncEngine
                         )
+                        return true
                     }
                 }
+                guard launched else { return Task {} }
 
                 let previousRecordTypes = try metadatabase.read { db in
                     try RecordType.all.fetch.all(db)
@@ -421,30 +415,30 @@
 
                 #if DEBUG && canImport(DeveloperToolsSupport)
                     if context == .preview {
-                        previewTimerTask.withLock {
-                            $0?.cancel()
-                            $0 = Task { @Sendable [weak self, clock = clock] in
-                                do throws(Error) {
-                                    while true {
-                                        guard let self else { break }
-                                        try await SQLite.Sync.Engine.Error.lift { try await clock.sleep(for: .seconds(1)) }
-                                        try await sync()
-                                    }
-                                } catch .cancelled {
-                                } catch {
-                                    self?.surface(error)
+                        let timer = Task { @Sendable [weak self, clock = clock] in
+                            do throws(Error) {
+                                while true {
+                                    guard let self else { break }
+                                    try await SQLite.Sync.Engine.Error.lift { try await clock.sleep(for: .seconds(1)) }
+                                    try await sync()
                                 }
+                            } catch .cancelled {
+                            } catch {
+                                self?.surface(error)
                             }
                         }
+                        let previous = state.withLock { state in
+                            defer { state.previewTimer = timer }
+                            return state.previewTimer
+                        }
+                        previous?.cancel()
                     }
                 #endif
                 let startTask = Task<Void, Never> {
                     do throws(Error) {
                         guard try await Error.lift({ try await container.accountStatus() }) == .available
                         else { return }
-                        engines.withLock {
-                            $0.private?.state.add(pendingDatabaseChanges: [.saveZone(defaultZone)])
-                        }
+                        state.withLock { $0.engines.private }?.state.add(pendingDatabaseChanges: [.saveZone(defaultZone)])
                         try await uploadRecordsToCloudKit(
                             previousRecordTypeByTableName: previousRecordTypeByTableName,
                             currentRecordTypeByTableName: currentRecordTypeByTableName
@@ -454,23 +448,25 @@
                             currentRecordTypeByTableName: currentRecordTypeByTableName
                         )
                         try await cacheUserTables(recordTypes: currentRecordTypes)
+                    } catch .cancelled {
                     } catch {
                         surface(error)
                     }
                 }
-                self.startTask.withLock {
-                    $0?.cancel()
-                    $0 = startTask
+                let previous = state.withLock { state in
+                    defer { state.start = startTask }
+                    return state.start
                 }
+                previous?.cancel()
                 return startTask
             }
 
             public func fetch(
                 _ options: CKSyncEngine.FetchChangesOptions = CKSyncEngine.FetchChangesOptions()
             ) async throws(Error) {
-                await startTask.withLock { $0 }?.value
-                let (privateSyncEngine, sharedSyncEngine) = engines.withLock {
-                    ($0.private, $0.shared)
+                await state.withLock { $0.start }?.value
+                let (privateSyncEngine, sharedSyncEngine) = state.withLock {
+                    ($0.engines.private, $0.engines.shared)
                 }
                 guard let privateSyncEngine, let sharedSyncEngine
                 else { return }
@@ -484,9 +480,9 @@
             public func send(
                 _ options: CKSyncEngine.SendChangesOptions = CKSyncEngine.SendChangesOptions()
             ) async throws(Error) {
-                await startTask.withLock { $0 }?.value
-                let (privateSyncEngine, sharedSyncEngine) = engines.withLock {
-                    ($0.private, $0.shared)
+                await state.withLock { $0.start }?.value
+                let (privateSyncEngine, sharedSyncEngine) = state.withLock {
+                    ($0.engines.private, $0.engines.shared)
                 }
                 guard let privateSyncEngine, let sharedSyncEngine
                 else { return }
@@ -533,17 +529,21 @@
                 }
             }
 
-            private func saveWhileStopped(_ save: @escaping @Sendable () async -> Void) {
-                stoppedSave.withLock { last in
-                    last = Task { [previous = last] in
+            private func running(
+                orWhileStopped save: @escaping @Sendable () async -> Void
+            ) -> SQLite.Sync.Engine.Pair? {
+                state.withLock { state in
+                    if let running = state.running { return running }
+                    state.stoppedSave = Task { [previous = state.stoppedSave] in
                         await previous?.value
                         await save()
                     }
+                    return nil
                 }
             }
 
             private func enqueueLocallyPendingChanges() async throws(Error) {
-                await stoppedSave.withLock { $0 }?.value
+                await state.withLock { $0.stoppedSave }?.value
                 let pendingRecordZoneChanges = try await metadatabase.read { db in
                     try SQLite.Sync.Change
                         .select(\.pendingRecordZoneChange)
@@ -558,10 +558,11 @@
                         false
                     }
                 }
-                engines.withLock {
-                    $0.private?.state.add(pendingRecordZoneChanges: changesByIsPrivate[true] ?? [])
-                    $0.shared?.state.add(pendingRecordZoneChanges: changesByIsPrivate[false] ?? [])
+                let (privateSyncEngine, sharedSyncEngine) = state.withLock {
+                    ($0.engines.private, $0.engines.shared)
                 }
+                privateSyncEngine?.state.add(pendingRecordZoneChanges: changesByIsPrivate[true] ?? [])
+                sharedSyncEngine?.state.add(pendingRecordZoneChanges: changesByIsPrivate[false] ?? [])
             }
 
             private func enqueueUnknownRecordsForCloudKit() async throws(Error) {
@@ -732,8 +733,8 @@
                     )
                 }
 
-                guard isRunning else {
-                    saveWhileStopped { [self, changes = oldChanges + newChanges] in
+                guard
+                    let engines = running(orWhileStopped: { [self, changes = oldChanges + newChanges] in
                         do throws(Error) {
                             try await userDatabase.write { db in
                                 try SQLite.Sync.Change
@@ -744,18 +745,14 @@
                                     }
                                     .execute(db)
                             }
+                        } catch .cancelled {
                         } catch {
                             surface(error)
                         }
-                    }
-                    return
-                }
-                let oldSyncEngine = self.engines.withLock {
-                    oldZoneID.ownerName == CKCurrentUserDefaultName ? $0.private : $0.shared
-                }
-                let syncEngine = self.engines.withLock {
-                    zoneID.ownerName == CKCurrentUserDefaultName ? $0.private : $0.shared
-                }
+                    })
+                else { return }
+                let oldSyncEngine = oldZoneID.ownerName == CKCurrentUserDefaultName ? engines.private : engines.shared
+                let syncEngine = zoneID.ownerName == CKCurrentUserDefaultName ? engines.private : engines.shared
                 oldSyncEngine?.state.add(pendingRecordZoneChanges: oldChanges)
                 syncEngine?.state.add(pendingRecordZoneChanges: newChanges)
             }
@@ -778,24 +775,22 @@
                 if let share {
                     changes.append(.deleteRecord(share.recordID))
                 }
-                guard isRunning else {
-                    saveWhileStopped { [self, changes] in
+                guard
+                    let engines = running(orWhileStopped: { [self, changes] in
                         do throws(Error) {
                             try await userDatabase.write { db in
                                 try SQLite.Sync.Change
                                     .insert { changes.map { SQLite.Sync.Change($0) } }
                                     .execute(db)
                             }
+                        } catch .cancelled {
                         } catch {
                             surface(error)
                         }
-                    }
-                    return
-                }
+                    })
+                else { return }
 
-                let syncEngine = self.engines.withLock {
-                    zoneID.ownerName == CKCurrentUserDefaultName ? $0.private : $0.shared
-                }
+                let syncEngine = zoneID.ownerName == CKCurrentUserDefaultName ? engines.private : engines.shared
                 syncEngine?.state.add(pendingRecordZoneChanges: changes)
             }
 
@@ -805,7 +800,7 @@
                 let container = type(of: container).container(identifier: metadata.containerIdentifier)
                 _ = try await SQLite.Sync.Engine.Error.lift { try await container.accept(metadata) }
                 try await SQLite.Sync.Engine.Error.lift {
-                    try await engines.withLock { $0.shared }?.fetchChanges(
+                    try await state.withLock { $0.engines.shared }?.fetchChanges(
                         CKSyncEngine.FetchChangesOptions(
                             scope: .zoneIDs([rootRecordID.zoneID]),
                             operationGroup: nil
@@ -826,26 +821,13 @@
                 return _isSynchronizingChanges
             }
 
-            private var sendingChangesCount: Int {
-                get {
-                    observationRegistrar.access(self, keyPath: \.isSendingChanges)
-                    return activityCounts.withLock { $0.sendingChangesCount }
-                }
-                set {
-                    observationRegistrar.withMutation(of: self, keyPath: \.isSendingChanges) {
-                        activityCounts.withLock { $0.sendingChangesCount = newValue }
-                    }
-                }
-            }
-            private var fetchingChangesCount: Int {
-                get {
-                    observationRegistrar.access(self, keyPath: \.isFetchingChanges)
-                    return activityCounts.withLock { $0.fetchingChangesCount }
-                }
-                set {
-                    observationRegistrar.withMutation(of: self, keyPath: \.isFetchingChanges) {
-                        activityCounts.withLock { $0.fetchingChangesCount = newValue }
-                    }
+            private func count(
+                _ activity: WritableKeyPath<SQLite.Sync.Engine.State, Int>,
+                of keyPath: KeyPath<SQLite.Sync.Engine, Bool>,
+                by change: Int
+            ) {
+                observationRegistrar.withMutation(of: self, keyPath: keyPath) {
+                    state.withLock { $0[keyPath: activity] += change }
                 }
             }
         }
@@ -939,32 +921,32 @@
 
                 case .willFetchRecordZoneChanges:
                     await MainActor.run {
-                        fetchingChangesCount += 1
+                        count(\.fetching, of: \.isFetchingChanges, by: 1)
                     }
 
                 case .didFetchRecordZoneChanges:
                     await MainActor.run {
-                        fetchingChangesCount -= 1
+                        count(\.fetching, of: \.isFetchingChanges, by: -1)
                     }
 
                 case .willFetchChanges:
                     await MainActor.run {
-                        fetchingChangesCount += 1
+                        count(\.fetching, of: \.isFetchingChanges, by: 1)
                     }
 
                 case .didFetchChanges:
                     await MainActor.run {
-                        fetchingChangesCount -= 1
+                        count(\.fetching, of: \.isFetchingChanges, by: -1)
                     }
 
                 case .willSendChanges:
                     await MainActor.run {
-                        sendingChangesCount += 1
+                        count(\.sending, of: \.isSendingChanges, by: 1)
                     }
 
                 case .didSendChanges:
                     await MainActor.run {
-                        sendingChangesCount -= 1
+                        count(\.sending, of: \.isSendingChanges, by: -1)
                     }
 
                 @unknown default:
@@ -1024,6 +1006,8 @@
                 }
 
                 #if DEBUG
+                    // swift-linter:disable:next lock without reason
+                    // REASON: the batch logs from a synchronous record provider that may run on any thread; no await inside.
                     let state = Mutex(NextRecordZoneChangeBatchLoggingState())
                     defer {
                         let state = state.withLock { $0 }
@@ -1262,7 +1246,7 @@
                 changeType: CKSyncEngine.Event.AccountChange.ChangeType,
                 syncEngine: some SyncEngineProtocol
             ) async {
-                guard syncEngine === engines.withLock({ $0.private })
+                guard syncEngine === state.withLock({ $0.engines.private })
                 else { return }
 
                 switch changeType {
@@ -2410,11 +2394,6 @@
         @DatabaseFunction("swiftsqlite_icloud_currentOwnerName")
         func currentOwnerName() -> String? {
             _currentZoneID?.ownerName
-        }
-
-        private struct ActivityCounts {
-            var sendingChangesCount = 0
-            var fetchingChangesCount = 0
         }
 
         #if DEBUG

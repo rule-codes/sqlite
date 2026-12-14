@@ -8,6 +8,8 @@ extension SQLite {
         let body: @Sendable (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Value
         let same: (@Sendable (Value, Value) -> Bool)?
         let measures: Bool
+        // swift-linter:disable:next lock without reason
+        // REASON: refreshed from SQLite's synchronous commit hook on the writer's connection and read by its async iterator; no await inside.
         private let state: Mutex<State>
 
         init(

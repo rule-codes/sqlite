@@ -7,6 +7,8 @@ extension SQLite {
     final class Readers: Sendable {
         private let path: String
         private let configuration: SQLite.Configuration
+        // swift-linter:disable:next lock without reason
+        // REASON: a reader connection is leased and released by synchronous calls on any thread that reads; no await inside.
         private let state = Mutex(State())
 
         init(path: String, configuration: SQLite.Configuration) {

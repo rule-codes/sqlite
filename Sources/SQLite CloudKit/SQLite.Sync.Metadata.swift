@@ -236,7 +236,7 @@
                     Join the 'SQLite.Sync.Metadata' table using 'SQLite.Sync.Metadata.id' and 'Table.syncMetadataID', instead.
                     """
             )
-            public func hasMetadata(in metadata: SQLite.Sync.Metadata.TableColumns) -> some SQL.QueryExpression<Bool> {
+            public func hasMetadata(in metadata: SQLite.Sync.Metadata.TableColumns) -> some SQL.Query.Expression<Bool> {
                 metadata.recordType.eq(QueryValue.tableName)
                     && #sql("\(primaryKey)").eq(metadata.recordPrimaryKey)
             }

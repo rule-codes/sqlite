@@ -1,4 +1,5 @@
 #if CloudKit && canImport(CloudKit)
+    import Dependency
     import CloudKit
     import Foundation
     import OSLog

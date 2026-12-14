@@ -7,6 +7,8 @@
 
         extension SQLite.Sync.Engine.Mock {
             package final class Container: CloudContainer {
+                // swift-linter:disable:next lock without reason
+                // REASON: tests set the account status synchronously while the engine reads it from its tasks; no await inside.
                 package let _accountStatus: Mutex<CKAccountStatus>
                 package let containerIdentifier: String?
                 package let privateCloudDatabase: SQLite.Sync.Engine.Mock.Database
@@ -30,6 +32,8 @@
         }
 
         extension SQLite.Sync.Engine.Mock.Container {
+            // swift-linter:disable:next lock without reason
+            // REASON: a static registry that container(identifier:), a synchronous requirement of CloudContainer, reads and fills; no await inside.
             package static let containers = Mutex<[String: SQLite.Sync.Engine.Mock.Container]>([:])
 
             package func accountStatus() -> CKAccountStatus {

@@ -18,10 +18,11 @@
                         UIApplication.shared.endBackgroundTask(identifier)
                     }
                 }
-                observer.withLock { end in
-                    end?()
-                    end = { observation.cancel() }
+                let previous = state.withLock { state in
+                    defer { state.observer = { observation.cancel() } }
+                    return state.observer
                 }
+                previous?()
             }
         }
     #endif

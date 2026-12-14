@@ -142,7 +142,8 @@ let package = Package(
         .target(
             name: "SQLite CloudKit Test Support",
             dependencies: [
-                .target(name: "SQLite CloudKit")
+                .target(name: "SQLite CloudKit"),
+                .product(name: "Dependency Test Support", package: "dependency"),
             ],
             path: "Sources/SQLite CloudKit Test Support"
         ),
@@ -212,6 +213,7 @@ let package = Package(
                 .product(name: "SQL Macros", package: "sql"),
                 .product(name: "Tests Inline Snapshot", package: "tests"),
                 .product(name: "Test", package: "test"),
+                .product(name: "Dependency", package: "dependency"),
             ],
             swiftSettings: [
                 .treatAllWarnings(as: .error)

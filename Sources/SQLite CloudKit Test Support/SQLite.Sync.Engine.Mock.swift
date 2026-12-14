@@ -1,5 +1,6 @@
 #if CloudKit
     #if canImport(CloudKit)
+        import Dependency_Test_Support
         public import CloudKit
         public import SQLite_CloudKit
         import OSLog
@@ -101,7 +102,7 @@
 
             @_spi(Testing)
             public func receive(_ change: CKSyncEngine.Event.AccountChange.ChangeType) async {
-                let (privateSyncEngine, sharedSyncEngine) = engines.withLock { ($0.private, $0.shared) }
+                let (privateSyncEngine, sharedSyncEngine) = state.withLock { ($0.engines.private, $0.engines.shared) }
                 if let privateSyncEngine { await handleEvent(.accountChange(changeType: change), syncEngine: privateSyncEngine) }
                 if let sharedSyncEngine { await handleEvent(.accountChange(changeType: change), syncEngine: sharedSyncEngine) }
             }

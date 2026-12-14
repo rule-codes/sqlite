@@ -7,7 +7,8 @@
         import SQL_Macros
 
         extension SQLite.Sync {
-            @frozen public struct Share: Hashable, Identifiable, Sendable {
+            // UNFROZEN: its container is internal, so its layout cannot be part of the ABI.
+            public struct Share: Hashable, Identifiable, Sendable {
                 let container: any CloudContainer
                 public let share: CKShare
             }
@@ -214,7 +215,7 @@
             }
 
             func unshare(share: CKShare) async throws(SQLite.Sync.Engine.Error) {
-                guard let database = engines.withLock({ $0.private })?.database else { return }
+                guard let database = state.withLock({ $0.engines.private })?.database else { return }
                 let result = try await Error.lift {
                     try await database.modifyRecords(saving: [], deleting: [share.recordID])
                 }

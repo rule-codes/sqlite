@@ -75,12 +75,12 @@
                                         "Records stored in database should have their 'recordChangeTag' assigned."
                                     )
                                 }
-                                return recordChangeTag > self.state.changeTag.withLock { $0 }
+                                return recordChangeTag > self.state.pending.withLock { $0.changeTag }
                             }
                     }
                 }
 
-                let lastChangeTag = self.state.changeTag.withLock { $0 }
+                let lastChangeTag = self.state.pending.withLock { $0.changeTag }
                 let deleted = database.state.withLock { state in
                     state.deletedRecords.filter { recordID, _, changeTag in
                         zoneIDs.contains(recordID.zoneID) && changeTag > lastChangeTag
@@ -92,8 +92,8 @@
                 guard !modifications.isEmpty || !deletions.isEmpty
                 else { return }
 
-                state.changeTag.withLock { changeTag in
-                    changeTag = (modifications.compactMap(\._recordChangeTag) + deleted.map(\.changeTag)).max() ?? changeTag
+                state.pending.withLock { pending in
+                    pending.changeTag = (modifications.compactMap(\._recordChangeTag) + deleted.map(\.changeTag)).max() ?? pending.changeTag
                 }
 
                 await parent.handleEvent(

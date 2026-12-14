@@ -1,5 +1,6 @@
 #if CloudKit
     #if canImport(CloudKit)
+        public import Dependency_Test_Support
         public import CloudKit
         public import IETF_RFC_4122
         public import OSLog
@@ -319,14 +320,14 @@
             }
 
             package var `private`: SQLite.Sync.Engine.Mock.Engine {
-                guard let syncEngine = engines.withLock({ $0.private }) as? SQLite.Sync.Engine.Mock.Engine
+                guard let syncEngine = state.withLock({ $0.engines.private }) as? SQLite.Sync.Engine.Mock.Engine
                 // swift-linter:disable:next fatal error outside tests
                 // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
                 else { fatalError("The private sync engine is not a SQLite.Sync.Engine.Mock.Engine.") }
                 return syncEngine
             }
             package var shared: SQLite.Sync.Engine.Mock.Engine {
-                guard let syncEngine = engines.withLock({ $0.shared }) as? SQLite.Sync.Engine.Mock.Engine
+                guard let syncEngine = state.withLock({ $0.engines.shared }) as? SQLite.Sync.Engine.Mock.Engine
                 // swift-linter:disable:next fatal error outside tests
                 // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
                 else { fatalError("The shared sync engine is not a SQLite.Sync.Engine.Mock.Engine.") }
