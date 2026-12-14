@@ -128,16 +128,16 @@
                 share.publicPermission = .readOnly
                 share.currentUserParticipant?.permission = .readOnly
 
-                _ = try syncEngine.modifyRecords(
+                _ = try await syncEngine.modifyRecords(
                     scope: .shared,
                     saving: [reminderRecord, remindersListRecord, share]
                 )
 
-                let freshRemindersListRecord = try syncEngine.shared.database.record(
+                let freshRemindersListRecord = try await syncEngine.shared.database.record(
                     for: remindersListRecord.recordID
                 )
                 let freshShare = try #require(
-                    syncEngine.shared.database.record(for: share.recordID) as? CKShare
+                    await syncEngine.shared.database.record(for: share.recordID) as? CKShare
                 )
 
                 try await syncEngine
@@ -240,16 +240,16 @@
                 )
                 share.publicPermission = .readOnly
                 share.currentUserParticipant?.permission = .readOnly
-                _ = try syncEngine.modifyRecords(
+                _ = try await syncEngine.modifyRecords(
                     scope: .shared,
                     saving: [remindersListRecord, reminderRecord, share]
                 )
 
-                let freshRemindersListRecord = try syncEngine.shared.database.record(
+                let freshRemindersListRecord = try await syncEngine.shared.database.record(
                     for: remindersListRecord.recordID
                 )
                 let freshShare = try #require(
-                    syncEngine.shared.database.record(for: share.recordID) as? CKShare
+                    await syncEngine.shared.database.record(for: share.recordID) as? CKShare
                 )
 
                 try await syncEngine
@@ -355,10 +355,10 @@
                         )
                     )
 
-                let freshShare = try #require(try syncEngine.shared.database.record(for: share.recordID) as? CKShare)
+                let freshShare = try #require(try await syncEngine.shared.database.record(for: share.recordID) as? CKShare)
                 freshShare.publicPermission = .readOnly
                 freshShare.currentUserParticipant?.permission = .readOnly
-                _ = try syncEngine.modifyRecords(scope: .shared, saving: [freshShare])
+                _ = try await syncEngine.modifyRecords(scope: .shared, saving: [freshShare])
                 try await withTime(advancedBy: 1) {
                     try await self.userDatabase.userWrite { db in
                         try db.seed {
@@ -441,10 +441,10 @@
                         )
                     )
 
-                let freshShare = try #require(try syncEngine.shared.database.record(for: share.recordID) as? CKShare)
+                let freshShare = try #require(try await syncEngine.shared.database.record(for: share.recordID) as? CKShare)
                 freshShare.publicPermission = .readOnly
                 freshShare.currentUserParticipant?.permission = .readOnly
-                _ = try syncEngine.modifyRecords(scope: .shared, saving: [freshShare])
+                _ = try await syncEngine.modifyRecords(scope: .shared, saving: [freshShare])
 
                 try await withTime(advancedBy: 1) {
                     try await self.userDatabase.userWrite { db in

@@ -266,9 +266,9 @@
                     )
                 )
 
-                _ = try syncEngine.modifyRecords(scope: .shared, saving: [share, remindersListRecord])
-                let freshShare = try #require(try syncEngine.shared.database.record(for: share.recordID) as? CKShare)
-                let freshRemindersListRecord = try syncEngine.shared.database.record(
+                _ = try await syncEngine.modifyRecords(scope: .shared, saving: [share, remindersListRecord])
+                let freshShare = try #require(try await syncEngine.shared.database.record(for: share.recordID) as? CKShare)
+                let freshRemindersListRecord = try await syncEngine.shared.database.record(
                     for: remindersListRecord.recordID
                 )
 
@@ -630,15 +630,15 @@
                 )
             }
 
-            @Test func `existing data is not uploaded to CloudKit while signed out`() {
-                snapshot(as: .rows(writing: userDatabase.database, drawing: State.draw)) {
+            @Test func `existing data is not uploaded to CloudKit while signed out`() async {
+                await snapshot(as: .rows(writing: userDatabase.database, drawing: State.draw)) {
                     SQLite.Sync.Metadata.all
                 } matches: {
                     """
                     (No results)
                     """
                 }
-                snapshot(as: .state) {
+                await snapshot(as: .state) {
                     container
                 } matches: {
                     """

@@ -38,15 +38,12 @@
                     privateTables: repeat each privateTables
                 )
                 let userDatabase = UserDatabase(database: database)
-                let privateDatabase = SQLite.Sync.Engine.Mock.Database(databaseScope: .private, files: files)
-                let sharedDatabase = SQLite.Sync.Engine.Mock.Database(databaseScope: .shared, files: files)
                 let container = SQLite.Sync.Engine.Mock.Container(
                     containerIdentifier: containerIdentifier ?? "iCloud.org.swift-institute.SQLite.tests",
-                    privateCloudDatabase: privateDatabase,
-                    sharedCloudDatabase: sharedDatabase
+                    files: files
                 )
-                privateDatabase.set(container: container)
-                sharedDatabase.set(container: container)
+                let privateDatabase = container.privateCloudDatabase
+                let sharedDatabase = container.sharedCloudDatabase
                 try await self.init(
                     container: container,
                     defaultZone: defaultZone,
@@ -136,7 +133,7 @@
                     return SendRecordsCallback {}
                 }
 
-                let (saveResults, deleteResults) = try syncEngine.database.modifyRecords(
+                let (saveResults, deleteResults) = try await syncEngine.database.modifyRecords(
                     saving: batch.recordsToSave,
                     deleting: batch.recordIDsToDelete,
                     savePolicy: .ifServerRecordUnchanged,
@@ -269,7 +266,7 @@
                     (
                         saveResults: [CKRecordZone.ID: Result<CKRecordZone, any Swift.Error>],
                         deleteResults: [CKRecordZone.ID: Result<Void, any Swift.Error>]
-                    ) = try syncEngine.database.modifyRecordZones(
+                    ) = try await syncEngine.database.modifyRecordZones(
                         saving: zonesToSave,
                         deleting: zoneIDsToDelete
                     )

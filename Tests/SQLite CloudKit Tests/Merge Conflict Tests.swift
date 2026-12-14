@@ -71,9 +71,9 @@
                     """
                 }
 
-                let record = try syncEngine.private.database.record(for: Reminder.recordID(for: 1))
+                let record = try await syncEngine.private.database.record(for: Reminder.recordID(for: 1))
                 record.set("Buy milk", forKey: "title", at: 60_000_000_000)
-                let modificationCallback = try syncEngine.modifyRecords(scope: .private, saving: [record])
+                let modificationCallback = try await syncEngine.modifyRecords(scope: .private, saving: [record])
 
                 try await withTime(advancedBy: 30) {
                     try await userDatabase.userWrite { db in
@@ -238,9 +238,9 @@
                     """
                 }
 
-                let record = try syncEngine.private.database.record(for: Reminder.recordID(for: 1))
+                let record = try await syncEngine.private.database.record(for: Reminder.recordID(for: 1))
                 record.set("Buy milk", forKey: "title", at: 30_000_000_000)
-                let modificationCallback = try syncEngine.modifyRecords(scope: .private, saving: [record])
+                let modificationCallback = try await syncEngine.modifyRecords(scope: .private, saving: [record])
 
                 try await withTime(advancedBy: 60) {
                     try await userDatabase.userWrite { db in
@@ -358,9 +358,9 @@
                 }
                 try await syncEngine.process(zoneChangesIn: .private)
 
-                let record = try syncEngine.private.database.record(for: Reminder.recordID(for: 1))
+                let record = try await syncEngine.private.database.record(for: Reminder.recordID(for: 1))
                 record.set("Buy milk", forKey: "title", at: 30_000_000_000)
-                let modificationCallback = try syncEngine.modifyRecords(scope: .private, saving: [record])
+                let modificationCallback = try await syncEngine.modifyRecords(scope: .private, saving: [record])
 
                 try await withTime(advancedBy: 60) {
                     try await userDatabase.userWrite { db in
@@ -433,9 +433,9 @@
                         try Reminder.find(1).update { $0.title = "Get milk" }.execute(db)
                     }
                     try await withTime(advancedBy: 30) {
-                        let record = try syncEngine.private.database.record(for: Reminder.recordID(for: 1))
+                        let record = try await syncEngine.private.database.record(for: Reminder.recordID(for: 1))
                         record.set("Buy milk", forKey: "title", at: now)
-                        let modificationCallback = try syncEngine.modifyRecords(scope: .private, saving: [record])
+                        let modificationCallback = try await syncEngine.modifyRecords(scope: .private, saving: [record])
 
                         await modificationCallback.notify()
                         try await syncEngine.process(zoneChangesIn: .private)
@@ -516,9 +516,9 @@
                 }
                 try await syncEngine.process(zoneChangesIn: .private)
 
-                let record = try syncEngine.private.database.record(for: Reminder.recordID(for: 1))
+                let record = try await syncEngine.private.database.record(for: Reminder.recordID(for: 1))
                 record.set("Buy milk", forKey: "title", at: 30_000_000_000)
-                let modificationCallback = try syncEngine.modifyRecords(scope: .private, saving: [record])
+                let modificationCallback = try await syncEngine.modifyRecords(scope: .private, saving: [record])
 
                 try await withTime(advancedBy: 60) {
                     try await userDatabase.userWrite { db in
@@ -586,9 +586,9 @@
                 }
                 try await syncEngine.process(zoneChangesIn: .private)
 
-                let record = try syncEngine.private.database.record(for: Reminder.recordID(for: 1))
+                let record = try await syncEngine.private.database.record(for: Reminder.recordID(for: 1))
                 record.set("Buy milk", forKey: "title", at: 30_000_000_000)
-                let modificationCallback = try syncEngine.modifyRecords(scope: .private, saving: [record])
+                let modificationCallback = try await syncEngine.modifyRecords(scope: .private, saving: [record])
 
                 try await withTime(advancedBy: 60) {
                     try await userDatabase.userWrite { db in
@@ -658,7 +658,7 @@
                 try await syncEngine.process(zoneChangesIn: .private)
 
                 try await withTime(advancedBy: 1) {
-                    let reminderRecord = try syncEngine.private.database.record(
+                    let reminderRecord = try await syncEngine.private.database.record(
                         for: Reminder.recordID(for: 1)
                     )
                     reminderRecord.set(
@@ -666,7 +666,7 @@
                         forKey: "dueDate",
                         at: now
                     )
-                    let modificationsFinished = try syncEngine.modifyRecords(
+                    let modificationsFinished = try await syncEngine.modifyRecords(
                         scope: .private,
                         saving: [reminderRecord]
                     )

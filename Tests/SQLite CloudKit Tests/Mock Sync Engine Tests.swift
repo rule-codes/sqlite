@@ -23,14 +23,14 @@
                     }
                 }
 
-                let before = try syncEngine.private.database.record(
+                let before = try await syncEngine.private.database.record(
                     for: Checklist.recordID(for: 1)
                 )
                 #expect(before.userModificationTime == 0)
 
                 try await syncEngine.private.fetchChanges(CKSyncEngine.FetchChangesOptions())
 
-                let after = try syncEngine.private.database.record(
+                let after = try await syncEngine.private.database.record(
                     for: Checklist.recordID(for: 1)
                 )
                 #expect(after.userModificationTime == 0)

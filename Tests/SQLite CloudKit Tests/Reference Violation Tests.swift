@@ -24,7 +24,7 @@
                 }
                 try await syncEngine.process(zoneChangesIn: .private)
 
-                let modifications = try syncEngine.modifyRecords(
+                let modifications = try await syncEngine.modifyRecords(
                     scope: .private,
                     deleting: [Checklist.recordID(for: 2)]
                 )
@@ -91,7 +91,7 @@
                         try Checklist.find(1).delete().execute(db)
                     }
                 }
-                let modifications = try withTime(advancedBy: 2) {
+                let modifications = try await withTime(advancedBy: 2) {
                     let reminderRecord = CKRecord(
                         recordType: Reminder.tableName,
                         recordID: Reminder.recordID(for: 1)
@@ -103,7 +103,7 @@
                         recordID: Checklist.recordID(for: 1),
                         action: .none
                     )
-                    return try syncEngine.modifyRecords(scope: .private, saving: [reminderRecord])
+                    return try await syncEngine.modifyRecords(scope: .private, saving: [reminderRecord])
                 }
                 try await syncEngine.process(zoneChangesIn: .private)
                 await modifications.notify()
@@ -168,7 +168,7 @@
                         try Checklist.find(1).delete().execute(db)
                     }
                 }
-                let modifications = try withTime(advancedBy: 2) {
+                let modifications = try await withTime(advancedBy: 2) {
                     let reminderRecord = CKRecord(
                         recordType: Reminder.tableName,
                         recordID: Reminder.recordID(for: 1)
@@ -180,7 +180,7 @@
                         recordID: Checklist.recordID(for: 1),
                         action: .none
                     )
-                    return try syncEngine.modifyRecords(scope: .private, saving: [reminderRecord])
+                    return try await syncEngine.modifyRecords(scope: .private, saving: [reminderRecord])
                 }
                 await modifications.notify()
                 try await syncEngine.process(zoneChangesIn: .private)
@@ -242,7 +242,7 @@
                 }
                 try await syncEngine.process(zoneChangesIn: .private)
 
-                let modifications = try syncEngine.modifyRecords(
+                let modifications = try await syncEngine.modifyRecords(
                     scope: .private,
                     deleting: [Parent.recordID(for: 2)]
                 )
@@ -324,7 +324,7 @@
                 }
                 try await syncEngine.process(zoneChangesIn: .private)
 
-                let modifications = try syncEngine.modifyRecords(
+                let modifications = try await syncEngine.modifyRecords(
                     scope: .private,
                     deleting: [Parent.recordID(for: 2)]
                 )

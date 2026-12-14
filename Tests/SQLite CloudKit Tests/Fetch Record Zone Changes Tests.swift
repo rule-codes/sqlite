@@ -22,7 +22,7 @@
                 }
                 try await syncEngine.process(zoneChangesIn: .private)
 
-                let reminderRecord = try syncEngine.private.database
+                let reminderRecord = try await syncEngine.private.database
                     .record(for: Reminder.recordID(for: 1))
                 reminderRecord.set("Hello world! 🌎🌎🌎", forKey: "newField", at: now)
 
@@ -124,7 +124,7 @@
                 try await syncEngine.process(zoneChangesIn: .private)
 
                 try await withTime(advancedBy: 1) {
-                    let reminderRecord = try syncEngine.private.database
+                    let reminderRecord = try await syncEngine.private.database
                         .record(for: Reminder.recordID(for: 1))
                     reminderRecord.set(2, forKey: "remindersListID", at: now)
                     reminderRecord.parent = CKRecord.Reference(
@@ -302,7 +302,7 @@
                     action: .none
                 )
 
-                let remindersListModification = try syncEngine.modifyRecords(
+                let remindersListModification = try await syncEngine.modifyRecords(
                     scope: .private,
                     saving: [remindersListRecord]
                 )
@@ -598,7 +598,7 @@
                     recordID: Tag.recordID(for: "tag")
                 )
                 tagRecord.set("tag", forKey: "title", at: 0)
-                let modifications = try syncEngine.modifyRecords(scope: .private, saving: [tagRecord])
+                let modifications = try await syncEngine.modifyRecords(scope: .private, saving: [tagRecord])
 
                 try await userDatabase.userWrite { db in
                     try db.seed {

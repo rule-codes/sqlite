@@ -15,17 +15,17 @@
                 }
                 try await syncEngine.process(zoneChangesIn: .private)
 
-                let firstRecord = try syncEngine.private.database.record(
+                let firstRecord = try await syncEngine.private.database.record(
                     for: Checklist.recordID(for: 1)
                 )
                 firstRecord.set("First", forKey: "title", at: 30_000_000_000)
-                let callback = try syncEngine.modifyRecords(scope: .private, saving: [firstRecord])
+                let callback = try await syncEngine.modifyRecords(scope: .private, saving: [firstRecord])
 
-                let secondRecord = try syncEngine.private.database.record(
+                let secondRecord = try await syncEngine.private.database.record(
                     for: Checklist.recordID(for: 1)
                 )
                 secondRecord.set("Second", forKey: "title", at: 60_000_000_000)
-                _ = try syncEngine.modifyRecords(scope: .private, saving: [secondRecord])
+                _ = try await syncEngine.modifyRecords(scope: .private, saving: [secondRecord])
 
                 await callback.notify()
 
@@ -43,7 +43,7 @@
 
                 let recordID = Checklist.recordID(for: 1)
 
-                let callback = try syncEngine.modifyRecords(
+                let callback = try await syncEngine.modifyRecords(
                     scope: .private,
                     deleting: [recordID]
                 )
@@ -53,7 +53,7 @@
                     recordID: recordID
                 )
                 revivedRecord.set("Revived", forKey: "title", at: 30_000_000_000)
-                _ = try syncEngine.modifyRecords(scope: .private, saving: [revivedRecord])
+                _ = try await syncEngine.modifyRecords(scope: .private, saving: [revivedRecord])
 
                 await callback.notify()
 

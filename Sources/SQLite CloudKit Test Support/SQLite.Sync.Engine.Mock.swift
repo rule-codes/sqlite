@@ -17,33 +17,25 @@
 
                 public init(identifier: String? = nil) {
                     let identifier = identifier ?? "iCloud.org.swift-institute.SQLite.Mock.\(IETF.RFC.`4122`.UUID.random())"
-                    let privateDatabase = SQLite.Sync.Engine.Mock.Database(databaseScope: .private, files: files)
-                    let sharedDatabase = SQLite.Sync.Engine.Mock.Database(databaseScope: .shared, files: files)
-                    container = SQLite.Sync.Engine.Mock.Container(
-                        containerIdentifier: identifier,
-                        privateCloudDatabase: privateDatabase,
-                        sharedCloudDatabase: sharedDatabase
-                    )
-                    privateDatabase.set(container: container)
-                    sharedDatabase.set(container: container)
+                    container = SQLite.Sync.Engine.Mock.Container(containerIdentifier: identifier, files: files)
                 }
             }
         }
 
         extension SQLite.Sync.Engine.Mock {
             public var account: CKAccountStatus {
-                get { container._accountStatus.withLock { $0 } }
-                set { container._accountStatus.withLock { $0 = newValue } }
+                get { container.account.status.withLock { $0 } }
+                set { container.account.status.withLock { $0 = newValue } }
             }
 
-            public func records(in zone: CKRecordZone.ID) -> [CKRecord] {
-                container.privateCloudDatabase.state.withLock { state in
+            public func records(in zone: CKRecordZone.ID) async -> [CKRecord] {
+                await container.privateCloudDatabase.access { state in
                     (state.storage[zone]?.records.values).map { $0.compactMap { $0.copy() as? CKRecord } } ?? []
                 }
             }
 
-            public func delete(zone: CKRecordZone.ID) {
-                container.privateCloudDatabase.state.withLock { $0.storage[zone] = nil }
+            public func delete(zone: CKRecordZone.ID) async {
+                await container.privateCloudDatabase.access { $0.storage[zone] = nil }
             }
         }
 

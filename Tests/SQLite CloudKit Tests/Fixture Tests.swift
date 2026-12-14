@@ -54,16 +54,11 @@
                     )
                 )
                 try await prepareDatabase(userDatabase)
-                let privateDatabase = SQLite.Sync.Engine.Mock.Database(databaseScope: .private, files: files)
-                let sharedDatabase = SQLite.Sync.Engine.Mock.Database(databaseScope: .shared, files: files)
                 let container = SQLite.Sync.Engine.Mock.Container(
                     accountStatus: accountStatus,
                     containerIdentifier: containerIdentifier,
-                    privateCloudDatabase: privateDatabase,
-                    sharedCloudDatabase: sharedDatabase
+                    files: files
                 )
-                privateDatabase.set(container: container)
-                sharedDatabase.set(container: container)
                 let notificationCenter = NotificationCenter()
                 let testClock = Stepper()
                 let time = Ticker()
@@ -113,7 +108,7 @@
             }
 
             func signOut() async {
-                container._accountStatus.withLock { $0 = .noAccount }
+                container.account.status.withLock { $0 = .noAccount }
                 await syncEngine.handleEvent(
                     .accountChange(changeType: .signOut(previousUser: previousUserRecordID)),
                     syncEngine: syncEngine.private
@@ -125,11 +120,11 @@
             }
 
             func softSignOut() async {
-                container._accountStatus.withLock { $0 = .temporarilyUnavailable }
+                container.account.status.withLock { $0 = .temporarilyUnavailable }
             }
 
             func signIn() async {
-                container._accountStatus.withLock { $0 = .available }
+                container.account.status.withLock { $0 = .available }
                 syncEngine.private.state.removeAll()
                 syncEngine.shared.state.removeAll()
                 await syncEngine.handleEvent(

@@ -28,9 +28,7 @@
             @Test func `an in-memory user database attaches the metadatabase`() async throws {
                 let syncEngine = try await SQLite.Sync.Engine(
                     container: SQLite.Sync.Engine.Mock.Container(
-                        containerIdentifier: "test",
-                        privateCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .private),
-                        sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .shared)
+                        containerIdentifier: "test"
                     ),
                     userDatabase: UserDatabase(database: try SQLite.Database()),
                     tables: SQLite.Sync.Registry()
@@ -50,9 +48,7 @@
                 func syncEngine() async throws -> SQLite.Sync.Engine {
                     try await SQLite.Sync.Engine(
                         container: SQLite.Sync.Engine.Mock.Container(
-                            containerIdentifier: "test",
-                            privateCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .private),
-                            sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .shared)
+                            containerIdentifier: "test"
                         ),
                         userDatabase: UserDatabase(database: try SQLite.Database()),
                         tables: SQLite.Sync.Registry()
@@ -87,9 +83,7 @@
                 let error = await #expect(throws: (any Swift.Error).self) {
                     try await SQLite.Sync.Engine(
                         container: SQLite.Sync.Engine.Mock.Container(
-                            containerIdentifier: "test",
-                            privateCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .private),
-                            sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .shared)
+                            containerIdentifier: "test"
                         ),
                         userDatabase: UserDatabase(database: try SQLite.Database()),
                         tables: SQLite.Sync.Registry(),
@@ -118,9 +112,7 @@
                     )
                     _ = try await SQLite.Sync.Engine(
                         container: SQLite.Sync.Engine.Mock.Container(
-                            containerIdentifier: "iCloud.org.swift-institute",
-                            privateCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .private),
-                            sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .shared)
+                            containerIdentifier: "iCloud.org.swift-institute"
                         ),
                         userDatabase: UserDatabase(database: database),
                         tables: SQLite.Sync.Registry()

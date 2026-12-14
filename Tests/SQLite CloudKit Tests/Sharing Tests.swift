@@ -190,9 +190,9 @@
                         zoneID: remindersListRecord.recordID.zoneID
                     )
                 )
-                _ = try syncEngine.modifyRecords(scope: .shared, saving: [share, remindersListRecord])
-                let freshShare = try #require(try syncEngine.shared.database.record(for: share.recordID) as? CKShare)
-                let freshRemindersListRecord = try syncEngine.shared.database.record(
+                _ = try await syncEngine.modifyRecords(scope: .shared, saving: [share, remindersListRecord])
+                let freshShare = try #require(try await syncEngine.shared.database.record(for: share.recordID) as? CKShare)
+                let freshRemindersListRecord = try await syncEngine.shared.database.record(
                     for: remindersListRecord.recordID
                 )
 
@@ -388,10 +388,10 @@
                     )
                 )
 
-                _ = try syncEngine.modifyRecords(scope: .shared, saving: [share, remindersListRecord])
+                _ = try await syncEngine.modifyRecords(scope: .shared, saving: [share, remindersListRecord])
 
-                let newShare = try syncEngine.shared.database.record(for: share.recordID)
-                let newRemindersListRecord = try syncEngine.shared.database.record(
+                let newShare = try await syncEngine.shared.database.record(for: share.recordID)
+                let newRemindersListRecord = try await syncEngine.shared.database.record(
                     for: remindersListRecord.recordID
                 )
                 try await syncEngine.modifyRecords(scope: .shared, saving: [newShare]).notify()
@@ -1103,9 +1103,9 @@
                         zoneID: remindersListRecord.recordID.zoneID
                     )
                 )
-                _ = try syncEngine.modifyRecords(scope: .shared, saving: [share, remindersListRecord])
-                let freshShare = try #require(try syncEngine.shared.database.record(for: share.recordID) as? CKShare)
-                let freshRemindersListRecord = try syncEngine.shared.database.record(
+                _ = try await syncEngine.modifyRecords(scope: .shared, saving: [share, remindersListRecord])
+                let freshShare = try #require(try await syncEngine.shared.database.record(for: share.recordID) as? CKShare)
+                let freshRemindersListRecord = try await syncEngine.shared.database.record(
                     for: remindersListRecord.recordID
                 )
 
@@ -1838,9 +1838,9 @@
                         zoneID: modelARecord.recordID.zoneID
                     )
                 )
-                _ = try syncEngine.modifyRecords(scope: .shared, saving: [share, modelARecord])
-                let freshShare = try #require(try syncEngine.shared.database.record(for: share.recordID) as? CKShare)
-                let freshModelARecord = try syncEngine.shared.database.record(for: modelARecord.recordID)
+                _ = try await syncEngine.modifyRecords(scope: .shared, saving: [share, modelARecord])
+                let freshShare = try #require(try await syncEngine.shared.database.record(for: share.recordID) as? CKShare)
+                let freshModelARecord = try await syncEngine.shared.database.record(for: modelARecord.recordID)
 
                 try await syncEngine
                     .accept(
@@ -2124,9 +2124,9 @@
                         zoneID: modelARecord.recordID.zoneID
                     )
                 )
-                _ = try syncEngine.modifyRecords(scope: .shared, saving: [share, modelARecord])
-                let freshShare = try #require(try syncEngine.shared.database.record(for: share.recordID) as? CKShare)
-                let freshModelARecord = try syncEngine.shared.database.record(for: modelARecord.recordID)
+                _ = try await syncEngine.modifyRecords(scope: .shared, saving: [share, modelARecord])
+                let freshShare = try #require(try await syncEngine.shared.database.record(for: share.recordID) as? CKShare)
+                let freshModelARecord = try await syncEngine.shared.database.record(for: modelARecord.recordID)
 
                 try await syncEngine
                     .accept(
@@ -2433,9 +2433,9 @@
                         zoneID: modelARecord.recordID.zoneID
                     )
                 )
-                _ = try syncEngine.modifyRecords(scope: .shared, saving: [share, modelARecord])
-                let freshShare = try #require(try syncEngine.shared.database.record(for: share.recordID) as? CKShare)
-                let freshModelARecord = try syncEngine.shared.database.record(for: modelARecord.recordID)
+                _ = try await syncEngine.modifyRecords(scope: .shared, saving: [share, modelARecord])
+                let freshShare = try #require(try await syncEngine.shared.database.record(for: share.recordID) as? CKShare)
+                let freshModelARecord = try await syncEngine.shared.database.record(for: modelARecord.recordID)
 
                 try await syncEngine
                     .accept(
@@ -2748,10 +2748,10 @@
                 modelBRecord.parent = CKRecord.Reference(record: modelARecord, action: .none)
 
                 _ =
-                    try syncEngine
+                    try await syncEngine
                     .modifyRecords(scope: .shared, saving: [share, modelARecord, modelBRecord])
-                let freshShare = try #require(try syncEngine.shared.database.record(for: share.recordID) as? CKShare)
-                let freshModelARecord = try syncEngine.shared.database.record(for: modelARecord.recordID)
+                let freshShare = try #require(try await syncEngine.shared.database.record(for: share.recordID) as? CKShare)
+                let freshModelARecord = try await syncEngine.shared.database.record(for: modelARecord.recordID)
 
                 try await syncEngine
                     .accept(
@@ -2986,9 +2986,9 @@
                         zoneID: modelARecord.recordID.zoneID
                     )
                 )
-                _ = try syncEngine.modifyRecords(scope: .shared, saving: [share, modelARecord])
-                let freshShare = try #require(try syncEngine.shared.database.record(for: share.recordID) as? CKShare)
-                let freshModelARecord = try syncEngine.shared.database.record(for: modelARecord.recordID)
+                _ = try await syncEngine.modifyRecords(scope: .shared, saving: [share, modelARecord])
+                let freshShare = try #require(try await syncEngine.shared.database.record(for: share.recordID) as? CKShare)
+                let freshModelARecord = try await syncEngine.shared.database.record(for: modelARecord.recordID)
 
                 try await syncEngine
                     .accept(

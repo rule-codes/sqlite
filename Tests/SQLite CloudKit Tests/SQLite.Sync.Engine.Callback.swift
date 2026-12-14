@@ -35,9 +35,9 @@
             deleting recordZoneIDsToDelete: [CKRecordZone.ID] = []
                 // swift-linter:disable:next untyped throws
                 // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
-        ) throws -> Callback {
+        ) async throws -> Callback {
             let syncEngine = mock(for: scope)
-            let (saveResults, deleteResults) = try syncEngine.database.modifyRecordZones(
+            let (saveResults, deleteResults) = try await syncEngine.database.modifyRecordZones(
                 saving: recordZonesToSave,
                 deleting: recordZoneIDsToDelete
             )
@@ -63,10 +63,10 @@
             atomically: Bool = true
                 // swift-linter:disable:next untyped throws
                 // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
-        ) throws -> Callback {
+        ) async throws -> Callback {
             let syncEngine = mock(for: scope)
             let recordsToDeleteByID = Dictionary(
-                grouping: syncEngine.database.state.withLock { state in
+                grouping: await syncEngine.database.access { state in
                     recordIDsToDelete.compactMap { recordID in
                         state.storage[recordID.zoneID]?.records[recordID]
                     }
@@ -74,7 +74,7 @@
                 by: \.recordID
             )
             .compactMapValues(\.first)
-            let (saveResults, deleteResults) = try syncEngine.database.modifyRecords(
+            let (saveResults, deleteResults) = try await syncEngine.database.modifyRecords(
                 saving: recordsToSave,
                 deleting: recordIDsToDelete,
                 atomically: atomically
@@ -89,7 +89,7 @@
                 let freshRecords =
                     // swift-linter:disable:next try optional
                     // REASON: The nil is intended: a failed lookup in this mock means the record or zone is absent.
-                    (try? syncEngine.database.records(
+                    (try? await syncEngine.database.records(
                         for: savedRecordIDs + deletedRecordIDs,
                         desiredKeys: nil
                     )) ?? [:]

@@ -16,7 +16,7 @@
             // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
             init() async throws {
                 try await super.init()
-                let (saveZoneResults, _) = try syncEngine.private.database.modifyRecordZones(
+                let (saveZoneResults, _) = try await syncEngine.private.database.modifyRecordZones(
                     saving: [
                         CKRecordZone(
                             zoneID: CKRecord(recordType: "A\(Int.random(in: 1...999_999_999))").recordID.zoneID
@@ -28,8 +28,8 @@
             }
 
             @Test func `fetching a record in an unknown zone fails with zone not found`() async throws {
-                let error = #expect(throws: CKError.self) {
-                    try self.syncEngine.private.database.record(
+                let error = await #expect(throws: CKError.self) {
+                    try await self.syncEngine.private.database.record(
                         for: CKRecord.ID(
                             recordName: "A",
                             zoneID: CKRecordZone.ID(zoneName: "unknownZone")
@@ -40,8 +40,8 @@
             }
 
             @Test func `fetching an unknown record fails with unknown item`() async throws {
-                let error = #expect(throws: CKError.self) {
-                    try self.syncEngine.private.database.record(for: CKRecord.ID(recordName: "A"))
+                let error = await #expect(throws: CKError.self) {
+                    try await self.syncEngine.private.database.record(for: CKRecord.ID(recordName: "A"))
                 }
                 #expect(error == CKError(.unknownItem))
             }
@@ -54,13 +54,13 @@
                 record["asset"] = CKAsset(fileURL: sourceURL)
 
                 let database = syncEngine.private.database
-                let (saveResults, _) = try database.modifyRecords(
+                let (saveResults, _) = try await database.modifyRecords(
                     saving: [record],
                     deleting: []
                 )
                 _ = try saveResults[recordID]?.get()
 
-                let fetched = try database.record(for: recordID)
+                let fetched = try await database.record(for: recordID)
                 let asset = fetched["asset"] as? CKAsset
                 let assetDirectory = try #require(asset?.fileURL?.path())
                 #expect(
@@ -74,7 +74,7 @@
                 let child = CKRecord(recordType: "B", recordID: CKRecord.ID(recordName: "B"))
                 child.parent = CKRecord.Reference(record: parent, action: .none)
 
-                let (saveRecordResults, _) = try syncEngine.private.database.modifyRecords(
+                let (saveRecordResults, _) = try await syncEngine.private.database.modifyRecords(
                     saving: [child, parent],
                     deleting: []
                 )
@@ -118,7 +118,7 @@
                 let child = CKRecord(recordType: "Child", recordID: CKRecord.ID(recordName: "Child"))
                 child.parent = CKRecord.Reference(record: parent, action: .none)
 
-                let (saveRecordResults, _) = try syncEngine.private.database.modifyRecords(
+                let (saveRecordResults, _) = try await syncEngine.private.database.modifyRecords(
                     saving: [child],
                     deleting: []
                 )
@@ -156,7 +156,7 @@
                     )
                 )
 
-                let (saveRecordResults, _) = try syncEngine.private.database.modifyRecords(
+                let (saveRecordResults, _) = try await syncEngine.private.database.modifyRecords(
                     saving: [record],
                     deleting: []
                 )
@@ -188,8 +188,8 @@
                 let child = CKRecord(recordType: "B", recordID: CKRecord.ID(recordName: "B"))
                 child.parent = CKRecord.Reference(record: parent, action: .none)
 
-                let _ = try syncEngine.private.database.modifyRecords(saving: [child, parent])
-                let (_, deleteResults) = try syncEngine.private.database.modifyRecords(
+                let _ = try await syncEngine.private.database.modifyRecords(saving: [child, parent])
+                let (_, deleteResults) = try await syncEngine.private.database.modifyRecords(
                     deleting: [parent.recordID, child.recordID]
                 )
                 #expect(deleteResults.allSatisfy({ if case .success = $1 { true } else { false } }))
@@ -215,7 +215,7 @@
             @Test func `deleting an unknown record`() async throws {
                 let record = CKRecord(recordType: "A", recordID: CKRecord.ID(recordName: "A"))
 
-                let (_, deleteResults) = try syncEngine.private.database.modifyRecords(
+                let (_, deleteResults) = try await syncEngine.private.database.modifyRecords(
                     deleting: [record.recordID]
                 )
                 #expect(deleteResults.allSatisfy({ if case .success = $1 { true } else { false } }))
@@ -244,7 +244,7 @@
                     recordID: CKRecord.ID(recordName: "A", zoneID: CKRecordZone.ID(zoneName: "unknownZone"))
                 )
 
-                let (_, deleteResults) = try syncEngine.private.database.modifyRecords(
+                let (_, deleteResults) = try await syncEngine.private.database.modifyRecords(
                     deleting: [record.recordID]
                 )
                 let error = #expect(throws: CKError.self) {
@@ -275,8 +275,8 @@
                 let child = CKRecord(recordType: "B", recordID: CKRecord.ID(recordName: "B"))
                 child.parent = CKRecord.Reference(record: parent, action: .none)
 
-                _ = try syncEngine.private.database.modifyRecords(saving: [child, parent])
-                let (_, deleteResults) = try syncEngine.private.database.modifyRecords(
+                _ = try await syncEngine.private.database.modifyRecords(saving: [child, parent])
+                let (_, deleteResults) = try await syncEngine.private.database.modifyRecords(
                     deleting: [parent.recordID]
                 )
                 let error = #expect(throws: CKError.self) {
@@ -318,7 +318,7 @@
             }
 
             @Test func `deleting an unknown zone`() async throws {
-                let (_, deleteResults) = try syncEngine.private.database.modifyRecordZones(
+                let (_, deleteResults) = try await syncEngine.private.database.modifyRecordZones(
                     saving: [],
                     deleting: [CKRecordZone.ID(zoneName: "unknownZone")]
                 )
@@ -329,17 +329,17 @@
             }
 
             @Test func `account temporarily unavailable`() async throws {
-                container._accountStatus.withLock { $0 = .temporarilyUnavailable }
-                var error = #expect(throws: CKError.self) {
-                    _ = try self.syncEngine.private.database.modifyRecordZones()
+                container.account.status.withLock { $0 = .temporarilyUnavailable }
+                var error = await #expect(throws: CKError.self) {
+                    _ = try await self.syncEngine.private.database.modifyRecordZones()
                 }
                 #expect(error == CKError(.accountTemporarilyUnavailable))
-                error = #expect(throws: CKError.self) {
-                    _ = try self.syncEngine.private.database.modifyRecords()
+                error = await #expect(throws: CKError.self) {
+                    _ = try await self.syncEngine.private.database.modifyRecords()
                 }
                 #expect(error == CKError(.accountTemporarilyUnavailable))
-                error = #expect(throws: CKError.self) {
-                    _ = try self.syncEngine.private.database.record(for: CKRecord.ID(recordName: "test"))
+                error = await #expect(throws: CKError.self) {
+                    _ = try await self.syncEngine.private.database.record(for: CKRecord.ID(recordName: "test"))
                 }
                 #expect(error == CKError(.accountTemporarilyUnavailable))
                 error = await #expect(throws: CKError.self) {
@@ -351,17 +351,17 @@
             }
 
             @Test func `no account`() async throws {
-                container._accountStatus.withLock { $0 = .noAccount }
-                var error = #expect(throws: CKError.self) {
-                    _ = try self.syncEngine.private.database.modifyRecordZones()
+                container.account.status.withLock { $0 = .noAccount }
+                var error = await #expect(throws: CKError.self) {
+                    _ = try await self.syncEngine.private.database.modifyRecordZones()
                 }
                 #expect(error == CKError(.notAuthenticated))
-                error = #expect(throws: CKError.self) {
-                    _ = try self.syncEngine.private.database.modifyRecords()
+                error = await #expect(throws: CKError.self) {
+                    _ = try await self.syncEngine.private.database.modifyRecords()
                 }
                 #expect(error == CKError(.notAuthenticated))
-                error = #expect(throws: CKError.self) {
-                    _ = try self.syncEngine.private.database.record(for: CKRecord.ID(recordName: "test"))
+                error = await #expect(throws: CKError.self) {
+                    _ = try await self.syncEngine.private.database.record(for: CKRecord.ID(recordName: "test"))
                 }
                 #expect(error == CKError(.notAuthenticated))
                 error = await #expect(throws: CKError.self) {
@@ -373,17 +373,17 @@
             }
 
             @Test func `account not determined`() async throws {
-                container._accountStatus.withLock { $0 = .couldNotDetermine }
-                var error = #expect(throws: CKError.self) {
-                    _ = try self.syncEngine.private.database.modifyRecordZones()
+                container.account.status.withLock { $0 = .couldNotDetermine }
+                var error = await #expect(throws: CKError.self) {
+                    _ = try await self.syncEngine.private.database.modifyRecordZones()
                 }
                 #expect(error == CKError(.notAuthenticated))
-                error = #expect(throws: CKError.self) {
-                    _ = try self.syncEngine.private.database.modifyRecords()
+                error = await #expect(throws: CKError.self) {
+                    _ = try await self.syncEngine.private.database.modifyRecords()
                 }
                 #expect(error == CKError(.notAuthenticated))
-                error = #expect(throws: CKError.self) {
-                    _ = try self.syncEngine.private.database.record(for: CKRecord.ID(recordName: "test"))
+                error = await #expect(throws: CKError.self) {
+                    _ = try await self.syncEngine.private.database.record(for: CKRecord.ID(recordName: "test"))
                 }
                 #expect(error == CKError(.notAuthenticated))
                 error = await #expect(throws: CKError.self) {
@@ -395,17 +395,17 @@
             }
 
             @Test func `restricted account`() async throws {
-                container._accountStatus.withLock { $0 = .restricted }
-                var error = #expect(throws: CKError.self) {
-                    _ = try self.syncEngine.private.database.modifyRecordZones()
+                container.account.status.withLock { $0 = .restricted }
+                var error = await #expect(throws: CKError.self) {
+                    _ = try await self.syncEngine.private.database.modifyRecordZones()
                 }
                 #expect(error == CKError(.notAuthenticated))
-                error = #expect(throws: CKError.self) {
-                    _ = try self.syncEngine.private.database.modifyRecords()
+                error = await #expect(throws: CKError.self) {
+                    _ = try await self.syncEngine.private.database.modifyRecords()
                 }
                 #expect(error == CKError(.notAuthenticated))
-                error = #expect(throws: CKError.self) {
-                    _ = try self.syncEngine.private.database.record(for: CKRecord.ID(recordName: "test"))
+                error = await #expect(throws: CKError.self) {
+                    _ = try await self.syncEngine.private.database.record(for: CKRecord.ID(recordName: "test"))
                 }
                 #expect(error == CKError(.notAuthenticated))
                 error = await #expect(throws: CKError.self) {
@@ -419,7 +419,7 @@
             @Test func `saving a share without its root record`() async throws {
                 let record = CKRecord(recordType: "A", recordID: CKRecord.ID(recordName: "1"))
                 let share = CKShare(rootRecord: record, shareID: CKRecord.ID(recordName: "share"))
-                let (saveResults, _) = try syncEngine.private.database.modifyRecords(saving: [share])
+                let (saveResults, _) = try await syncEngine.private.database.modifyRecords(saving: [share])
                 let error = #expect(throws: CKError.self) {
                     try saveResults.values.first?.get()
                 }
@@ -429,10 +429,10 @@
             @Test func `saving a share with its root record, then saving the share alone`() async throws {
                 let record = CKRecord(recordType: "A", recordID: CKRecord.ID(recordName: "1"))
                 let share = CKShare(rootRecord: record, shareID: CKRecord.ID(recordName: "share"))
-                _ = try syncEngine.private.database.modifyRecords(saving: [share, record])
+                _ = try await syncEngine.private.database.modifyRecords(saving: [share, record])
 
-                let newShare = try syncEngine.private.database.record(for: CKRecord.ID(recordName: "share"))
-                let (saveResults, _) = try syncEngine.private.database.modifyRecords(saving: [newShare])
+                let newShare = try await syncEngine.private.database.record(for: CKRecord.ID(recordName: "share"))
+                let (saveResults, _) = try await syncEngine.private.database.modifyRecords(saving: [newShare])
                 #expect(throws: Never.self) {
                     _ = try saveResults.values.first?.get()
                 }
@@ -440,10 +440,10 @@
 
             @Test func `saving a record that was previously deleted`() async throws {
                 let record = CKRecord(recordType: "A", recordID: CKRecord.ID(recordName: "1"))
-                _ = try syncEngine.private.database.modifyRecords(saving: [record])
-                let freshRecord = try syncEngine.private.database.record(for: record.recordID)
-                _ = try syncEngine.private.database.modifyRecords(deleting: [record.recordID])
-                let (saveResults, _) = try syncEngine.private.database.modifyRecords(saving: [freshRecord])
+                _ = try await syncEngine.private.database.modifyRecords(saving: [record])
+                let freshRecord = try await syncEngine.private.database.record(for: record.recordID)
+                _ = try await syncEngine.private.database.modifyRecords(deleting: [record.recordID])
+                let (saveResults, _) = try await syncEngine.private.database.modifyRecords(saving: [freshRecord])
                 let error = #expect(throws: CKError.self) {
                     try saveResults.values.first?.get()
                 }
@@ -452,7 +452,7 @@
 
             @Test func `saving a shared record without a parent`() async throws {
                 let record = CKRecord(recordType: "A", recordID: CKRecord.ID(recordName: "1"))
-                let (saveResults, _) = try syncEngine.shared.database.modifyRecords(saving: [record])
+                let (saveResults, _) = try await syncEngine.shared.database.modifyRecords(saving: [record])
                 let error = #expect(throws: CKError.self) {
                     _ = try saveResults.values.first?.get()
                 }
@@ -461,7 +461,7 @@
 
             @Test func `deleting a share owned by the current user deletes the share and not the associated data`() async throws {
                 let zone = syncEngine.defaultZone
-                _ = try syncEngine.private.database.modifyRecordZones(saving: [zone])
+                _ = try await syncEngine.private.database.modifyRecordZones(saving: [zone])
 
                 let recordA = CKRecord(
                     recordType: "A",
@@ -476,7 +476,7 @@
                     rootRecord: recordA,
                     shareID: CKRecord.ID(recordName: "share", zoneID: zone.zoneID)
                 )
-                _ = try syncEngine.private.database.modifyRecords(saving: [share, recordA, recordB])
+                _ = try await syncEngine.private.database.modifyRecords(saving: [share, recordA, recordB])
 
                 await snapshot(as: .state) {
                     container
@@ -518,7 +518,7 @@
                     """
                 }
 
-                _ = try syncEngine.private.database.modifyRecords(deleting: [share.recordID])
+                _ = try await syncEngine.private.database.modifyRecords(deleting: [share.recordID])
 
                 await snapshot(as: .state) {
                     container
@@ -559,7 +559,7 @@
                 let externalZone = CKRecordZone(
                     zoneID: CKRecordZone.ID(zoneName: "external.zone", ownerName: "external.owner")
                 )
-                _ = try syncEngine.shared.database.modifyRecordZones(saving: [externalZone])
+                _ = try await syncEngine.shared.database.modifyRecordZones(saving: [externalZone])
 
                 let recordA = CKRecord(
                     recordType: "A",
@@ -574,7 +574,7 @@
                     rootRecord: recordA,
                     shareID: CKRecord.ID(recordName: "share", zoneID: externalZone.zoneID)
                 )
-                _ = try syncEngine.shared.database.modifyRecords(saving: [share, recordA, recordB])
+                _ = try await syncEngine.shared.database.modifyRecords(saving: [share, recordA, recordB])
 
                 await snapshot(as: .state) {
                     container
@@ -616,7 +616,7 @@
                     """
                 }
 
-                _ = try syncEngine.shared.database.modifyRecords(deleting: [share.recordID])
+                _ = try await syncEngine.shared.database.modifyRecords(deleting: [share.recordID])
 
                 await snapshot(as: .state) {
                     container
@@ -660,28 +660,28 @@
                 do {
                     let record1 = CKRecord(recordType: "record1", recordID: record1ID)
                     let record2 = CKRecord(recordType: "record2", recordID: record2ID)
-                    let (saveResults, _) = try syncEngine.private.database.modifyRecords(saving: [
+                    let (saveResults, _) = try await syncEngine.private.database.modifyRecords(saving: [
                         record1, record2,
                     ])
                     #expect(saveResults.values.count(where: { if case .success = $0 { true } else { false } }) == 2)
                 }
 
-                let freshRecord2 = try syncEngine.private.database.record(for: record2ID)
+                let freshRecord2 = try await syncEngine.private.database.record(for: record2ID)
                 do {
-                    let freshRecord1 = try syncEngine.private.database.record(for: record1ID)
+                    let freshRecord1 = try await syncEngine.private.database.record(for: record1ID)
                     freshRecord1["isOn"] = true
                     freshRecord2["isOn"] = true
-                    let (saveResults, _) = try syncEngine.private.database.modifyRecords(
+                    let (saveResults, _) = try await syncEngine.private.database.modifyRecords(
                         saving: [freshRecord1, freshRecord2]
                     )
                     #expect(saveResults.values.count(where: { if case .success = $0 { true } else { false } }) == 2)
                 }
 
                 do {
-                    let freshRecord1 = try syncEngine.private.database.record(for: record1ID)
+                    let freshRecord1 = try await syncEngine.private.database.record(for: record1ID)
                     freshRecord1["isOn"] = true
                     freshRecord2["isOn"] = false
-                    let (saveResults, _) = try syncEngine.private.database.modifyRecords(
+                    let (saveResults, _) = try await syncEngine.private.database.modifyRecords(
                         saving: [freshRecord1, freshRecord2]
                     )
                     #expect(
@@ -716,8 +716,8 @@
                     return reminderRecord
                 }
 
-                let error = #expect(throws: CKError.self) {
-                    _ = try syncEngine.private.database.modifyRecords(
+                let error = await #expect(throws: CKError.self) {
+                    _ = try await syncEngine.private.database.modifyRecords(
                         saving: reminderRecords + [remindersListRecord]
                     )
                 }
@@ -747,11 +747,11 @@
                     return reminderRecord
                 }
 
-                _ = try syncEngine.private.database.modifyRecords(saving: [remindersListRecord])
-                _ = try syncEngine.private.database.modifyRecords(saving: Array(reminderRecords[0...100]))
-                _ = try syncEngine.private.database.modifyRecords(saving: Array(reminderRecords[101...200]))
-                _ = try syncEngine.private.database.modifyRecords(saving: Array(reminderRecords[201...300]))
-                _ = try syncEngine.private.database.modifyRecords(saving: Array(reminderRecords[301...399]))
+                _ = try await syncEngine.private.database.modifyRecords(saving: [remindersListRecord])
+                _ = try await syncEngine.private.database.modifyRecords(saving: Array(reminderRecords[0...100]))
+                _ = try await syncEngine.private.database.modifyRecords(saving: Array(reminderRecords[101...200]))
+                _ = try await syncEngine.private.database.modifyRecords(saving: Array(reminderRecords[201...300]))
+                _ = try await syncEngine.private.database.modifyRecords(saving: Array(reminderRecords[301...399]))
 
                 let error = await #expect(throws: CKError.self) {
                     _ = try await syncEngine.private.database.records(
@@ -764,25 +764,25 @@
             @Test func `mutating record returned from modifyRecords does not mutate database`() async throws {
                 let record = CKRecord(recordType: "A", recordID: CKRecord.ID(recordName: "1"))
                 record["title"] = "original"
-                let (saveResults, _) = try syncEngine.private.database.modifyRecords(saving: [record])
+                let (saveResults, _) = try await syncEngine.private.database.modifyRecords(saving: [record])
                 let savedRecord = try #require(try saveResults[record.recordID]?.get())
                 savedRecord["title"] = "mutated"
 
-                let storedRecord = try syncEngine.private.database.record(for: record.recordID)
+                let storedRecord = try await syncEngine.private.database.record(for: record.recordID)
                 #expect(storedRecord["title"] as? String == "original")
             }
 
             @Test func `mutating record returned from non-atomic modifyRecords does not mutate database`() async throws {
                 let record = CKRecord(recordType: "A", recordID: CKRecord.ID(recordName: "1"))
                 record["title"] = "original"
-                let (saveResults, _) = try syncEngine.private.database.modifyRecords(
+                let (saveResults, _) = try await syncEngine.private.database.modifyRecords(
                     saving: [record],
                     atomically: false
                 )
                 let savedRecord = try #require(try saveResults[record.recordID]?.get())
                 savedRecord["title"] = "mutated"
 
-                let storedRecord = try syncEngine.private.database.record(for: record.recordID)
+                let storedRecord = try await syncEngine.private.database.record(for: record.recordID)
                 #expect(storedRecord["title"] as? String == "original")
             }
 
@@ -790,13 +790,13 @@
                 let record = CKRecord(recordType: "A", recordID: CKRecord.ID(recordName: "1"))
                 record["title"] = "original"
                 let share = CKShare(rootRecord: record, shareID: CKRecord.ID(recordName: "share"))
-                _ = try syncEngine.private.database.modifyRecords(saving: [share, record])
+                _ = try await syncEngine.private.database.modifyRecords(saving: [share, record])
 
                 let metadata = try await container.metadata(for: share, shouldFetchRootRecord: true)
                 let rootRecord = try #require(metadata.rootRecord)
                 rootRecord["title"] = "mutated"
 
-                let storedRecord = try syncEngine.private.database.record(for: record.recordID)
+                let storedRecord = try await syncEngine.private.database.record(for: record.recordID)
                 #expect(storedRecord["title"] as? String == "original")
             }
 

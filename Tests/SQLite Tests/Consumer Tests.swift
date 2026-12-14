@@ -123,7 +123,7 @@
                 }
                 try await engine.send()
                 #expect(
-                    mock.records(in: engine.zone).map(\.recordID.recordName).sorted() == ["a:items", "b:items", "c:items"]
+                    await mock.records(in: engine.zone).map(\.recordID.recordName).sorted() == ["a:items", "b:items", "c:items"]
                 )
             }
         #endif

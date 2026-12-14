@@ -183,7 +183,7 @@
                 try await withTime(advancedBy: 1) {
                     let fileURL = URL(fileURLWithPath: ProcessInfo.processInfo.globallyUniqueString)
                     try memory.save(Data("new-image".utf8), to: fileURL)
-                    let remindersListAssetRecord = try syncEngine.private.database.record(
+                    let remindersListAssetRecord = try await syncEngine.private.database.record(
                         for: Cover.recordID(for: 1)
                     )
                     remindersListAssetRecord.set(
@@ -247,7 +247,7 @@
                 try await withTime(advancedBy: 1) {
                     let fileURL = URL(fileURLWithPath: ProcessInfo.processInfo.globallyUniqueString)
                     try memory.save(Data("new-image".utf8), to: fileURL)
-                    let remindersListAssetRecord = try syncEngine.private.database.record(
+                    let remindersListAssetRecord = try await syncEngine.private.database.record(
                         for: Cover.recordID(for: 1)
                     )
                     remindersListAssetRecord.set(
@@ -301,7 +301,7 @@
                     action: .none
                 )
 
-                let remindersListModification = try syncEngine.modifyRecords(
+                let remindersListModification = try await syncEngine.modifyRecords(
                     scope: .private,
                     saving: [remindersListRecord]
                 )

@@ -13,11 +13,11 @@
     extension SQLite.Sync.Engine.Fixture {
         @MainActor
         final class `CloudKit synchronization`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
-            @Test func `set up records the record types`() throws {
-                let zones = try syncEngine.metadatabase.read { db in
+            @Test func `set up records the record types`() async throws {
+                let zones = try await syncEngine.metadatabase.read { db in
                     try RecordType.all.fetch.all(db)
                 }
-                snapshot(as: .state) {
+                await snapshot(as: .state) {
                     zones
                 } matches: {
                     #"""
@@ -519,7 +519,7 @@
                 try await syncEngine.process(zoneChangesIn: .private)
 
                 try await withTime(advancedBy: 60) {
-                    let record = try syncEngine.private.database.record(for: Checklist.recordID(for: 1))
+                    let record = try await syncEngine.private.database.record(for: Checklist.recordID(for: 1))
                     record.set("Work", forKey: "title", at: now)
                     try await syncEngine.modifyRecords(scope: .private, saving: [record]).notify()
                 }
@@ -589,7 +589,7 @@
                 try await syncEngine.process(zoneChangesIn: .private)
 
                 try await withTime(advancedBy: 60) {
-                    let record = try syncEngine.private.database.record(for: Checklist.recordID(for: 1))
+                    let record = try await syncEngine.private.database.record(for: Checklist.recordID(for: 1))
                     record.set("Work", forKey: "title", at: now)
                     try await syncEngine.modifyRecords(scope: .private, saving: [record]).notify()
                 }
@@ -618,7 +618,7 @@
                     }
                 }
 
-                let record = try syncEngine.private.database.record(for: Checklist.recordID(for: 1))
+                let record = try await syncEngine.private.database.record(for: Checklist.recordID(for: 1))
                 try await syncEngine.modifyRecords(scope: .private, saving: [record]).notify()
                 try await syncEngine.process(zoneChangesIn: .private)
                 await snapshot(as: .state) {
@@ -656,7 +656,7 @@
                 }
                 try await syncEngine.process(zoneChangesIn: .private)
 
-                let record = try syncEngine.private.database.record(for: Checklist.recordID(for: 1))
+                let record = try await syncEngine.private.database.record(for: Checklist.recordID(for: 1))
                 record.set("Work", forKey: "title", at: now)
                 record._recordChangeTag = .random(in: 9999 ... .max)
                 try await syncEngine.modifyRecords(scope: .private, saving: [record]).notify()
@@ -860,7 +860,7 @@
                     """
                 }
 
-                let record = try syncEngine.private.database.record(for: Alpha.recordID(for: 1))
+                let record = try await syncEngine.private.database.record(for: Alpha.recordID(for: 1))
                 record.set(false, forKey: "isEven", at: 0)
                 try await syncEngine.modifyRecords(scope: .private, saving: [record]).notify()
 

@@ -1,4 +1,5 @@
 #if CloudKit && canImport(CloudKit)
+    import Async_Callback
     public import CloudKit
     import Foundation
     import SQLite
@@ -30,17 +31,34 @@
         }
 
         static func state(timestamps: Bool, recordChangeTags: Bool = false) -> Self {
-            Test::Test.Snapshot.Strategy<String, String>.lines.pullback { value in
-                Printing.$timestamps.withValue(timestamps) {
-                    Printing.$recordChangeTags.withValue(recordChangeTags) {
-                        State.render(value, indent: "")
+            Test::Test.Snapshot.Strategy<String, String>.lines
+                .pullback { (value: Any) in
+                    Printing.$timestamps.withValue(timestamps) {
+                        Printing.$recordChangeTags.withValue(recordChangeTags) {
+                            State.render(value, indent: "")
+                        }
                     }
                 }
-            }
+                .pullback(asynchronous: { (value: Value) in
+                    Async.Callback { await State.stored(value) }
+                })
         }
     }
 
     enum State {
+        static func stored(_ value: Any) async -> Any {
+            if let container = value as? SQLite.Sync.Engine.Mock.Container {
+                return Stored.Container(
+                    privateCloudDatabase: await Stored.Database(container.privateCloudDatabase),
+                    sharedCloudDatabase: await Stored.Database(container.sharedCloudDatabase)
+                )
+            }
+            if let database = value as? SQLite.Sync.Engine.Mock.Database {
+                return await Stored.Database(database)
+            }
+            return value
+        }
+
         static func draw(_ value: Any) -> String? {
             let mirror = Mirror(reflecting: value)
             if mirror.displayStyle == .optional {
@@ -282,36 +300,49 @@
         }
     }
 
-    extension SQLite.Sync.Engine.Mock.Container: StateMirroring {
-        package var stateMirror: Mirror {
-            Mirror(
-                self,
-                children: [
-                    ("privateCloudDatabase", privateCloudDatabase),
-                    ("sharedCloudDatabase", sharedCloudDatabase),
-                ],
-                displayStyle: .struct
-            )
-        }
-    }
+    enum Stored {
+        struct Container: StateMirroring {
+            let privateCloudDatabase: Database
+            let sharedCloudDatabase: Database
 
-    extension SQLite.Sync.Engine.Mock.Database: StateMirroring {
-        package var stateMirror: Mirror {
-            Mirror(
-                self,
-                children: [
-                    "databaseScope": databaseScope,
-                    "storage": state.withLock { state in
-                        state.storage
-                            .flatMap { _, zone in zone.records.values }
-                            .sorted {
-                                ($0.recordType, $0.recordID.recordName)
-                                    < ($1.recordType, $1.recordID.recordName)
-                            }
-                    },
-                ],
-                displayStyle: .struct
-            )
+            var stateMirror: Mirror {
+                Mirror(
+                    self,
+                    children: [
+                        ("privateCloudDatabase", privateCloudDatabase),
+                        ("sharedCloudDatabase", sharedCloudDatabase),
+                    ],
+                    displayStyle: .struct
+                )
+            }
+        }
+
+        struct Database: StateMirroring {
+            let databaseScope: CKDatabase.Scope
+            let storage: [CKRecord]
+
+            init(_ database: SQLite.Sync.Engine.Mock.Database) async {
+                databaseScope = database.databaseScope
+                storage = await database.access { state in
+                    state.storage
+                        .flatMap { _, zone in zone.records.values }
+                        .sorted {
+                            ($0.recordType, $0.recordID.recordName)
+                                < ($1.recordType, $1.recordID.recordName)
+                        }
+                }
+            }
+
+            var stateMirror: Mirror {
+                Mirror(
+                    self,
+                    children: [
+                        "databaseScope": databaseScope,
+                        "storage": storage,
+                    ],
+                    displayStyle: .struct
+                )
+            }
         }
     }
 

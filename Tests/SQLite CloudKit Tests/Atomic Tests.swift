@@ -18,11 +18,11 @@
                 }
                 try await syncEngine.process(zoneChangesIn: .private)
 
-                let remindersListRecord = try syncEngine.private.database.record(
+                let remindersListRecord = try await syncEngine.private.database.record(
                     for: Checklist.recordID(for: 1)
                 )
                 remindersListRecord.set("My stuff", forKey: "title", at: 1_000_000_000)
-                let (saveResults, _) = try syncEngine.private.database.modifyRecords(saving: [
+                let (saveResults, _) = try await syncEngine.private.database.modifyRecords(saving: [
                     remindersListRecord
                 ])
                 #expect(saveResults.values.allSatisfy { $0.error == nil })
@@ -116,11 +116,11 @@
                     forceAtomicByZone: true
                 )
 
-                let remindersListRecord = try syncEngine.private.database.record(
+                let remindersListRecord = try await syncEngine.private.database.record(
                     for: Checklist.recordID(for: 1)
                 )
                 remindersListRecord.set("My stuff", forKey: "title", at: 1_000_000_000)
-                let (saveResults, _) = try syncEngine.private.database.modifyRecords(saving: [
+                let (saveResults, _) = try await syncEngine.private.database.modifyRecords(saving: [
                     remindersListRecord
                 ])
                 #expect(saveResults.values.allSatisfy { $0.error == nil })

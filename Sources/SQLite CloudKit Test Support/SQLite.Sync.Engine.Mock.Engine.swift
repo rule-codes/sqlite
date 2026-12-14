@@ -34,10 +34,10 @@
                 let zoneIDs: [CKRecordZone.ID]
                 switch options.scope {
                 case .all:
-                    zoneIDs = database.state.withLock { Array($0.storage.keys) }
+                    zoneIDs = await database.access { Array($0.storage.keys) }
 
                 case .allExcluding(let excludedZoneIDs):
-                    zoneIDs = database.state.withLock {
+                    zoneIDs = await database.access {
                         Array(Set($0.storage.keys).subtracting(excludedZoneIDs))
                     }
 
@@ -50,7 +50,8 @@
                     fatalError("The mock sync engine knows no other zone selection.")
                 }
 
-                modifications = database.state.withLock { state in
+                let lastChangeTag = self.state.pending.withLock { $0.changeTag }
+                modifications = await database.access { state in
                     zoneIDs.reduce(into: [CKRecord]()) {
                         accum,
                         zoneID in
@@ -69,13 +70,12 @@
                                         "Records stored in database should have their 'recordChangeTag' assigned."
                                     )
                                 }
-                                return recordChangeTag > self.state.pending.withLock { $0.changeTag }
+                                return recordChangeTag > lastChangeTag
                             }
                     }
                 }
 
-                let lastChangeTag = self.state.pending.withLock { $0.changeTag }
-                let deleted = database.state.withLock { state in
+                let deleted = await database.access { state in
                     state.deletedRecords.filter { recordID, _, changeTag in
                         zoneIDs.contains(recordID.zoneID) && changeTag > lastChangeTag
                             && (state.storage[recordID.zoneID]?.records[recordID]?._recordChangeTag ?? 0) < changeTag

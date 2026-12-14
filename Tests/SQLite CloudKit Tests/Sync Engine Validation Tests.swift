@@ -44,9 +44,7 @@
                         let database = try SQLite.Database()
                         _ = try await SQLite.Sync.Engine(
                             container: SQLite.Sync.Engine.Mock.Container(
-                                containerIdentifier: "deadbeef",
-                                privateCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .private),
-                                sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .shared)
+                                containerIdentifier: "deadbeef"
                             ),
                             userDatabase: UserDatabase(database: database),
                             tables: Malformed.self
@@ -90,9 +88,7 @@
                         }
                         _ = try await SQLite.Sync.Engine(
                             container: SQLite.Sync.Engine.Mock.Container(
-                                containerIdentifier: "deadbeef",
-                                privateCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .private),
-                                sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .shared)
+                                containerIdentifier: "deadbeef"
                             ),
                             userDatabase: UserDatabase(database: database),
                             tables: Child.self,
@@ -144,9 +140,7 @@
                         }
                         _ = try await SQLite.Sync.Engine(
                             container: SQLite.Sync.Engine.Mock.Container(
-                                containerIdentifier: "deadbeef",
-                                privateCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .private),
-                                sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .shared)
+                                containerIdentifier: "deadbeef"
                             ),
                             userDatabase: UserDatabase(database: database),
                             tables: Parent.self,
@@ -198,9 +192,7 @@
                         }
                         _ = try await SQLite.Sync.Engine(
                             container: SQLite.Sync.Engine.Mock.Container(
-                                containerIdentifier: "deadbeef",
-                                privateCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .private),
-                                sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .shared)
+                                containerIdentifier: "deadbeef"
                             ),
                             userDatabase: UserDatabase(database: database),
                             tables: Child.self
@@ -267,9 +259,7 @@
                 }
                 _ = try await SQLite.Sync.Engine(
                     container: SQLite.Sync.Engine.Mock.Container(
-                        containerIdentifier: "deadbeef",
-                        privateCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .private),
-                        sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .shared)
+                        containerIdentifier: "deadbeef"
                     ),
                     userDatabase: UserDatabase(database: database),
                     tables: SQLite.Sync.Registry()
@@ -294,9 +284,7 @@
                         }
                         _ = try await SQLite.Sync.Engine(
                             container: SQLite.Sync.Engine.Mock.Container(
-                                containerIdentifier: "deadbeef",
-                                privateCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .private),
-                                sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .shared)
+                                containerIdentifier: "deadbeef"
                             ),
                             userDatabase: UserDatabase(database: database),
                             tables: Uniqued.self
@@ -332,9 +320,7 @@
                         }
                         _ = try await SQLite.Sync.Engine(
                             container: SQLite.Sync.Engine.Mock.Container(
-                                containerIdentifier: "deadbeef",
-                                privateCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .private),
-                                sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database(databaseScope: .shared)
+                                containerIdentifier: "deadbeef"
                             ),
                             userDatabase: UserDatabase(database: database),
                             tables: Recursive.self

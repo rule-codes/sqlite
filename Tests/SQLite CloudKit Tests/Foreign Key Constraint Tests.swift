@@ -34,7 +34,7 @@
                     action: .none
                 )
 
-                let remindersListModification = try syncEngine.modifyRecords(
+                let remindersListModification = try await syncEngine.modifyRecords(
                     scope: .private,
                     saving: [remindersListRecord]
                 )
@@ -128,7 +128,7 @@
                 modelCRecord.parent = CKRecord.Reference(record: modelBRecord, action: .none)
 
                 try await syncEngine.modifyRecords(scope: .private, saving: [modelARecord]).notify()
-                _ = try syncEngine.modifyRecords(scope: .private, saving: [modelBRecord])
+                _ = try await syncEngine.modifyRecords(scope: .private, saving: [modelBRecord])
                 try await syncEngine.modifyRecords(scope: .private, saving: [modelCRecord]).notify()
 
                 await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
@@ -258,12 +258,12 @@
                     action: .none
                 )
 
-                _ = try syncEngine.modifyRecords(scope: .private, saving: [remindersListRecord])
+                _ = try await syncEngine.modifyRecords(scope: .private, saving: [remindersListRecord])
                 try await syncEngine.modifyRecords(scope: .private, saving: [reminderRecord]).notify()
-                let freshReminderRecord = try syncEngine.private.database.record(
+                let freshReminderRecord = try await syncEngine.private.database.record(
                     for: Reminder.recordID(for: 1)
                 )
-                let freshRemindersListRecord = try syncEngine.private.database.record(
+                let freshRemindersListRecord = try await syncEngine.private.database.record(
                     for: Checklist.recordID(for: 1)
                 )
                 try await syncEngine.modifyRecords(
@@ -358,7 +358,7 @@
                     action: .none
                 )
 
-                _ = try syncEngine.modifyRecords(scope: .private, saving: [remindersListRecord])
+                _ = try await syncEngine.modifyRecords(scope: .private, saving: [remindersListRecord])
                 try await syncEngine.modifyRecords(scope: .private, saving: [reminderRecord]).notify()
 
                 await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {
@@ -520,13 +520,13 @@
                 ).notify()
 
                 let modifications = try await withTime(advancedBy: 1) {
-                    let reminderRecord = try syncEngine.private.database.record(
+                    let reminderRecord = try await syncEngine.private.database.record(
                         for: Reminder.recordID(for: 1)
                     )
                     reminderRecord.set(2, forKey: "remindersListID", at: now)
                     reminderRecord.parent = CKRecord.Reference(record: businessListRecord, action: .none)
 
-                    let modifications = try syncEngine.modifyRecords(
+                    let modifications = try await syncEngine.modifyRecords(
                         scope: .private,
                         saving: [businessListRecord]
                     )
@@ -637,15 +637,15 @@
                 }
                 try await syncEngine.process(zoneChangesIn: .private)
 
-                let modifications = try withTime(advancedBy: 1) {
-                    let reminderRecord = try syncEngine.private.database
+                let modifications = try await withTime(advancedBy: 1) {
+                    let reminderRecord = try await syncEngine.private.database
                         .record(for: Reminder.recordID(for: 1))
                     reminderRecord.set(2, forKey: "remindersListID", at: now)
                     reminderRecord.parent = CKRecord.Reference(
                         recordID: Checklist.recordID(for: 2),
                         action: .none
                     )
-                    return try syncEngine.modifyRecords(scope: .private, saving: [reminderRecord])
+                    return try await syncEngine.modifyRecords(scope: .private, saving: [reminderRecord])
                 }
 
                 try await withTime(advancedBy: 2) {
@@ -690,10 +690,11 @@
                     └───────────────────────┘
                     """
                 }
+                let stored = await syncEngine.private.database.access { [zoneID = syncEngine.defaultZone.zoneID] in
+                    $0.storage[zoneID]?.records[Reminder.recordID(for: 1)]
+                }
                 await snapshot(as: .state) {
-                    syncEngine.private.database.state.withLock {
-                        $0.storage[syncEngine.defaultZone.zoneID]?.records[Reminder.recordID(for: 1)]
-                    }
+                    stored
                 } matches: {
                     """
                     CKRecord(
@@ -723,15 +724,15 @@
                 }
                 try await syncEngine.process(zoneChangesIn: .private)
 
-                let modifications = try withTime(advancedBy: 1) {
-                    let reminderRecord = try syncEngine.private.database
+                let modifications = try await withTime(advancedBy: 1) {
+                    let reminderRecord = try await syncEngine.private.database
                         .record(for: Reminder.recordID(for: 1))
                     reminderRecord.set(2, forKey: "remindersListID", at: now)
                     reminderRecord.parent = CKRecord.Reference(
                         recordID: Checklist.recordID(for: 2),
                         action: .none
                     )
-                    return try syncEngine.modifyRecords(scope: .private, saving: [reminderRecord])
+                    return try await syncEngine.modifyRecords(scope: .private, saving: [reminderRecord])
                 }
 
                 try await withTime(advancedBy: 2) {
@@ -772,10 +773,11 @@
                     └───────────────────────┘
                     """
                 }
+                let stored = await syncEngine.private.database.access { [zoneID = syncEngine.defaultZone.zoneID] in
+                    $0.storage[zoneID]?.records[Reminder.recordID(for: 1)]
+                }
                 await snapshot(as: .state) {
-                    syncEngine.private.database.state.withLock {
-                        $0.storage[syncEngine.defaultZone.zoneID]?.records[Reminder.recordID(for: 1)]
-                    }
+                    stored
                 } matches: {
                     """
                     CKRecord(
@@ -894,7 +896,7 @@
                 )
                 remindersListRecord.set(1, forKey: "id", at: now)
                 remindersListRecord.set("Personal", forKey: "title", at: now)
-                let remindersListModification = try syncEngine.modifyRecords(
+                let remindersListModification = try await syncEngine.modifyRecords(
                     scope: .private,
                     saving: [remindersListRecord]
                 )

@@ -31,17 +31,17 @@
                 try await syncEngine.process(zoneChangesIn: .private)
 
                 try await withTime(advancedBy: 60) {
-                    let personalListRecord = try syncEngine.private.database.record(
+                    let personalListRecord = try await syncEngine.private.database.record(
                         for: Checklist.recordID(for: 1)
                     )
                     personalListRecord.set(1, forKey: "position", at: now)
 
-                    let businessListRecord = try syncEngine.private.database.record(
+                    let businessListRecord = try await syncEngine.private.database.record(
                         for: Checklist.recordID(for: 2)
                     )
                     businessListRecord.set(2, forKey: "position", at: now)
 
-                    let reminderRecord = try syncEngine.private.database.record(
+                    let reminderRecord = try await syncEngine.private.database.record(
                         for: Reminder.recordID(for: 1)
                     )
                     reminderRecord.set(3, forKey: "position", at: now)
@@ -384,7 +384,7 @@
                 }
                 try await syncEngine.process(zoneChangesIn: .private)
 
-                let remindersListRecord = try syncEngine.private.database.record(
+                let remindersListRecord = try await syncEngine.private.database.record(
                     for: Checklist.recordID(for: 1)
                 )
                 remindersListRecord.set("My Stuff", forKey: "title", at: 1_000_000_000)
@@ -614,7 +614,7 @@
                 try await syncEngine.process(zoneChangesIn: .private)
 
                 try await withTime(advancedBy: 60) {
-                    let personalListRecord = try syncEngine.private.database.record(
+                    let personalListRecord = try await syncEngine.private.database.record(
                         for: Checklist.recordID(for: 1)
                     )
                     try personalListRecord.set(
@@ -669,7 +669,7 @@
                 try await syncEngine.process(zoneChangesIn: .private)
 
                 try await withTime(advancedBy: 60) {
-                    let personalListRecord = try syncEngine.private.database.record(
+                    let personalListRecord = try await syncEngine.private.database.record(
                         for: Checklist.recordID(for: 1)
                     )
                     try personalListRecord.set(
@@ -678,7 +678,7 @@
                         at: now,
                         files: memory
                     )
-                    let businessListRecord = try syncEngine.private.database.record(
+                    let businessListRecord = try await syncEngine.private.database.record(
                         for: Checklist.recordID(for: 2)
                     )
                     try businessListRecord.set(
@@ -687,7 +687,7 @@
                         at: now,
                         files: memory
                     )
-                    let secretListRecord = try syncEngine.private.database.record(
+                    let secretListRecord = try await syncEngine.private.database.record(
                         for: Checklist.recordID(for: 3)
                     )
                     try secretListRecord.set(

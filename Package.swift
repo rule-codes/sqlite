@@ -46,6 +46,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/time", branch: "main"),
         .package(url: "https://github.com/rule-codes/dependency", branch: "main"),
         .package(url: "https://github.com/rule-codes/test", branch: "main"),
+        .package(url: "https://github.com/rule-codes/async", branch: "main"),
         .package(url: "https://github.com/rule-codes/tests", branch: "main", traits: ["SwiftSyntax"]),
     ],
     targets: [
@@ -214,6 +215,7 @@ let package = Package(
                 .product(name: "Tests Inline Snapshot", package: "tests"),
                 .product(name: "Test", package: "test"),
                 .product(name: "Dependency", package: "dependency"),
+                .product(name: "Async Callback", package: "async"),
             ],
             swiftSettings: [
                 .treatAllWarnings(as: .error)

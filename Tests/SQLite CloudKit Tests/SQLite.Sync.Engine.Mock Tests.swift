@@ -58,7 +58,7 @@
                 try await devices[0].sync()
                 try await devices[2].sync()
                 for device in devices { #expect(try device.ids() == ["b"]) }
-                #expect(mock.records(in: devices[0].engine.zone).map(\.recordID.recordName) == ["b:notes"])
+                #expect(await mock.records(in: devices[0].engine.zone).map(\.recordID.recordName) == ["b:notes"])
             }
 
             @Test func `more changes than one batch holds all reach the cloud in one send`() async throws {
@@ -72,7 +72,7 @@
                     for id in ids { try Note.insert { Note(id: id, body: "x") }.execute(db) }
                 }
                 try await device.sync()
-                #expect(mock.records(in: device.engine.zone).count == 450)
+                #expect(await mock.records(in: device.engine.zone).count == 450)
                 try await other.sync()
                 #expect(try other.ids().count == 450)
             }
