@@ -1,0 +1,28 @@
+import ISO_9075_Call_Level_Interface
+import SQL
+import SQL_Macros
+import SQL_Test_Support
+import SQLite
+import Testing
+
+@Suite struct `SQL.Search.Engine Tests` {
+    @Test func `SQLite's full-text search keeps the search laws over FTS5`() async throws {
+        let violations = try await Laws.search(
+            of: SQLite.Database(),
+            engine: .sqlite,
+            create: #"CREATE VIRTUAL TABLE "sql_search_laws" USING fts5("id" UNINDEXED, "body", tokenize='porter unicode61')"#
+        )
+        #expect(violations == [])
+    }
+
+    @Test func `a group is an FTS5 column filter of quoted words`() throws {
+        let group = SQL.Search.Query.Group(words: ["a\"b", "c"])
+        #expect(SQLite.Search.expression(.init(\Searched.TableColumns.body), group) == #"{body} : ("a""b" OR "c")"#)
+    }
+}
+
+@Table("searched")
+private struct Searched {
+    let id: Int
+    var body: String
+}
