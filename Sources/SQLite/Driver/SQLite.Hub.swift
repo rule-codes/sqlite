@@ -34,9 +34,11 @@ extension SQLite.Hub {
         }
         guard !followers.isEmpty else { return }
         core.guarded = true
+        core.publishing = true
         for follower in followers {
             if let settlement = follower.refresh(on: core, number: number) { receipt.add(settlement) }
         }
+        core.publishing = false
         core.guarded = false
     }
 

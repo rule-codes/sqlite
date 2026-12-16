@@ -26,6 +26,8 @@ extension SQLite.Connection {
 
         private var shielded = false
 
+        var publishing = false
+
         private var tracer: (@Sendable (String) -> Void)?
 
         init(path: String, flags: Int32) throws(SQLite.Error) {
@@ -57,7 +59,7 @@ extension SQLite.Connection {
                 { context in
                     guard let context = unsafe context else { return 0 }
                     let core = unsafe Unmanaged<Core>.fromOpaque(context).takeUnretainedValue()
-                    return !core.shielded && Task.isCancelled ? 1 : 0
+                    return !core.shielded && !core.publishing && Task.isCancelled ? 1 : 0
                 },
                 unsafe Unmanaged.passUnretained(self).toOpaque()
             )
@@ -250,7 +252,7 @@ extension SQLite.Connection.Core {
         first: Bool = false,
         _ body: (SQLite.Connection.Row) throws(ISO.`9075`.Error) -> Void
     ) throws(ISO.`9075`.Error) {
-        if Task.isCancelled { throw ISO.`9075`.Error(SQLite.Error.cancelled) }
+        if !publishing, Task.isCancelled { throw ISO.`9075`.Error(SQLite.Error.cancelled) }
         let sql = rendering.sql.isEmpty ? "SELECT 1 WHERE 0" : rendering.sql
         let (statement, cached, compiled) = unsafe try prepare(sql)
         footprint.formUnion(compiled)
