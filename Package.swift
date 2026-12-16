@@ -103,7 +103,7 @@ let package = Package(
                 .product(name: "Time", package: "time"),
                 .product(name: "IETF RFC 4122", package: "ietf-rfc-4122"),
                 .product(name: "Tagged", package: "tagged"),
-                .product(name: "Dependency", package: "dependency"),
+                .product(name: "Dependency", package: "dependency", condition: .when(traits: ["Dependencies"])),
             ]
         ),
         // The database's observed fetches in SwiftUI: a change delivered inside an animation.

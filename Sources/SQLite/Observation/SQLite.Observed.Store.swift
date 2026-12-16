@@ -107,6 +107,11 @@
             }
         }
 
+        func fail(_ error: ISO.`9075`.Error) {
+            isLoading = false
+            failure = error
+        }
+
         public func cancel() {
             generation += 1
             following?.cancel()

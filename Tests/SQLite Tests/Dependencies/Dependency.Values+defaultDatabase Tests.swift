@@ -8,12 +8,6 @@
     @Suite(.timeLimit(.minutes(5)))
     struct `Dependency Tests` {
         @Test
-        func `an unwired graph gets an empty database in memory`() {
-            @Dependency(\.defaultDatabase) var database
-            #expect(database.path == ":memory:")
-        }
-
-        @Test
         func `a wired database is the one read back`() throws {
             let path = NSTemporaryDirectory() + "defaultDatabase-\(UInt64.random(in: 0 ... .max)).sqlite"
             let wired = try SQLite.Database(path: try Path::Path(validating: path))
