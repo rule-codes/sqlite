@@ -7,5 +7,6 @@ extension SQLite.Connection.Slot {
         case write
         case rollback
         case bare
+        case schema
     }
 }

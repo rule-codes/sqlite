@@ -289,6 +289,12 @@ extension SQLite.Database {
         }
     }
 
+    nonisolated(nonsending) public func alter<Value, Thrown: Swift.Error>(
+        _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
+    ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
+        try await publishing(.schema, body)
+    }
+
     package func write<Value, Thrown: Swift.Error>(
         onCaller body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
     ) throws(ISO.`9075`.Failure<Thrown>) -> sending Value {

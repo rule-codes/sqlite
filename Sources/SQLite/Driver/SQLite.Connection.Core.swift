@@ -18,6 +18,8 @@ extension SQLite.Connection {
 
         var guarded = false
 
+        var enforced = false
+
         var logged = 0
 
         private var attachedThreshold: Int32 = 1_000
@@ -129,6 +131,10 @@ extension SQLite.Connection.Core {
         guard unsafe sqlite3_exec(pointer, script, nil, nil, nil) == SQLITE_OK else {
             throw unsafe SQLite.Error(connection: pointer, statement: script)
         }
+    }
+
+    var consistent: Bool {
+        unsafe sqlite3_exec(pointer, "PRAGMA foreign_key_check", { _, _, _, _ in 1 }, nil, nil) == SQLITE_OK
     }
 
     func transact(_ statement: String) throws(SQLite.Error) {

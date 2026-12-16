@@ -49,6 +49,7 @@ extension SQLite.Connection {
             case .kibibytes(let kibibytes): try core.control("PRAGMA cache_size = -\(max(0, kibibytes))")
             }
             try core.control("PRAGMA foreign_keys = \(configuration.foreignKeysEnabled ? "ON" : "OFF")")
+            core.enforced = configuration.foreignKeysEnabled
             for preparation in configuration.preparations {
                 do throws(ISO.`9075`.Error) {
                     try preparation(SQLite.Connection(core))
@@ -146,6 +147,10 @@ extension SQLite.Connection.Slot.Scope {
 
         case .write, .rollback: try core.transact("BEGIN IMMEDIATE TRANSACTION")
         case .bare: break
+
+        case .schema:
+            if core.enforced { try core.control("PRAGMA foreign_keys = OFF") }
+            try core.transact("BEGIN IMMEDIATE TRANSACTION")
         }
     }
 
@@ -158,15 +163,32 @@ extension SQLite.Connection.Slot.Scope {
             try core.transact("COMMIT TRANSACTION")
 
         case .rollback: try core.transact("ROLLBACK TRANSACTION")
-        case .bare: break
+
+        case .bare:
+            guard core.isInsideTransaction else { return }
+            throw SQLite.Error(extendedCode: .misuse, message: "a write without a transaction ended inside a transaction it began")
+
+        case .schema:
+            if core.enforced {
+                guard core.consistent else {
+                    throw SQLite.Error(
+                        extendedCode: .constraint(.foreign),
+                        message: "a change of schema left a row whose foreign key refers to no row"
+                    )
+                }
+            }
+            try core.transact("COMMIT TRANSACTION")
+            if core.enforced { try core.control("PRAGMA foreign_keys = ON") }
         }
     }
 
     fileprivate func abandon(_ core: SQLite.Connection.Core) {
         core.guarded = false
-        if case .bare = self { return }
         if core.isInsideTransaction {
             do throws(SQLite.Error) { try core.transact("ROLLBACK TRANSACTION") } catch {}
+        }
+        if case .schema = self, core.enforced {
+            do throws(SQLite.Error) { try core.control("PRAGMA foreign_keys = ON") } catch {}
         }
     }
 }
