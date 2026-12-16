@@ -49,7 +49,6 @@ extension SQLite.Connection {
             case .kibibytes(let kibibytes): try core.control("PRAGMA cache_size = -\(max(0, kibibytes))")
             }
             try core.control("PRAGMA foreign_keys = \(configuration.foreignKeysEnabled ? "ON" : "OFF")")
-            if configuration.busyTimeout == nil { core.busy(timeout: .zero) }
             for preparation in configuration.preparations {
                 do throws(ISO.`9075`.Error) {
                     try preparation(SQLite.Connection(core))
