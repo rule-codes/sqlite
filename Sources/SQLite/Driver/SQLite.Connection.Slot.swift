@@ -49,6 +49,7 @@ extension SQLite.Connection {
             case .kibibytes(let kibibytes): try core.control("PRAGMA cache_size = -\(max(0, kibibytes))")
             }
             try core.control("PRAGMA foreign_keys = \(configuration.foreignKeysEnabled ? "ON" : "OFF")")
+            try core.control("PRAGMA case_sensitive_like = ON")
             core.enforced = configuration.foreignKeysEnabled
             for preparation in configuration.preparations {
                 do throws(ISO.`9075`.Error) {
