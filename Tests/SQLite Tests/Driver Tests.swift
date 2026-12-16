@@ -441,6 +441,36 @@ extension `Driver Tests`.Integration {
         #expect(sizes == [2, 2])
     }
 
+    @Test func `fetching one decodes the first row of many and reads no further`() async throws {
+        let database = try await items(in: SQLite.Database())
+        let (name, decodes) = try await database.write { connection throws(ISO.`9075`.Error) -> (ISO.`9075`.Value?, Int) in
+            try connection.execute(sql: "INSERT INTO item (name) VALUES ('a'), ('b'), ('c'), ('d')")
+            let tally = Tally()
+            let name = try connection.fetchOne("SELECT name FROM item ORDER BY id") { row throws(ISO.`9075`.Error) in
+                tally.count += 1
+                return try row.value(at: 0)
+            }
+            return (name, tally.count)
+        }
+        #expect(name == .text("a"))
+        #expect(decodes == 1)
+    }
+
+    @Test func `fetching one of a write that returns several rows still writes every row`() async throws {
+        let database = try await items(in: SQLite.Database())
+        let (identifier, decodes) = try await database.write { connection throws(ISO.`9075`.Error) -> (ISO.`9075`.Value?, Int) in
+            let tally = Tally()
+            let identifier = try connection.fetchOne("INSERT INTO item (name) VALUES ('a'), ('b'), ('c') RETURNING id") { row throws(ISO.`9075`.Error) in
+                tally.count += 1
+                return try row.value(at: 0)
+            }
+            return (identifier, tally.count)
+        }
+        #expect(identifier == .int(1))
+        #expect(decodes == 1)
+        #expect(try await count(database) == 3)
+    }
+
     @Test func `a statement prepared before a schema change runs after it`() async throws {
         let database = try await items(in: SQLite.Database(path: Scratch.path()))
         for column in ["extra0", "extra1"] {

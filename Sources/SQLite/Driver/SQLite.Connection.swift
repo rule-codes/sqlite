@@ -31,6 +31,17 @@ extension SQLite.Connection {
         try core.step(statement) { row throws(ISO.`9075`.Error) in values.append(try decode(row)) }
         return values
     }
+
+    // swift-linter:disable:next compound identifier
+    // REASON: the name of `ISO.9075.Connection.fetchOne(_:decode:)`, the requirement this witnesses.
+    public func fetchOne<Value>(
+        _ statement: ISO.`9075`.Rendering,
+        decode: (SQLite.Connection.Row) throws(ISO.`9075`.Error) -> Value
+    ) throws(ISO.`9075`.Error) -> Value? {
+        var value: Value?
+        try core.step(statement, first: true) { row throws(ISO.`9075`.Error) in value = try decode(row) }
+        return value
+    }
 }
 
 @available(*, unavailable)

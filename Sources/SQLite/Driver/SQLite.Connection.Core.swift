@@ -241,6 +241,7 @@ extension SQLite.Connection.Core {
 
     func step(
         _ rendering: ISO.`9075`.Rendering,
+        first: Bool = false,
         _ body: (SQLite.Connection.Row) throws(ISO.`9075`.Error) -> Void
     ) throws(ISO.`9075`.Error) {
         if Task.isCancelled { throw ISO.`9075`.Error(SQLite.Error.cancelled) }
@@ -271,14 +272,20 @@ extension SQLite.Connection.Core {
         }
         let count = unsafe sqlite3_column_count(statement)
         var columns: [String]?
+        var seen = false
         while true {
             switch unsafe sqlite3_step(statement) {
+            case SQLITE_ROW where first && seen:
+                continue
+
             case SQLITE_ROW:
                 let names =
                     columns
                     ?? (0..<count).map { unsafe String(cString: sqlite3_column_name(statement, $0)) }
                 columns = names
                 try body(unsafe SQLite.Connection.Row(self, statement: statement, columns: names))
+                seen = true
+                if first, unsafe sqlite3_stmt_readonly(statement) != 0 { return }
 
             case SQLITE_DONE:
                 return
