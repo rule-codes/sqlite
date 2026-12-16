@@ -6,7 +6,7 @@
         import SQL
 
         @DatabaseFunction(
-            "swiftsqlite_icloud_hasPermission",
+            "rulecodes_icloud_hasPermission",
             as: ((SQLite.Sync.Archive.System<CKShare>?) -> Bool).self,
             isDeterministic: true
         )

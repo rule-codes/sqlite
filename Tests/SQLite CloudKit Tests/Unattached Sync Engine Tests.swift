@@ -18,7 +18,7 @@
                 )
                 _ = try await SQLite.Sync.Engine(
                     container: SQLite.Sync.Engine.Mock.Container(
-                        containerIdentifier: "iCloud.org.swift-institute.SQLite.Testing"
+                        containerIdentifier: "iCloud.codes.rule.SQLite.Testing"
                     ),
                     userDatabase: UserDatabase(database: database),
                     tables: SQLite.Sync.Registry()

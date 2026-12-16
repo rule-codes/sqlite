@@ -233,7 +233,7 @@
                     $0.ownerName = ownerName ?? $0.ownerName
                     $0.parentRecordPrimaryKey = parentRecordPrimaryKey
                     $0.parentRecordType = parentRecordType
-                    $0.userModificationTime = #sql("swiftsqlite_icloud_currentTime()")
+                    $0.userModificationTime = #sql("rulecodes_icloud_currentTime()")
                 }
             }
         }
@@ -250,7 +250,7 @@
 
             fileprivate static func afterInsertTrigger(for syncEngine: SQLite.Sync.Engine) -> SQLite.Temporary.Trigger<Self> {
                 trigger(
-                    "\(String.sqliteCloudKitSchemaName)_after_insert_on_swiftsqlite_icloud_metadata",
+                    "\(String.sqliteCloudKitSchemaName)_after_insert_on_rulecodes_icloud_metadata",
                     existing: .ignored,
                     after: .insert { new in
                         validate(recordName: new.recordName)
@@ -277,7 +277,7 @@
 
             fileprivate static func afterZoneUpdateTrigger() -> SQLite.Temporary.Trigger<Self> {
                 trigger(
-                    "\(String.sqliteCloudKitSchemaName)_after_zone_update_on_swiftsqlite_icloud_metadata",
+                    "\(String.sqliteCloudKitSchemaName)_after_zone_update_on_rulecodes_icloud_metadata",
                     existing: .ignored,
                     after: .update {
                         ($0.zoneName, $0.ownerName)
@@ -306,7 +306,7 @@
 
             fileprivate static func afterUpdateTrigger(for syncEngine: SQLite.Sync.Engine) -> SQLite.Temporary.Trigger<Self> {
                 trigger(
-                    "\(String.sqliteCloudKitSchemaName)_after_update_on_swiftsqlite_icloud_metadata",
+                    "\(String.sqliteCloudKitSchemaName)_after_update_on_rulecodes_icloud_metadata",
                     existing: .ignored,
                     after: .update { old, new in
                         let zoneChanged = new.zoneName.neq(old.zoneName) || new.ownerName.neq(old.ownerName)
@@ -343,7 +343,7 @@
                 for syncEngine: SQLite.Sync.Engine
             ) -> SQLite.Temporary.Trigger<Self> {
                 trigger(
-                    "\(String.sqliteCloudKitSchemaName)_after_delete_on_swiftsqlite_icloud_metadata",
+                    "\(String.sqliteCloudKitSchemaName)_after_delete_on_rulecodes_icloud_metadata",
                     existing: .ignored,
                     after: .update(of: \._isDeleted) { _, new in
                         #sql(

@@ -7,7 +7,7 @@
 
         extension SQLite.Sync {
             // UNFROZEN: a record of sync fields that is still being designed.
-            @Table("swiftsqlite_icloud_metadata")
+            @Table("rulecodes_icloud_metadata")
             public struct Metadata: Hashable, Identifiable, Sendable {
                 @Selection
                 @frozen public struct ID: Hashable, Sendable {

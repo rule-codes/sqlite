@@ -19,8 +19,8 @@
                 tables: repeat (each T1).Type,
                 privateTables: repeat (each T2).Type,
                 containerIdentifier: String? = nil,
-                defaultZone: CKRecordZone = CKRecordZone(zoneName: "org.swift-institute.SQLite.defaultZone"),
-                logger: Logger = Logger(subsystem: "org.swift-institute.SQLite", category: "CloudKit"),
+                defaultZone: CKRecordZone = CKRecordZone(zoneName: "codes.rule.SQLite.defaultZone"),
+                logger: Logger = Logger(subsystem: "codes.rule.SQLite", category: "CloudKit"),
                 files: some SQLite.Sync.Files = SQLite.Sync.Disk(),
                 now: @escaping @Sendable () -> Date = Date.init,
                 uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = IETF.RFC.`4122`.UUID.random,
@@ -39,7 +39,7 @@
                 )
                 let userDatabase = UserDatabase(database: database)
                 let container = SQLite.Sync.Engine.Mock.Container(
-                    containerIdentifier: containerIdentifier ?? "iCloud.org.swift-institute.SQLite.tests",
+                    containerIdentifier: containerIdentifier ?? "iCloud.codes.rule.SQLite.tests",
                     files: files
                 )
                 let privateDatabase = container.privateCloudDatabase

@@ -44,7 +44,7 @@
             ) async throws {
                 raisedOpenFileLimit
                 let containerIdentifier =
-                    "iCloud.org.swift-institute.SQLite.Testing.\(ProcessInfo.processInfo.globallyUniqueString)"
+                    "iCloud.codes.rule.SQLite.Testing.\(ProcessInfo.processInfo.globallyUniqueString)"
                 let files = SQLite.Sync.Memory()
                 files.register()
                 let userDatabase = UserDatabase(

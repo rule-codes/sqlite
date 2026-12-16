@@ -37,7 +37,7 @@
                 try await syncEngine.userDatabase.read { db in
                     try #sql(
                         """
-                        SELECT 1 FROM "swiftsqlite_icloud_metadata"
+                        SELECT 1 FROM "rulecodes_icloud_metadata"
                         """
                     )
                     .execute(db)
@@ -62,7 +62,7 @@
                 try await first.metadatabase.write { db in
                     try #sql(
                         """
-                        INSERT INTO "swiftsqlite_icloud_metadata"
+                        INSERT INTO "rulecodes_icloud_metadata"
                           ("recordPrimaryKey", "recordType", "zoneName", "ownerName", "userModificationTime")
                         VALUES ('1', 'reminders', 'zone', 'owner', 0)
                         """
@@ -70,10 +70,10 @@
                     .execute(db)
                 }
                 let firstCount = try await first.userDatabase.read { db in
-                    try Int.fetchOne(db, sql: #"SELECT count(*) FROM "swiftsqlite_icloud_metadata""#)
+                    try Int.fetchOne(db, sql: #"SELECT count(*) FROM "rulecodes_icloud_metadata""#)
                 }
                 let secondCount = try await second.userDatabase.read { db in
-                    try Int.fetchOne(db, sql: #"SELECT count(*) FROM "swiftsqlite_icloud_metadata""#)
+                    try Int.fetchOne(db, sql: #"SELECT count(*) FROM "rulecodes_icloud_metadata""#)
                 }
                 #expect(firstCount == 1)
                 #expect(secondCount == 0)
@@ -112,7 +112,7 @@
                     )
                     _ = try await SQLite.Sync.Engine(
                         container: SQLite.Sync.Engine.Mock.Container(
-                            containerIdentifier: "iCloud.org.swift-institute"
+                            containerIdentifier: "iCloud.codes.rule"
                         ),
                         userDatabase: UserDatabase(database: database),
                         tables: SQLite.Sync.Registry()

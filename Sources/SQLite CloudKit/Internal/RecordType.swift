@@ -4,7 +4,7 @@
         package import SQL
         import SQL_Macros
 
-        @Table("swiftsqlite_icloud_recordTypes")
+        @Table("rulecodes_icloud_recordTypes")
         package struct RecordType: Hashable {
             @Column(primaryKey: true)
             // swift-linter:disable:next compound identifier

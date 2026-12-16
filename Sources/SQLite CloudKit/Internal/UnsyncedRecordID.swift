@@ -4,7 +4,7 @@
         package import SQL
         import SQL_Macros
 
-        @Table("swiftsqlite_icloud_unsyncedRecordIDs")
+        @Table("rulecodes_icloud_unsyncedRecordIDs")
         package struct UnsyncedRecordID: Equatable {
             // swift-linter:disable:next compound identifier
             // REASON: the name is a column of the stored sync metadata, which existing databases hold.

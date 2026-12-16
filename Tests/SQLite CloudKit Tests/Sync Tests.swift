@@ -393,13 +393,13 @@
                 } matches: {
                     """
                     [
-                      [0]: "swiftsqlite_icloud_currentownername",
-                      [1]: "swiftsqlite_icloud_currenttime",
-                      [2]: "swiftsqlite_icloud_currentzonename",
-                      [3]: "swiftsqlite_icloud_diddelete",
-                      [4]: "swiftsqlite_icloud_didupdate",
-                      [5]: "swiftsqlite_icloud_haspermission",
-                      [6]: "swiftsqlite_icloud_syncengineissynchronizingchanges"
+                      [0]: "rulecodes_icloud_currentownername",
+                      [1]: "rulecodes_icloud_currenttime",
+                      [2]: "rulecodes_icloud_currentzonename",
+                      [3]: "rulecodes_icloud_diddelete",
+                      [4]: "rulecodes_icloud_didupdate",
+                      [5]: "rulecodes_icloud_haspermission",
+                      [6]: "rulecodes_icloud_syncengineissynchronizingchanges"
                     ]
                     """
                 }
@@ -580,7 +580,7 @@
                     try db.execute(
                         sql: """
                             CREATE TEMP TRIGGER "appendOnlyRemindersLists" BEFORE UPDATE ON "remindersLists"
-                            WHEN NOT "swiftsqlite_icloud_syncEngineIsSynchronizingChanges"()
+                            WHEN NOT "rulecodes_icloud_syncEngineIsSynchronizingChanges"()
                               AND (NEW."title" IS NOT OLD."title")
                             BEGIN SELECT RAISE(ABORT, 'append-only'); END
                             """

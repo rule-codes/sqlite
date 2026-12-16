@@ -49,59 +49,7 @@
                 }
             }
             migrator.register("Create Metadata Tables") { db throws(ISO.`9075`.Error) in
-                try #sql(
-                    """
-                    CREATE TABLE "\(raw: .sqliteCloudKitSchemaName)_metadata" (
-                      "recordPrimaryKey" TEXT NOT NULL,
-                      "recordType" TEXT NOT NULL,
-                      "recordName" TEXT NOT NULL AS ("recordPrimaryKey" || ':' || "recordType"),
-                      "zoneName" TEXT NOT NULL,
-                      "ownerName" TEXT NOT NULL,
-                      "parentRecordPrimaryKey" TEXT,
-                      "parentRecordType" TEXT,
-                      "parentRecordName" TEXT AS ("parentRecordPrimaryKey" || ':' || "parentRecordType"),
-                      "lastKnownServerRecord" BLOB,
-                      "_lastKnownServerRecordAllFields" BLOB,
-                      "share" BLOB,
-                      "hasLastKnownServerRecord" INTEGER NOT NULL AS ("lastKnownServerRecord" IS NOT NULL),
-                      "isShared" INTEGER NOT NULL AS ("share" IS NOT NULL),
-                      "userModificationTime" INTEGER NOT NULL DEFAULT ("swiftsqlite_icloud_currentTime"()),
-                      "_isDeleted" INTEGER NOT NULL DEFAULT 0,
-
-                      PRIMARY KEY ("recordPrimaryKey", "recordType"),
-                      UNIQUE ("recordName")
-                    ) STRICT
-                    """
-                )
-                .execute(db)
-                try #sql(
-                    """
-                    CREATE INDEX "\(raw: .sqliteCloudKitSchemaName)_metadata_zoneID"
-                    ON "\(raw: .sqliteCloudKitSchemaName)_metadata"("ownerName", "zoneName")
-                    """
-                )
-                .execute(db)
-                try #sql(
-                    """
-                    CREATE INDEX "\(raw: .sqliteCloudKitSchemaName)_metadata_parentRecordName"
-                    ON "\(raw: .sqliteCloudKitSchemaName)_metadata"("parentRecordName")
-                    """
-                )
-                .execute(db)
-                try #sql(
-                    """
-                    CREATE INDEX "\(raw: .sqliteCloudKitSchemaName)_metadata_isShared"
-                    ON "\(raw: .sqliteCloudKitSchemaName)_metadata"("isShared")
-                    """
-                )
-                .execute(db)
-                try #sql(
-                    """
-                    CREATE INDEX IF NOT EXISTS "\(raw: .sqliteCloudKitSchemaName)_metadata_hasLastKnownServerRecord"
-                    ON "\(raw: .sqliteCloudKitSchemaName)_metadata"("hasLastKnownServerRecord")
-                    """
-                )
-                .execute(db)
+                try createMetadataTable(db)
                 try #sql(
                     """
                     CREATE TABLE "\(raw: .sqliteCloudKitSchemaName)_recordTypes" (
@@ -141,7 +89,95 @@
                 )
                 .execute(db)
             }
+            migrator.register("Rename Metadata Tables") { db throws(ISO.`9075`.Error) in
+                let previous = "swiftsqlite_icloud"
+                let found: [Bool] = try db.fetchAll(
+                    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = \(.text("\(previous)_metadata"))"
+                ) { _ throws(ISO.`9075`.Error) in true }
+                guard !found.isEmpty else { return }
+                for suffix in ["recordTypes", "stateSerialization", "unsyncedRecordIDs", "pendingRecordZoneChanges"] {
+                    try #sql(
+                        """
+                        ALTER TABLE "\(raw: previous)_\(raw: suffix)" RENAME TO "\(raw: .sqliteCloudKitSchemaName)_\(raw: suffix)"
+                        """
+                    )
+                    .execute(db)
+                }
+                try createMetadataTable(db)
+                try #sql(
+                    """
+                    INSERT INTO "\(raw: .sqliteCloudKitSchemaName)_metadata" (
+                      "recordPrimaryKey", "recordType", "zoneName", "ownerName", "parentRecordPrimaryKey",
+                      "parentRecordType", "lastKnownServerRecord", "_lastKnownServerRecordAllFields", "share",
+                      "userModificationTime", "_isDeleted"
+                    )
+                    SELECT
+                      "recordPrimaryKey", "recordType", "zoneName", "ownerName", "parentRecordPrimaryKey",
+                      "parentRecordType", "lastKnownServerRecord", "_lastKnownServerRecordAllFields", "share",
+                      "userModificationTime", "_isDeleted"
+                    FROM "\(raw: previous)_metadata"
+                    """
+                )
+                .execute(db)
+                try #sql(#"DROP TABLE "\#(raw: previous)_metadata""#).execute(db)
+            }
             try migrator.migrate(in: connection)
+        }
+
+        private func createMetadataTable(_ db: borrowing SQLite.Connection) throws(ISO.`9075`.Error) {
+            try #sql(
+                """
+                CREATE TABLE "\(raw: .sqliteCloudKitSchemaName)_metadata" (
+                  "recordPrimaryKey" TEXT NOT NULL,
+                  "recordType" TEXT NOT NULL,
+                  "recordName" TEXT NOT NULL AS ("recordPrimaryKey" || ':' || "recordType"),
+                  "zoneName" TEXT NOT NULL,
+                  "ownerName" TEXT NOT NULL,
+                  "parentRecordPrimaryKey" TEXT,
+                  "parentRecordType" TEXT,
+                  "parentRecordName" TEXT AS ("parentRecordPrimaryKey" || ':' || "parentRecordType"),
+                  "lastKnownServerRecord" BLOB,
+                  "_lastKnownServerRecordAllFields" BLOB,
+                  "share" BLOB,
+                  "hasLastKnownServerRecord" INTEGER NOT NULL AS ("lastKnownServerRecord" IS NOT NULL),
+                  "isShared" INTEGER NOT NULL AS ("share" IS NOT NULL),
+                  "userModificationTime" INTEGER NOT NULL DEFAULT ("rulecodes_icloud_currentTime"()),
+                  "_isDeleted" INTEGER NOT NULL DEFAULT 0,
+
+                  PRIMARY KEY ("recordPrimaryKey", "recordType"),
+                  UNIQUE ("recordName")
+                ) STRICT
+                """
+            )
+            .execute(db)
+            try #sql(
+                """
+                CREATE INDEX "\(raw: .sqliteCloudKitSchemaName)_metadata_zoneID"
+                ON "\(raw: .sqliteCloudKitSchemaName)_metadata"("ownerName", "zoneName")
+                """
+            )
+            .execute(db)
+            try #sql(
+                """
+                CREATE INDEX "\(raw: .sqliteCloudKitSchemaName)_metadata_parentRecordName"
+                ON "\(raw: .sqliteCloudKitSchemaName)_metadata"("parentRecordName")
+                """
+            )
+            .execute(db)
+            try #sql(
+                """
+                CREATE INDEX "\(raw: .sqliteCloudKitSchemaName)_metadata_isShared"
+                ON "\(raw: .sqliteCloudKitSchemaName)_metadata"("isShared")
+                """
+            )
+            .execute(db)
+            try #sql(
+                """
+                CREATE INDEX IF NOT EXISTS "\(raw: .sqliteCloudKitSchemaName)_metadata_hasLastKnownServerRecord"
+                ON "\(raw: .sqliteCloudKitSchemaName)_metadata"("hasLastKnownServerRecord")
+                """
+            )
+            .execute(db)
         }
     #endif
 

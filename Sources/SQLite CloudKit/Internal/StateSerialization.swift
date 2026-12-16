@@ -5,7 +5,7 @@
         package import SQL
         import SQL_Macros
 
-        @Table("swiftsqlite_icloud_stateSerialization")
+        @Table("rulecodes_icloud_stateSerialization")
         package struct StateSerialization {
             @Column(as: SQLite.Sync.Scope.self, primaryKey: true)
             package var scope: CKDatabase.Scope

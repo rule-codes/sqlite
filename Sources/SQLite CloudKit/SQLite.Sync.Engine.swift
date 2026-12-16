@@ -51,10 +51,10 @@
                     tables: repeat (each T1).Type,
                     privateTables: repeat (each T2).Type,
                     containerIdentifier: String? = nil,
-                    defaultZone: CKRecordZone = CKRecordZone(zoneName: "org.swift-institute.SQLite.defaultZone"),
+                    defaultZone: CKRecordZone = CKRecordZone(zoneName: "codes.rule.SQLite.defaultZone"),
                     start: SQLite.Sync.Engine.Start = .now,
                     delegate: some SQLite.Sync.Engine.Delegate = SQLite.Sync.Engine.Reset(),
-                    logger: Logger = Logger(subsystem: "org.swift-institute.SQLite", category: "CloudKit"),
+                    logger: Logger = Logger(subsystem: "codes.rule.SQLite", category: "CloudKit"),
                     files: some SQLite.Sync.Files = SQLite.Sync.Disk(),
                     now: @escaping @Sendable () -> Date = Date.init,
                     uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = IETF.RFC.`4122`.UUID.random,
@@ -684,13 +684,13 @@
                 try await start()
             }
 
-            @DatabaseFunction("swiftsqlite_icloud_currentTime")
+            @DatabaseFunction("rulecodes_icloud_currentTime")
             func currentTime() -> Int64 {
                 Int64(now().timeIntervalSince1970 * 1_000_000_000)
             }
 
             @DatabaseFunction(
-                "swiftsqlite_icloud_didUpdate",
+                "rulecodes_icloud_didUpdate",
                 as: ((
                     String,
                     String,
@@ -758,7 +758,7 @@
             }
 
             @DatabaseFunction(
-                "swiftsqlite_icloud_didDelete",
+                "rulecodes_icloud_didDelete",
                 as: ((String, SQLite.Sync.Archive.System<CKRecord>?, SQLite.Sync.Archive.System<CKShare>?)
                     -> Void).self
             )
@@ -809,7 +809,7 @@
                 }
             }
 
-            @DatabaseFunction("swiftsqlite_icloud_syncEngineIsSynchronizingChanges")
+            @DatabaseFunction("rulecodes_icloud_syncEngineIsSynchronizingChanges")
             public static var isSynchronizing: Bool {
                 precondition(
                     !_isCreatingTemporaryTrigger,
@@ -2101,7 +2101,7 @@
         }
 
         extension String {
-            package static let sqliteCloudKitSchemaName = "swiftsqlite_icloud"
+            package static let sqliteCloudKitSchemaName = "rulecodes_icloud"
         }
 
         extension URL {
@@ -2387,11 +2387,11 @@
 
         @TaskLocal package var _isSynchronizingChanges = false
         @TaskLocal package var _currentZoneID: CKRecordZone.ID?
-        @DatabaseFunction("swiftsqlite_icloud_currentZoneName")
+        @DatabaseFunction("rulecodes_icloud_currentZoneName")
         func currentZoneName() -> String? {
             _currentZoneID?.zoneName
         }
-        @DatabaseFunction("swiftsqlite_icloud_currentOwnerName")
+        @DatabaseFunction("rulecodes_icloud_currentOwnerName")
         func currentOwnerName() -> String? {
             _currentZoneID?.ownerName
         }

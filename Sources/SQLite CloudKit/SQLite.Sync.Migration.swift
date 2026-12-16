@@ -101,7 +101,7 @@
             }
         }
 
-        @DatabaseFunction("swiftsqlite_icloud_backfillUUID")
+        @DatabaseFunction("rulecodes_icloud_backfillUUID")
         func backfillUUID(id: Int, table: String, salt: String) -> IETF.RFC.`4122`.UUID {
             let digest = Array(Insecure.MD5.hash(data: Array("\(table):\(id):\(salt)".utf8)))
             return IETF.RFC.`4122`.UUID(

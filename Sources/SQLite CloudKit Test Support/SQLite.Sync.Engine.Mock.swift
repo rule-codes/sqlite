@@ -16,7 +16,7 @@
                 package let files = SQLite.Sync.Memory()
 
                 public init(identifier: String? = nil) {
-                    let identifier = identifier ?? "iCloud.org.swift-institute.SQLite.Mock.\(IETF.RFC.`4122`.UUID.random())"
+                    let identifier = identifier ?? "iCloud.codes.rule.SQLite.Mock.\(IETF.RFC.`4122`.UUID.random())"
                     container = SQLite.Sync.Engine.Mock.Container(containerIdentifier: identifier, files: files)
                 }
             }
@@ -49,7 +49,7 @@
                 tables: repeat (each T1).Type,
                 privateTables: repeat (each T2).Type,
                 mock: Mock,
-                defaultZone: CKRecordZone = CKRecordZone(zoneName: "org.swift-institute.SQLite.defaultZone"),
+                defaultZone: CKRecordZone = CKRecordZone(zoneName: "codes.rule.SQLite.defaultZone"),
                 delegate: some SQLite.Sync.Engine.Delegate = SQLite.Sync.Engine.Reset(),
                 now: @escaping @Sendable () -> Date = Date.init
             ) async throws(SQLite.Sync.Engine.Error)

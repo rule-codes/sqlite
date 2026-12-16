@@ -6,7 +6,7 @@
         package import SQLite_SQL
 
         extension SQLite.Sync {
-            @Table("swiftsqlite_icloud_pendingRecordZoneChanges")
+            @Table("rulecodes_icloud_pendingRecordZoneChanges")
             package struct Change {
                 @Column(as: SQLite.Sync.Change.Representation.self)
                 // swift-linter:disable:next compound identifier
