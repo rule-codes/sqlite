@@ -1,9 +1,9 @@
 #if CloudKit && canImport(CloudKit)
-    import Async_Callback
     public import CloudKit
     import Foundation
     import SQLite
     import SQLite_CloudKit
+    import Snapshot
     @_spi(Testing) import SQLite_CloudKit_Test_Support
     import Synchronization
     import Test
@@ -25,23 +25,26 @@
         var stateDescription: String { get }
     }
 
-    extension Test::Test.Snapshot.Strategy where Format == String {
+    extension Snapshot.Strategy where Output == String {
         static var state: Self {
             state(timestamps: false)
         }
 
         static func state(timestamps: Bool, recordChangeTags: Bool = false) -> Self {
-            Test::Test.Snapshot.Strategy<String, String>.lines
-                .pullback { (value: Any) in
-                    Printing.$timestamps.withValue(timestamps) {
+            let lines = Snapshot.Strategy<String, String>.lines
+            return Self(
+                suffix: lines.suffix,
+                representation: lines.representation,
+                comparison: lines.comparison,
+                capture: { (value: Input) async -> String in
+                    let stored = await State.stored(value)
+                    return Printing.$timestamps.withValue(timestamps) {
                         Printing.$recordChangeTags.withValue(recordChangeTags) {
-                            State.render(value, indent: "")
+                            State.render(stored, indent: "")
                         }
                     }
                 }
-                .pullback(asynchronous: { (value: Value) in
-                    Async.Callback { await State.stored(value) }
-                })
+            )
         }
     }
 

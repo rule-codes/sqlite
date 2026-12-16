@@ -46,7 +46,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/time", branch: "main"),
         .package(url: "https://github.com/rule-codes/dependency", branch: "main"),
         .package(url: "https://github.com/rule-codes/test", branch: "main"),
-        .package(url: "https://github.com/rule-codes/async", branch: "main"),
+        .package(url: "https://github.com/rule-codes/snapshot", branch: "main"),
         .package(url: "https://github.com/rule-codes/tests", branch: "main", traits: ["SwiftSyntax"]),
     ],
     targets: [
@@ -162,6 +162,7 @@ let package = Package(
             dependencies: [
                 .target(name: "SQLite"),
                 .product(name: "SQL Test Support", package: "sql"),
+                .product(name: "Snapshot", package: "snapshot"),
             ]
         ),
         // Not a product: it prints the driver's fixed costs, each as two variants in one run.
@@ -215,7 +216,7 @@ let package = Package(
                 .product(name: "Tests Inline Snapshot", package: "tests"),
                 .product(name: "Test", package: "test"),
                 .product(name: "Dependency", package: "dependency"),
-                .product(name: "Async Callback", package: "async"),
+                .product(name: "Snapshot", package: "snapshot"),
             ],
             swiftSettings: [
                 .treatAllWarnings(as: .error)
