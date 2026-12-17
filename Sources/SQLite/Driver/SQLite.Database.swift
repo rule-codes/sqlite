@@ -323,7 +323,3 @@ extension SQLite.Database {
         detached.removeAll()
     }
 }
-
-extension SQLite.Database {
-    // swift-format-ignore
-}

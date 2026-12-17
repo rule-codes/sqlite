@@ -43,5 +43,64 @@
             @SQLite.Observed.All(Chore.select(\.title), sectionBy: { $0.list.desc() }, database: database) var titles: [String]
             #expect(_titles.sections.names == ["Work", "Home", nil])
         }
+
+        @Test func `a table sectioned in descending order lists the sections in reverse`() async throws {
+            let database = try await chores()
+            @SQLite.Observed.All(sectionBy: { $0.list.desc() }, database: database) var all: [Chore]
+            #expect(_all.sections.names == ["Work", "Home", nil])
+            #expect(_all.sections[sectionName: "Home"].map { $0.map(\.title) } == ["Milk", "Bread"])
+        }
+
+        @Test func `rows with no section name share the nil section`() async throws {
+            let database = try await chores()
+            try await database.write { connection throws(ISO.`9075`.Error) in
+                try #sql(#"INSERT INTO "chore" VALUES (5, 'Call', NULL)"#).execute(connection)
+            }
+            @SQLite.Observed.All(sectionBy: { $0.list }, database: database) var all: [Chore]
+            #expect(_all.sections.names == [nil, "Home", "Work"])
+            #expect(Set(_all.sections[sectionName: nil].map { $0.map(\.title) } ?? []) == ["Idea", "Call"])
+        }
+
+        @Test func `an empty result has no sections`() async throws {
+            let database = try await chores()
+            @SQLite.Observed.All(Chore.where { $0.id > 100 }, sectionBy: { $0.list }, database: database) var all: [Chore]
+            #expect(_all.sections.names.isEmpty)
+            #expect(all.isEmpty)
+        }
+
+        @Test func `a statement with a filter keeps only the matching rows in their sections`() async throws {
+            let database = try await chores()
+            @SQLite.Observed.All(Chore.where { $0.id > 1 }, sectionBy: { $0.list }, database: database) var all: [Chore]
+            #expect(_all.sections.names == [nil, "Home", "Work"])
+            #expect(_all.sections[sectionName: "Home"].map { $0.map(\.title) } == ["Bread"])
+        }
+
+        @Test func `a change that adds a section is delivered`() async throws {
+            let database = try await chores()
+            @SQLite.Observed.All(sectionBy: { $0.list }, database: database) var all: [Chore]
+            try await database.write { connection throws(ISO.`9075`.Error) in
+                try #sql(#"INSERT INTO "chore" VALUES (5, 'Run', 'Health')"#).execute(connection)
+            }
+            #expect(_all.sections.names == [nil, "Health", "Home", "Work"])
+            #expect(all.count == 5)
+        }
+
+        @Test func `a change that removes the last row of a section is delivered`() async throws {
+            let database = try await chores()
+            @SQLite.Observed.All(sectionBy: { $0.list }, database: database) var all: [Chore]
+            try await database.write { connection throws(ISO.`9075`.Error) in
+                try #sql(#"DELETE FROM "chore" WHERE "list" = 'Work'"#).execute(connection)
+            }
+            #expect(_all.sections.names == [nil, "Home"])
+        }
+
+        @Test func `loading again with another sectioning replaces the sections`() async throws {
+            let database = try await chores()
+            let store = SQLite.Observed.Store(value: SQLite.Sections<Chore, String?>())
+            try await store.load(Chore.all.select(), sectionBy: SQLite.Sectioning(Chore.columns.list), database: database)
+            #expect(store.value.names == [nil, "Home", "Work"])
+            try await store.load(Chore.all.select(), sectionBy: SQLite.Sectioning(Chore.columns.list.desc()), database: database)
+            #expect(store.value.names == ["Work", "Home", nil])
+        }
     }
 #endif

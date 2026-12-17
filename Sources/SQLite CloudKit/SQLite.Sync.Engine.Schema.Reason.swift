@@ -10,7 +10,6 @@
                 case invalidTableName(String)
                 case metadatabaseMismatch(attachedPath: String, syncEngineConfiguredPath: String)
                 case noCloudKitContainer
-                case nonNullColumnsWithoutDefault(tableName: String, columnNames: [String])
                 case unknown
                 case uniquenessConstraint
             }

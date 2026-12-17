@@ -24,6 +24,7 @@
                 package let userDatabase: UserDatabase
                 package let logger: Logger
                 package let metadatabase: UserDatabase
+                private let temporaryMetadatabase: URL?
                 package let registry: SQLite.Sync.Registry
                 package let order: [String: Int]
                 let foreignKeysByTableName: [String: [ForeignKey]]
@@ -199,14 +200,16 @@
                     else {
                         throw SQLite.Sync.Engine.Error.underlying(SQLite.Sync.Engine.Error.Memory())
                     }
+                    let metadatabaseURL = try await URL.metadatabase(
+                        userDatabase: userDatabase,
+                        containerIdentifier: container.containerIdentifier
+                    )
                     let metadatabase = try defaultMetadatabase(
                         logger: logger,
-                        url: try await URL.metadatabase(
-                            userDatabase: userDatabase,
-                            containerIdentifier: container.containerIdentifier
-                        ),
+                        url: metadatabaseURL,
                         context: context
                     )
+                    self.temporaryMetadatabase = metadatabaseURL.isTemporaryMetadatabase ? metadatabaseURL : nil
                     try await metadatabase.write { db in try prepare(metadatabase: db) }
                     self.metadatabase = metadatabase
                     self.foreignKeysByTableName = foreignKeysByTableName
@@ -221,6 +224,13 @@
                     let (observer, tasks) = state.withLock { ($0.observer, $0.takeTasks()) }
                     observer?()
                     for task in tasks { task.cancel() }
+                    if let temporaryMetadatabase {
+                        for suffix in ["", "-wal", "-shm", "-journal"] {
+                            try? FileManager.default.removeItem(
+                                atPath: temporaryMetadatabase.path(percentEncoded: false) + suffix
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -2146,6 +2156,11 @@
                 return attachedPath.map { URL(filePath: $0) } ?? url
             }
 
+            package var isTemporaryMetadatabase: Bool {
+                deletingLastPathComponent().standardizedFileURL == URL.temporaryDirectory.standardizedFileURL
+                    && lastPathComponent.hasPrefix("\(String.sqliteCloudKitSchemaName)-")
+            }
+
             package var isInMemory: Bool {
                 path.isEmpty
                     || path.hasPrefix(":memory:")
@@ -2182,7 +2197,7 @@
                         containerIdentifier: containerIdentifier
                     )
                     .path(percentEncoded: false)
-                    try SQLite.Database(path: try Path::Path(validating: path)).close()
+                    try SQLite.Connection.create(at: path)
                 } catch let error as SQLite.Error {
                     throw ISO.`9075`.Error(error)
                 } catch {

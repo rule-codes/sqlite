@@ -191,8 +191,7 @@ extension SQLite.Connection.Core {
         )
     }
 
-    func busy(timeout: Duration?) {
-        guard let timeout else { return }
+    func busy(timeout: Duration) {
         let (seconds, attoseconds) = timeout.components
         unsafe sqlite3_busy_timeout(pointer, Int32(clamping: seconds * 1000 + attoseconds / 1_000_000_000_000_000))
     }
@@ -434,5 +433,11 @@ extension String {
                 unsafe sqlite3_bind_text(statement, index, $0.baseAddress, Int32($0.count), SQLITE_TRANSIENT)
             }
         }
+    }
+}
+
+extension SQLite.Connection {
+    package static func create(at path: String) throws(SQLite.Error) {
+        _ = try Core(path: path, flags: SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE)
     }
 }
