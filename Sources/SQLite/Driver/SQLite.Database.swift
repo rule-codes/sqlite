@@ -35,6 +35,7 @@ extension SQLite {
             self.direct = slot
             self.holder = nil
             self.hub = SQLite.Hub()
+            slot.follow(hub)
             self.path = ":memory:"
         }
 
@@ -90,6 +91,7 @@ extension SQLite {
             self.direct = try SQLite.Readers.slot(path: path, configuration: configuration)
             self.holder = holder
             self.hub = SQLite.Hub()
+            writer.follow(hub)
             self.path = path
         }
     }

@@ -166,7 +166,7 @@
                 }
             let nonEncryptedKeys = Set(allKeys())
                 .subtracting(encryptedValues.allKeys())
-                .subtracting(["_recordChangeTag"])
+                .subtracting(["_recordChangeTag", "_modificationDate"])
             let baseChildren: [(String, Any)] =
                 [
                     ("recordID", recordID as Any),

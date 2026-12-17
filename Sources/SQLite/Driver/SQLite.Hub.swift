@@ -22,6 +22,31 @@ extension SQLite.Hub {
         state.withLock { state in state.followers.removeAll { $0 === follower } }
     }
 
+    func add(_ boundary: SQLite.Boundary) {
+        state.withLock { $0.boundaries.append(boundary) }
+    }
+
+    func remove(_ boundary: SQLite.Boundary) {
+        state.withLock { state in state.boundaries.removeAll { $0 === boundary } }
+    }
+
+    func committed(on core: SQLite.Connection.Core) {
+        let boundaries = state.withLock { $0.boundaries }
+        guard !boundaries.isEmpty else { return }
+        let (guarded, publishing) = (core.guarded, core.publishing)
+        core.guarded = true
+        core.publishing = true
+        defer {
+            core.guarded = guarded
+            core.publishing = publishing
+        }
+        for boundary in boundaries { boundary.commit(SQLite.Connection(core)) }
+    }
+
+    func rolledBack() {
+        for boundary in state.withLock({ $0.boundaries }) { boundary.rollback() }
+    }
+
     func publish(on core: SQLite.Connection.Core, into receipt: Receipt) {
         let written = core.footprint.writes
         guard !written.isEmpty else { return }

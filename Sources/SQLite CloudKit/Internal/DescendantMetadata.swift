@@ -208,7 +208,15 @@
                         parentRecordPrimaryKey,
                         parentRecordType
                     )
-                } onConflictDoUpdate: { _ in
+                } onConflictDoUpdate: { metadata, excluded in
+                    metadata._isDeleted = false
+                    metadata.zoneName = excluded.zoneName
+                    metadata.ownerName = excluded.ownerName
+                    metadata.parentRecordPrimaryKey = excluded.parentRecordPrimaryKey
+                    metadata.parentRecordType = excluded.parentRecordType
+                    metadata.userModificationTime = excluded.userModificationTime
+                } where: { metadata, _ in
+                    metadata._isDeleted && !SQLite.Sync.Engine.$isSynchronizing
                 }
             }
 
@@ -337,7 +345,7 @@
                             as: Never.self
                         )
                     } when: { old, new in
-                        old._isDeleted.eq(new._isDeleted) && !SQLite.Sync.Engine.$isSynchronizing
+                        (old._isDeleted || !new._isDeleted) && !SQLite.Sync.Engine.$isSynchronizing
                     }
                 )
             }

@@ -208,10 +208,17 @@
                         foreignKeysByTableName: foreignKeysByTableName
                     )
                     try validateSchema()
+                    let boundary = SQLite.Boundary(
+                        commit: { [weak self] db in self?.hand(over: db) },
+                        rollback: { [weak self] in self?.state.withLock { $0.collected = [] } }
+                    )
+                    state.withLock { $0.boundary = boundary }
+                    userDatabase.database.watch(boundary)
                 }
 
                 deinit {
-                    let (observer, tasks) = state.withLock { ($0.observer, $0.takeTasks()) }
+                    let (observer, tasks, boundary) = state.withLock { ($0.observer, $0.takeTasks(), $0.boundary) }
+                    if let boundary { userDatabase.database.unwatch(boundary) }
                     observer?()
                     for task in tasks { task.cancel() }
                     if let temporaryMetadatabase {
@@ -322,6 +329,7 @@
                     state.withLock { state in
                         guard state.engines.isRunning else { return nil }
                         state.engines = SQLite.Sync.Engine.Pair()
+                        state.collected = []
                         return state.takeTasks()
                     }
                 }
@@ -817,12 +825,7 @@
                     )
                 }
 
-                guard let engines = state.withLock({ $0.running })
-                else { return }
-                let oldSyncEngine = oldZoneID.ownerName == CKCurrentUserDefaultName ? engines.private : engines.shared
-                let syncEngine = zoneID.ownerName == CKCurrentUserDefaultName ? engines.private : engines.shared
-                oldSyncEngine?.state.add(pendingRecordZoneChanges: oldChanges)
-                syncEngine?.state.add(pendingRecordZoneChanges: newChanges)
+                collect(oldChanges + newChanges)
             }
 
             @DatabaseFunction(
@@ -843,11 +846,57 @@
                 if let share {
                     changes.append(.deleteRecord(share.recordID))
                 }
-                guard let engines = state.withLock({ $0.running })
-                else { return }
+                collect(changes)
+            }
 
-                let syncEngine = zoneID.ownerName == CKCurrentUserDefaultName ? engines.private : engines.shared
-                syncEngine?.state.add(pendingRecordZoneChanges: changes)
+            private func collect(_ changes: [CKSyncEngine.PendingRecordZoneChange]) {
+                state.withLock { state in
+                    guard state.engines.isRunning else { return }
+                    for change in changes {
+                        if let id = change.id { state.collected.insert(id) }
+                    }
+                }
+            }
+
+            private func hand(over db: borrowing SQLite.Connection) {
+                let (collected, engines) = state.withLock { state in
+                    defer { state.collected = [] }
+                    return (state.collected, state.running)
+                }
+                guard !collected.isEmpty, let engines else { return }
+                let names = Set(collected.map(\.recordName)).sorted()
+                let changes: [SQLite.Sync.Change]
+                do throws(Error) {
+                    changes = try Error.lift {
+                        try SQLite.Sync.Change
+                            .where { $0.recordName.in(#bind(names, as: SQLite.JSON.Representation<[String]>.self).json(each: .root).select(\.value)) }
+                            .fetch.all(db)
+                    }
+                } catch {
+                    return surface(error)
+                }
+                var added: (private: [CKSyncEngine.PendingRecordZoneChange], shared: [CKSyncEngine.PendingRecordZoneChange]) = ([], [])
+                var removed: (private: [CKSyncEngine.PendingRecordZoneChange], shared: [CKSyncEngine.PendingRecordZoneChange]) = ([], [])
+                for change in changes {
+                    let pending = change.pending
+                    guard let id = pending.id, collected.contains(id) else { continue }
+                    let opposite: CKSyncEngine.PendingRecordZoneChange = change.isDeletion ? .saveRecord(id) : .deleteRecord(id)
+                    if change.ownerName == CKCurrentUserDefaultName {
+                        added.private.append(pending)
+                        removed.private.append(opposite)
+                    } else {
+                        added.shared.append(pending)
+                        removed.shared.append(opposite)
+                    }
+                }
+                if !added.private.isEmpty {
+                    engines.private?.state.remove(pendingRecordZoneChanges: removed.private)
+                    engines.private?.state.add(pendingRecordZoneChanges: added.private)
+                }
+                if !added.shared.isEmpty {
+                    engines.shared?.state.remove(pendingRecordZoneChanges: removed.shared)
+                    engines.shared?.state.add(pendingRecordZoneChanges: added.shared)
+                }
             }
 
             package func accept(_ metadata: ShareMetadata) async throws(Error) {
@@ -1306,6 +1355,7 @@
                         try await userDatabase.write { db in
                             try SQLite.Sync.Metadata
                                 .find(all: deletedRecordIDs)
+                                .where(\._isDeleted)
                                 .delete()
                                 .execute(db)
                         }
@@ -1997,6 +2047,12 @@
                     else {
                         return
                     }
+                    if !force, let fetched = serverRecord._modificationDate {
+                        let known = try Error.lift {
+                            try SQLite.Sync.Metadata.find(serverRecord.recordID).select(\.lastKnownServerRecord).fetch.one(db)
+                        }
+                        if let stored = known??._modificationDate, fetched < stored { return }
+                    }
 
                     try SQLite.Sync.Engine.Error.lift {
                         try SQLite.Sync.Metadata.insert {
@@ -2107,8 +2163,8 @@
                             .find(record.recordID)
                             .update { $0.setLastKnownServerRecord(record) }
 
-                        if let lastKnownDate = metadata?.lastKnownServerRecord?.modificationDate {
-                            if let recordDate = record.modificationDate, lastKnownDate < recordDate {
+                        if let lastKnownDate = metadata?.lastKnownServerRecord?._modificationDate {
+                            if let recordDate = record._modificationDate, lastKnownDate <= recordDate {
                                 try update.execute(db)
                             }
                         } else {

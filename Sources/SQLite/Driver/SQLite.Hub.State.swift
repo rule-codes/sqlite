@@ -6,5 +6,6 @@ extension SQLite.Hub {
     struct State {
         var number = 0
         var followers: [any SQLite.Follower] = []
+        var boundaries: [SQLite.Boundary] = []
     }
 }

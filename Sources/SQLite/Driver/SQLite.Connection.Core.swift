@@ -30,6 +30,10 @@ extension SQLite.Connection {
 
         private var tracer: (@Sendable (String) -> Void)?
 
+        var hub: SQLite.Hub?
+
+        private var committing = false
+
         init(path: String, flags: Int32) throws(SQLite.Error) {
             guard sqlite3_libversion_number() >= Self.lowestVersion else {
                 throw SQLite.Error(
@@ -88,6 +92,25 @@ extension SQLite.Connection {
                 },
                 unsafe Unmanaged.passUnretained(self).toOpaque()
             )
+            _ = unsafe sqlite3_commit_hook(
+                opened,
+                { context in
+                    guard let context = unsafe context else { return 0 }
+                    unsafe Unmanaged<Core>.fromOpaque(context).takeUnretainedValue().committing = true
+                    return 0
+                },
+                unsafe Unmanaged.passUnretained(self).toOpaque()
+            )
+            _ = unsafe sqlite3_rollback_hook(
+                opened,
+                { context in
+                    guard let context = unsafe context else { return }
+                    let core = unsafe Unmanaged<Core>.fromOpaque(context).takeUnretainedValue()
+                    core.committing = false
+                    core.hub?.rolledBack()
+                },
+                unsafe Unmanaged.passUnretained(self).toOpaque()
+            )
         }
 
         deinit {
@@ -95,6 +118,8 @@ extension SQLite.Connection {
             unsafe sqlite3_progress_handler(pointer, 0, nil, nil)
             _ = unsafe sqlite3_trace_v2(pointer, 0, nil, nil)
             unsafe sqlite3_wal_hook(pointer, nil, nil)
+            _ = unsafe sqlite3_commit_hook(pointer, nil, nil)
+            _ = unsafe sqlite3_rollback_hook(pointer, nil, nil)
             unsafe sqlite3_set_authorizer(pointer, nil, nil)
             unsafe sqlite3_close_v2(pointer)
         }
@@ -119,7 +144,9 @@ extension SQLite.Connection.Core {
         defer {
             if guarded { _ = unsafe sqlite3_exec(pointer, "PRAGMA query_only = 0", nil, nil, nil) }
         }
-        guard unsafe sqlite3_exec(pointer, script, nil, nil, nil) == SQLITE_OK else {
+        let code = unsafe sqlite3_exec(pointer, script, nil, nil, nil)
+        ended()
+        guard code == SQLITE_OK else {
             throw unsafe SQLite.Error(connection: pointer, statement: script)
         }
     }
@@ -130,9 +157,18 @@ extension SQLite.Connection.Core {
             shielded = false
             pending = SQLite.Footprint()
         }
-        guard unsafe sqlite3_exec(pointer, script, nil, nil, nil) == SQLITE_OK else {
+        let code = unsafe sqlite3_exec(pointer, script, nil, nil, nil)
+        ended()
+        guard code == SQLITE_OK else {
             throw unsafe SQLite.Error(connection: pointer, statement: script)
         }
+    }
+
+    private func ended() {
+        guard committing else { return }
+        committing = false
+        guard unsafe sqlite3_txn_state(pointer, nil) == SQLITE_TXN_NONE, let hub else { return }
+        hub.committed(on: self)
     }
 
     var consistent: Bool {
@@ -161,8 +197,14 @@ extension SQLite.Connection.Core {
         while true {
             switch unsafe sqlite3_step(prepared.statement) {
             case SQLITE_ROW: continue
-            case SQLITE_DONE: return
-            default: throw unsafe SQLite.Error(connection: pointer, statement: statement)
+
+            case SQLITE_DONE:
+                ended()
+                return
+
+            default:
+                ended()
+                throw unsafe SQLite.Error(connection: pointer, statement: statement)
             }
         }
     }
@@ -255,6 +297,7 @@ extension SQLite.Connection.Core {
         let sql = rendering.sql.isEmpty ? "SELECT 1 WHERE 0" : rendering.sql
         let (statement, cached, compiled) = unsafe try prepare(sql)
         footprint.formUnion(compiled)
+        defer { ended() }
         defer {
             if !pending.isEmpty {
                 footprint.formUnion(pending)

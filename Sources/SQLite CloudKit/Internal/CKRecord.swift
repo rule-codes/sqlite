@@ -280,6 +280,11 @@
                 get { self[#function] }
                 set { self[#function] = newValue }
             }
+
+            package var _modificationDate: Date? {
+                get { modificationDate ?? self[#function] }
+                set { self[#function] = newValue }
+            }
         }
     #endif
 #endif

@@ -2,6 +2,7 @@
     #if canImport(CloudKit)
         package import CloudKit
         package import SQLite_SQL
+        import SQLite
 
         extension SQLite.Sync.Engine {
             package struct State {
@@ -12,6 +13,8 @@
                 var start: Task<Void, Never>?
                 var sent: [CKRecord.ID: Int64] = [:]
                 package var resends: [CKDatabase.Scope: Resend] = [:]
+                var collected: Set<CKRecord.ID> = []
+                var boundary: SQLite.Boundary?
                 var lastError: SQLite.Sync.Engine.Error?
                 #if DEBUG && canImport(DeveloperToolsSupport)
                     var previewTimer: Task<Void, Never>?

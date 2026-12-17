@@ -103,6 +103,12 @@ extension SQLite.Connection.Slot {
         }
     }
 
+    func follow(_ hub: SQLite.Hub) {
+        core.withLock { (core: inout sending SQLite.Connection.Core?) in
+            core?.hub = hub
+        }
+    }
+
     func checkpoint() {
         core.withLock { (core: inout sending SQLite.Connection.Core?) in
             guard let live = core else { return }

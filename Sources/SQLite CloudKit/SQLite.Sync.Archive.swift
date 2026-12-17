@@ -26,6 +26,9 @@
                 if let tag = coder.decodeObject(of: NSNumber.self, forKey: "_recordChangeTag")?.intValue {
                     record._recordChangeTag = tag
                 }
+                if let date = coder.decodeObject(of: NSDate.self, forKey: "_modificationDate") {
+                    record._modificationDate = date as Date
+                }
                 return record
             }
 
@@ -37,6 +40,9 @@
                 encode(archiver)
                 if let tag = record._recordChangeTag {
                     archiver.encode(NSNumber(value: tag), forKey: "_recordChangeTag")
+                }
+                if record.modificationDate == nil, let date = record._modificationDate {
+                    archiver.encode(date as NSDate, forKey: "_modificationDate")
                 }
                 return .blob([Byte](archiver.encodedData))
             }

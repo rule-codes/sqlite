@@ -863,7 +863,7 @@
                         }
                     }
                 }
-                try await syncEngine.process(zoneChangesIn: .private)
+                #expect(syncEngine.private.state.pendingRecordZoneChanges.isEmpty)
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
                     SQLite.Sync.Metadata.all
                 } matches: {

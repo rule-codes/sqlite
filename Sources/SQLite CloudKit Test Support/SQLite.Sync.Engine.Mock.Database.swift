@@ -177,6 +177,9 @@
                             // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
                             else { fatalError("Could not copy CKRecord.") }
                             databaseCopy._recordChangeTag = state.nextRecordChangeTag()
+                            databaseCopy._modificationDate = databaseCopy._recordChangeTag.map {
+                                Date(timeIntervalSince1970: Double($0))
+                            }
 
                             for key in databaseCopy.allKeys() {
                                 guard let assetURL = (databaseCopy[key] as? CKAsset)?.fileURL
@@ -202,6 +205,9 @@
                                     as? CKRecord
                             {
                                 parentRecord._recordChangeTag = state.nextRecordChangeTag()
+                                parentRecord._modificationDate = parentRecord._recordChangeTag.map {
+                                    Date(timeIntervalSince1970: Double($0))
+                                }
                                 state.storage[parent.recordID.zoneID]?.records[parent.recordID] = parentRecord
                             }
                         }
