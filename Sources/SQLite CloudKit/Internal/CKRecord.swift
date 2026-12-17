@@ -251,6 +251,13 @@
                 }
             }
 
+            static func isConfirmed(archive bytes: [Byte]) -> Bool {
+                // swift-linter:disable:next try optional
+                // REASON: an archive that cannot be read says nothing about a lost change.
+                guard let record: CKRecord = try? SQLite.Sync.Archive.record(bytes) else { return true }
+                return record.recordChangeTag != nil || record._recordChangeTag != nil
+            }
+
             package var userModificationTime: Int64 {
                 get {
                     encryptedValues[Self.modificationKey] as? Int64

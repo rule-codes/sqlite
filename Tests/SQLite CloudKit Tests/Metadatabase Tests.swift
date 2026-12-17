@@ -107,6 +107,47 @@
             #expect(found == ["0", "1", "15", "1", "1", "4"])
         }
 
+        @Test func `records iCloud never confirmed become unconfirmed changes`() async throws {
+            let url = try URL.metadatabase(databasePath: ":memory:", containerIdentifier: nil)
+            let metadatabase = try defaultMetadatabase(
+                logger: Logger(subsystem: "test", category: "test"),
+                url: url,
+                context: .test
+            )
+            @Sendable func record(_ name: String, tag: Int?) -> CKRecord {
+                let record = CKRecord(recordType: "reminders", recordID: CKRecord.ID(recordName: name))
+                record._recordChangeTag = tag
+                return record
+            }
+            let changes = try await metadatabase.write { db in
+                try prepare(metadatabase: db)
+                try #sql(#"DROP TABLE "rulecodes_icloud_unconfirmedChanges""#).execute(db)
+                try #sql(#"CREATE TABLE "rulecodes_icloud_pendingRecordZoneChanges" ("pendingRecordZoneChange" BLOB NOT NULL) STRICT"#).execute(db)
+                try #sql(#"DELETE FROM "_sql_migrations" WHERE "name" = 'Record Unconfirmed Changes'"#).execute(db)
+                for (key, record) in [
+                    ("confirmed", record("confirmed:reminders", tag: 1)), ("sent", record("sent:reminders", tag: nil)),
+                    ("new", nil), ("deleted", record("deleted:reminders", tag: 1)),
+                ] {
+                    try SQLite.Sync.Metadata.insert {
+                        SQLite.Sync.Metadata(
+                            recordPrimaryKey: key,
+                            recordType: "reminders",
+                            zoneName: "zone",
+                            ownerName: "owner",
+                            lastKnownServerRecord: record,
+                            userModificationTime: 0
+                        )
+                    }
+                    .execute(db)
+                }
+                try #sql(#"UPDATE "rulecodes_icloud_metadata" SET "_isDeleted" = 1 WHERE "recordPrimaryKey" = 'deleted'"#).execute(db)
+                try prepare(metadatabase: db)
+                return try SQLite.Sync.Change.all.order(by: \.recordName).fetch.all(db)
+            }
+            #expect(changes.map(\.recordName) == ["deleted:reminders", "new:reminders", "sent:reminders"])
+            #expect(changes.map(\.isDeletion) == [true, false, false])
+        }
+
         @Test func `a metadatabase made by GRDB is taken over as it is`() async throws {
             let url = try URL.metadatabase(databasePath: ":memory:", containerIdentifier: nil)
             let metadatabase = try defaultMetadatabase(
@@ -139,7 +180,7 @@
             }
             #expect(counts[0] == 1)
             #expect(counts[1] == 1)
-            #expect(counts[2] == 2)
+            #expect(counts[2] == 3)
         }
 
         @Test func `a metadatabase made by upstream SQLiteData under other table names gets its own tables`() async throws {
@@ -164,7 +205,7 @@
                     try #sql(#"SELECT count(*) FROM "_sql_migrations""#, as: Int.self).fetch.one(db),
                 ]
             }
-            #expect(counts == [1, 1, 2])
+            #expect(counts == [1, 1, 3])
         }
     }
 #endif

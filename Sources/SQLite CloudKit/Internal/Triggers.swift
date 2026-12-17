@@ -254,6 +254,7 @@
                     existing: .ignored,
                     after: .insert { new in
                         validate(recordName: new.recordName)
+                        SQLite.Sync.Change.saved(new)
                         #sql(
                             """
                             SELECT \(
@@ -318,6 +319,8 @@
                         }
 
                         validate(recordName: new.recordName)
+                        SQLite.Sync.Change.moved(from: old, to: new)
+                        SQLite.Sync.Change.saved(new)
                         #sql(
                             """
                             SELECT \(
@@ -346,6 +349,8 @@
                     "\(String.sqliteCloudKitSchemaName)_after_delete_on_rulecodes_icloud_metadata",
                     existing: .ignored,
                     after: .update(of: \._isDeleted) { _, new in
+                        SQLite.Sync.Change.deleted(new)
+                        SQLite.Sync.Change.unshared(new)
                         #sql(
                             """
                             SELECT \(

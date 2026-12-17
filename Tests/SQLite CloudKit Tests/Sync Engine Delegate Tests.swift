@@ -181,6 +181,7 @@
 
                 await signIn()
                 try await syncEngine.process(databaseChangesIn: .private)
+                #expect(try await takeUnconfirmedChanges() == ["1:remindersLists"])
             }
         }
 

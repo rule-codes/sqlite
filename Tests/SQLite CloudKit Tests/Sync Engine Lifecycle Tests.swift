@@ -163,6 +163,92 @@
                     }
                 }
 
+                // swift-linter:disable:next untyped throws
+                // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
+                private func relaunch() async throws {
+                    syncEngine.private.state.removeAll()
+                    syncEngine.stop()
+                    try await syncEngine.start()
+                    try await syncEngine.process(databaseChangesIn: .private)
+                }
+
+                // swift-linter:disable:next untyped throws
+                // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
+                private func changes() async throws -> [SQLite.Sync.Change] {
+                    try await syncEngine.metadatabase.read { db in try SQLite.Sync.Change.all.fetch.all(db) }
+                }
+
+                @Test func `a write, an edit and a delete survive a quit before the engine saved its state`() async throws {
+                    try await userDatabase.userWrite { db in
+                        try db.seed {
+                            Checklist(id: 1, title: "Personal")
+                            Checklist(id: 2, title: "Work")
+                        }
+                    }
+                    try await relaunch()
+                    try await syncEngine.process(zoneChangesIn: .private)
+                    #expect(try await changes().isEmpty)
+
+                    try await withTime(advancedBy: 1) {
+                        try await userDatabase.userWrite { db in
+                            try Checklist.find(1).update { $0.title += "!" }.execute(db)
+                            try Checklist.find(2).delete().execute(db)
+                        }
+                    }
+                    try await relaunch()
+                    try await syncEngine.process(zoneChangesIn: .private)
+
+                    let record = try await syncEngine.private.database.record(for: Checklist.recordID(for: 1))
+                    #expect(record.encryptedValues["title"] == "Personal!")
+                    await #expect(throws: CKError.self) {
+                        _ = try await syncEngine.private.database.record(for: Checklist.recordID(for: 2))
+                    }
+                    #expect(try await changes().isEmpty)
+                }
+
+                @Test func `a save that fails is sent again after a relaunch`() async throws {
+                    try await userDatabase.userWrite { db in
+                        try db.seed { Checklist(id: 1, title: "Personal") }
+                    }
+                    let id = Checklist.recordID(for: 1)
+                    syncEngine.private.state.removeAll()
+                    await syncEngine.handleEvent(
+                        .sentRecordZoneChanges(
+                            savedRecords: [],
+                            failedRecordSaves: [(record: CKRecord(recordType: Checklist.tableName, recordID: id), error: CKError(.serverRejectedRequest))],
+                            deletedRecordIDs: [],
+                            failedRecordDeletes: [:]
+                        ),
+                        syncEngine: syncEngine.private
+                    )
+                    #expect(try await changes().map(\.recordName) == [id.recordName])
+
+                    try await relaunch()
+                    try await syncEngine.process(zoneChangesIn: .private)
+                    _ = try await syncEngine.private.database.record(for: id)
+                    #expect(try await changes().isEmpty)
+                }
+
+                @Test func `an edit made while a save is under way stays unconfirmed`() async throws {
+                    try await userDatabase.userWrite { db in
+                        try db.seed { Checklist(id: 1, title: "Personal") }
+                    }
+                    let sent = try await syncEngine.send(zoneChangesIn: .private)
+                    try await withTime(advancedBy: 1) {
+                        try await userDatabase.userWrite { db in
+                            try Checklist.find(1).update { $0.title += "!" }.execute(db)
+                        }
+                    }
+                    await sent.receive()
+                    #expect(try await changes().map(\.recordName) == [Checklist.recordID(for: 1).recordName])
+
+                    try await relaunch()
+                    try await syncEngine.process(zoneChangesIn: .private)
+                    let record = try await syncEngine.private.database.record(for: Checklist.recordID(for: 1))
+                    #expect(record.encryptedValues["title"] == "Personal!")
+                    #expect(try await changes().isEmpty)
+                }
+
                 @Test func `a list edited while stopped is updated in CloudKit on restart`() async throws {
                     try await userDatabase.userWrite { db in
                         try db.seed {
@@ -184,11 +270,16 @@
                         SQLite.Sync.Change.all
                     } matches: {
                         """
-                        ┌─────────────────────────────────────────────────────────────────────────────────────────────┐
-                        │ Change(                                                                                     │
-                        │   pendingRecordZoneChange: .saveRecord(CKRecord.ID(1:remindersLists/zone/__defaultOwner__)) │
-                        │ )                                                                                           │
-                        └─────────────────────────────────────────────────────────────────────────────────────────────┘
+                        ┌───────────────────────────────────┐
+                        │ Change(                           │
+                        │   recordName: "1:remindersLists", │
+                        │   zoneName: "zone",               │
+                        │   ownerName: "__defaultOwner__",  │
+                        │   recordType: "remindersLists",   │
+                        │   isDeletion: false,              │
+                        │   revision: 1                     │
+                        │ )                                 │
+                        └───────────────────────────────────┘
                         """
                     }
                     await snapshot(as: .rows(in: userDatabase.database, drawing: State.draw)) {

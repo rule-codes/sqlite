@@ -1,5 +1,7 @@
 #if CloudKit
     #if canImport(CloudKit)
+        import Byte
+        import CloudKit
         import SQLite
         import Foundation
         import ISO_9075_Call_Level_Interface
@@ -126,7 +128,64 @@
                 .execute(db)
                 try #sql(#"DROP TABLE "\#(raw: previous)_metadata""#).execute(db)
             }
+            migrator.register("Record Unconfirmed Changes") { db throws(ISO.`9075`.Error) in
+                try #sql(#"DROP TABLE IF EXISTS "\#(raw: .sqliteCloudKitSchemaName)_pendingRecordZoneChanges""#).execute(db)
+                try #sql(
+                    """
+                    CREATE TABLE IF NOT EXISTS "\(raw: .sqliteCloudKitSchemaName)_unconfirmedChanges" (
+                      "recordName" TEXT NOT NULL,
+                      "zoneName" TEXT NOT NULL,
+                      "ownerName" TEXT NOT NULL,
+                      "recordType" TEXT NOT NULL,
+                      "isDeletion" INTEGER NOT NULL,
+                      "revision" INTEGER NOT NULL,
+                      PRIMARY KEY ("recordName", "zoneName", "ownerName")
+                    ) STRICT
+                    """
+                )
+                .execute(db)
+                try recordUnconfirmedChanges(db)
+            }
             try migrator.migrate(in: connection)
+        }
+
+        private func recordUnconfirmedChanges(_ db: borrowing SQLite.Connection) throws(ISO.`9075`.Error) {
+            let metadata = "\(String.sqliteCloudKitSchemaName)_metadata"
+            let changes = "\(String.sqliteCloudKitSchemaName)_unconfirmedChanges"
+            try #sql(
+                """
+                INSERT OR IGNORE INTO \(quote: changes)
+                SELECT "recordName", "zoneName", "ownerName", "recordType", "_isDeleted", 1
+                FROM \(quote: metadata)
+                WHERE "_isDeleted" OR "lastKnownServerRecord" IS NULL
+                """
+            )
+            .execute(db)
+            var last: Int64? = 0
+            while let after = last {
+                let page = try db.fetchAll(
+                    """
+                    SELECT "rowid", "lastKnownServerRecord" FROM \(quote: metadata)
+                    WHERE "rowid" > \(.int(after)) AND "lastKnownServerRecord" IS NOT NULL AND NOT "_isDeleted"
+                    ORDER BY "rowid" LIMIT 500
+                    """
+                ) { row throws(ISO.`9075`.Error) -> (id: Int64, isConfirmed: Bool) in
+                    guard case .int(let id) = try row.value(at: 0), case .blob(let bytes) = try row.value(at: 1)
+                    else { throw .decoding("a server record") }
+                    return (id, CKRecord.isConfirmed(archive: bytes))
+                }
+                for row in page where !row.isConfirmed {
+                    try #sql(
+                        """
+                        INSERT OR IGNORE INTO \(quote: changes)
+                        SELECT "recordName", "zoneName", "ownerName", "recordType", 0, 1
+                        FROM \(quote: metadata) WHERE "rowid" = \(bind: row.id)
+                        """
+                    )
+                    .execute(db)
+                }
+                last = page.last?.id
+            }
         }
 
         private func createMetadataTable(_ db: borrowing SQLite.Connection) throws(ISO.`9075`.Error) {

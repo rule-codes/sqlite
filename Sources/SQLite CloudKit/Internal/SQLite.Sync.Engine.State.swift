@@ -1,5 +1,6 @@
 #if CloudKit
     #if canImport(CloudKit)
+        import CloudKit
         package import SQLite_SQL
 
         extension SQLite.Sync.Engine {
@@ -9,7 +10,7 @@
                 var sending = 0
                 var fetching = 0
                 var start: Task<Void, Never>?
-                var stoppedSave: Task<Void, Never>?
+                var sent: [CKRecord.ID: Int64] = [:]
                 var lastError: SQLite.Sync.Engine.Error?
                 #if DEBUG && canImport(DeveloperToolsSupport)
                     var previewTimer: Task<Void, Never>?
@@ -23,9 +24,8 @@
             }
 
             mutating func takeTasks() -> [Task<Void, Never>] {
-                var tasks = [start, stoppedSave].compactMap(\.self)
+                var tasks = [start].compactMap(\.self)
                 start = nil
-                stoppedSave = nil
                 #if DEBUG && canImport(DeveloperToolsSupport)
                     if let previewTimer { tasks.append(previewTimer) }
                     previewTimer = nil

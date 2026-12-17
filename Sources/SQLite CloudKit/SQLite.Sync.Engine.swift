@@ -513,10 +513,8 @@
                 previousRecordTypeByTableName: [String: RecordType],
                 currentRecordTypeByTableName: [String: RecordType]
             ) async throws(Error) {
-                try await enqueueLocallyPendingChanges()
+                try await enqueueUnconfirmedChanges()
                 try await userDatabase.write { db in
-                    try SQLite.Sync.Change.delete().execute(db)
-
                     let newTableNames = currentRecordTypeByTableName.keys.filter { tableName in
                         previousRecordTypeByTableName[tableName] == nil
                     }
@@ -529,40 +527,43 @@
                 }
             }
 
-            private func running(
-                orWhileStopped save: @escaping @Sendable () async -> Void
-            ) -> SQLite.Sync.Engine.Pair? {
-                state.withLock { state in
-                    if let running = state.running { return running }
-                    state.stoppedSave = Task { [previous = state.stoppedSave] in
-                        await previous?.value
-                        await save()
-                    }
-                    return nil
+            private func enqueueUnconfirmedChanges() async throws(Error) {
+                let tables = registry.all.map { $0.base.tableName }
+                let changes = try await metadatabase.read { db in
+                    try SQLite.Sync.Change
+                        .where { $0.recordType.in(tables) }
+                        .fetch.all(db)
+                }
+                let engines = state.withLock { $0.engines }
+                for (isPrivate, changes) in Dictionary(grouping: changes, by: { $0.ownerName == CKCurrentUserDefaultName }) {
+                    let syncEngine = isPrivate ? engines.private : engines.shared
+                    syncEngine?.state.add(pendingRecordZoneChanges: changes.map(\.pending))
                 }
             }
 
-            private func enqueueLocallyPendingChanges() async throws(Error) {
-                await state.withLock { $0.stoppedSave }?.value
-                let pendingRecordZoneChanges = try await metadatabase.read { db in
-                    try SQLite.Sync.Change
-                        .select(\.pendingRecordZoneChange)
-                        .fetch.all(db)
+            private func settle(
+                saves: [CKRecord.ID] = [],
+                deletions: [CKRecord.ID] = []
+            ) async {
+                guard !saves.isEmpty || !deletions.isEmpty else { return }
+                let sent = state.withLock { state in
+                    saves.compactMap { id in state.sent.removeValue(forKey: id).map { (id: id, revision: $0) } }
                 }
-                let changesByIsPrivate = Dictionary(grouping: pendingRecordZoneChanges) {
-                    switch $0 {
-                    case .deleteRecord(let recordID), .saveRecord(let recordID):
-                        recordID.zoneID.ownerName == CKCurrentUserDefaultName
-
-                    @unknown default:
-                        false
+                do throws(Error) {
+                    try await userDatabase.write { db in
+                        for (id, revision) in sent {
+                            try SQLite.Sync.Change.find(id)
+                                .where { !$0.isDeletion && $0.revision.eq(revision) }
+                                .delete()
+                                .execute(db)
+                        }
+                        for id in deletions {
+                            try SQLite.Sync.Change.find(id).where(\.isDeletion).delete().execute(db)
+                        }
                     }
+                } catch {
+                    surface(error)
                 }
-                let (privateSyncEngine, sharedSyncEngine) = state.withLock {
-                    ($0.engines.private, $0.engines.shared)
-                }
-                privateSyncEngine?.state.add(pendingRecordZoneChanges: changesByIsPrivate[true] ?? [])
-                sharedSyncEngine?.state.add(pendingRecordZoneChanges: changesByIsPrivate[false] ?? [])
             }
 
             private func enqueueUnknownRecordsForCloudKit() async throws(Error) {
@@ -733,23 +734,7 @@
                     )
                 }
 
-                guard
-                    let engines = running(orWhileStopped: { [self, changes = oldChanges + newChanges] in
-                        do throws(Error) {
-                            try await userDatabase.write { db in
-                                try SQLite.Sync.Change
-                                    .insert {
-                                        for change in changes {
-                                            SQLite.Sync.Change(change)
-                                        }
-                                    }
-                                    .execute(db)
-                            }
-                        } catch .cancelled {
-                        } catch {
-                            surface(error)
-                        }
-                    })
+                guard let engines = state.withLock({ $0.running })
                 else { return }
                 let oldSyncEngine = oldZoneID.ownerName == CKCurrentUserDefaultName ? engines.private : engines.shared
                 let syncEngine = zoneID.ownerName == CKCurrentUserDefaultName ? engines.private : engines.shared
@@ -775,19 +760,7 @@
                 if let share {
                     changes.append(.deleteRecord(share.recordID))
                 }
-                guard
-                    let engines = running(orWhileStopped: { [self, changes] in
-                        do throws(Error) {
-                            try await userDatabase.write { db in
-                                try SQLite.Sync.Change
-                                    .insert { changes.map { SQLite.Sync.Change($0) } }
-                                    .execute(db)
-                            }
-                        } catch .cancelled {
-                        } catch {
-                            surface(error)
-                        }
-                    })
+                guard let engines = state.withLock({ $0.running })
                 else { return }
 
                 let syncEngine = zoneID.ownerName == CKCurrentUserDefaultName ? engines.private : engines.shared
@@ -1025,20 +998,29 @@
 
                 return await syncEngine.recordZoneChangeBatch(pendingChanges: changes) { recordID in
                     let metadataAndAllFields: (SQLite.Sync.Metadata, CKRecord?)?
+                    let revision: Int64?
+                    var isReadable = true
                     do throws(Error) {
-                        metadataAndAllFields = try await metadatabase.read { db in
-                            try SQLite.Sync.Metadata
-                                .find(recordID)
-                                .select { ($0, $0._lastKnownServerRecordAllFields) }
-                                .fetch.one(db)
+                        (metadataAndAllFields, revision) = try await metadatabase.read { db in
+                            (
+                                try SQLite.Sync.Metadata
+                                    .find(recordID)
+                                    .select { ($0, $0._lastKnownServerRecordAllFields) }
+                                    .fetch.one(db),
+                                try SQLite.Sync.Change.find(recordID).select(\.revision).fetch.one(db)
+                            )
                         }
                     } catch {
                         surface(error)
                         metadataAndAllFields = nil
+                        revision = nil
+                        isReadable = false
                     }
+                    self.state.withLock { $0.sent[recordID] = revision }
                     guard let (metadata, allFields) = metadataAndAllFields
                     else {
                         syncEngine.state.remove(pendingRecordZoneChanges: [.saveRecord(recordID)])
+                        if isReadable { await settle(saves: [recordID]) }
                         return nil
                     }
 
@@ -1088,10 +1070,12 @@
                             }
                         } catch {
                             surface(error)
+                            isReadable = false
                         }
                         guard let row = unsafe row
                         else {
                             syncEngine.state.remove(pendingRecordZoneChanges: [.saveRecord(recordID)])
+                            if isReadable { await settle(saves: [recordID]) }
                             missingRecord = recordID
                             return nil
                         }
@@ -1210,6 +1194,7 @@
 
                     let shareRecordIDsToDelete = sharesToDelete.compactMap(\.?.recordID)
 
+                    var kept: [CKRecord.ID] = []
                     for recordWithRoot in recordsWithRoot {
                         guard
                             let lastKnownServerRecord = recordWithRoot.lastKnownServerRecord,
@@ -1223,7 +1208,9 @@
                         syncEngine.state.remove(
                             pendingRecordZoneChanges: [.deleteRecord(lastKnownServerRecord.recordID)]
                         )
+                        kept.append(lastKnownServerRecord.recordID)
                     }
+                    await settle(deletions: kept)
                 }
 
                 if !deletedRecordIDs.isEmpty {
@@ -1599,6 +1586,16 @@
                 for savedRecord in savedRecords {
                     await refreshLastKnownServerRecord(savedRecord)
                 }
+                await settle(
+                    saves: savedRecords.map(\.recordID),
+                    deletions: deletedRecordIDs
+                        + failedRecordDeletes.compactMap { id, error in
+                            switch error.code {
+                            case .unknownItem, .referenceViolation, .permissionFailure: id
+                            default: nil
+                            }
+                        }
+                )
 
                 var newPendingRecordZoneChanges: [CKSyncEngine.PendingRecordZoneChange] = []
                 var newPendingDatabaseChanges: [CKSyncEngine.PendingDatabaseChange] = []
@@ -1718,6 +1715,7 @@
                                     try await container.sharedCloudDatabase.record(for: failedRecord.recordID)
                                 }
                                 await upsertFromServerRecord(serverRecord, force: true)
+                                await settle(saves: [failedRecord.recordID])
                             } catch .cloudKit(let error) where error.code == .unknownItem {
                                 try await userDatabase.write { db in
                                     try T
@@ -1726,6 +1724,7 @@
                                         .delete()
                                         .execute(db)
                                 }
+                                await settle(saves: [failedRecord.recordID])
                             }
                         }
                         do throws(Error) {

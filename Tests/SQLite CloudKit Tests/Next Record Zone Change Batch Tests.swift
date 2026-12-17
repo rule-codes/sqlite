@@ -68,6 +68,7 @@
                     )
                     """
                 }
+                #expect(try await takeUnconfirmedChanges() == ["1:unrecognizedTables"])
             }
 
             @Test func `CloudKit sending a non-existent table`() async throws {

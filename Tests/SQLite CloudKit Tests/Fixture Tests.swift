@@ -107,6 +107,16 @@
                 try await syncEngine.process(databaseChangesIn: .private)
             }
 
+            // swift-linter:disable:next untyped throws
+            // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
+            func takeUnconfirmedChanges() async throws -> [String] {
+                try await userDatabase.write { db in
+                    let names = try SQLite.Sync.Change.all.order(by: { $0.recordName }).select { $0.recordName }.fetch.all(db)
+                    try SQLite.Sync.Change.delete().execute(db)
+                    return names
+                }
+            }
+
             func signOut() async {
                 container.account.status.withLock { $0 = .noAccount }
                 await syncEngine.handleEvent(
@@ -170,6 +180,7 @@
                 do {
                     try syncEngine.metadatabase.read { db in
                         try #expect(UnsyncedRecordID.count().fetch.one(db) == 0)
+                        try #expect(SQLite.Sync.Change.count().fetch.one(db) == 0)
                     }
                 } catch {
                     Issue.record(error)
