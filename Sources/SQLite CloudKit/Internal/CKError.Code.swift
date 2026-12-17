@@ -1,6 +1,9 @@
 #if CloudKit
-    #if DEBUG && canImport(CloudKit)
+    #if canImport(CloudKit)
         import CloudKit
+    #endif
+
+    #if DEBUG && canImport(CloudKit)
         import TabularData
         import os
         import SQLite_SQL

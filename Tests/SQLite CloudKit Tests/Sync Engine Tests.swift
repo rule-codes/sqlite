@@ -143,14 +143,19 @@
                             }
                         )
                     }
-                    #expect(
-                        String(decoding: try #require(result).standardErrorContent, as: UTF8.self).contains(
-                            """
-                            Invoked 'SQLite.Sync.Engine.isSynchronizing' at trigger creation, which is unexpected. Use \
-                            'SQLite.Sync.Engine.$isSynchronizing' to invoke at trigger execution, instead.
-                            """
+                    let failed = try #require(result)
+                    #if DEBUG
+                        #expect(
+                            String(decoding: failed.standardErrorContent, as: UTF8.self).contains(
+                                """
+                                Invoked 'SQLite.Sync.Engine.isSynchronizing' at trigger creation, which is unexpected. Use \
+                                'SQLite.Sync.Engine.$isSynchronizing' to invoke at trigger execution, instead.
+                                """
+                            )
                         )
-                    )
+                    #else
+                        #expect(failed.standardErrorContent.isEmpty)
+                    #endif
                     _ = Reminder.trigger(
                         after: .insert { _ in
                             SQL.Select(SQLite.Sync.Engine.$isSynchronizing)
