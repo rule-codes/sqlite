@@ -21,6 +21,7 @@ extension SQLite.Database {
                 first: first,
                 region: region,
                 yieldsFirst: false,
+                pulled: true,
                 same: same,
                 body: body
             )

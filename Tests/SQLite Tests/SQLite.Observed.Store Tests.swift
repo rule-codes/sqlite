@@ -1,4 +1,5 @@
 #if Observation
+    import Dispatch
     import ISO_9075_Call_Level_Interface
     import SQL
     import SQL_Macros
@@ -60,6 +61,25 @@
             let store = SQLite.Observed.Store(value: [], Titles(), database: try await reminders(file: file))
             #expect(store.value == ["Groceries"])
             #expect(!store.isLoading)
+        }
+
+        @Test func `the first fetch reads on a reader and does not wait behind an open write`() async throws {
+            let database = try await reminders(file: true)
+            let release = DispatchSemaphore(value: 0)
+            let (entered, signal) = AsyncStream<Void>.makeStream()
+            let writing = Task.detached {
+                try await database.write { connection throws(ISO.`9075`.Error) -> Bool in
+                    try #sql(#"INSERT INTO "reminder" VALUES ('Held')"#).execute(connection)
+                    signal.yield()
+                    return release.wait(timeout: .now() + .seconds(10)) == .timedOut
+                }
+            }
+            for await _ in entered { break }
+            let store = SQLite.Observed.Store(value: [], Titles(), database: database)
+            #expect(store.value == ["Groceries"])
+            release.signal()
+            #expect(try await writing.value == false)
+            #expect(store.value == ["Groceries", "Held"])
         }
 
         @Test(arguments: [true, false])

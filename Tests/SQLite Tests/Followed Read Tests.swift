@@ -74,16 +74,16 @@ private actor Listener {
 
     func listen(to database: SQLite.Database, started: AsyncStream<Void>.Continuation) async throws(ISO.`9075`.Error) {
         let answers = try await database.observe { connection throws(ISO.`9075`.Error) in try value(connection) }
-        started.yield()
         for try await answer in answers {
             last = answer
             count += 1
+            if count == 1 { started.yield() }
         }
     }
 }
 
 @Suite struct `Observation Tests` {
-    @Suite struct Integration {}
+    @Suite(.timeLimit(.minutes(1))) struct Integration {}
 }
 
 extension `Observation Tests`.Integration {
@@ -213,6 +213,16 @@ extension `Observation Tests`.Integration {
         for task in reacting { task.cancel() }
         #expect(first.values == first.values.sorted())
         #expect(second.values == second.values.sorted())
+    }
+
+    @Test @MainActor
+    func `a sequence that is kept but not pulled does not hold a write back, and gives the latest answer once pulled`() async throws {
+        let database = try await counters(file: true)
+        let answers = try await database.observe { connection throws(ISO.`9075`.Error) in try value(connection) }
+        try await set(database, to: 1)
+        try await set(database, to: 2)
+        var iterator = answers.makeAsyncIterator()
+        #expect(try await iterator.next() == 2)
     }
 
     @Test @MainActor func `a cancelled listener and a listener that is gone do not hold a write back`() async throws {

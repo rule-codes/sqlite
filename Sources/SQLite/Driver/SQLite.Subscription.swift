@@ -14,9 +14,10 @@ extension SQLite {
 
         init(
             isolation: some Actor,
-            first: Value,
+            first: Value?,
             region: SQLite.Region,
             yieldsFirst: Bool = true,
+            pulled: Bool = false,
             measures: Bool = true,
             same: (@Sendable (Value, Value) -> Bool)?,
             body: @escaping @Sendable (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Value
@@ -26,8 +27,9 @@ extension SQLite {
             self.same = same
             self.measures = measures
             var state = State(region: region)
+            state.pulled = pulled
             state.last = first
-            if yieldsFirst { state.latest = (0, .success(first)) }
+            if yieldsFirst, let first { state.latest = (0, .success(first)) }
             self.state = Mutex(state)
         }
     }
@@ -58,6 +60,7 @@ extension SQLite.Subscription {
         }
         let published: Published? = state.withLock { state in
             if state.gone { return nil }
+            state.refreshed = true
             if measures {
                 if case .success = element { state.region = region } else { state.region.formUnion(region) }
             }
@@ -74,6 +77,14 @@ extension SQLite.Subscription {
             return .kept
         }
         return published.map { Publication(subscription: self, published: $0, number: number, element: element) }
+    }
+
+    func seed(_ first: Value, region: SQLite.Region) {
+        state.withLock { state in
+            guard !state.refreshed else { return }
+            state.last = first
+            state.region = region
+        }
     }
 
     func settle(
@@ -100,7 +111,7 @@ extension SQLite.Subscription {
                     return true
 
                 case .kept:
-                    if state.taken >= number { return false }
+                    if !state.pulled || state.taken >= number { return false }
                     state.acknowledgements.append((number, acknowledgement))
                     return true
                 }
@@ -128,6 +139,7 @@ extension SQLite.Subscription {
                 var released: [CheckedContinuation<Void, Never>] = []
                 let ready: Delivery?? = state.withLock { state in
                     state.task = task
+                    state.pulled = true
                     if state.gone { return .some(nil) }
                     if let latest = state.latest {
                         state.latest = nil

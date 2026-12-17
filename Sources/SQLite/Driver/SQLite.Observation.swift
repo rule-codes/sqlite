@@ -78,6 +78,37 @@ extension SQLite.Database {
         _ body: @escaping @Sendable (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Value
     ) throws(ISO.`9075`.Error) -> (first: Value, later: SQLite.Observation<Value>) {
         let hub = hub
+        if let readers {
+            let subscription = SQLite.Subscription(
+                isolation: listener,
+                first: nil,
+                region: SQLite.Region(everything: true),
+                yieldsFirst: false,
+                pulled: true,
+                same: same,
+                body: body
+            )
+            hub.add(subscription)
+            let token = SQLite.Observation.Token(subscription, hub: hub)
+            let lease: SQLite.Readers.Lease
+            do throws(SQLite.Error) {
+                lease = try readers.lease()
+            } catch {
+                throw ISO.`9075`.Error(error)
+            }
+            defer { readers.release(lease) }
+            let (first, region): (Value, SQLite.Region)
+            do throws(ISO.`9075`.Failure<ISO.`9075`.Error>) {
+                (first, region) = try lease.worker.slot.run(.read) {
+                    (connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> (Value, SQLite.Region) in
+                    try connection.measure(body)
+                }
+            } catch {
+                throw error.error
+            }
+            subscription.seed(first, region: region)
+            return (first, SQLite.Observation(token: token))
+        }
         let registered: Registered<Value>
         do throws(ISO.`9075`.Failure<ISO.`9075`.Error>) {
             registered = try writer.slot.run(.guardedRead) {
@@ -100,6 +131,7 @@ extension SQLite.Database {
             first: (),
             region: SQLite.Region(tables: Set(tables ?? [])),
             yieldsFirst: false,
+            pulled: true,
             measures: false,
             same: nil,
             body: { (_: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in }

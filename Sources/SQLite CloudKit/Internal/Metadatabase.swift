@@ -31,20 +31,28 @@
 
         private let legacyBookkeeping = "grdb_migrations"
 
+        private let previousSchemaName = "swiftsqlite_icloud"
+
+        private func exists(table: String, in connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Bool {
+            let found: [Bool] = try connection.fetchAll(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = \(.text(table))"
+            ) { _ throws(ISO.`9075`.Error) in true }
+            return !found.isEmpty
+        }
+
         func prepare(metadatabase connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) {
             var migrator = SQL.Migrator<SQLite.Database>()
             try migrator.migrate(in: connection)
-            let legacy: [Bool] = try connection.fetchAll(
-                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = \(.text(legacyBookkeeping))"
-            ) { _ throws(ISO.`9075`.Error) in true }
-            if !legacy.isEmpty {
-                let applied = try migrator.applied(in: connection)
+            let applied = try migrator.applied(in: connection)
+            let ours = try exists(table: "\(String.sqliteCloudKitSchemaName)_metadata", in: connection)
+            let previous = try exists(table: "\(previousSchemaName)_metadata", in: connection)
+            if applied.isEmpty, ours || previous, try exists(table: legacyBookkeeping, in: connection) {
                 let names = try connection.fetchAll("SELECT \(quote: "identifier") FROM \(quote: legacyBookkeeping)") {
                     row throws(ISO.`9075`.Error) -> String in
                     guard case .text(let name) = try row.value(at: 0) else { throw .decoding("a migration name") }
                     return name
                 }
-                for name in names where !applied.contains(name) {
+                for name in names {
                     try migrator.record(name, in: connection)
                 }
             }
@@ -90,11 +98,8 @@
                 .execute(db)
             }
             migrator.register("Rename Metadata Tables") { db throws(ISO.`9075`.Error) in
-                let previous = "swiftsqlite_icloud"
-                let found: [Bool] = try db.fetchAll(
-                    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = \(.text("\(previous)_metadata"))"
-                ) { _ throws(ISO.`9075`.Error) in true }
-                guard !found.isEmpty else { return }
+                let previous = previousSchemaName
+                guard try exists(table: "\(previous)_metadata", in: db) else { return }
                 for suffix in ["recordTypes", "stateSerialization", "unsyncedRecordIDs", "pendingRecordZoneChanges"] {
                     try #sql(
                         """

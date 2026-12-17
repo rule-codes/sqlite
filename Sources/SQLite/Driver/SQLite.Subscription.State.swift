@@ -12,6 +12,8 @@ extension SQLite.Subscription {
         var transit = false
         var acknowledgements: [(need: Int, continuation: CheckedContinuation<Void, Never>)] = []
         var gone = false
+        var pulled = false
+        var refreshed = false
         var task: UInt = 0
     }
 }

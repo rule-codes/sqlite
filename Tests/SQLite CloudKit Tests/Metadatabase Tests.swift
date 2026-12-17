@@ -141,5 +141,30 @@
             #expect(counts[1] == 1)
             #expect(counts[2] == 2)
         }
+
+        @Test func `a metadatabase made by upstream SQLiteData under other table names gets its own tables`() async throws {
+            let url = try URL.metadatabase(databasePath: ":memory:", containerIdentifier: nil)
+            let metadatabase = try defaultMetadatabase(
+                logger: Logger(subsystem: "test", category: "test"),
+                url: url,
+                context: .test
+            )
+            let counts = try await metadatabase.write { db in
+                try db.execute(
+                    script: """
+                        CREATE TABLE grdb_migrations (identifier TEXT NOT NULL PRIMARY KEY);
+                        INSERT INTO grdb_migrations VALUES ('Create Metadata Tables');
+                        CREATE TABLE "sqlitedata_icloud_metadata" ("recordPrimaryKey" TEXT NOT NULL);
+                        """
+                )
+                try prepare(metadatabase: db)
+                return [
+                    try #sql(#"SELECT count(*) FROM sqlite_master WHERE name = 'rulecodes_icloud_metadata'"#, as: Int.self).fetch.one(db),
+                    try #sql(#"SELECT count(*) FROM sqlite_master WHERE name = 'rulecodes_icloud_stateSerialization'"#, as: Int.self).fetch.one(db),
+                    try #sql(#"SELECT count(*) FROM "_sql_migrations""#, as: Int.self).fetch.one(db),
+                ]
+            }
+            #expect(counts == [1, 1, 2])
+        }
     }
 #endif
