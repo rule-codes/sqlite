@@ -11,6 +11,7 @@
         extension CKRecord {
             func hasSet(key: String) -> Bool {
                 self.encryptedValues["\(CKRecord.modificationKey)_\(key)"] != nil
+                    || self.encryptedValues["\(CKRecord.legacyModificationKey)_\(key)"] != nil
             }
 
             @discardableResult
@@ -251,7 +252,11 @@
             }
 
             package var userModificationTime: Int64 {
-                get { encryptedValues[Self.modificationKey] as? Int64 ?? -1 }
+                get {
+                    encryptedValues[Self.modificationKey] as? Int64
+                        ?? encryptedValues[Self.legacyModificationKey] as? Int64
+                        ?? -1
+                }
                 set {
                     encryptedValues[Self.modificationKey] = Swift.max(userModificationTime, newValue)
                 }
@@ -259,6 +264,8 @@
 
             package static let modificationKey =
                 "\(String.sqliteCloudKitSchemaName)_userModificationTime"
+
+            package static let legacyModificationKey = "swiftsqlite_icloud_userModificationTime"
         }
 
         extension CKRecord {

@@ -1883,6 +1883,7 @@
                     guard
                         let recordPrimaryKey = serverRecord.recordID.recordPrimaryKey,
                         serverRecord.encryptedValues[CKRecord.modificationKey] != nil
+                            || serverRecord.encryptedValues[CKRecord.legacyModificationKey] != nil
                     else {
                         return
                     }
