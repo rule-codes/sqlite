@@ -208,7 +208,9 @@
 
                         switch (existingRecord, recordToSave._recordChangeTag) {
                         case (.some(let existingRecord), .some(let recordToSaveChangeTag)):
-                            if existingRecord._recordChangeTag == recordToSaveChangeTag {
+                            if existingRecord._recordChangeTag == recordToSaveChangeTag,
+                                !state.refusing.contains(recordToSave.recordID)
+                            {
                                 precondition(existingRecord._recordChangeTag != nil)
                                 saveRecordToDatabase()
                             } else {

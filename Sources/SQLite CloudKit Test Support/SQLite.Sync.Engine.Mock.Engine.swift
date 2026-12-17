@@ -2,7 +2,7 @@
     #if canImport(CloudKit)
         package import CloudKit
         package import SQLite_CloudKit
-        import Synchronization
+        package import Synchronization
         package import SQLite_SQL
 
         extension SQLite.Sync.Engine.Mock {
@@ -10,6 +10,7 @@
                 package let database: SQLite.Sync.Engine.Mock.Database
                 package let parent: SQLite.Sync.Engine
                 package let state: SQLite.Sync.Engine.Mock.Engine.State
+                package let sends = Atomic<Int>(0)
 
                 package init(
                     database: SQLite.Sync.Engine.Mock.Database,
@@ -97,7 +98,16 @@
             }
 
             package func sendChanges(_ options: CKSyncEngine.SendChangesOptions) async throws {
+                sends.add(1, ordering: .relaxed)
+                await parent.handleEvent(.willSendChanges, syncEngine: self)
+                let sent = await SQLite.Sync.Engine.Error.result { try await send() }
+                await parent.handleEvent(.didSendChanges, syncEngine: self)
+                try sent.get()
+            }
 
+            // swift-linter:disable:next untyped throws
+            // REASON: the send drives the sync engine protocol's methods, which throw CloudKit's errors untyped.
+            private func send() async throws {
                 if !parent.mock(for: database.databaseScope).state.pendingDatabaseChanges
                     .isEmpty
                 {

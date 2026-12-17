@@ -31,8 +31,8 @@
                 case willFetchRecordZoneChanges(zoneID: CKRecordZone.ID)
                 case didFetchChanges
                 case didFetchRecordZoneChanges(zoneID: CKRecordZone.ID, error: CKError?)
-                case willSendChanges(context: CKSyncEngine.SendChangesContext)
-                case didSendChanges(context: CKSyncEngine.SendChangesContext)
+                case willSendChanges
+                case didSendChanges
             }
         }
 

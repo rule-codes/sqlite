@@ -32,11 +32,11 @@
         extension SQLite.Sync.Engine.Mock.Engine.State {
 
             package var pendingRecordZoneChanges: [CKSyncEngine.PendingRecordZoneChange] {
-                pending.withLock { $0.recordZoneChanges }
+                pending.withLock { $0.recordZoneChanges.elements }
             }
 
             package var pendingDatabaseChanges: [CKSyncEngine.PendingDatabaseChange] {
-                pending.withLock { $0.databaseChanges }
+                pending.withLock { $0.databaseChanges.elements }
             }
 
             package func removeAll() {
@@ -68,20 +68,6 @@
                 pending.withLock {
                     $0.databaseChanges.subtract(pendingDatabaseChanges)
                 }
-            }
-        }
-
-        extension Array where Element: Hashable {
-            fileprivate mutating func merge(_ elements: [Element]) {
-                var members = Set(self)
-                for element in elements where members.insert(element).inserted {
-                    append(element)
-                }
-            }
-
-            fileprivate mutating func subtract(_ elements: [Element]) {
-                let removed = Set(elements)
-                removeAll { removed.contains($0) }
             }
         }
     #endif

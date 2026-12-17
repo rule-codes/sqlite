@@ -54,11 +54,11 @@
                 case .didFetchRecordZoneChanges(let event):
                     return .didFetchRecordZoneChanges(zoneID: event.zoneID, error: event.error)
 
-                case .willSendChanges(let event):
-                    return .willSendChanges(context: event.context)
+                case .willSendChanges:
+                    return .willSendChanges
 
-                case .didSendChanges(let event):
-                    return .didSendChanges(context: event.context)
+                case .didSendChanges:
+                    return .didSendChanges
 
                 @unknown default:
                     return nil

@@ -1010,6 +1010,7 @@
                     await MainActor.run {
                         count(\.sending, of: \.isSendingChanges, by: -1)
                     }
+                    resend(syncEngine)
 
                 @unknown default:
                     break
@@ -1889,6 +1890,41 @@
                 }
                 if enqueuedUnsyncedRecordID {
                     await handleFetchedRecordZoneChanges(syncEngine: syncEngine)
+                }
+
+                let again = Set(
+                    newPendingRecordZoneChanges.compactMap(\.id)
+                        + failedRecordDeletes.compactMap { id, error in error.code == .batchRequestFailed ? id : nil }
+                )
+                let saved = !savedRecords.isEmpty || !deletedRecordIDs.isEmpty
+                state.withLock { state in
+                    guard state.engines.isRunning else { return }
+                    state.resends[syncEngine.database.databaseScope, default: State.Resend()]
+                        .note(saved: saved, again: again)
+                }
+            }
+
+            private func resend(_ syncEngine: some SyncEngineProtocol) {
+                let scope = syncEngine.database.databaseScope
+                guard
+                    state.withLock({ $0.resends[scope]?.consume() ?? false }),
+                    !syncEngine.state.pendingRecordZoneChanges.isEmpty
+                else { return }
+                state.withLock { state in
+                    guard state.engines.isRunning else { return }
+                    let previous = state.resends[scope]?.task
+                    state.resends[scope, default: State.Resend()].task = Task {
+                        await previous?.value
+                        guard !Task.isCancelled else { return }
+                        do throws(Error) {
+                            try await Error.lift {
+                                try await syncEngine.sendChanges(CKSyncEngine.SendChangesOptions(scope: .all))
+                            }
+                        } catch .cloudKit(let error) where error.code == .partialFailure || error.code.transient {
+                        } catch {
+                            surface(error)
+                        }
+                    }
                 }
             }
 

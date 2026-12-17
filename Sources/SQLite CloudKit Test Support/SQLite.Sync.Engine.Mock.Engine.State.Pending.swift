@@ -7,8 +7,8 @@
         extension SQLite.Sync.Engine.Mock.Engine.State {
             package struct Pending {
                 package var changeTag = 0
-                var recordZoneChanges: [CKSyncEngine.PendingRecordZoneChange] = []
-                var databaseChanges: [CKSyncEngine.PendingDatabaseChange] = []
+                var recordZoneChanges = Queue<CKSyncEngine.PendingRecordZoneChange>()
+                var databaseChanges = Queue<CKSyncEngine.PendingDatabaseChange>()
             }
         }
     #endif

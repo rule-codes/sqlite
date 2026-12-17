@@ -1,6 +1,6 @@
 #if CloudKit
     #if canImport(CloudKit)
-        import CloudKit
+        package import CloudKit
         package import SQLite_SQL
 
         extension SQLite.Sync.Engine {
@@ -11,6 +11,7 @@
                 var fetching = 0
                 var start: Task<Void, Never>?
                 var sent: [CKRecord.ID: Int64] = [:]
+                package var resends: [CKDatabase.Scope: Resend] = [:]
                 var lastError: SQLite.Sync.Engine.Error?
                 #if DEBUG && canImport(DeveloperToolsSupport)
                     var previewTimer: Task<Void, Never>?
@@ -26,6 +27,8 @@
             mutating func takeTasks() -> [Task<Void, Never>] {
                 var tasks = [start].compactMap(\.self)
                 start = nil
+                tasks += resends.values.compactMap(\.task)
+                resends = [:]
                 #if DEBUG && canImport(DeveloperToolsSupport)
                     if let previewTimer { tasks.append(previewTimer) }
                     previewTimer = nil
