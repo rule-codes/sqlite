@@ -54,4 +54,19 @@
             }
         }
     #endif
+
+    #if canImport(CloudKit)
+        extension CKError.Code {
+            var transient: Bool {
+                switch self {
+                case .networkUnavailable, .networkFailure, .serviceUnavailable, .requestRateLimited, .zoneBusy,
+                    .serverResponseLost, .notAuthenticated, .accountTemporarilyUnavailable, .operationCancelled:
+                    true
+
+                default:
+                    false
+                }
+            }
+        }
+    #endif
 #endif

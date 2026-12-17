@@ -808,6 +808,111 @@
                 }
             }
 
+            @Test(.timeLimit(.minutes(1))) func `a new table whose setup stopped halfway is registered and queued once`() async throws {
+                let imageRecord = CKRecord(recordType: "images", recordID: Image.recordID(for: 1))
+                imageRecord.set(1, forKey: "id", at: now)
+                imageRecord.set("From iCloud", forKey: "caption", at: now)
+                try imageRecord.set(bytes: [Byte](utf8: "image"), forKey: "image", at: now, files: memory)
+                try await syncEngine.modifyRecords(scope: .private, saving: [imageRecord]).notify()
+                syncEngine.stop()
+                memory.storage.withLock { $0.removeAll() }
+                await container.privateCloudDatabase.access { $0.unreachable = true }
+
+                try await userDatabase.userWrite { db in
+                    try #sql(
+                        """
+                        CREATE TABLE "images" (
+                          "id" INTEGER PRIMARY KEY AUTOINCREMENT,
+                          "caption" TEXT NOT NULL,
+                          "image" BLOB NOT NULL
+                        )
+                        """
+                    )
+                    .execute(db)
+                    try #sql(#"INSERT INTO "images" ("id", "caption", "image") VALUES (2, 'Local', X'')"#).execute(db)
+                }
+
+                let relaunchedSyncEngine = try await relaunchSyncEngine(
+                    tables: syncEngine.registry.adding(Image.self)
+                )
+                func changes() async throws(SQLite.Sync.Engine.Error) -> [SQLite.Sync.Change] {
+                    try await relaunchedSyncEngine.metadatabase.read { db in
+                        try SQLite.Sync.Change.order(by: \.recordName).fetch.all(db)
+                    }
+                }
+                let registered = try await relaunchedSyncEngine.metadatabase.read { db in
+                    try RecordType.where { $0.tableName.eq("images") }.fetch.count(db)
+                }
+                #expect(registered == 1)
+                #expect(try await changes().isEmpty)
+
+                await container.privateCloudDatabase.access { $0.unreachable = false }
+                relaunchedSyncEngine.stop()
+                try await relaunchedSyncEngine.start()
+                try await userDatabase.read { db in
+                    try #expect(
+                        Image.order(by: \.id).fetch.all(db) == [
+                            Image(id: 1, image: [Byte](utf8: "image"), caption: "From iCloud"),
+                            Image(id: 2, image: [], caption: "Local"),
+                        ]
+                    )
+                }
+                let queued = try await changes()
+                #expect(queued.map(\.recordName) == ["2:images"])
+                #expect(queued.map(\.revision) == [2])
+
+                relaunchedSyncEngine.stop()
+                try await relaunchedSyncEngine.start()
+                #expect(try await changes() == queued)
+            }
+
+            @Test(.timeLimit(.minutes(1))) func `a new table keeps a local edit that iCloud has not confirmed`() async throws {
+                let imageRecord = CKRecord(recordType: "images", recordID: Image.recordID(for: 1))
+                imageRecord.set(1, forKey: "id", at: now)
+                imageRecord.set("From iCloud", forKey: "caption", at: now)
+                imageRecord.set(Data("image".utf8), forKey: "image", at: now)
+                try await syncEngine.modifyRecords(scope: .private, saving: [imageRecord]).notify()
+                syncEngine.stop()
+
+                try await userDatabase.userWrite { db in
+                    try #sql(
+                        """
+                        CREATE TABLE "images" (
+                          "id" INTEGER PRIMARY KEY AUTOINCREMENT,
+                          "caption" TEXT NOT NULL,
+                          "image" BLOB NOT NULL
+                        )
+                        """
+                    )
+                    .execute(db)
+                    try #sql(#"INSERT INTO "images" ("id", "caption", "image") VALUES (1, 'Edited here', X'')"#).execute(db)
+                }
+                let relaunchedSyncEngine = try await SQLite.Sync.Engine(
+                    container: container,
+                    userDatabase: userDatabase,
+                    tables: syncEngine.registry.adding(Image.self),
+                    startImmediately: false,
+                    files: memory,
+                    now: { [time] in time() },
+                    uuid: { [uuid] in uuid() },
+                    clock: testClock
+                )
+                try await withTime(advancedBy: 60) {
+                    try await userDatabase.userWrite { db in
+                        try #sql(#"UPDATE "images" SET "caption" = 'Edited here again' WHERE "id" = 1"#).execute(db)
+                    }
+                }
+                try await relaunchedSyncEngine.start()
+
+                try await userDatabase.read { db in
+                    try #expect(Image.find(1).select(\.caption).fetch.one(db) == "Edited here again")
+                }
+                let queued = try await relaunchedSyncEngine.metadatabase.read { db in
+                    try SQLite.Sync.Change.select(\.recordName).fetch.all(db)
+                }
+                #expect(queued == ["1:images"])
+            }
+
             @Test func `ignores an outside record`() async throws {
                 let customRecord = CKRecord(
                     recordType: "customRecord",

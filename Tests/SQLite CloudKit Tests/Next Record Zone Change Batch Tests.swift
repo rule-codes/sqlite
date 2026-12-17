@@ -184,6 +184,27 @@
                 }
             }
 
+            @Test(.timeLimit(.minutes(1))) func `a cancelled batch leaves its records queued`() async throws {
+                try await userDatabase.userWrite { db in
+                    try db.seed {
+                        Checklist(id: 1, title: "Personal")
+                    }
+                }
+                let id = Checklist.recordID(for: 1)
+                let syncEngine = self.syncEngine
+                let batch = await Task {
+                    unsafe withUnsafeCurrentTask { unsafe $0?.cancel() }
+                    return await syncEngine.nextRecordZoneChangeBatch(syncEngine: syncEngine.private)
+                }
+                .value
+                #expect(batch?.recordsToSave.isEmpty ?? true)
+                try #require(syncEngine.private.state.pendingRecordZoneChanges.contains(.saveRecord(id)))
+
+                try await syncEngine.process(zoneChangesIn: .private)
+                let record = try await syncEngine.private.database.record(for: id)
+                #expect(record.encryptedValues["title"] == "Personal")
+            }
+
             @Test func `saves a record with a parent`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {

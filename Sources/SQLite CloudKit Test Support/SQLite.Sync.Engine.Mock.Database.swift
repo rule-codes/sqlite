@@ -39,6 +39,8 @@
 
             package func record(for recordID: CKRecord.ID) throws -> CKRecord {
                 try checkAccount()
+                guard !state.unreachable
+                else { throw CKError(.networkUnavailable) }
                 guard let zone = state.storage[recordID.zoneID]
                 else { throw CKError(.zoneNotFound) }
                 guard let stored = zone.records[recordID]
@@ -64,6 +66,8 @@
                 desiredKeys: [CKRecord.FieldKey]?
             ) throws -> [CKRecord.ID: Result<CKRecord, any Swift.Error>] {
                 try checkAccount()
+                guard !state.unreachable
+                else { throw CKError(.networkUnavailable) }
 
                 guard ids.count < 200
                 else { throw CKError(.limitExceeded) }

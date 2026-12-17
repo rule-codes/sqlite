@@ -8,6 +8,7 @@
             package struct State {
                 private var lastRecordChangeTag = 0
                 package var storage: [CKRecordZone.ID: SQLite.Sync.Engine.Mock.Database.Zone] = [:]
+                package var unreachable = false
                 var assets: [Asset.ID: Data] = [:]
                 var deletedRecords: [(CKRecord.ID, CKRecord.RecordType, changeTag: Int)] = []
             }

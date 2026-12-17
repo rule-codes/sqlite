@@ -26,9 +26,13 @@
                 init<Thrown>(failure: ISO.`9075`.Failure<Thrown>) {
                     self =
                         switch failure {
-                        case .database(let error): .database(SQLite.Error(error))
+                        case .database(let error): SQLite.Sync.Engine.Error(database: SQLite.Error(error))
                         case .body(let error): SQLite.Sync.Engine.Error(error)
                         }
+                }
+
+                init(database error: SQLite.Error) {
+                    self = error.extendedCode == .interrupt ? .cancelled : .database(error)
                 }
 
                 package init(_ error: any Swift.Error) {
@@ -37,8 +41,8 @@
                         case let error as SQLite.Sync.Engine.Error: error
                         case let error as CKError: .cloudKit(error)
                         case let error as ISO.`9075`.Failure<any Swift.Error>: SQLite.Sync.Engine.Error(failure: error)
-                        case let error as ISO.`9075`.Error: .database(SQLite.Error(error))
-                        case let error as SQLite.Error: .database(error)
+                        case let error as ISO.`9075`.Error: SQLite.Sync.Engine.Error(database: SQLite.Error(error))
+                        case let error as SQLite.Error: SQLite.Sync.Engine.Error(database: error)
                         case let error as SQLite.Sync.Engine.Schema.Error: .schema(error)
                         case let error as SQLite.Sync.Migration.Error: .migration(error)
                         case let error as ISO.`9075`.Value.Failure: .binding(error)

@@ -146,6 +146,19 @@
                 .execute(db)
                 try recordUnconfirmedChanges(db)
             }
+            migrator.register("Record Table Setups") { db throws(ISO.`9075`.Error) in
+                try #sql(
+                    """
+                    CREATE TABLE IF NOT EXISTS "\(raw: .sqliteCloudKitSchemaName)_setups" (
+                      "name" TEXT NOT NULL PRIMARY KEY,
+                      "added" INTEGER NOT NULL,
+                      "changed" TEXT NOT NULL,
+                      "position" INTEGER NOT NULL
+                    ) STRICT
+                    """
+                )
+                .execute(db)
+            }
             try migrator.migrate(in: connection)
         }
 

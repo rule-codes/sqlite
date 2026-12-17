@@ -411,6 +411,24 @@
                 }
             }
 
+            @Test(.timeLimit(.minutes(1))) func `records fetched in a cancelled task are stored`() async throws {
+                let tagRecord = CKRecord(recordType: Tag.tableName, recordID: Tag.recordID(for: "weekend"))
+                tagRecord.set("weekend", forKey: "title", at: 0)
+                let syncEngine = self.syncEngine
+                await Task {
+                    unsafe withUnsafeCurrentTask { unsafe $0?.cancel() }
+                    await syncEngine.handleEvent(
+                        .fetchedRecordZoneChanges(modifications: [tagRecord], deletions: []),
+                        syncEngine: syncEngine.private
+                    )
+                }
+                .value
+
+                try await userDatabase.read { db in
+                    try #expect(Tag.all.fetch.all(db) == [Tag(title: "weekend")])
+                }
+            }
+
             @Test func `receiving a record with a single-field primary key`() async throws {
                 let tagRecord = CKRecord(recordType: Tag.tableName, recordID: Tag.recordID(for: "weekend"))
                 tagRecord.set("weekend", forKey: "title", at: 0)

@@ -27,6 +27,16 @@
             }
         }
 
+        extension SQLite.Sync.Metadata.TableColumns {
+            var unconfirmed: some SQL.Query.Expression<Bool> {
+                SQLite.Sync.Change
+                    .where {
+                        $0.recordName.eq(recordName) && $0.zoneName.eq(zoneName) && $0.ownerName.eq(ownerName)
+                    }
+                    .exists()
+            }
+        }
+
         extension SQLite.Sync.Change {
             package var pending: CKSyncEngine.PendingRecordZoneChange {
                 let recordID = CKRecord.ID(
