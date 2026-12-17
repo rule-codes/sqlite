@@ -91,12 +91,7 @@
                                         database: container.privateCloudDatabase,
                                         // swift-linter:disable:next try optional
                                         // REASON: a state that cannot be read starts the engine without one, as on a first launch.
-                                        stateSerialization: try? metadatabase.read { db in
-                                            try StateSerialization
-                                                .find(#bind(.private))
-                                                .select(\.data)
-                                                .fetch.one(db)
-                                        },
+                                        stateSerialization: try? StateSerialization.stored(.private, in: metadatabase),
                                         delegate: syncEngine
                                     )
                                 ),
@@ -105,12 +100,7 @@
                                         database: container.sharedCloudDatabase,
                                         // swift-linter:disable:next try optional
                                         // REASON: a state that cannot be read starts the engine without one, as on a first launch.
-                                        stateSerialization: try? metadatabase.read { db in
-                                            try StateSerialization
-                                                .find(#bind(.shared))
-                                                .select(\.data)
-                                                .fetch.one(db)
-                                        },
+                                        stateSerialization: try? StateSerialization.stored(.shared, in: metadatabase),
                                         delegate: syncEngine
                                     )
                                 )
@@ -1282,14 +1272,12 @@
                 syncEngine: some SyncEngineProtocol
             ) async {
                 do throws(Error) {
+                    let state = StateSerialization.Draft(
+                        scope: syncEngine.database.databaseScope,
+                        data: try StateSerialization.Encoded(stateSerialization)
+                    )
                     try await userDatabase.write { db in
-                        try StateSerialization.upsert {
-                            StateSerialization.Draft(
-                                scope: syncEngine.database.databaseScope,
-                                data: stateSerialization
-                            )
-                        }
-                        .execute(db)
+                        try StateSerialization.upsert { state }.execute(db)
                     }
                 } catch {
                     surface(error)

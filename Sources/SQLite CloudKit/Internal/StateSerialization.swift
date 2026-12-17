@@ -9,8 +9,22 @@
         package struct StateSerialization {
             @Column(as: SQLite.Sync.Scope.self, primaryKey: true)
             package var scope: CKDatabase.Scope
-            @Column(as: SQLite.JSON.Representation<CKSyncEngine.State.Serialization>.self)
-            package var data: CKSyncEngine.State.Serialization
+            package var data: StateSerialization.Encoded
+        }
+
+        extension StateSerialization {
+            package static func stored(
+                _ scope: CKDatabase.Scope,
+                in metadatabase: UserDatabase
+            ) throws(SQLite.Sync.Engine.Error) -> CKSyncEngine.State.Serialization? {
+                let encoded = try metadatabase.read { db in
+                    try StateSerialization
+                        .find(#bind(scope))
+                        .select(\.data)
+                        .fetch.one(db)
+                }
+                return try encoded?.serialization()
+            }
         }
     #endif
 

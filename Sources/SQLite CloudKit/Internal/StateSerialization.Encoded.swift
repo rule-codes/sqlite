@@ -1,0 +1,59 @@
+#if CloudKit
+    #if canImport(CloudKit)
+        package import CloudKit
+        import Foundation
+        package import SQL
+        package import SQLite
+
+        extension StateSerialization {
+            package struct Encoded: Hashable, Sendable, SQL.Query.Bindable, SQL.Query.Representable {
+                package let text: String
+
+                package init(text: String) {
+                    self.text = text
+                }
+            }
+        }
+
+        extension StateSerialization.Encoded {
+            package init(_ serialization: CKSyncEngine.State.Serialization) throws(SQLite.Sync.Engine.Error) {
+                let encoder = JSONEncoder()
+                encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+                do {
+                    self.init(text: String(decoding: try encoder.encode(serialization), as: UTF8.self))
+                } catch {
+                    throw SQLite.Sync.Engine.Error(error)
+                }
+            }
+
+            package func serialization() throws(SQLite.Sync.Engine.Error) -> CKSyncEngine.State.Serialization {
+                let json = Data(text.utf8)
+                let isArray = text.utf8.prefix(16).contains(UInt8(ascii: "["))
+                let strategies: [JSONDecoder.DataDecodingStrategy] =
+                    isArray ? [.deferredToData, .base64] : [.base64, .deferredToData]
+                var failure: any Swift.Error = CocoaError(.coderReadCorrupt)
+                for strategy in strategies {
+                    let decoder = JSONDecoder()
+                    decoder.dataDecodingStrategy = strategy
+                    do {
+                        return try decoder.decode(CKSyncEngine.State.Serialization.self, from: json)
+                    } catch {
+                        failure = error
+                    }
+                }
+                throw SQLite.Sync.Engine.Error(failure)
+            }
+
+            // swift-linter:disable:next compound identifier
+            // REASON: the name is the requirement of SQL's query representable and bindable protocols it witnesses.
+            package var queryBinding: ISO.`9075`.Value {
+                .text(text)
+            }
+
+            package init(decoder: inout some SQL.Query.Decoder & ~Escapable) throws(SQL.Query.Decoding.Error) {
+                self.init(text: try String(decoder: &decoder))
+            }
+        }
+    #endif
+
+#endif
