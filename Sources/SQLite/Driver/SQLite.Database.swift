@@ -311,6 +311,22 @@ extension SQLite.Database {
         try await destination.writer.restore(from: direct)
     }
 
+    nonisolated(nonsending) public func vacuum(into path: Path::Path) async throws(SQLite.Error) {
+        let statement = "VACUUM INTO '" + path.string.replacing("'", with: "''") + "'"
+        let lease = try readers?.lease()
+        defer { if let lease { readers?.release(lease) } }
+        do throws(ISO.`9075`.Failure<SQLite.Error>) {
+            try await (lease?.worker ?? writer).run(.bare) { (connection: borrowing SQLite.Connection) throws(SQLite.Error) in
+                try connection.core.control(statement)
+            }
+        } catch {
+            switch error {
+            case .database(let error): throw SQLite.Error(error)
+            case .body(let error): throw error
+            }
+        }
+    }
+
     public func close() {
         var slots = readers?.close() ?? []
         slots.append(direct)

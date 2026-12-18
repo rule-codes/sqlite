@@ -691,6 +691,28 @@ extension `Driver Tests`.Integration {
         }
     }
 
+    @Test func `a vacuum into a path writes one file with every row, and no log beside it`() async throws {
+        let source = try await items(in: SQLite.Database(path: Scratch.path()))
+        try await source.write { connection throws(ISO.`9075`.Error) in
+            try connection.execute(sql: "INSERT INTO item (name) VALUES ('a'), ('b'), ('c')")
+        }
+        let path = try Scratch.path("copy.sqlite")
+        let folder = URL(filePath: path.string).deletingLastPathComponent()
+        try await source.vacuum(into: path)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["copy.sqlite"])
+        var configuration = SQLite.Configuration()
+        configuration.readonly = true
+        let copy = try SQLite.Database(path: path, configuration: configuration)
+        #expect(try await count(copy) == 3)
+        let mode = try await copy.read { connection throws(ISO.`9075`.Error) in
+            try String.fetchOne(connection, sql: "PRAGMA journal_mode")
+        }
+        #expect(mode == "delete")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["copy.sqlite"])
+        copy.close()
+        await #expect(throws: SQLite.Error.self) { try await source.vacuum(into: path) }
+    }
+
     @Test func `a database is not backed up to itself`() async throws {
         let database = try SQLite.Database()
         let error = await #expect(throws: SQLite.Error.self) { try await database.backup(to: database) }
