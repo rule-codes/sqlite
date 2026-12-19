@@ -1512,6 +1512,42 @@
                 deletions: [(recordID: CKRecord.ID, recordType: CKRecord.RecordType)] = [],
                 syncEngine: some SyncEngineProtocol
             ) async {
+                var deletions = deletions
+                do throws(Error) {
+                    let kept = try await userDatabase.write { db in
+                        try UnappliedDeletion.all.fetch.all(db)
+                    }
+                    let delivered = Set(deletions.map(\.recordID))
+                    deletions += kept.compactMap { deletion in
+                        delivered.contains(deletion.recordID) ? nil : (deletion.recordID, deletion.recordType)
+                    }
+                } catch {
+                    surface(error)
+                }
+                func keep(_ recordIDs: [CKRecord.ID], recordType: String) async {
+                    do throws(Error) {
+                        try await userDatabase.write { db in
+                            for recordID in recordIDs {
+                                try UnappliedDeletion.insert {
+                                    UnappliedDeletion(recordID: recordID, recordType: recordType)
+                                } onConflictDoUpdate: { _ in
+                                }
+                                .execute(db)
+                            }
+                        }
+                    } catch {
+                        surface(error)
+                    }
+                }
+                func settle(_ recordIDs: [CKRecord.ID]) async {
+                    do throws(Error) {
+                        try await userDatabase.write { db in
+                            try UnappliedDeletion.find(all: recordIDs).delete().execute(db)
+                        }
+                    } catch {
+                        surface(error)
+                    }
+                }
                 let sortedDeletions = deletions.sorted { lhs, rhs in
                     topologicallyAscending(
                         lhsTableName: lhs.recordType,
@@ -1549,9 +1585,15 @@
                                         .find(all: recordIDs)
                                         .delete()
                                         .execute(db)
+
+                                    try UnappliedDeletion
+                                        .find(all: recordIDs)
+                                        .delete()
+                                        .execute(db)
                                 }
                             } catch {
                                 surface(error)
+                                await keep(recordIDs, recordType: recordType)
                             }
                         }
                         await open(table)
@@ -1559,8 +1601,10 @@
                         for shareRecordID in recordIDs {
                             do throws(Error) {
                                 try await deleteShare(shareRecordID: shareRecordID)
+                                await settle([shareRecordID])
                             } catch {
                                 surface(error)
+                                await keep([shareRecordID], recordType: recordType)
                             }
                         }
                     } else {
@@ -1570,9 +1614,14 @@
                                     .find(all: recordIDs)
                                     .delete()
                                     .execute(db)
+                                try UnappliedDeletion
+                                    .find(all: recordIDs)
+                                    .delete()
+                                    .execute(db)
                             }
                         } catch {
                             surface(error)
+                            await keep(recordIDs, recordType: recordType)
                         }
                     }
                 }
@@ -1660,6 +1709,20 @@
                 } catch {
                     surface(error)
                     shares = []
+                    let failed = Set(modifications.map(\.recordID))
+                    do throws(Error) {
+                        try await userDatabase.write { db in
+                            for recordID in failed {
+                                try UnsyncedRecordID.insert {
+                                    UnsyncedRecordID(recordID: recordID)
+                                } onConflictDoUpdate: { _ in
+                                }
+                                .execute(db)
+                            }
+                        }
+                    } catch {
+                        surface(error)
+                    }
                 }
 
                 await withTaskGroup(of: Void.self) { group in

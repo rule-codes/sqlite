@@ -429,6 +429,78 @@
                 }
             }
 
+            @Test(.timeLimit(.minutes(1))) func `records whose write failed once are applied at the next fetch event`() async throws {
+                let tagRecord = CKRecord(recordType: Tag.tableName, recordID: Tag.recordID(for: "weekend"))
+                tagRecord.set("weekend", forKey: "title", at: 0)
+                try await syncEngine.modifyRecords(scope: .private, saving: [tagRecord])
+                try await userDatabase.userWrite { db in
+                    try #sql(
+                        """
+                        CREATE TEMPORARY TRIGGER "failing write" BEFORE INSERT ON \(Tag.self)
+                        BEGIN SELECT RAISE(ABORT, 'write failed'); END
+                        """
+                    )
+                    .execute(db)
+                }
+                await syncEngine.handleEvent(
+                    .fetchedRecordZoneChanges(modifications: [tagRecord], deletions: []),
+                    syncEngine: syncEngine.private
+                )
+                try await userDatabase.read { db in
+                    try #expect(Tag.all.fetch.count(db) == 0)
+                }
+
+                try await userDatabase.userWrite { db in
+                    try #sql(#"DROP TRIGGER "failing write""#).execute(db)
+                }
+                await syncEngine.handleEvent(
+                    .fetchedRecordZoneChanges(modifications: [], deletions: []),
+                    syncEngine: syncEngine.private
+                )
+                try await userDatabase.read { db in
+                    try #expect(Tag.all.fetch.all(db) == [Tag(title: "weekend")])
+                }
+            }
+
+            @Test(.timeLimit(.minutes(1))) func `deletions whose write failed once are applied at the next fetch event`() async throws {
+                try await userDatabase.userWrite { db in
+                    try db.seed {
+                        Tag(title: "weekend")
+                    }
+                }
+                try await syncEngine.process(zoneChangesIn: .private)
+                try await userDatabase.userWrite { db in
+                    try #sql(
+                        """
+                        CREATE TEMPORARY TRIGGER "failing write" BEFORE DELETE ON \(Tag.self)
+                        BEGIN SELECT RAISE(ABORT, 'write failed'); END
+                        """
+                    )
+                    .execute(db)
+                }
+                await syncEngine.handleEvent(
+                    .fetchedRecordZoneChanges(
+                        modifications: [],
+                        deletions: [(Tag.recordID(for: "weekend"), Tag.tableName)]
+                    ),
+                    syncEngine: syncEngine.private
+                )
+                try await userDatabase.read { db in
+                    try #expect(Tag.all.fetch.count(db) == 1)
+                }
+
+                try await userDatabase.userWrite { db in
+                    try #sql(#"DROP TRIGGER "failing write""#).execute(db)
+                }
+                await syncEngine.handleEvent(
+                    .fetchedRecordZoneChanges(modifications: [], deletions: []),
+                    syncEngine: syncEngine.private
+                )
+                try await userDatabase.read { db in
+                    try #expect(Tag.all.fetch.count(db) == 0)
+                }
+            }
+
             @Test func `receiving a record with a single-field primary key`() async throws {
                 let tagRecord = CKRecord(recordType: Tag.tableName, recordID: Tag.recordID(for: "weekend"))
                 tagRecord.set("weekend", forKey: "title", at: 0)

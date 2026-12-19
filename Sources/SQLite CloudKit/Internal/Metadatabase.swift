@@ -159,6 +159,20 @@
                 )
                 .execute(db)
             }
+            migrator.register("Keep Fetched Deletions") { db throws(ISO.`9075`.Error) in
+                try #sql(
+                    """
+                    CREATE TABLE IF NOT EXISTS "\(raw: .sqliteCloudKitSchemaName)_unappliedDeletions" (
+                      "recordName" TEXT NOT NULL,
+                      "zoneName" TEXT NOT NULL,
+                      "ownerName" TEXT NOT NULL,
+                      "recordType" TEXT NOT NULL,
+                      PRIMARY KEY ("recordName", "zoneName", "ownerName")
+                    ) STRICT
+                    """
+                )
+                .execute(db)
+            }
             try migrator.migrate(in: connection)
         }
 
