@@ -436,7 +436,7 @@
                 try await userDatabase.userWrite { db in
                     try #sql(
                         """
-                        CREATE TEMPORARY TRIGGER "failing write" BEFORE INSERT ON \(Tag.self)
+                        CREATE TEMPORARY TRIGGER "failing write" BEFORE INSERT ON "tags"
                         BEGIN SELECT RAISE(ABORT, 'write failed'); END
                         """
                     )
@@ -472,7 +472,7 @@
                 try await userDatabase.userWrite { db in
                     try #sql(
                         """
-                        CREATE TEMPORARY TRIGGER "failing write" BEFORE DELETE ON \(Tag.self)
+                        CREATE TEMPORARY TRIGGER "failing write" BEFORE DELETE ON "tags"
                         BEGIN SELECT RAISE(ABORT, 'write failed'); END
                         """
                     )
