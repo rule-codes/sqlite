@@ -19,6 +19,14 @@ extension SQLite.Database.Test.Integration {
         #expect(try await Laws.violations(of: SQLite.Database(path: Scratch.path())) == [])
     }
 
+    @Test func `SQLite in memory emits one observation per executed statement`() async throws {
+        #expect(try await Laws.violations(observing: SQLite.Database()) == [])
+    }
+
+    @Test func `SQLite in a file emits one observation per executed statement`() async throws {
+        #expect(try await Laws.violations(observing: SQLite.Database(path: Scratch.path())) == [])
+    }
+
     @Test func `SQLite reads a schema as the Information Schema describes it`() async throws {
         let database = try SQLite.Database()
         for statement in Laws.describing { _ = try await database.execute(statement) }

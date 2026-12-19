@@ -2,13 +2,13 @@ public import ISO_9075_Call_Level_Interface
 public import SQL
 public import SQLite_SQL
 
-extension SQLite {
-    @frozen public struct Observation<Value: Sendable>: AsyncSequence {
+extension SQLite.Follow {
+    @frozen public struct Read<Value: Sendable>: AsyncSequence {
         let token: Token
     }
 }
 
-extension SQLite.Observation {
+extension SQLite.Follow.Read {
     public typealias Element = Value
     public typealias Failure = ISO.`9075`.Error
 
@@ -19,7 +19,7 @@ extension SQLite.Database {
     public func observe<Value: Equatable & Sendable>(
         isolation: isolated any Actor = #isolation,
         _ body: @escaping @Sendable (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Value
-    ) async throws(ISO.`9075`.Error) -> SQLite.Observation<Value> {
+    ) async throws(ISO.`9075`.Error) -> SQLite.Follow.Read<Value> {
         try await follow(isolation: isolation, same: { $0 == $1 }, body)
     }
 
@@ -27,7 +27,7 @@ extension SQLite.Database {
         isolation: isolated any Actor = #isolation,
         same: (@Sendable (Value, Value) -> Bool)?,
         _ body: @escaping @Sendable (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Value
-    ) async throws(ISO.`9075`.Error) -> SQLite.Observation<Value> {
+    ) async throws(ISO.`9075`.Error) -> SQLite.Follow.Read<Value> {
         let hub = hub
         let listener: any Actor = isolation
         let subscription: SQLite.Subscription<Value>
@@ -48,7 +48,7 @@ extension SQLite.Database {
         } catch {
             throw error.error
         }
-        return SQLite.Observation(token: SQLite.Observation.Token(subscription, hub: hub))
+        return SQLite.Follow.Read(token: SQLite.Follow.Read.Token(subscription, hub: hub))
     }
 }
 
@@ -57,7 +57,7 @@ extension SQLite.Database {
         isolation: isolated any Actor = #isolation,
         same: (@Sendable (Value, Value) -> Bool)?,
         _ body: @escaping @Sendable (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Value
-    ) async throws(ISO.`9075`.Error) -> (first: Value, later: SQLite.Observation<Value>) {
+    ) async throws(ISO.`9075`.Error) -> (first: Value, later: SQLite.Follow.Read<Value>) {
         let hub = hub
         let listener: any Actor = isolation
         let registered: Registered<Value>
@@ -69,14 +69,14 @@ extension SQLite.Database {
         } catch {
             throw error.error
         }
-        return (registered.first, SQLite.Observation(token: SQLite.Observation.Token(registered.subscription, hub: hub)))
+        return (registered.first, SQLite.Follow.Read(token: SQLite.Follow.Read.Token(registered.subscription, hub: hub)))
     }
 
     func following<Value: Sendable>(
         on listener: some Actor,
         same: (@Sendable (Value, Value) -> Bool)?,
         _ body: @escaping @Sendable (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Value
-    ) throws(ISO.`9075`.Error) -> (first: Value, later: SQLite.Observation<Value>) {
+    ) throws(ISO.`9075`.Error) -> (first: Value, later: SQLite.Follow.Read<Value>) {
         let hub = hub
         if let readers {
             let subscription = SQLite.Subscription(
@@ -89,7 +89,7 @@ extension SQLite.Database {
                 body: body
             )
             hub.add(subscription)
-            let token = SQLite.Observation.Token(subscription, hub: hub)
+            let token = SQLite.Follow.Read.Token(subscription, hub: hub)
             let lease: SQLite.Readers.Lease
             do throws(SQLite.Error) {
                 lease = try readers.lease()
@@ -107,7 +107,7 @@ extension SQLite.Database {
                 throw error.error
             }
             subscription.seed(first, region: region)
-            return (first, SQLite.Observation(token: token))
+            return (first, SQLite.Follow.Read(token: token))
         }
         let registered: Registered<Value>
         do throws(ISO.`9075`.Failure<ISO.`9075`.Error>) {
@@ -118,7 +118,7 @@ extension SQLite.Database {
         } catch {
             throw error.error
         }
-        return (registered.first, SQLite.Observation(token: SQLite.Observation.Token(registered.subscription, hub: hub)))
+        return (registered.first, SQLite.Follow.Read(token: SQLite.Follow.Read.Token(registered.subscription, hub: hub)))
     }
 }
 
@@ -137,7 +137,7 @@ extension SQLite.Database {
             body: { (_: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in }
         )
         hub.add(subscription)
-        let lease = SQLite.Observation<Void>.Lease(subscription, hub: hub)
+        let lease = SQLite.Follow.Read<Void>.Lease(subscription, hub: hub)
         return AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
             let task = Task { await listener.forward(lease, into: continuation) }
             continuation.onTermination = { _ in task.cancel() }

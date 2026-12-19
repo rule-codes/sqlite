@@ -1,5 +1,6 @@
 public import Cardinal
 public import ISO_9075_Call_Level_Interface
+internal import SQL
 public import SQLite_SQL
 
 extension SQLite {
@@ -20,6 +21,8 @@ extension SQLite {
         public var cache: Cache?
 
         public var trace: (@Sendable (String) -> Void)?
+
+        var observers: SQL.Observation.Observers?
 
         var preparations: [@Sendable (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Void] = []
 

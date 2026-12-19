@@ -2,7 +2,7 @@ internal import ISO_9075_Call_Level_Interface
 internal import SQL
 internal import SQLite_SQL
 
-extension SQLite.Observation {
+extension SQLite.Follow.Read {
     @usableFromInline
     final class Token {
         let lease: Lease
@@ -13,6 +13,6 @@ extension SQLite.Observation {
     }
 }
 
-extension SQLite.Observation.Token {
+extension SQLite.Follow.Read.Token {
     var subscription: SQLite.Subscription<Value> { lease.subscription }
 }

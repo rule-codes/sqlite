@@ -7,7 +7,7 @@ extension SQLite {
 }
 
 extension SQLite.Listener {
-    func forward(_ lease: SQLite.Observation<Void>.Lease, into continuation: AsyncStream<Void>.Continuation) async {
+    func forward(_ lease: SQLite.Follow.Read<Void>.Lease, into continuation: AsyncStream<Void>.Continuation) async {
         while let element = await lease.subscription.next(isolation: self) {
             if case .success = element { continuation.yield(()) }
         }

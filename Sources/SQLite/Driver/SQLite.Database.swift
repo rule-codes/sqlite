@@ -1,5 +1,6 @@
 public import ISO_9075_Call_Level_Interface
 public import Path
+public import SQL
 public import SQLite_SQL
 internal import SQLite_Shims
 
@@ -18,11 +19,16 @@ extension SQLite {
 
         let hub: SQLite.Hub
 
+        let observers: SQL.Observation.Observers
+
         // swift-linter:disable:next raw concept
         // REASON: SQLite's name of the database location: a file path, or :memory: for a database with no file, which File.Path does not describe.
         public let path: String
 
         public init(configuration: SQLite.Configuration = SQLite.Configuration()) throws(SQLite.Error) {
+            let observers = SQL.Observation.Observers()
+            var configuration = configuration
+            configuration.observers = observers
             let slot = try SQLite.Connection.Slot(
                 path: ":memory:",
                 flags: SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE,
@@ -35,6 +41,7 @@ extension SQLite {
             self.direct = slot
             self.holder = nil
             self.hub = SQLite.Hub()
+            self.observers = observers
             slot.follow(hub)
             self.path = ":memory:"
         }
@@ -48,6 +55,9 @@ extension SQLite {
                 self = try Self(configuration: configuration)
                 return
             }
+            let observers = SQL.Observation.Observers()
+            var configuration = configuration
+            configuration.observers = observers
             var holder: SQLite.Connection.Slot?
             if configuration.readonly {
                 _ = try SQLite.Readers.slot(path: path, configuration: SQLite.Configuration())
@@ -91,9 +101,16 @@ extension SQLite {
             self.direct = try SQLite.Readers.slot(path: path, configuration: configuration)
             self.holder = holder
             self.hub = SQLite.Hub()
+            self.observers = observers
             writer.follow(hub)
             self.path = path
         }
+    }
+}
+
+extension SQLite.Database: SQL.Observation.Database {
+    public func observe(statements observer: @escaping @Sendable (SQL.Observation) -> Void) -> SQL.Observation.Subscription {
+        observers.observe(observer)
     }
 }
 

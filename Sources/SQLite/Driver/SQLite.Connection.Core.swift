@@ -1,6 +1,8 @@
 internal import Byte
+internal import Cardinal
 internal import IETF_RFC_4122
 internal import ISO_9075_Call_Level_Interface
+internal import SQL
 internal import SQLite_SQL
 internal import SQLite_Shims
 
@@ -29,6 +31,8 @@ extension SQLite.Connection {
         var publishing = false
 
         private var tracer: (@Sendable (String) -> Void)?
+
+        var observers: SQL.Observation.Observers?
 
         var hub: SQLite.Hub?
 
@@ -291,6 +295,28 @@ extension SQLite.Connection.Core {
     func step(
         _ rendering: ISO.`9075`.Rendering,
         first: Bool = false,
+        _ body: (SQLite.Connection.Row) throws(ISO.`9075`.Error) -> Void
+    ) throws(ISO.`9075`.Error) {
+        guard let observers else { return try stepping(rendering, first: first, body) }
+        let before = unsafe sqlite3_total_changes64(pointer)
+        var returned: UInt = 0
+        try observers.measure(
+            rendering.sql,
+            rows: { () -> Cardinal in
+                if returned > 0 { return Cardinal(returned) }
+                return unsafe sqlite3_total_changes64(pointer) == before ? 0 : Cardinal(UInt(clamping: changes))
+            }
+        ) { () throws(ISO.`9075`.Error) in
+            try stepping(rendering, first: first) { row throws(ISO.`9075`.Error) in
+                returned += 1
+                try body(row)
+            }
+        }
+    }
+
+    private func stepping(
+        _ rendering: ISO.`9075`.Rendering,
+        first: Bool,
         _ body: (SQLite.Connection.Row) throws(ISO.`9075`.Error) -> Void
     ) throws(ISO.`9075`.Error) {
         if !publishing, Task.isCancelled { throw ISO.`9075`.Error(SQLite.Error.cancelled) }

@@ -2,7 +2,7 @@ internal import ISO_9075_Call_Level_Interface
 internal import SQL
 internal import SQLite_SQL
 
-extension SQLite.Observation {
+extension SQLite.Follow.Read {
     final class Lease: Sendable {
         let subscription: SQLite.Subscription<Value>
         let hub: SQLite.Hub

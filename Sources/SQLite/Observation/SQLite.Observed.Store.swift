@@ -75,7 +75,7 @@
             scheduling scheduler: SQLite.Scheduler = .immediate
         ) async throws(ISO.`9075`.Error) -> SQLite.Observed.Subscription {
             let generation = begin()
-            let followed: (first: Answer, later: SQLite.Observation<Answer>)
+            let followed: (first: Answer, later: SQLite.Follow.Read<Answer>)
             do throws(ISO.`9075`.Error) {
                 followed = try await database.following(same: Self.same, Self.body(request))
             } catch {
@@ -127,7 +127,7 @@
             return generation
         }
 
-        private func follow(_ answers: SQLite.Observation<Answer>, scheduling scheduler: SQLite.Scheduler) {
+        private func follow(_ answers: SQLite.Follow.Read<Answer>, scheduling scheduler: SQLite.Scheduler) {
             following = Task { [weak self] in
                 do throws(ISO.`9075`.Error) {
                     for try await answer in answers {

@@ -58,6 +58,7 @@ extension SQLite.Connection {
                     throw SQLite.Error(error)
                 }
             }
+            core.observers = configuration.observers
             self.core = Mutex(core)
         }
     }
