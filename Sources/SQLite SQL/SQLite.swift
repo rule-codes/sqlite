@@ -9,6 +9,8 @@ extension SQLite {
 
     public var defaultPrimaryKey: String { "NULL" }
 
+    public var identity: String { "INTEGER" }
+
     public var unboundedLimit: String { "-1" }
 
     // swift-linter:disable:next compound identifier

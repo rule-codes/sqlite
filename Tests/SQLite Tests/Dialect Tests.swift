@@ -19,4 +19,9 @@ private struct Item {
         #expect(try SQLite().render(Item.select { $0.price.round(2) }.query).sql.hasPrefix(#"SELECT round("item"."price", ?)"#))
         #expect(try SQLite().render(Item.select { $0.price.round() }.query).sql.hasPrefix(#"SELECT round("item"."price")"#))
     }
+
+    @Test func `spells an identity as INTEGER, so the primary key is the row id the engine assigns`() throws {
+        let fragment: ISO.`9075`.Fragment = "CREATE TABLE \(quote: "rows") (\(quote: "number") \(ISO.`9075`.Keyword.identity) PRIMARY KEY)"
+        #expect(try SQLite().render(fragment).sql == #"CREATE TABLE "rows" ("number" INTEGER PRIMARY KEY)"#)
+    }
 }
