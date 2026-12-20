@@ -25,54 +25,56 @@
         }
     }
 
-    @MainActor
-    @Suite(.timeLimit(.minutes(1))) struct `SQLite.Observed defaultDatabase Tests` {
-        @Test func `the forms without database read the default database`() async throws {
-            let database = try await Note.database("Default")
-            withDependencies {
-                $0.defaultDatabase = database
-            } operation: {
-                let all = SQLite.Observed.All<Note>(Note.all)
+    extension SQLite.Observed {
+        @MainActor
+        @Suite(.timeLimit(.minutes(1))) struct `Default Database` {
+            @Test func `the forms without database read the default database`() async throws {
+                let database = try await Note.database("Default")
+                withDependencies {
+                    $0.defaultDatabase = database
+                } operation: {
+                    let all = SQLite.Observed.All<Note>(Note.all)
+                    let one = SQLite.Observed.One<String?>(Note.select(\.title).limit(1))
+                    #expect(all.projectedValue.failure == nil)
+                    #expect(all.wrappedValue.map(\.title) == ["Default"])
+                    #expect(one.wrappedValue == "Default")
+                }
+            }
+
+            @Test func `the bare form on a table reads the whole table`() async throws {
+                let database = try await Note.database("First", "Second")
+                withDependencies {
+                    $0.defaultDatabase = database
+                } operation: {
+                    let all = SQLite.Observed.All<Note>()
+                    #expect(all.projectedValue.failure == nil)
+                    #expect(all.wrappedValue.map(\.title) == ["First", "Second"])
+                }
+            }
+
+            @Test func `an explicit database wins over the default`() async throws {
+                let ambient = try await Note.database("Default")
+                let explicit = try await Note.database("Explicit")
+                withDependencies {
+                    $0.defaultDatabase = ambient
+                } operation: {
+                    let all = SQLite.Observed.All<Note>(database: explicit)
+                    #expect(all.wrappedValue.map(\.title) == ["Explicit"])
+                }
+            }
+
+            @Test func `without a default the read fails and reads nothing`() {
+                let all = SQLite.Observed.All<Note>(wrappedValue: [Note(id: 9, title: "Kept")], scheduling: .immediate)
                 let one = SQLite.Observed.One<String?>(Note.select(\.title).limit(1))
-                #expect(all.projectedValue.failure == nil)
-                #expect(all.wrappedValue.map(\.title) == ["Default"])
-                #expect(one.wrappedValue == "Default")
+                #expect(all.wrappedValue.map(\.title) == ["Kept"])
+                #expect(all.projectedValue.failure != nil)
+                #expect(one.wrappedValue == nil)
+                guard case .connection(let message) = one.projectedValue.failure else {
+                    Issue.record("expected a connection failure, got \(String(describing: one.projectedValue.failure))")
+                    return
+                }
+                #expect(message.contains("defaultDatabase"))
             }
-        }
-
-        @Test func `the bare form on a table reads the whole table`() async throws {
-            let database = try await Note.database("First", "Second")
-            withDependencies {
-                $0.defaultDatabase = database
-            } operation: {
-                let all = SQLite.Observed.All<Note>()
-                #expect(all.projectedValue.failure == nil)
-                #expect(all.wrappedValue.map(\.title) == ["First", "Second"])
-            }
-        }
-
-        @Test func `an explicit database wins over the default`() async throws {
-            let ambient = try await Note.database("Default")
-            let explicit = try await Note.database("Explicit")
-            withDependencies {
-                $0.defaultDatabase = ambient
-            } operation: {
-                let all = SQLite.Observed.All<Note>(database: explicit)
-                #expect(all.wrappedValue.map(\.title) == ["Explicit"])
-            }
-        }
-
-        @Test func `without a default the read fails and reads nothing`() {
-            let all = SQLite.Observed.All<Note>(wrappedValue: [Note(id: 9, title: "Kept")], scheduling: .immediate)
-            let one = SQLite.Observed.One<String?>(Note.select(\.title).limit(1))
-            #expect(all.wrappedValue.map(\.title) == ["Kept"])
-            #expect(all.projectedValue.failure != nil)
-            #expect(one.wrappedValue == nil)
-            guard case .connection(let message) = one.projectedValue.failure else {
-                Issue.record("expected a connection failure, got \(String(describing: one.projectedValue.failure))")
-                return
-            }
-            #expect(message.contains("defaultDatabase"))
         }
     }
 #endif

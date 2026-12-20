@@ -33,8 +33,7 @@
             "No default database is set. Set Dependency.Values.defaultDatabase, for example with prepareDependencies at launch or withDependencies in a test, or pass database: explicitly."
 
         static var configured: SQLite.Database? {
-            @Dependency(\.configuredDatabase) var database
-            return database
+            Dependency.Context.current.configuredDatabase
         }
     }
 #endif
