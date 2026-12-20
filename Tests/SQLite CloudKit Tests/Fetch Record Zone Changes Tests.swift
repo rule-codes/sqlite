@@ -2,6 +2,7 @@
     import Cardinal
     import CloudKit
     import SQL
+    import SQL_Macros
     import SQLite
     import SQLite_CloudKit
     @_spi(Testing) import SQLite_CloudKit_Test_Support
@@ -433,7 +434,7 @@
             @Test(.timeLimit(.minutes(1))) func `records whose write failed once are applied at the next fetch event`() async throws {
                 let tagRecord = CKRecord(recordType: Tag.tableName, recordID: Tag.recordID(for: "weekend"))
                 tagRecord.set("weekend", forKey: "title", at: 0)
-                try await syncEngine.modifyRecords(scope: .private, saving: [tagRecord])
+                _ = try await syncEngine.modifyRecords(scope: .private, saving: [tagRecord])
                 try await userDatabase.userWrite { db in
                     try #sql(
                         """
