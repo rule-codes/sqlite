@@ -2131,7 +2131,7 @@
                                 share: nil,
                                 userModificationTime: serverRecord.userModificationTime
                             )
-                        } onConflict: {
+                        } existing: {
                             ($0.recordPrimaryKey, $0.recordType)
                         } doUpdate: {
                             if registry[serverRecord.recordType] == nil {
