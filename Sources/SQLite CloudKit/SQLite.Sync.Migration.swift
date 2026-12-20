@@ -20,7 +20,7 @@
             ) throws(SQLite.Sync.Engine.Error)
             where
                 repeat (each T).PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
-                repeat (each T).TableColumns.PrimaryColumn: SQL.Columns.Expression
+                repeat (each T).Definition.Primary: SQL.Columns.Expression
             {
                 let salt = try SQLite.Sync.Engine.Error.lift {
                     try #sql("SELECT \(quote: uuid.name)()", as: IETF.RFC.`4122`.UUID.self).fetch.one(db)
@@ -41,7 +41,7 @@
             ) throws(SQLite.Sync.Engine.Error)
             where
                 repeat (each T).PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
-                repeat (each T).TableColumns.PrimaryColumn: SQL.Columns.Expression
+                repeat (each T).Definition.Primary: SQL.Columns.Expression
             {
                 try run(
                     db,
@@ -61,7 +61,7 @@
             ) throws(SQLite.Sync.Engine.Error)
             where
                 repeat (each T).PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
-                repeat (each T).TableColumns.PrimaryColumn: SQL.Columns.Expression
+                repeat (each T).Definition.Primary: SQL.Columns.Expression
             {
                 db.add(function: $backfillUUID)
                 defer { db.remove(function: $backfillUUID) }

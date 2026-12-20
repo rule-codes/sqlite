@@ -27,7 +27,7 @@
             }
         }
 
-        extension SQLite.Sync.Metadata.TableColumns {
+        extension SQLite.Sync.Metadata.Definition {
             var unconfirmed: some SQL.Query.Expression<Bool> {
                 SQLite.Sync.Change
                     .where {
@@ -54,7 +54,7 @@
                 }
             }
 
-            static func saved(_ metadata: SQL.Aliased<SQLite.Sync.Metadata, some Any>.TableColumns) -> some SQL.Statement<Never> {
+            static func saved(_ metadata: SQL.Aliased<SQLite.Sync.Metadata, some Any>.Definition) -> some SQL.Statement<Never> {
                 record(
                     """
                     SELECT \(metadata.recordName), \(metadata.zoneName), \(metadata.ownerName), \(metadata.recordType), 0, 1
@@ -64,8 +64,8 @@
             }
 
             static func moved(
-                from old: SQL.Aliased<SQLite.Sync.Metadata, some Any>.TableColumns,
-                to new: SQL.Aliased<SQLite.Sync.Metadata, some Any>.TableColumns
+                from old: SQL.Aliased<SQLite.Sync.Metadata, some Any>.Definition,
+                to new: SQL.Aliased<SQLite.Sync.Metadata, some Any>.Definition
             ) -> some SQL.Statement<Never> {
                 record(
                     """
@@ -75,7 +75,7 @@
                 )
             }
 
-            static func deleted(_ metadata: SQL.Aliased<SQLite.Sync.Metadata, some Any>.TableColumns) -> some SQL.Statement<Never> {
+            static func deleted(_ metadata: SQL.Aliased<SQLite.Sync.Metadata, some Any>.Definition) -> some SQL.Statement<Never> {
                 record(
                     """
                     SELECT \(metadata.recordName), \(metadata.zoneName), \(metadata.ownerName), \(metadata.recordType), 1, 1
@@ -84,7 +84,7 @@
                 )
             }
 
-            static func unshared(_ metadata: SQL.Aliased<SQLite.Sync.Metadata, some Any>.TableColumns) -> some SQL.Statement<Never> {
+            static func unshared(_ metadata: SQL.Aliased<SQLite.Sync.Metadata, some Any>.Definition) -> some SQL.Statement<Never> {
                 record(
                     """
                     SELECT 'share-' || \(metadata.recordName), \(metadata.zoneName), \(metadata.ownerName), \(metadata.recordType), 1, 1

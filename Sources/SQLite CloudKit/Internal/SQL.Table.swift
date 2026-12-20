@@ -5,7 +5,7 @@
 
         extension SQL::SQL.Table {
             var writableBindings: [(name: String, binding: ISO.`9075`.Value)] {
-                zip(Self.TableColumns.all, _allFragments)
+                zip(Self.Definition.all, _allFragments)
                     .filter { column, _ in column.isWritable }
                     .map { column, fragment in
                         let binding: ISO.`9075`.Value =

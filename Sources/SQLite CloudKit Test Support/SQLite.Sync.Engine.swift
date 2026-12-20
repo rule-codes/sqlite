@@ -29,9 +29,9 @@
             ) async throws(Error)
             where
                 repeat (each T1).PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
-                repeat (each T1).TableColumns.PrimaryColumn: SQL.Columns.Writable,
+                repeat (each T1).Definition.Primary: SQL.Columns.Writable,
                 repeat (each T2).PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
-                repeat (each T2).TableColumns.PrimaryColumn: SQL.Columns.Writable
+                repeat (each T2).Definition.Primary: SQL.Columns.Writable
             {
                 let registry = SQLite.Sync.Registry(
                     tables: repeat each tables,

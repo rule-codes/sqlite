@@ -41,7 +41,7 @@
 
             public init(
                 wrappedValue: [Element] = [],
-                @SQLite.Sectioning<String?>.Builder sectionBy sectioning: (Element.TableColumns) -> SQLite.Sectioning<String?>,
+                @SQLite.Sectioning<String?>.Builder sectionBy sectioning: (Element.Definition) -> SQLite.Sectioning<String?>,
                 database: SQLite.Database,
                 scheduling scheduler: SQLite.Scheduler = .immediate
             ) where Element: SQL::SQL.Table, Element.QueryOutput == Element {
@@ -68,7 +68,7 @@
             public init<S: SQL.Query.Select>(
                 wrappedValue: [Element] = [],
                 _ statement: S,
-                @SQLite.Sectioning<String?>.Builder sectionBy sectioning: (Element.TableColumns) -> SQLite.Sectioning<String?>,
+                @SQLite.Sectioning<String?>.Builder sectionBy sectioning: (Element.Definition) -> SQLite.Sectioning<String?>,
                 database: SQLite.Database,
                 scheduling scheduler: SQLite.Scheduler = .immediate
             ) where S.QueryValue == (), S.From == Element, S.Joins == (), Element.QueryOutput == Element {
@@ -84,7 +84,7 @@
             public init<QueryValue: SQL.Query.Representable, From: SQL::SQL.Table>(
                 wrappedValue: [Element] = [],
                 _ statement: SQL.Select<QueryValue, From, ()>,
-                @SQLite.Sectioning<String?>.Builder sectionBy sectioning: (From.TableColumns) -> SQLite.Sectioning<String?>,
+                @SQLite.Sectioning<String?>.Builder sectionBy sectioning: (From.Definition) -> SQLite.Sectioning<String?>,
                 database: SQLite.Database,
                 scheduling scheduler: SQLite.Scheduler = .immediate
             ) where Element == QueryValue.QueryOutput {

@@ -8,7 +8,7 @@
                 associatedtype Base: SQL.Keyed.Table & _SendableMetatype
                 where
                     Base.PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
-                    Base.TableColumns.PrimaryColumn: SQL.Columns.Writable
+                    Base.Definition.Primary: SQL.Columns.Writable
                 var base: Base.Type { get }
             }
         }

@@ -6,7 +6,7 @@ extension SQL.Select where From: SQL::SQL.Table {
     @_disfavoredOverload
     public func sections<Key: SQL.Query.Representable, each J: SQL::SQL.Table>(
         _ connection: borrowing SQLite.Connection,
-        @SQLite.Sectioning<Key>.Builder by sectioning: (From.TableColumns, repeat (each J).TableColumns) -> SQLite.Sectioning<Key>
+        @SQLite.Sectioning<Key>.Builder by sectioning: (From.Definition, repeat (each J).Definition) -> SQLite.Sectioning<Key>
     ) throws(ISO.`9075`.Error) -> SQLite.Sections<QueryValue.QueryOutput, Key.QueryOutput>
     where QueryValue: SQL.Query.Representable, Joins == (repeat each J), Key.QueryOutput: Hashable {
         try sectionedResults(connection, statement: self, by: sectioning(From.columns, repeat (each J).columns))
@@ -14,7 +14,7 @@ extension SQL.Select where From: SQL::SQL.Table {
 
     public func sections<Key: SQL.Query.Representable>(
         _ connection: borrowing SQLite.Connection,
-        @SQLite.Sectioning<Key>.Builder by sectioning: (From.TableColumns, Joins.TableColumns) -> SQLite.Sectioning<Key>
+        @SQLite.Sectioning<Key>.Builder by sectioning: (From.Definition, Joins.Definition) -> SQLite.Sectioning<Key>
     ) throws(ISO.`9075`.Error) -> SQLite.Sections<QueryValue.QueryOutput, Key.QueryOutput>
     where QueryValue: SQL.Query.Representable, Joins: SQL::SQL.Table, Key.QueryOutput: Hashable {
         try sectionedResults(connection, statement: self, by: sectioning(From.columns, Joins.columns))
@@ -22,7 +22,7 @@ extension SQL.Select where From: SQL::SQL.Table {
 
     public func sections<Key: SQL.Query.Representable>(
         _ connection: borrowing SQLite.Connection,
-        by sectionKeyPath: KeyPath<From.TableColumns, some SQL.Query.Expression<Key>>
+        by sectionKeyPath: KeyPath<From.Definition, some SQL.Query.Expression<Key>>
     ) throws(ISO.`9075`.Error) -> SQLite.Sections<QueryValue.QueryOutput, Key.QueryOutput>
     where QueryValue: SQL.Query.Representable, Joins == (), Key.QueryOutput: Hashable {
         try sections(connection, by: { $0[keyPath: sectionKeyPath] })

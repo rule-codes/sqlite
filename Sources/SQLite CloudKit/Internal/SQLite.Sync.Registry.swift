@@ -25,9 +25,9 @@
             )
             where
                 repeat (each T1).PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
-                repeat (each T1).TableColumns.PrimaryColumn: SQL.Columns.Writable,
+                repeat (each T1).Definition.Primary: SQL.Columns.Writable,
                 repeat (each T2).PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
-                repeat (each T2).TableColumns.PrimaryColumn: SQL.Columns.Writable
+                repeat (each T2).Definition.Primary: SQL.Columns.Writable
             {
                 self.init(all: [], privates: [], byName: [:])
                 for table in repeat each tables {
@@ -42,7 +42,7 @@
             package func adding<T: SQL.Keyed.Table & _SendableMetatype>(_ table: T.Type) -> Self
             where
                 T.PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
-                T.TableColumns.PrimaryColumn: SQL.Columns.Writable
+                T.Definition.Primary: SQL.Columns.Writable
             {
                 var registry = self
                 registry.insert(SQLite.Sync.Entry(for: table))

@@ -1125,7 +1125,7 @@
             ) async throws
             where
                 repeat (each T).PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
-                repeat (each T).TableColumns.PrimaryColumn: SQL.Columns.Expression
+                repeat (each T).Definition.Primary: SQL.Columns.Expression
             {
                 try await database.write(transaction: .omitted) { db in
                     try #sql("PRAGMA foreign_keys = OFF").execute(db)

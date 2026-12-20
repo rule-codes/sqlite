@@ -17,7 +17,7 @@ extension SQLite.JSON.Path {
 
     public subscript<Member>(
         dynamicMember keyPath: KeyPath<
-            QueryValue._Object.TableColumns, SQL.Columns.Stored<QueryValue._Object, Member>
+            QueryValue._Object.Definition, SQL.Columns.Stored<QueryValue._Object, Member>
         >
     ) -> SQLite.JSON.Path<Context._Member, Member>
     where Context: _JSONPathContext, QueryValue: _JSONObjectRepresentation {
@@ -28,7 +28,7 @@ extension SQLite.JSON.Path {
 
     public subscript<Member>(
         dynamicMember keyPath: KeyPath<
-            QueryValue._Object.TableColumns, SQL.Columns.Stored<QueryValue._Object, Member>
+            QueryValue._Object.Definition, SQL.Columns.Stored<QueryValue._Object, Member>
         >
     ) -> SQLite.JSON.Path<Context._Member, Member.QueryOutput>
     where
@@ -43,7 +43,7 @@ extension SQLite.JSON.Path {
 
     public subscript<Member>(
         dynamicMember keyPath: KeyPath<
-            QueryValue.Wrapped._Object.TableColumns, SQL.Columns.Stored<QueryValue.Wrapped._Object, Member>
+            QueryValue.Wrapped._Object.Definition, SQL.Columns.Stored<QueryValue.Wrapped._Object, Member>
         >
     ) -> SQLite.JSON.Path<_JSONPathMember?, Member>
     where
@@ -57,7 +57,7 @@ extension SQLite.JSON.Path {
 
     public subscript<Member>(
         dynamicMember keyPath: KeyPath<
-            QueryValue.Wrapped._Object.TableColumns, SQL.Columns.Stored<QueryValue.Wrapped._Object, Member>
+            QueryValue.Wrapped._Object.Definition, SQL.Columns.Stored<QueryValue.Wrapped._Object, Member>
         >
     ) -> SQLite.JSON.Path<_JSONPathMember?, Member.QueryOutput>
     where
@@ -110,7 +110,7 @@ extension SQLite.JSON.Path {
     }
 
     public subscript<Object: SQL.Table & Codable, Member: SQL.Table & Codable>(
-        dynamicMember keyPath: KeyPath<Object.TableColumns, SQL.Columns.Group<Object, Member>>
+        dynamicMember keyPath: KeyPath<Object.Definition, SQL.Columns.Group<Object, Member>>
     ) -> SQLite.JSON.Path<Context._Member, SQLite.JSON.Representation<Member>>
     where
         Context: _JSONPathContext,
@@ -124,7 +124,7 @@ extension SQLite.JSON.Path {
     }
 
     public subscript<Object: SQL.Table & Codable, Member: SQL.Table & Codable>(
-        dynamicMember keyPath: KeyPath<Object.TableColumns, SQL.Columns.Group<Object, Member?>>
+        dynamicMember keyPath: KeyPath<Object.Definition, SQL.Columns.Group<Object, Member?>>
     ) -> SQLite.JSON.Path<Context._Member, SQLite.JSON.Representation<Member>?>
     where
         Context: _JSONPathContext,
@@ -137,7 +137,7 @@ extension SQLite.JSON.Path {
     }
 
     public subscript<Object: SQL.Table & Codable, Member: SQL.Table & Codable>(
-        dynamicMember keyPath: KeyPath<Object.TableColumns, SQL.Columns.Group<Object, Member>>
+        dynamicMember keyPath: KeyPath<Object.Definition, SQL.Columns.Group<Object, Member>>
     ) -> SQLite.JSON.Path<Context._Member, SQLite.JSONB.Representation<Member>>
     where
         Context: _JSONPathContext,
@@ -151,7 +151,7 @@ extension SQLite.JSON.Path {
     }
 
     public subscript<Object: SQL.Table & Codable, Member: SQL.Table & Codable>(
-        dynamicMember keyPath: KeyPath<Object.TableColumns, SQL.Columns.Group<Object, Member?>>
+        dynamicMember keyPath: KeyPath<Object.Definition, SQL.Columns.Group<Object, Member?>>
     ) -> SQLite.JSON.Path<Context._Member, SQLite.JSONB.Representation<Member>?>
     where
         Context: _JSONPathContext,
@@ -166,7 +166,7 @@ extension SQLite.JSON.Path {
     #if CasePaths
         public subscript<Member>(
             dynamicMember keyPath: KeyPath<
-                QueryValue._Object.TableColumns, SQL.Columns.Case<QueryValue._Object, Member>
+                QueryValue._Object.Definition, SQL.Columns.Case<QueryValue._Object, Member>
             >
         ) -> SQLite.JSON.Path<Context._Case, Member>
         where Context: _JSONPathContext, QueryValue: _JSONObjectRepresentation {
@@ -179,7 +179,7 @@ extension SQLite.JSON.Path {
 
         public subscript<Member>(
             dynamicMember keyPath: KeyPath<
-                QueryValue._Object.TableColumns, SQL.Columns.Case<QueryValue._Object, Member>
+                QueryValue._Object.Definition, SQL.Columns.Case<QueryValue._Object, Member>
             >
         ) -> SQLite.JSON.Path<Context._Case, Member.QueryOutput>
         where
@@ -196,7 +196,7 @@ extension SQLite.JSON.Path {
 
         public subscript<Member>(
             dynamicMember keyPath: KeyPath<
-                QueryValue.Wrapped._Object.TableColumns, SQL.Columns.Case<QueryValue.Wrapped._Object, Member>
+                QueryValue.Wrapped._Object.Definition, SQL.Columns.Case<QueryValue.Wrapped._Object, Member>
             >
         ) -> SQLite.JSON.Path<_JSONPathCase?, Member>
         where
@@ -212,7 +212,7 @@ extension SQLite.JSON.Path {
 
         public subscript<Member>(
             dynamicMember keyPath: KeyPath<
-                QueryValue.Wrapped._Object.TableColumns, SQL.Columns.Case<QueryValue.Wrapped._Object, Member>
+                QueryValue.Wrapped._Object.Definition, SQL.Columns.Case<QueryValue.Wrapped._Object, Member>
             >
         ) -> SQLite.JSON.Path<_JSONPathCase?, Member.QueryOutput>
         where
@@ -228,7 +228,7 @@ extension SQLite.JSON.Path {
         }
 
         public subscript<Object: SQL.Table & Codable, Member: SQL.Table & Codable>(
-            dynamicMember keyPath: KeyPath<Object.TableColumns, SQL.Columns.Variant<Object, Member>>
+            dynamicMember keyPath: KeyPath<Object.Definition, SQL.Columns.Variant<Object, Member>>
         ) -> SQLite.JSON.Path<Context._Case, SQLite.JSON.Representation<Member>>
         where
             Context: _JSONPathContext,
@@ -243,7 +243,7 @@ extension SQLite.JSON.Path {
         }
 
         public subscript<Object: SQL.Table & Codable, Member: SQL.Table & Codable>(
-            dynamicMember keyPath: KeyPath<Object.TableColumns, SQL.Columns.Variant<Object, Member>>
+            dynamicMember keyPath: KeyPath<Object.Definition, SQL.Columns.Variant<Object, Member>>
         ) -> SQLite.JSON.Path<Context._Case, SQLite.JSONB.Representation<Member>>
         where
             Context: _JSONPathContext,

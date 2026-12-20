@@ -32,7 +32,7 @@
                 record: T,
                 configure: @Sendable (CKShare) -> Void
             ) async throws(SQLite.Sync.Engine.Error) -> SQLite.Sync.Share
-            where T.TableColumns.PrimaryKey.QueryOutput: SQLite.Sync.Identifier {
+            where T.Definition.PrimaryKey.QueryOutput: SQLite.Sync.Identifier {
                 guard isRunning
                 else {
                     throw Error.sharing(
@@ -189,7 +189,7 @@
             }
 
             public func unshare<T: SQL.Keyed.Table>(record: T) async throws(SQLite.Sync.Engine.Error)
-            where T.TableColumns.PrimaryKey.QueryOutput: SQLite.Sync.Identifier {
+            where T.Definition.PrimaryKey.QueryOutput: SQLite.Sync.Identifier {
                 let share = try await metadatabase.read { [recordName = record.recordName] db in
                     try SQLite.Sync.Metadata
                         .where { $0.recordName.eq(recordName) }

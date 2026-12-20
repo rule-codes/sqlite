@@ -5,7 +5,7 @@
         import SQL
         import SQL_Macros
 
-        extension SQL.Keyed.Table where Self: Copyable, TableColumns.PrimaryColumn: SQL.Columns.Expression {
+        extension SQL.Keyed.Table where Self: Copyable, Definition.Primary: SQL.Columns.Expression {
             static func migrate(
                 db: borrowing SQLite.Connection,
                 uniqueness: SQLite.Sync.Migration.Uniqueness,

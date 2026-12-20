@@ -23,8 +23,8 @@ extension SQLite.Temporary.Trigger {
 extension SQLite.Temporary.Trigger.Operation {
     public typealias QueryValue = ()
 
-    public typealias Old = SQL.Aliased<On, SQLite.Temporary.Trigger<On>._Old>.TableColumns
-    public typealias New = SQL.Aliased<On, SQLite.Temporary.Trigger<On>._New>.TableColumns
+    public typealias Old = SQL.Aliased<On, SQLite.Temporary.Trigger<On>._Old>.Definition
+    public typealias New = SQL.Aliased<On, SQLite.Temporary.Trigger<On>._New>.Definition
 
     public static func insert(
         @SQL.Query.Builder<_StatementClause>
@@ -54,7 +54,7 @@ extension SQLite.Temporary.Trigger.Operation {
 
     @_disfavoredOverload
     public static func insert<D: _OptionalPromotable<Time.Instant?>>(
-        touch dateColumn: KeyPath<On.TableColumns, SQL.Columns.Stored<On, D>>,
+        touch dateColumn: KeyPath<On.Definition, SQL.Columns.Stored<On, D>>,
         when condition: ((_ new: New) -> any SQL.Query.Expression<Bool>)? = nil
     ) -> Self {
         insert(
@@ -66,7 +66,7 @@ extension SQLite.Temporary.Trigger.Operation {
 
     @_disfavoredOverload
     public static func insert<D: _OptionalPromotable<Time.Instant?>>(
-        touch dateColumn: KeyPath<On.TableColumns, SQL.Columns.Stored<On, D>>,
+        touch dateColumn: KeyPath<On.Definition, SQL.Columns.Stored<On, D>>,
         date dateFunction: some SQL.Query.Expression<D>,
         when condition: ((_ new: New) -> any SQL.Query.Expression<Bool>)? = nil
     ) -> Self {
@@ -89,7 +89,7 @@ extension SQLite.Temporary.Trigger.Operation {
     }
 
     public static func update<each Column: _TableColumnExpression>(
-        of columns: (On.TableColumns) -> (repeat each Column),
+        of columns: (On.Definition) -> (repeat each Column),
         @SQL.Query.Builder<_StatementClause>
         forEachRow perform: (_ old: Old, _ new: New) -> [ISO.`9075`.Fragment],
         when condition: ((_ old: Old, _ new: New) -> any SQL.Query.Expression<Bool>)? = nil
@@ -130,7 +130,7 @@ extension SQLite.Temporary.Trigger.Operation {
 
     @_disfavoredOverload
     public static func update<D: _OptionalPromotable<Time.Instant?>>(
-        touch dateColumn: KeyPath<On.TableColumns, SQL.Columns.Stored<On, D>>,
+        touch dateColumn: KeyPath<On.Definition, SQL.Columns.Stored<On, D>>,
         when condition: ((_ old: Old, _ new: New) -> any SQL.Query.Expression<Bool>)? = nil
     ) -> Self {
         update(
@@ -142,7 +142,7 @@ extension SQLite.Temporary.Trigger.Operation {
 
     @_disfavoredOverload
     public static func update<D: _OptionalPromotable<Time.Instant?>>(
-        touch dateColumn: KeyPath<On.TableColumns, SQL.Columns.Stored<On, D>>,
+        touch dateColumn: KeyPath<On.Definition, SQL.Columns.Stored<On, D>>,
         date dateFunction: some SQL.Query.Expression<D>,
         when condition: ((_ old: Old, _ new: New) -> any SQL.Query.Expression<Bool>)? = nil
     ) -> Self {
@@ -154,7 +154,7 @@ extension SQLite.Temporary.Trigger.Operation {
 
     @_disfavoredOverload
     public static func update<each Column: _TableColumnExpression>(
-        of columns: (On.TableColumns) -> (repeat each Column),
+        of columns: (On.Definition) -> (repeat each Column),
         touch updates: (inout SQL.Updates<On>) -> Void,
         when condition: ((_ old: Old, _ new: New) -> any SQL.Query.Expression<Bool>)? = nil
     ) -> Self {
@@ -171,8 +171,8 @@ extension SQLite.Temporary.Trigger.Operation {
 
     @_disfavoredOverload
     public static func update<each Column: _TableColumnExpression, D: _OptionalPromotable<Time.Instant?>>(
-        of columns: (On.TableColumns) -> (repeat each Column),
-        touch dateColumn: KeyPath<On.TableColumns, SQL.Columns.Stored<On, D>>,
+        of columns: (On.Definition) -> (repeat each Column),
+        touch dateColumn: KeyPath<On.Definition, SQL.Columns.Stored<On, D>>,
         when condition: ((_ old: Old, _ new: New) -> any SQL.Query.Expression<Bool>)? = nil
     ) -> Self {
         update(
@@ -185,8 +185,8 @@ extension SQLite.Temporary.Trigger.Operation {
 
     @_disfavoredOverload
     public static func update<each Column: _TableColumnExpression, D: _OptionalPromotable<Time.Instant?>>(
-        of columns: (On.TableColumns) -> (repeat each Column),
-        touch dateColumn: KeyPath<On.TableColumns, SQL.Columns.Stored<On, D>>,
+        of columns: (On.Definition) -> (repeat each Column),
+        touch dateColumn: KeyPath<On.Definition, SQL.Columns.Stored<On, D>>,
         date dateFunction: some SQL.Query.Expression<D>,
         when condition: ((_ old: Old, _ new: New) -> any SQL.Query.Expression<Bool>)? = nil
     ) -> Self {

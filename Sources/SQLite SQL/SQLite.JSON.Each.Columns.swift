@@ -4,7 +4,7 @@ public import SQL
 extension SQLite.JSON.Each {
     @frozen public struct Columns: SQL.Definition, Sendable {}
 
-    public typealias TableColumns = Columns
+    public typealias Definition = Columns
 }
 
 extension SQLite.JSON.Each.Columns {

@@ -36,7 +36,7 @@ extension SQLite.Temporary.View {
             query.append("\(quote: schemaName).")
         }
         query.append(View.tableFragment)
-        let columnNames: [ISO.`9075`.Fragment] = View.TableColumns.all
+        let columnNames: [ISO.`9075`.Fragment] = View.Definition.all
             .map { "\(quote: $0.name)" }
         query.append("\(.newline)(\(columnNames.joined(separator: ", ")))")
         query.append("\(.newline)AS")

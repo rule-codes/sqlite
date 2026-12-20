@@ -5,7 +5,7 @@ public import SQLite_SQL
 extension SQL.Query.Select where QueryValue == (), Joins == () {
     public func sections<Key: SQL.Query.Representable>(
         _ connection: borrowing SQLite.Connection,
-        @SQLite.Sectioning<Key>.Builder by sectioning: (From.TableColumns) -> SQLite.Sectioning<Key>
+        @SQLite.Sectioning<Key>.Builder by sectioning: (From.Definition) -> SQLite.Sectioning<Key>
     ) throws(ISO.`9075`.Error) -> SQLite.Sections<From.QueryOutput, Key.QueryOutput>
     where Key.QueryOutput: Hashable {
         let sectioned: SQL.Select<(From, Key), From, ()> = sectionedColumns(of: From.self, sectioning(From.columns)) + select()
@@ -14,7 +14,7 @@ extension SQL.Query.Select where QueryValue == (), Joins == () {
 
     public func sections<Key: SQL.Query.Representable>(
         _ connection: borrowing SQLite.Connection,
-        by sectionKeyPath: KeyPath<From.TableColumns, some SQL.Query.Expression<Key>>
+        by sectionKeyPath: KeyPath<From.Definition, some SQL.Query.Expression<Key>>
     ) throws(ISO.`9075`.Error) -> SQLite.Sections<From.QueryOutput, Key.QueryOutput>
     where Key.QueryOutput: Hashable {
         try sections(connection, by: { $0[keyPath: sectionKeyPath] })

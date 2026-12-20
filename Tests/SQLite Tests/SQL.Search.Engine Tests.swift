@@ -17,7 +17,7 @@ import Testing
 
     @Test func `a group is an FTS5 column filter of quoted words`() throws {
         let group = SQL.Search.Query.Group(words: ["a\"b", "c"])
-        #expect(SQLite.Search.expression(.init(\Searched.TableColumns.body), group) == #"{body} : ("a""b" OR "c")"#)
+        #expect(SQLite.Search.expression(.init(\Searched.Definition.body), group) == #"{body} : ("a""b" OR "c")"#)
     }
 }
 

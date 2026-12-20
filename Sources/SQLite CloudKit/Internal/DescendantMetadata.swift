@@ -171,7 +171,7 @@
 
         extension SQLite.Sync.Metadata {
             fileprivate static func insert<T: SQL.Keyed.Table, Name>(
-                new: SQL::SQL.Aliased<T, Name>.TableColumns,
+                new: SQL::SQL.Aliased<T, Name>.Definition,
                 parentForeignKey: ForeignKey?,
                 defaultZone: CKRecordZone,
                 privates: Set<String>
@@ -221,7 +221,7 @@
             }
 
             fileprivate static func update<T: SQL.Keyed.Table, Name>(
-                new: SQL::SQL.Aliased<T, Name>.TableColumns,
+                new: SQL::SQL.Aliased<T, Name>.Definition,
                 parentForeignKey: ForeignKey?,
                 defaultZone: CKRecordZone,
                 privates: Set<String>
@@ -380,7 +380,7 @@
         }
 
         private func parentFields<Base, Name>(
-            alias: SQL::SQL.Aliased<Base, Name>.TableColumns,
+            alias: SQL::SQL.Aliased<Base, Name>.Definition,
             parentForeignKey: ForeignKey?,
             defaultZone: CKRecordZone,
             privates: Set<String>
@@ -443,7 +443,7 @@
         }
 
         private func checkWritePermissions<Base, Name>(
-            alias: SQL::SQL.Aliased<Base, Name>.TableColumns,
+            alias: SQL::SQL.Aliased<Base, Name>.Definition,
             parentForeignKey: ForeignKey?,
             defaultZone: CKRecordZone,
             privates: Set<String>
@@ -552,7 +552,7 @@
         }
 
         extension AncestorMetadata.Selection {
-            init(_ metadata: SQLite.Sync.Metadata.TableColumns) {
+            init(_ metadata: SQLite.Sync.Metadata.Definition) {
                 self.init(
                     recordName: metadata.recordName,
                     parentRecordName: metadata.parentRecordName,

@@ -9,7 +9,7 @@
             >: SQLite.Sync.Table
             where
                 Base.PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
-                Base.TableColumns.PrimaryColumn: SQL.Columns.Writable
+                Base.Definition.Primary: SQL.Columns.Writable
             {
                 package init(for table: Base.Type = Base.self) {}
             }

@@ -63,9 +63,9 @@
                 ) async throws(Error)
                 where
                     repeat (each T1).PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
-                    repeat (each T1).TableColumns.PrimaryColumn: SQL.Columns.Writable,
+                    repeat (each T1).Definition.Primary: SQL.Columns.Writable,
                     repeat (each T2).PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
-                    repeat (each T2).TableColumns.PrimaryColumn: SQL.Columns.Writable
+                    repeat (each T2).Definition.Primary: SQL.Columns.Writable
                 {
                     let containerIdentifier =
                         containerIdentifier
@@ -699,7 +699,7 @@
                     query = try updateQuery(
                         for: table,
                         record: record,
-                        columnNames: T.TableColumns.writable.map(\.name),
+                        columnNames: T.Definition.writable.map(\.name),
                         changedColumnNames: changed
                     )
                 } catch {
@@ -2154,7 +2154,7 @@
                     serverRecord.userModificationTime = metadata.userModificationTime
 
                     func open<T>(_ table: some SQLite.Sync.Table<T>, _ db: borrowing SQLite.Connection) throws(Error) {
-                        var columnNames: [String] = T.TableColumns.writable.map(\.name)
+                        var columnNames: [String] = T.Definition.writable.map(\.name)
                         if !force,
                             let allFields = metadata._lastKnownServerRecordAllFields,
                             let row = try Error.lift({
@@ -2579,7 +2579,7 @@
             columnNames: some Swift.Collection<String>,
             files: some SQLite.Sync.Files
         ) -> ISO.`9075`.Fragment {
-            let setColumnNames = T.TableColumns.writable.map(\.name)
+            let setColumnNames = T.Definition.writable.map(\.name)
                 .filter { record.hasSet(key: $0) }
             guard !setColumnNames.isEmpty
             else {

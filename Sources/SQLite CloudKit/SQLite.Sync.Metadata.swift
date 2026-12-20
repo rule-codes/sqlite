@@ -102,7 +102,7 @@
             }
         }
 
-        extension SQLite.Sync.Metadata.TableColumns {
+        extension SQLite.Sync.Metadata.Definition {
             // swift-linter:disable:next compound identifier
             // REASON: the name is a column of the stored sync metadata, which existing databases hold.
             public var recordPrimaryKey: SQL.Columns.Stored<SQLite.Sync.Metadata, String> {
@@ -236,7 +236,7 @@
                     Join the 'SQLite.Sync.Metadata' table using 'SQLite.Sync.Metadata.id' and 'Table.syncMetadataID', instead.
                     """
             )
-            public func hasMetadata(in metadata: SQLite.Sync.Metadata.TableColumns) -> some SQL.Query.Expression<Bool> {
+            public func hasMetadata(in metadata: SQLite.Sync.Metadata.Definition) -> some SQL.Query.Expression<Bool> {
                 metadata.recordType.eq(QueryValue.tableName)
                     && #sql("\(primaryKey)").eq(metadata.recordPrimaryKey)
             }
