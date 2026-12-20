@@ -300,17 +300,14 @@ extension SQLite.Connection.Core {
         guard let observers else { return try stepping(rendering, first: first, body) }
         let before = unsafe sqlite3_total_changes64(pointer)
         var returned: UInt = 0
-        try observers.measure(
-            rendering.sql,
-            rows: { () -> Cardinal in
-                if returned > 0 { return Cardinal(returned) }
-                return unsafe sqlite3_total_changes64(pointer) == before ? 0 : Cardinal(UInt(clamping: changes))
-            }
-        ) { () throws(ISO.`9075`.Error) in
+        try observers.measure(rendering.sql) { () throws(ISO.`9075`.Error) in
             try stepping(rendering, first: first) { row throws(ISO.`9075`.Error) in
                 returned += 1
                 try body(row)
             }
+        } rows: { () -> Cardinal in
+            if returned > 0 { return Cardinal(returned) }
+            return unsafe sqlite3_total_changes64(pointer) == before ? 0 : Cardinal(UInt(clamping: changes))
         }
     }
 
