@@ -49,7 +49,7 @@
                 )
 
                 let revivedRecord = CKRecord(
-                    recordType: Checklist.tableName,
+                    recordType: Checklist.primary.name,
                     recordID: recordID
                 )
                 revivedRecord.set("Revived", forKey: "title", at: 30_000_000_000)

@@ -132,7 +132,7 @@
 
             @Test func `stores a received asset as bytes`() async throws {
                 let remindersListRecord = CKRecord(
-                    recordType: Checklist.tableName,
+                    recordType: Checklist.primary.name,
                     recordID: Checklist.recordID(for: 1)
                 )
                 remindersListRecord.set("1", forKey: "id", at: now)
@@ -141,7 +141,7 @@
                 let fileURL = URL(fileURLWithPath: ProcessInfo.processInfo.globallyUniqueString)
                 try memory.save(Data("image".utf8), to: fileURL)
                 let remindersListAssetRecord = CKRecord(
-                    recordType: Cover.tableName,
+                    recordType: Cover.primary.name,
                     recordID: Cover.recordID(for: 1)
                 )
                 remindersListAssetRecord.set("1", forKey: "id", at: now)
@@ -212,7 +212,7 @@
             @Test func `keeps the freshest of two received assets`() async throws {
                 do {
                     let remindersListRecord = CKRecord(
-                        recordType: Checklist.tableName,
+                        recordType: Checklist.primary.name,
                         recordID: Checklist.recordID(for: 1)
                     )
                     remindersListRecord.set("1", forKey: "id", at: now)
@@ -221,7 +221,7 @@
                     let fileURL = URL(fileURLWithPath: ProcessInfo.processInfo.globallyUniqueString)
                     try memory.save(Data("image".utf8), to: fileURL)
                     let remindersListAssetRecord = CKRecord(
-                        recordType: Cover.tableName,
+                        recordType: Cover.primary.name,
                         recordID: Cover.recordID(for: 1)
                     )
                     remindersListAssetRecord.set("1", forKey: "id", at: now)
@@ -275,14 +275,14 @@
 
             @Test func `synchronizes an asset received before its parent record`() async throws {
                 let remindersListRecord = CKRecord(
-                    recordType: Checklist.tableName,
+                    recordType: Checklist.primary.name,
                     recordID: Checklist.recordID(for: 1)
                 )
                 remindersListRecord.set("1", forKey: "id", at: now)
                 remindersListRecord.set("Personal", forKey: "title", at: now)
 
                 let remindersListAssetRecord = CKRecord(
-                    recordType: Cover.tableName,
+                    recordType: Cover.primary.name,
                     recordID: Cover.recordID(for: 1)
                 )
                 remindersListAssetRecord.set("1", forKey: "id", at: now)

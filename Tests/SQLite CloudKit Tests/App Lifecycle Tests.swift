@@ -75,7 +75,7 @@
                 try await syncEngine.modifyRecordZones(scope: .shared, saving: [externalZone]).notify()
 
                 let remindersListRecord = CKRecord(
-                    recordType: Checklist.tableName,
+                    recordType: Checklist.primary.name,
                     recordID: Checklist.recordID(for: 1, zoneID: externalZone.zoneID)
                 )
                 remindersListRecord.set(1, forKey: "id", at: now)

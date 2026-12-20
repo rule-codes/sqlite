@@ -216,7 +216,7 @@
                     await syncEngine.handleEvent(
                         .sentRecordZoneChanges(
                             savedRecords: [],
-                            failedRecordSaves: [(record: CKRecord(recordType: Checklist.tableName, recordID: id), error: CKError(.serverRejectedRequest))],
+                            failedRecordSaves: [(record: CKRecord(recordType: Checklist.primary.name, recordID: id), error: CKError(.serverRejectedRequest))],
                             deletedRecordIDs: [],
                             failedRecordDeletes: [:]
                         ),
@@ -342,7 +342,7 @@
                     let externalZone = CKRecordZone(zoneID: externalZoneID)
 
                     let remindersListRecord = CKRecord(
-                        recordType: Checklist.tableName,
+                        recordType: Checklist.primary.name,
                         recordID: Checklist.recordID(for: 1, zoneID: externalZoneID)
                     )
                     remindersListRecord.set(1, forKey: "id", at: now)
@@ -497,7 +497,7 @@
                     try await syncEngine.modifyRecordZones(scope: .shared, saving: [externalZone]).notify()
 
                     let remindersListRecord = CKRecord(
-                        recordType: Checklist.tableName,
+                        recordType: Checklist.primary.name,
                         recordID: Checklist.recordID(for: 1, zoneID: externalZoneID)
                     )
                     remindersListRecord.set(1, forKey: "id", at: now)

@@ -117,7 +117,7 @@
                 try await syncEngine.process(zoneChangesIn: .private)
 
                 let serverRecord = CKRecord(
-                    recordType: Sliced.tableName,
+                    recordType: Sliced.primary.name,
                     recordID: Sliced.recordID(for: 1)
                 )
                 serverRecord["id"] = 1

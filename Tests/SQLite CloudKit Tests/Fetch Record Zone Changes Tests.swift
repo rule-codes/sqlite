@@ -221,7 +221,7 @@
 
             @Test func `editing a record received from CloudKit`() async throws {
                 let remindersListRecord = CKRecord(
-                    recordType: Checklist.tableName,
+                    recordType: Checklist.primary.name,
                     recordID: Checklist.recordID(for: 1)
                 )
                 remindersListRecord.set("1", forKey: "id", at: now)
@@ -286,14 +286,14 @@
 
             @Test func `receiving new records from CloudKit with the child before the parent`() async throws {
                 let remindersListRecord = CKRecord(
-                    recordType: Checklist.tableName,
+                    recordType: Checklist.primary.name,
                     recordID: Checklist.recordID(for: 1)
                 )
                 remindersListRecord.set("1", forKey: "id", at: now)
                 remindersListRecord.set("Personal", forKey: "title", at: now)
 
                 let reminderRecord = CKRecord(
-                    recordType: Reminder.tableName,
+                    recordType: Reminder.primary.name,
                     recordID: Reminder.recordID(for: 1)
                 )
                 reminderRecord.set("1", forKey: "id", at: now)
@@ -414,7 +414,7 @@
             }
 
             @Test(.timeLimit(.minutes(1))) func `records fetched in a cancelled task are stored`() async throws {
-                let tagRecord = CKRecord(recordType: Tag.tableName, recordID: Tag.recordID(for: "weekend"))
+                let tagRecord = CKRecord(recordType: Tag.primary.name, recordID: Tag.recordID(for: "weekend"))
                 tagRecord.set("weekend", forKey: "title", at: 0)
                 let syncEngine = self.syncEngine
                 await Task {
@@ -432,7 +432,7 @@
             }
 
             @Test(.timeLimit(.minutes(1))) func `records whose write failed once are applied at the next fetch event`() async throws {
-                let tagRecord = CKRecord(recordType: Tag.tableName, recordID: Tag.recordID(for: "weekend"))
+                let tagRecord = CKRecord(recordType: Tag.primary.name, recordID: Tag.recordID(for: "weekend"))
                 tagRecord.set("weekend", forKey: "title", at: 0)
                 _ = try await syncEngine.modifyRecords(scope: .private, saving: [tagRecord])
                 try await userDatabase.userWrite { db in
@@ -483,7 +483,7 @@
                 await syncEngine.handleEvent(
                     .fetchedRecordZoneChanges(
                         modifications: [],
-                        deletions: [(Tag.recordID(for: "weekend"), Tag.tableName)]
+                        deletions: [(Tag.recordID(for: "weekend"), Tag.primary.name)]
                     ),
                     syncEngine: syncEngine.private
                 )
@@ -504,7 +504,7 @@
             }
 
             @Test func `receiving a record with a single-field primary key`() async throws {
-                let tagRecord = CKRecord(recordType: Tag.tableName, recordID: Tag.recordID(for: "weekend"))
+                let tagRecord = CKRecord(recordType: Tag.primary.name, recordID: Tag.recordID(for: "weekend"))
                 tagRecord.set("weekend", forKey: "title", at: 0)
                 try await syncEngine.modifyRecords(scope: .private, saving: [tagRecord]).notify()
 
@@ -607,7 +607,7 @@
                 try await syncEngine.process(zoneChangesIn: .private)
 
                 let tagRecord = CKRecord(
-                    recordType: Tag.tableName,
+                    recordType: Tag.primary.name,
                     recordID: Tag.recordID(for: "tag")
                 )
                 tagRecord.set("tag", forKey: "title", at: 0)
@@ -686,7 +686,7 @@
 
             @Test func `creating a tag remotely, then the same tag locally`() async throws {
                 let tagRecord = CKRecord(
-                    recordType: Tag.tableName,
+                    recordType: Tag.primary.name,
                     recordID: Tag.recordID(for: "tag")
                 )
                 tagRecord.set("tag", forKey: "title", at: 0)

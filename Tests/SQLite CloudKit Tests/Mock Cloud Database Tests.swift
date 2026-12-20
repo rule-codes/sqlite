@@ -695,7 +695,7 @@
 
             @Test func `modifying records beyond the limit fails with limit exceeded`() async throws {
                 let remindersListRecord = CKRecord(
-                    recordType: Checklist.tableName,
+                    recordType: Checklist.primary.name,
                     recordID: Checklist.recordID(for: 1)
                 )
                 remindersListRecord.set(1, forKey: "id", at: now)
@@ -703,7 +703,7 @@
 
                 let reminderRecords = (1...400).map { index in
                     let reminderRecord = CKRecord(
-                        recordType: Reminder.tableName,
+                        recordType: Reminder.primary.name,
                         recordID: Reminder.recordID(for: index)
                     )
                     reminderRecord.set(index, forKey: "id", at: now)
@@ -726,7 +726,7 @@
 
             @Test func `fetching records beyond the limit fails with limit exceeded`() async throws {
                 let remindersListRecord = CKRecord(
-                    recordType: Checklist.tableName,
+                    recordType: Checklist.primary.name,
                     recordID: Checklist.recordID(for: 1)
                 )
                 remindersListRecord.set(1, forKey: "id", at: now)
@@ -734,7 +734,7 @@
 
                 let reminderRecords = (1...400).map { index in
                     let reminderRecord = CKRecord(
-                        recordType: Reminder.tableName,
+                        recordType: Reminder.primary.name,
                         recordID: Reminder.recordID(for: index)
                     )
                     reminderRecord.set(index, forKey: "id", at: now)

@@ -103,7 +103,7 @@
 
             @Test func `the old schema updates a record from the new schema`() async throws {
                 let remindersListRecord = CKRecord(
-                    recordType: Checklist.tableName,
+                    recordType: Checklist.primary.name,
                     recordID: Checklist.recordID(for: 1)
                 )
                 remindersListRecord.set(1, forKey: "id", at: now)
@@ -270,7 +270,7 @@
 
                 try await withTime(advancedBy: 1) {
                     let remindersListRecord = CKRecord(
-                        recordType: Checklist.tableName,
+                        recordType: Checklist.primary.name,
                         recordID: Checklist.recordID(for: 1)
                     )
                     remindersListRecord.set(1, forKey: "id", at: now)
@@ -333,7 +333,7 @@
 
                 try await withTime(advancedBy: 1) {
                     let remindersListRecord = CKRecord(
-                        recordType: Checklist.tableName,
+                        recordType: Checklist.primary.name,
                         recordID: Checklist.recordID(for: 1)
                     )
                     remindersListRecord.set(1, forKey: "id", at: now)
@@ -479,7 +479,7 @@
                 defer { _ = newSyncEngine }
 
                 let remindersListRecord = CKRecord(
-                    recordType: Checklist.tableName,
+                    recordType: Checklist.primary.name,
                     recordID: Checklist.recordID(for: 1)
                 )
                 remindersListRecord.set(1, forKey: "id", at: now)

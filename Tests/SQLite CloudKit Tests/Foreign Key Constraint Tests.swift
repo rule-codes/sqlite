@@ -17,14 +17,14 @@
         final class `Foreign key constraints`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             @Test func `synchronizes a child record received before its parent`() async throws {
                 let remindersListRecord = CKRecord(
-                    recordType: Checklist.tableName,
+                    recordType: Checklist.primary.name,
                     recordID: Checklist.recordID(for: 1)
                 )
                 remindersListRecord.set(1, forKey: "id", at: now)
                 remindersListRecord.set("Personal", forKey: "title", at: now)
 
                 let reminderRecord = CKRecord(
-                    recordType: Reminder.tableName,
+                    recordType: Reminder.primary.name,
                     recordID: Reminder.recordID(for: 1)
                 )
                 reminderRecord.set(1, forKey: "id", at: now)
@@ -117,13 +117,13 @@
             }
 
             @Test func `remote creates records A, B and C, local receives A and C, remote deletes B and C`() async throws {
-                let modelARecord = CKRecord(recordType: Alpha.tableName, recordID: Alpha.recordID(for: 1))
+                let modelARecord = CKRecord(recordType: Alpha.primary.name, recordID: Alpha.recordID(for: 1))
                 modelARecord.set(1, forKey: "id", at: now)
-                let modelBRecord = CKRecord(recordType: Beta.tableName, recordID: Beta.recordID(for: 1))
+                let modelBRecord = CKRecord(recordType: Beta.primary.name, recordID: Beta.recordID(for: 1))
                 modelBRecord.set(1, forKey: "id", at: now)
                 modelBRecord.set(1, forKey: "modelAID", at: now)
                 modelBRecord.parent = CKRecord.Reference(record: modelARecord, action: .none)
-                let modelCRecord = CKRecord(recordType: Gamma.tableName, recordID: Gamma.recordID(for: 1))
+                let modelCRecord = CKRecord(recordType: Gamma.primary.name, recordID: Gamma.recordID(for: 1))
                 modelCRecord.set(1, forKey: "id", at: now)
                 modelCRecord.set(1, forKey: "modelBID", at: now)
                 modelCRecord.parent = CKRecord.Reference(record: modelBRecord, action: .none)
@@ -241,14 +241,14 @@
 
             @Test func `receives a child record before its parent, then the child and parent together`() async throws {
                 let remindersListRecord = CKRecord(
-                    recordType: Checklist.tableName,
+                    recordType: Checklist.primary.name,
                     recordID: Checklist.recordID(for: 1)
                 )
                 remindersListRecord.set(1, forKey: "id", at: now)
                 remindersListRecord.set("Personal", forKey: "title", at: now)
 
                 let reminderRecord = CKRecord(
-                    recordType: Reminder.tableName,
+                    recordType: Reminder.primary.name,
                     recordID: Reminder.recordID(for: 1)
                 )
                 reminderRecord.set(1, forKey: "id", at: now)
@@ -341,14 +341,14 @@
 
             @Test func `receives a child, relaunches, then receives the parent`() async throws {
                 let remindersListRecord = CKRecord(
-                    recordType: Checklist.tableName,
+                    recordType: Checklist.primary.name,
                     recordID: Checklist.recordID(for: 1)
                 )
                 remindersListRecord.set(1, forKey: "id", at: now)
                 remindersListRecord.set("Personal", forKey: "title", at: now)
 
                 let reminderRecord = CKRecord(
-                    recordType: Reminder.tableName,
+                    recordType: Reminder.primary.name,
                     recordID: Reminder.recordID(for: 1)
                 )
                 reminderRecord.set(1, forKey: "id", at: now)
@@ -490,21 +490,21 @@
 
             @Test func `changes the parent relationship to an unknown record`() async throws {
                 let personalListRecord = CKRecord(
-                    recordType: Checklist.tableName,
+                    recordType: Checklist.primary.name,
                     recordID: Checklist.recordID(for: 1)
                 )
                 personalListRecord.set(1, forKey: "id", at: now)
                 personalListRecord.set("Personal", forKey: "title", at: now)
 
                 let businessListRecord = CKRecord(
-                    recordType: Checklist.tableName,
+                    recordType: Checklist.primary.name,
                     recordID: Checklist.recordID(for: 2)
                 )
                 businessListRecord.set(2, forKey: "id", at: now)
                 businessListRecord.set("Business", forKey: "title", at: now)
 
                 let reminderRecord = CKRecord(
-                    recordType: Reminder.tableName,
+                    recordType: Reminder.primary.name,
                     recordID: Reminder.recordID(for: 1)
                 )
                 reminderRecord.set(1, forKey: "id", at: now)
@@ -892,7 +892,7 @@
 
             @Test func `batches associations`() async throws {
                 let remindersListRecord = CKRecord(
-                    recordType: Checklist.tableName,
+                    recordType: Checklist.primary.name,
                     recordID: Checklist.recordID(for: 1)
                 )
                 remindersListRecord.set(1, forKey: "id", at: now)
@@ -904,7 +904,7 @@
 
                 let reminderRecords = (1...500).map { index in
                     let reminderRecord = CKRecord(
-                        recordType: Reminder.tableName,
+                        recordType: Reminder.primary.name,
                         recordID: Reminder.recordID(for: index)
                     )
                     reminderRecord.set(index, forKey: "id", at: now)

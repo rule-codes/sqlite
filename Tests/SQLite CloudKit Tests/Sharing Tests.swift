@@ -179,7 +179,7 @@
                 try await syncEngine.modifyRecordZones(scope: .shared, saving: [externalZone]).notify()
 
                 let remindersListRecord = CKRecord(
-                    recordType: Checklist.tableName,
+                    recordType: Checklist.primary.name,
                     recordID: Checklist.recordID(for: 1, zoneID: externalZone.zoneID)
                 )
                 remindersListRecord.set(1, forKey: "id", at: now)
@@ -288,7 +288,7 @@
                 let externalZone = CKRecordZone(zoneID: externalZoneID)
 
                 let remindersListRecord = CKRecord(
-                    recordType: Checklist.tableName,
+                    recordType: Checklist.primary.name,
                     recordID: Checklist.recordID(for: 1, zoneID: externalZoneID)
                 )
                 remindersListRecord.set(1, forKey: "id", at: now)
@@ -375,7 +375,7 @@
                 try await syncEngine.modifyRecordZones(scope: .shared, saving: [externalZone]).notify()
 
                 let remindersListRecord = CKRecord(
-                    recordType: Checklist.tableName,
+                    recordType: Checklist.primary.name,
                     recordID: Checklist.recordID(for: 1, zoneID: externalZone.zoneID)
                 )
                 remindersListRecord.set(1, forKey: "id", at: now)
@@ -489,7 +489,7 @@
                 let externalZone = CKRecordZone(zoneID: externalZoneID)
 
                 let modelARecord = CKRecord(
-                    recordType: Alpha.tableName,
+                    recordType: Alpha.primary.name,
                     recordID: Alpha.recordID(for: 1, zoneID: externalZoneID)
                 )
                 modelARecord.set(1, forKey: "id", at: now)
@@ -695,13 +695,13 @@
                 try await syncEngine.modifyRecordZones(scope: .shared, saving: [externalZone]).notify()
 
                 let remindersListRecord = CKRecord(
-                    recordType: Checklist.tableName,
+                    recordType: Checklist.primary.name,
                     recordID: Checklist.recordID(for: 1, zoneID: externalZone.zoneID)
                 )
                 remindersListRecord.set(1, forKey: "id", at: now)
                 remindersListRecord.set("Personal", forKey: "title", at: now)
                 let reminderRecord = CKRecord(
-                    recordType: Reminder.tableName,
+                    recordType: Reminder.primary.name,
                     recordID: Reminder.recordID(for: 1, zoneID: externalZone.zoneID)
                 )
                 reminderRecord.set(1, forKey: "id", at: now)
@@ -1092,7 +1092,7 @@
                 try await syncEngine.modifyRecordZones(scope: .shared, saving: [externalZone]).notify()
 
                 let remindersListRecord = CKRecord(
-                    recordType: Checklist.tableName,
+                    recordType: Checklist.primary.name,
                     recordID: Checklist.recordID(for: 1, zoneID: externalZone.zoneID)
                 )
                 remindersListRecord.set(1, forKey: "id", at: now)
@@ -1180,7 +1180,7 @@
                 try await syncEngine.modifyRecordZones(scope: .shared, saving: [externalZone]).notify()
 
                 let remindersListRecord = CKRecord(
-                    recordType: Checklist.tableName,
+                    recordType: Checklist.primary.name,
                     recordID: Checklist.recordID(for: 1, zoneID: externalZone.zoneID)
                 )
                 remindersListRecord.set(1, forKey: "id", at: now)
@@ -1431,7 +1431,7 @@
                 try await syncEngine.modifyRecordZones(scope: .shared, saving: [externalZone]).notify()
 
                 let remindersListRecord = CKRecord(
-                    recordType: Checklist.tableName,
+                    recordType: Checklist.primary.name,
                     recordID: Checklist.recordID(for: 1, zoneID: externalZone.zoneID)
                 )
                 remindersListRecord.set(1, forKey: "id", at: now)
@@ -1612,7 +1612,7 @@
                 try await syncEngine.modifyRecordZones(scope: .shared, saving: [externalZone]).notify()
 
                 let modelARecord = CKRecord(
-                    recordType: Alpha.tableName,
+                    recordType: Alpha.primary.name,
                     recordID: Alpha.recordID(for: 1, zoneID: externalZone.zoneID)
                 )
                 modelARecord.set(1, forKey: "id", at: now)
@@ -1733,7 +1733,7 @@
                 try await syncEngine.modifyRecordZones(scope: .shared, saving: [externalZone]).notify()
 
                 let remindersListRecord = CKRecord(
-                    recordType: Checklist.tableName,
+                    recordType: Checklist.primary.name,
                     recordID: Checklist.recordID(for: 1, zoneID: externalZone.zoneID)
                 )
                 remindersListRecord.set(1, forKey: "id", at: now)
@@ -1827,7 +1827,7 @@
                 try await syncEngine.modifyRecordZones(scope: .shared, saving: [externalZone]).notify()
 
                 let modelARecord = CKRecord(
-                    recordType: Alpha.tableName,
+                    recordType: Alpha.primary.name,
                     recordID: Alpha.recordID(for: 2, zoneID: externalZone.zoneID)
                 )
                 modelARecord.set(2, forKey: "id", at: now)
@@ -2113,7 +2113,7 @@
                 try await syncEngine.modifyRecordZones(scope: .shared, saving: [externalZone]).notify()
 
                 let modelARecord = CKRecord(
-                    recordType: Alpha.tableName,
+                    recordType: Alpha.primary.name,
                     recordID: Alpha.recordID(for: 2, zoneID: externalZone.zoneID)
                 )
                 modelARecord.set(2, forKey: "id", at: now)
@@ -2140,7 +2140,7 @@
                     )
 
                 let movedModelBRecord = CKRecord(
-                    recordType: Beta.tableName,
+                    recordType: Beta.primary.name,
                     recordID: Beta.recordID(for: 1, zoneID: externalZone.zoneID)
                 )
                 movedModelBRecord.set(1, forKey: "id", at: now)
@@ -2151,7 +2151,7 @@
                     action: .none
                 )
                 let movedModelCRecord = CKRecord(
-                    recordType: Gamma.tableName,
+                    recordType: Gamma.primary.name,
                     recordID: Gamma.recordID(for: 1, zoneID: externalZone.zoneID)
                 )
                 movedModelCRecord.set(1, forKey: "id", at: now)
@@ -2422,7 +2422,7 @@
                 try await syncEngine.modifyRecordZones(scope: .shared, saving: [externalZone]).notify()
 
                 let modelARecord = CKRecord(
-                    recordType: Alpha.tableName,
+                    recordType: Alpha.primary.name,
                     recordID: Alpha.recordID(for: 2, zoneID: externalZone.zoneID)
                 )
                 modelARecord.set(2, forKey: "id", at: now)
@@ -2449,7 +2449,7 @@
                     )
 
                 let movedModelBRecord = CKRecord(
-                    recordType: Beta.tableName,
+                    recordType: Beta.primary.name,
                     recordID: Beta.recordID(for: 1, zoneID: externalZone.zoneID)
                 )
                 movedModelBRecord.set(1, forKey: "id", at: now)
@@ -2460,7 +2460,7 @@
                     action: .none
                 )
                 let movedModelCRecord = CKRecord(
-                    recordType: Gamma.tableName,
+                    recordType: Gamma.primary.name,
                     recordID: Gamma.recordID(for: 1, zoneID: externalZone.zoneID)
                 )
                 movedModelCRecord.set(1, forKey: "id", at: now)
@@ -2727,7 +2727,7 @@
                 try await syncEngine.modifyRecordZones(scope: .shared, saving: [externalZone]).notify()
 
                 let modelARecord = CKRecord(
-                    recordType: Alpha.tableName,
+                    recordType: Alpha.primary.name,
                     recordID: Alpha.recordID(for: 2, zoneID: externalZone.zoneID)
                 )
                 modelARecord.set(2, forKey: "id", at: now)
@@ -2740,7 +2740,7 @@
                     )
                 )
                 let modelBRecord = CKRecord(
-                    recordType: Beta.tableName,
+                    recordType: Beta.primary.name,
                     recordID: Beta.recordID(for: 1, zoneID: externalZone.zoneID)
                 )
                 modelBRecord.set(1, forKey: "id", at: now)
@@ -2975,7 +2975,7 @@
                 try await syncEngine.modifyRecordZones(scope: .shared, saving: [externalZone]).notify()
 
                 let modelARecord = CKRecord(
-                    recordType: Alpha.tableName,
+                    recordType: Alpha.primary.name,
                     recordID: Alpha.recordID(for: 2, zoneID: externalZone.zoneID)
                 )
                 modelARecord.set(2, forKey: "id", at: now)

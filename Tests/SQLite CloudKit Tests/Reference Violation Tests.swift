@@ -94,7 +94,7 @@
                 }
                 let modifications = try await withTime(advancedBy: 2) {
                     let reminderRecord = CKRecord(
-                        recordType: Reminder.tableName,
+                        recordType: Reminder.primary.name,
                         recordID: Reminder.recordID(for: 1)
                     )
                     reminderRecord.set(1, forKey: "id", at: now)
@@ -171,7 +171,7 @@
                 }
                 let modifications = try await withTime(advancedBy: 2) {
                     let reminderRecord = CKRecord(
-                        recordType: Reminder.tableName,
+                        recordType: Reminder.primary.name,
                         recordID: Reminder.recordID(for: 1)
                     )
                     reminderRecord.set(1, forKey: "id", at: now)

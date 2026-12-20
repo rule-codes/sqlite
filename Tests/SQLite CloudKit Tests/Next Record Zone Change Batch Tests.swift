@@ -43,7 +43,7 @@
                     try SQLite.Sync.Metadata.insert {
                         SQLite.Sync.Metadata(
                             recordPrimaryKey: "1",
-                            recordType: UnrecognizedTable.tableName,
+                            recordType: UnrecognizedTable.primary.name,
                             zoneName: "zone-name",
                             ownerName: "owner-name",
                             userModificationTime: 0
@@ -74,7 +74,7 @@
 
             @Test func `CloudKit sending a non-existent table`() async throws {
                 let record = CKRecord(
-                    recordType: UnrecognizedTable.tableName,
+                    recordType: UnrecognizedTable.primary.name,
                     recordID: UnrecognizedTable.recordID(for: 1)
                 )
                 record.set(1, forKey: "id", at: now)
@@ -122,7 +122,7 @@
                     try SQLite.Sync.Metadata.insert {
                         SQLite.Sync.Metadata(
                             recordPrimaryKey: "1",
-                            recordType: Checklist.tableName,
+                            recordType: Checklist.primary.name,
                             zoneName: syncEngine.defaultZone.zoneID.zoneName,
                             ownerName: syncEngine.defaultZone.zoneID.ownerName,
                             userModificationTime: 0

@@ -386,7 +386,7 @@
                     try RecordType.order(by: \.tableName).fetch.all(db)
                 }
                 let remindersTableIndex = try #require(
-                    recordTypesAfterMigration.firstIndex { $0.tableName == Reminder.tableName }
+                    recordTypesAfterMigration.firstIndex { $0.tableName == Reminder.primary.name }
                 )
                 #expect(
                     recordTypes[0..<remindersTableIndex] == recordTypesAfterMigration[0..<remindersTableIndex]
