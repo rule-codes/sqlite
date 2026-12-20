@@ -248,7 +248,7 @@ extension SQLite.JSON.Each {
 
     public static var columns: Columns { Columns() }
 
-    public static var _columnWidth: Int { 2 }
+    public static var _columnWidth: Cardinal { 2 }
 
     static func select(from tableReference: ISO.`9075`.Fragment) -> SQL.SelectOf<Self> {
         var select = all.select()

@@ -6,7 +6,7 @@ extension SQLite {
 }
 
 @_transparent
-public func _columnWidth<T: SQL.Query.Expression>(_: T.Type) -> Int {
+public func _columnWidth<T: SQL.Query.Expression>(_: T.Type) -> Cardinal {
     T._columnWidth
 }
 

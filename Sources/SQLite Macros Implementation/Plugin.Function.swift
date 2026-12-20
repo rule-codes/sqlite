@@ -603,9 +603,9 @@ extension Plugin.Function: PeerMacro {
             argumentCounts.isEmpty
             ? "0"
             : """
-            var argumentCount = 0
+            var argumentCount: Cardinal::Cardinal = 0
             \(argumentCounts.map { "argumentCount += SQLite_SQL::_columnWidth(\($0).self)\n" }.joined())\
-            return argumentCount
+            return Swift.Int(bitPattern: argumentCount)
             """
 
         let baseGuard: String =
