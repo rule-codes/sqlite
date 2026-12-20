@@ -9,8 +9,8 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped: Numeric
         SQL.Query.Aggregate<Double>(
             "total",
             quantifier: duplicates.quantifier,
-            [queryFragment],
-            filter: filter?.queryFragment
+            [fragment],
+            filter: filter?.fragment
         )
     }
 }

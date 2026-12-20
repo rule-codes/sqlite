@@ -4,25 +4,23 @@ public import SQL
 
 extension SQLite.Identifier {
     @frozen public struct Uppercased: SQL.Query.Representable, Sendable {
-        // swift-linter:disable:next compound identifier
-        // REASON: witness of SQL.QueryRepresentable.queryOutput, a requirement the sql package names.
-        public var queryOutput: IETF.RFC.`4122`.UUID
+        public var output: IETF.RFC.`4122`.UUID
 
-        public init(queryOutput: IETF.RFC.`4122`.UUID) {
-            self.queryOutput = queryOutput
+        public init(output: IETF.RFC.`4122`.UUID) {
+            self.output = output
         }
     }
 }
 
 extension SQLite.Identifier.Uppercased: SQL.Query.Bindable {
-    public var queryBinding: ISO.`9075`.Value { .text(String(queryOutput).uppercased()) }
+    public var parameter: ISO.`9075`.Value { .text(String(output).uppercased()) }
 }
 
 extension SQLite.Identifier.Uppercased: SQL.Query.Decodable {
     public init(decoder: inout some SQL.Query.Decoder & ~Escapable) throws(SQL.Query.Decoding.Error) {
         let string = try String(decoder: &decoder)
         do {
-            self.init(queryOutput: try IETF.RFC.`4122`.UUID(string))
+            self.init(output: try IETF.RFC.`4122`.UUID(string))
         } catch {
             throw .dataCorrupted("\(string) as a UUID")
         }

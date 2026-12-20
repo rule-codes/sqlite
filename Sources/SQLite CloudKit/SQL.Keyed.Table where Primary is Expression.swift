@@ -16,14 +16,14 @@
                 let schema = try SQLite.Sync.Engine.Error.lift {
                     try SQLiteSchema
                         .select(\.sql)
-                        .where { $0.type.eq(#bind(.table)) && $0.tableName.eq(tableName) }
+                        .where { $0.type.eq(#bind(.table)) && $0.tableName.eq(primary.name) }
                         .fetch.one(db)
                         .flatMap { $0 }
                 }
 
                 guard let schema
                 else {
-                    throw .migration(.tableNotFound(tableName))
+                    throw .migration(.tableNotFound(primary.name))
                 }
 
                 let tableInfo = try SQLite.Sync.Engine.Error.lift { try SQLite.Pragma.Table.Info<Self>.all.fetch.all(db) }
@@ -47,7 +47,7 @@
                     throw .migration(.invalidForeignKey)
                 }
 
-                let newTableName = "new_\(tableName)"
+                let newTableName = "new_\(primary.name)"
                 let newSchema: String
                 do throws(SQLite.Sync.Migration.Error) {
                     newSchema = try schema.rewriteSchema(
@@ -71,8 +71,8 @@
                 convertedColumns.append(
                     contentsOf: tableInfo.map { tableInfo -> ISO.`9075`.Fragment in
                         if tableInfo.name == primaryKey.name, tableInfo.isInt {
-                            $backfillUUID(id: #sql("\(quote: tableInfo.name)"), table: tableName, salt: salt)
-                                .queryFragment
+                            $backfillUUID(id: #sql("\(quote: tableInfo.name)"), table: primary.name, salt: salt)
+                                .fragment
                         } else if tableInfo.isInt,
                             let foreignKey = foreignKeys.first(where: { $0.from == tableInfo.name })
                         {
@@ -81,7 +81,7 @@
                                 table: foreignKey.table,
                                 salt: salt
                             )
-                            .queryFragment
+                            .fragment
                         } else {
                             ISO.`9075`.Fragment(quote: tableInfo.name)
                         }

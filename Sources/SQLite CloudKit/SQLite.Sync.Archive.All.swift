@@ -9,23 +9,23 @@
             @frozen public struct All<Record: CKRecord>: SQL.Query.Bindable, SQL.Query.Representable {
                 // swift-linter:disable:next compound identifier
                 // REASON: the name is the requirement of SQL's query representable and bindable protocols it witnesses.
-                public let queryOutput: Record
+                public let output: Record
 
-                public init(queryOutput: Record) {
-                    self.queryOutput = queryOutput
+                public init(output: Record) {
+                    self.output = output
                 }
             }
         }
 
         extension SQLite.Sync.Archive.All {
             public init(decoder: inout some SQL::SQL.Query.Decoder & ~Escapable) throws(SQL.Query.Decoding.Error) {
-                self.init(queryOutput: try SQLite.Sync.Archive.record([Byte](decoder: &decoder)))
+                self.init(output: try SQLite.Sync.Archive.record([Byte](decoder: &decoder)))
             }
 
             // swift-linter:disable:next compound identifier
             // REASON: the name is the requirement of SQL's query representable and bindable protocols it witnesses.
-            public var queryBinding: ISO.`9075`.Value {
-                SQLite.Sync.Archive.bytes(of: queryOutput) { queryOutput.encode(with: $0) }
+            public var parameter: ISO.`9075`.Value {
+                SQLite.Sync.Archive.bytes(of: output) { output.encode(with: $0) }
             }
         }
     #endif

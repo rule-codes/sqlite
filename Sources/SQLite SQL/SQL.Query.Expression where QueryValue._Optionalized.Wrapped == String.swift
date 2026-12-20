@@ -8,8 +8,8 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped == Strin
     ) -> some SQL.Query.Expression<String?> {
         SQL.Query.Aggregate<String?>(
             "group_concat",
-            separator.map { [queryFragment, $0.queryFragment] } ?? [queryFragment],
-            filter: filter?.queryFragment
+            separator.map { [fragment, $0.fragment] } ?? [fragment],
+            filter: filter?.fragment
         )
     }
 
@@ -20,9 +20,9 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped == Strin
     ) -> some SQL.Query.Expression<String?> {
         SQL.Query.Aggregate<String?>(
             "group_concat",
-            separator.map { [queryFragment, $0.queryFragment] } ?? [queryFragment],
-            order: order.queryFragment,
-            filter: filter?.queryFragment
+            separator.map { [fragment, $0.fragment] } ?? [fragment],
+            order: order.fragment,
+            filter: filter?.fragment
         )
     }
 
@@ -33,8 +33,8 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped == Strin
         SQL.Query.Aggregate<String?>(
             "group_concat",
             quantifier: duplicates.quantifier,
-            [queryFragment],
-            filter: filter?.queryFragment
+            [fragment],
+            filter: filter?.fragment
         )
     }
 
@@ -46,9 +46,9 @@ where QueryValue: _OptionalPromotable, QueryValue._Optionalized.Wrapped == Strin
         SQL.Query.Aggregate<String?>(
             "group_concat",
             quantifier: duplicates.quantifier,
-            [queryFragment],
-            order: order.queryFragment,
-            filter: filter?.queryFragment
+            [fragment],
+            order: order.fragment,
+            filter: filter?.fragment
         )
     }
 }

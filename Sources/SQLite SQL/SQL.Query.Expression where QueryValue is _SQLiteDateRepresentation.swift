@@ -34,7 +34,7 @@ extension SQL.Query.Expression where QueryValue: _SQLiteDateRepresentation {
 
     var timeValueArguments: [ISO.`9075`.Fragment] {
         (self as? any Modified)?.timeValueArguments
-            ?? [queryFragment] + QueryValue._timeValueModifiers
+            ?? [fragment] + QueryValue._timeValueModifiers
     }
     private func component<T: Numeric & SQLite.Affinity.`Protocol`>(
         _ format: ISO.`9075`.Fragment

@@ -19,10 +19,10 @@ extension SQLite.Temporary.View {
             query.append(" IF EXISTS")
         }
         query.append(" ")
-        if let schemaName = View.schemaName {
-            query.append("\(quote: schemaName).")
+        if let schema = View.primary.schema {
+            query.append("\(quote: schema).")
         }
-        query.append(View.tableFragment)
+        query.append(View.primary.fragment)
         return SQL.Expression(query)
     }
 
@@ -32,10 +32,10 @@ extension SQLite.Temporary.View {
             query.append(" IF NOT EXISTS")
         }
         query.append(.newline)
-        if let schemaName = View.schemaName {
-            query.append("\(quote: schemaName).")
+        if let schema = View.primary.schema {
+            query.append("\(quote: schema).")
         }
-        query.append(View.tableFragment)
+        query.append(View.primary.fragment)
         let columnNames: [ISO.`9075`.Fragment] = View.Definition.all
             .map { "\(quote: $0.name)" }
         query.append("\(.newline)(\(columnNames.joined(separator: ", ")))")

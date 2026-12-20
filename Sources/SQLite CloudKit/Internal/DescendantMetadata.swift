@@ -43,7 +43,7 @@
                 privates: Set<String>
             ) -> SQLite.Temporary.Trigger<Self> {
                 trigger(
-                    "\(String.sqliteCloudKitSchemaName)_after_primary_key_change_on_\(tableName)",
+                    "\(String.sqliteCloudKitSchemaName)_after_primary_key_change_on_\(primary.name)",
                     existing: .ignored,
                     after: .update(of: \.primaryKey) { old, new in
                         checkWritePermissions(
@@ -55,7 +55,7 @@
                         SQLite.Sync.Metadata
                             .where {
                                 $0.recordPrimaryKey.eq(#sql("\(old.primaryKey)"))
-                                    && $0.recordType.eq(tableName)
+                                    && $0.recordType.eq(primary.name)
                             }
                             .update { $0._isDeleted = true }
                     } when: { old, new in
@@ -70,7 +70,7 @@
                 privates: Set<String>
             ) -> SQLite.Temporary.Trigger<Self> {
                 trigger(
-                    "\(String.sqliteCloudKitSchemaName)_after_insert_on_\(tableName)",
+                    "\(String.sqliteCloudKitSchemaName)_after_insert_on_\(primary.name)",
                     existing: .ignored,
                     after: .insert { new in
                         checkWritePermissions(
@@ -95,7 +95,7 @@
                 privates: Set<String>
             ) -> SQLite.Temporary.Trigger<Self> {
                 trigger(
-                    "\(String.sqliteCloudKitSchemaName)_after_update_on_\(tableName)",
+                    "\(String.sqliteCloudKitSchemaName)_after_update_on_\(primary.name)",
                     existing: .ignored,
                     after: .update { _, new in
                         checkWritePermissions(
@@ -130,7 +130,7 @@
                 >
             {
                 trigger(
-                    "\(String.sqliteCloudKitSchemaName)_after_delete_on_\(tableName)_from_user",
+                    "\(String.sqliteCloudKitSchemaName)_after_delete_on_\(primary.name)_from_user",
                     existing: .ignored,
                     after: .delete { old in
                         checkWritePermissions(
@@ -142,7 +142,7 @@
                         SQLite.Sync.Metadata
                             .where {
                                 $0.recordPrimaryKey.eq(#sql("\(old.primaryKey)"))
-                                    && $0.recordType.eq(tableName)
+                                    && $0.recordType.eq(primary.name)
                             }
                             .update { $0._isDeleted = true }
                     } when: { _ in
@@ -153,13 +153,13 @@
 
             fileprivate static var afterDeleteFromSyncEngine: SQLite.Temporary.Trigger<Self> {
                 trigger(
-                    "\(String.sqliteCloudKitSchemaName)_after_delete_on_\(tableName)_from_sync_engine",
+                    "\(String.sqliteCloudKitSchemaName)_after_delete_on_\(primary.name)_from_sync_engine",
                     existing: .ignored,
                     after: .delete { old in
                         SQLite.Sync.Metadata
                             .where {
                                 $0.recordPrimaryKey.eq(#sql("\(old.primaryKey)"))
-                                    && $0.recordType.eq(tableName)
+                                    && $0.recordType.eq(primary.name)
                             }
                             .delete()
                     } when: { _ in
@@ -202,7 +202,7 @@
                 } select: {
                     SQL.Select(
                         #sql("\(new.primaryKey)"),
-                        T.tableName,
+                        T.primary.name,
                         zoneName ?? defaultZoneName,
                         ownerName ?? defaultOwnerName,
                         parentRecordPrimaryKey,
@@ -234,7 +234,7 @@
                 )
                 return Self.where {
                     $0.recordPrimaryKey.eq(#sql("\(new.primaryKey)"))
-                        && $0.recordType.eq(T.tableName)
+                        && $0.recordType.eq(T.primary.name)
                 }
                 .update {
                     $0.zoneName = zoneName ?? $0.zoneName
@@ -392,7 +392,7 @@
         ) {
             let zoneNameOverride: SQL.Expression<String?>
             let ownerNameOverride: SQL.Expression<String?>
-            if privates.contains(Base.tableName) {
+            if privates.contains(Base.primary.name) {
                 zoneNameOverride = #sql("\(text: defaultZone.zoneID.zoneName)")
                 ownerNameOverride = #sql("\(text: defaultZone.zoneID.ownerName)")
             } else {

@@ -14,7 +14,7 @@ extension SQLite.JSONB {
 }
 
 extension SQLite.JSONB.Each {
-    public static var tableName: String { "jsonb_each" }
+    public static var primary: SQL.Primary { SQL.Primary(name: "jsonb_each") }
 
     public static var columns: Columns { Columns() }
 
@@ -33,8 +33,8 @@ extension SQLite.JSONB.Each: SQL.Query.Representable {
 
 extension SQLite.JSONB.Each: SQL.Query.Decodable {
     public init(decoder: inout some SQL.Query.Decoder & ~Escapable) throws(SQL.Query.Decoding.Error) {
-        self.key = try Key(decoder: &decoder).queryOutput
-        self.value = try Value(decoder: &decoder).queryOutput
+        self.key = try Key(decoder: &decoder).output
+        self.value = try Value(decoder: &decoder).output
     }
 }
 

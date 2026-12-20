@@ -35,7 +35,7 @@
                 }
                 for table in repeat each privateTables {
                     insert(SQLite.Sync.Entry(for: table))
-                    privates.insert(table.tableName)
+                    privates.insert(table.primary.name)
                 }
             }
 
@@ -61,8 +61,8 @@
             }
 
             private mutating func insert(_ table: some SQLite.Sync.Table) {
-                guard byName[table.base.tableName] == nil else { return }
-                byName[table.base.tableName] = table
+                guard byName[table.base.primary.name] == nil else { return }
+                byName[table.base.primary.name] = table
                 all.append(table)
             }
         }

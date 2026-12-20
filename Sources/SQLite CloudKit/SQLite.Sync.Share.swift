@@ -45,11 +45,11 @@
                         )
                     )
                 }
-                guard registry[T.tableName] != nil
+                guard registry[T.primary.name] != nil
                 else {
                     throw Error.sharing(
                         Error.Sharing(
-                            table: T.tableName,
+                            table: T.primary.name,
                             primaryKey: record.primaryKey.text,
                             reason: .recordTableNotSynchronized,
                             debugDescription: """
@@ -59,10 +59,10 @@
                         )
                     )
                 }
-                if let foreignKeys = foreignKeysByTableName[T.tableName], !foreignKeys.isEmpty {
+                if let foreignKeys = foreignKeysByTableName[T.primary.name], !foreignKeys.isEmpty {
                     throw Error.sharing(
                         Error.Sharing(
-                            table: T.tableName,
+                            table: T.primary.name,
                             primaryKey: record.primaryKey.text,
                             reason: .recordNotRoot(foreignKeys.map(\.table)),
                             debugDescription: """
@@ -71,11 +71,11 @@
                         )
                     )
                 }
-                guard !registry.privates.contains(T.tableName)
+                guard !registry.privates.contains(T.primary.name)
                 else {
                     throw Error.sharing(
                         Error.Sharing(
-                            table: T.tableName,
+                            table: T.primary.name,
                             primaryKey: record.primaryKey.text,
                             reason: .recordTablePrivate,
                             debugDescription: """
@@ -99,7 +99,7 @@
                     else {
                         throw Error.sharing(
                             Error.Sharing(
-                                table: T.tableName,
+                                table: T.primary.name,
                                 primaryKey: text,
                                 reason: .recordMetadataNotFound,
                                 debugDescription: """
@@ -166,7 +166,7 @@
                 else {
                     throw Error.sharing(
                         Error.Sharing(
-                            table: T.tableName,
+                            table: T.primary.name,
                             primaryKey: record.primaryKey.text,
                             reason: .shareCouldNotBeCreated,
                             debugDescription: """
@@ -201,7 +201,7 @@
                 else {
                     throw Error.sharing(
                         Error.Sharing(
-                            table: T.tableName,
+                            table: T.primary.name,
                             primaryKey: record.primaryKey.text,
                             reason: .shareNotFound,
                             debugDescription: """

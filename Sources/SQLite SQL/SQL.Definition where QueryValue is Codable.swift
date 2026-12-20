@@ -10,8 +10,8 @@ extension SQL.Definition where QueryValue: Codable {
         SQL.Query.Aggregate(
             "json_group_array",
             quantifier: duplicates.quantifier,
-            [json.queryFragment],
-            filter: filter?.queryFragment
+            [json.fragment],
+            filter: filter?.fragment
         )
     }
 
@@ -24,9 +24,9 @@ extension SQL.Definition where QueryValue: Codable {
         SQL.Query.Aggregate(
             "json_group_array",
             quantifier: duplicates.quantifier,
-            [json.queryFragment],
-            order: order.queryFragment,
-            filter: filter?.queryFragment
+            [json.fragment],
+            order: order.fragment,
+            filter: filter?.fragment
         )
     }
 }
@@ -40,8 +40,8 @@ extension SQL.Definition where QueryValue: Codable {
         SQL.Query.Aggregate(
             "jsonb_group_array",
             quantifier: duplicates.quantifier,
-            [jsonb.queryFragment],
-            filter: filter?.queryFragment
+            [jsonb.fragment],
+            filter: filter?.fragment
         )
     }
 
@@ -54,9 +54,9 @@ extension SQL.Definition where QueryValue: Codable {
         SQL.Query.Aggregate(
             "jsonb_group_array",
             quantifier: duplicates.quantifier,
-            [jsonb.queryFragment],
-            order: order.queryFragment,
-            filter: filter?.queryFragment
+            [jsonb.fragment],
+            order: order.fragment,
+            filter: filter?.fragment
         )
     }
 }
@@ -70,9 +70,9 @@ extension SQL.Definition where QueryValue: SQL::_OptionalProtocol & Codable {
         let rowFilter = rowid.isNot(nil)
         let filterQueryFragment =
             if let filter {
-                rowFilter.and(filter).queryFragment
+                rowFilter.and(filter).fragment
             } else {
-                rowFilter.queryFragment
+                rowFilter.fragment
             }
         return _jsonGroupArray(quantifier: duplicates.quantifier, order: nil, filter: filterQueryFragment)
     }
@@ -86,13 +86,13 @@ extension SQL.Definition where QueryValue: SQL::_OptionalProtocol & Codable {
         let rowFilter = rowid.isNot(nil)
         let filterQueryFragment =
             if let filter {
-                rowFilter.and(filter).queryFragment
+                rowFilter.and(filter).fragment
             } else {
-                rowFilter.queryFragment
+                rowFilter.fragment
             }
         return _jsonGroupArray(
             quantifier: duplicates.quantifier,
-            order: order.queryFragment,
+            order: order.fragment,
             filter: filterQueryFragment
         )
     }
@@ -106,7 +106,7 @@ extension SQL.Definition where QueryValue: SQL::_OptionalProtocol & Codable {
         SQL.Query.Aggregate(
             "json_group_array",
             quantifier: quantifier,
-            [QueryValue.columns.json.queryFragment],
+            [QueryValue.columns.json.fragment],
             order: order,
             filter: filter
         )
@@ -122,9 +122,9 @@ extension SQL.Definition where QueryValue: SQL::_OptionalProtocol & Codable {
         let rowFilter = rowid.isNot(nil)
         let filterQueryFragment =
             if let filter {
-                rowFilter.and(filter).queryFragment
+                rowFilter.and(filter).fragment
             } else {
-                rowFilter.queryFragment
+                rowFilter.fragment
             }
         return _jsonbGroupArray(quantifier: duplicates.quantifier, order: nil, filter: filterQueryFragment)
     }
@@ -138,13 +138,13 @@ extension SQL.Definition where QueryValue: SQL::_OptionalProtocol & Codable {
         let rowFilter = rowid.isNot(nil)
         let filterQueryFragment =
             if let filter {
-                rowFilter.and(filter).queryFragment
+                rowFilter.and(filter).fragment
             } else {
-                rowFilter.queryFragment
+                rowFilter.fragment
             }
         return _jsonbGroupArray(
             quantifier: duplicates.quantifier,
-            order: order.queryFragment,
+            order: order.fragment,
             filter: filterQueryFragment
         )
     }
@@ -158,7 +158,7 @@ extension SQL.Definition where QueryValue: SQL::_OptionalProtocol & Codable {
         SQL.Query.Aggregate(
             "jsonb_group_array",
             quantifier: quantifier,
-            [QueryValue.columns.jsonb.queryFragment],
+            [QueryValue.columns.jsonb.fragment],
             order: order,
             filter: filter
         )
@@ -175,7 +175,7 @@ extension SQL.Definition where QueryValue: Codable {
             var arguments: ISO.`9075`.Fragment = ""
             for (position, column) in Self.all.enumerated() {
                 if position > 0 { arguments.append(", ") }
-                arguments.append("\(text: column.name), \(column.jsonEncoding(column.queryFragment))")
+                arguments.append("\(text: column.name), \(column.jsonEncoding(column.fragment))")
             }
             return arguments
         }

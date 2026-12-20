@@ -30,7 +30,7 @@
 
             @Test(.timeLimit(.minutes(1))) func `a state stored as an array of numbers still reads back`() async throws {
                 let state = try Self.state(bytes: 4096)
-                let earlier = SQLite.JSON.Representation(queryOutput: state).queryBinding
+                let earlier = SQLite.JSON.Representation(output: state).parameter
                 guard case .text(let text) = earlier else {
                     Issue.record("The earlier representation bound \(earlier), not text")
                     return

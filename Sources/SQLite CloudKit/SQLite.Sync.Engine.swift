@@ -150,7 +150,7 @@
                                 _ db: borrowing SQLite.Connection
                             ) throws(Error) -> (String, [ForeignKey]) {
                                 (
-                                    T.tableName,
+                                    T.primary.name,
                                     try SQLite.Sync.Engine.Error.lift {
                                         try SQLite.Pragma.Foreign.Key.List<T>
                                             .join(SQLite.Pragma.Table.Info<T>.all) { $0.from.eq($1.name) }
@@ -204,7 +204,7 @@
                     self.metadatabase = metadatabase
                     self.foreignKeysByTableName = foreignKeysByTableName
                     order = try topologicalOrder(
-                        names: registry.all.map { $0.base.tableName },
+                        names: registry.all.map { $0.base.primary.name },
                         foreignKeysByTableName: foreignKeysByTableName
                     )
                     try validateSchema()
@@ -376,7 +376,7 @@
                         try SQLiteSchema
                         .where {
                             $0.type.eq(#bind(.table))
-                                && $0.tableName.in(registry.all.map { $0.base.tableName })
+                                && $0.tableName.in(registry.all.map { $0.base.primary.name })
                         }
                         .fetch.all(db)
                     var recordTypes: [RecordType] = []
@@ -499,7 +499,7 @@
             }
 
             private func enqueueUnconfirmedChanges() async throws(Error) {
-                let tables = registry.all.map { $0.base.tableName }
+                let tables = registry.all.map { $0.base.primary.name }
                 let changes = try await metadatabase.read { db in
                     try SQLite.Sync.Change
                         .where { $0.recordType.in(tables) }
@@ -553,7 +553,7 @@
                 db: borrowing SQLite.Connection
             ) throws(Error) {
                 let held = SQLite.Sync.Metadata
-                    .where { $0.recordType.eq(T.tableName) && $0.hasLastKnownServerRecord }
+                    .where { $0.recordType.eq(T.primary.name) && $0.hasLastKnownServerRecord }
                     .select(\.recordPrimaryKey)
                 try SQLite.Sync.Engine.Error.lift {
                     try #sql(
@@ -945,8 +945,8 @@
                 db: borrowing SQLite.Connection
             ) throws(SQLite.Sync.Engine.Error) {
                 let parentForeignKey =
-                    foreignKeysByTableName[tableName]?.count == 1
-                    ? foreignKeysByTableName[tableName]?.first
+                    foreignKeysByTableName[primary.name]?.count == 1
+                    ? foreignKeysByTableName[primary.name]?.first
                     : nil
 
                 for trigger in metadataTriggers(
@@ -1239,7 +1239,7 @@
 
                         do throws(Error) {
                             try record.update(
-                                with: T(queryOutput: row),
+                                with: T(output: row),
                                 userModificationTime: metadata.userModificationTime,
                                 files: files
                             )
@@ -1841,8 +1841,8 @@
                         guard
                             let recordPrimaryKey = failedRecord.recordID.recordPrimaryKey,
                             let table = registry[failedRecord.recordType],
-                            foreignKeysByTableName[table.base.tableName]?.count == 1,
-                            let foreignKey = foreignKeysByTableName[table.base.tableName]?.first
+                            foreignKeysByTableName[table.base.primary.name]?.count == 1,
+                            let foreignKey = foreignKeysByTableName[table.base.primary.name]?.first
                         else {
                             continue
                         }
@@ -1864,7 +1864,7 @@
 
                                     case .setDefault:
                                         guard
-                                            let recordType = try RecordType.find(T.tableName).fetch.one(db),
+                                            let recordType = try RecordType.find(T.primary.name).fetch.one(db),
                                             let columnInfo = recordType.tableInfo.first(where: {
                                                 $0.name == foreignKey.from
                                             })
@@ -2164,10 +2164,10 @@
                             do throws(Error) {
                                 try serverRecord.update(
                                     with: allFields,
-                                    row: T(queryOutput: row),
+                                    row: T(output: row),
                                     columnNames: &columnNames,
-                                    parentForeignKey: foreignKeysByTableName[T.tableName]?.count == 1
-                                        ? foreignKeysByTableName[T.tableName]?.first
+                                    parentForeignKey: foreignKeysByTableName[T.primary.name]?.count == 1
+                                        ? foreignKeysByTableName[T.primary.name]?.first
                                         : nil,
                                     files: files
                                 )
@@ -2261,9 +2261,9 @@
                 for (index, columnName) in columnNames.enumerated() {
                     if index > 0 { query.append(", ") }
                     if let asset = record[columnName] as? CKAsset {
-                        query.append([Byte](try data(of: asset, column: columnName)).queryFragment)
+                        query.append([Byte](try data(of: asset, column: columnName)).fragment)
                     } else {
-                        query.append(record.encryptedValues[columnName]?.queryFragment ?? "NULL")
+                        query.append(record.encryptedValues[columnName]?.fragment ?? "NULL")
                     }
                 }
                 query.append(") ON CONFLICT(\(quote: T.primaryKey.name)) DO UPDATE SET ")
@@ -2271,12 +2271,12 @@
                 for (index, columnName) in nonPrimaryKeyChangedColumns.enumerated() {
                     if index > 0 { query.append(",") }
                     if let asset = record[columnName] as? CKAsset {
-                        query.append("\(quote: columnName) = \([Byte](try data(of: asset, column: columnName)).queryFragment)")
+                        query.append("\(quote: columnName) = \([Byte](try data(of: asset, column: columnName)).fragment)")
                     } else {
                         query.append(
                             """
                             \(quote: columnName) = \
-                            \(record.encryptedValues[columnName]?.queryFragment ?? #""excluded".\#(quote: columnName)"#)
+                            \(record.encryptedValues[columnName]?.fragment ?? #""excluded".\#(quote: columnName)"#)
                             """
                         )
                     }
@@ -2437,7 +2437,7 @@
         extension SQLite.Sync.Engine {
 
             fileprivate func validateSchema() throws(Error) {
-                let tableNames = Set(registry.all.map { $0.base.tableName })
+                let tableNames = Set(registry.all.map { $0.base.primary.name })
                 for tableName in tableNames {
                     if tableName.contains(":") {
                         throw SQLite.Sync.Engine.Error.schema(
@@ -2594,12 +2594,12 @@
                 setColumnNames
                     .map { columnName in
                         guard let asset = record[columnName] as? CKAsset else {
-                            return record.encryptedValues[columnName]?.queryFragment ?? "NULL"
+                            return record.encryptedValues[columnName]?.fragment ?? "NULL"
                         }
                         // swift-linter:disable:next try optional
                         // REASON: an asset whose file cannot be loaded binds NULL, as a missing asset does.
                         return (try? asset.fileURL.map { try files.load($0) })
-                            .map { [Byte]($0).queryFragment } ?? "NULL"
+                            .map { [Byte]($0).fragment } ?? "NULL"
                     }
                     .joined(separator: ", ")
             )

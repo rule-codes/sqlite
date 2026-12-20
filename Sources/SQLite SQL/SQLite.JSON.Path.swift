@@ -119,7 +119,7 @@ extension SQLite.JSON.Path {
         Member._Optionalized == Member?
     {
         SQLite.JSON.Path<Context._Member, SQLite.JSON.Representation<Member>>(
-            components: components + [.member(Object.columns[keyPath: keyPath].groupName)]
+            components: components + [.member(Object.columns[keyPath: keyPath].field)]
         )
     }
 
@@ -132,7 +132,7 @@ extension SQLite.JSON.Path {
         Member.QueryOutput == Member
     {
         SQLite.JSON.Path<Context._Member, SQLite.JSON.Representation<Member>?>(
-            components: components + [.member(Object.columns[keyPath: keyPath].groupName)]
+            components: components + [.member(Object.columns[keyPath: keyPath].field)]
         )
     }
 
@@ -146,7 +146,7 @@ extension SQLite.JSON.Path {
         Member._Optionalized == Member?
     {
         SQLite.JSON.Path<Context._Member, SQLite.JSONB.Representation<Member>>(
-            components: components + [.member(Object.columns[keyPath: keyPath].groupName)]
+            components: components + [.member(Object.columns[keyPath: keyPath].field)]
         )
     }
 
@@ -159,7 +159,7 @@ extension SQLite.JSON.Path {
         Member.QueryOutput == Member
     {
         SQLite.JSON.Path<Context._Member, SQLite.JSONB.Representation<Member>?>(
-            components: components + [.member(Object.columns[keyPath: keyPath].groupName)]
+            components: components + [.member(Object.columns[keyPath: keyPath].field)]
         )
     }
 

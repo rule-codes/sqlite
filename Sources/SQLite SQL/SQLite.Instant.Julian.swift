@@ -4,31 +4,29 @@ public import Time
 
 extension SQLite.Instant {
     @frozen public struct Julian: SQL.Query.Representable, Sendable {
-        // swift-linter:disable:next compound identifier
-        // REASON: witness of SQL.QueryRepresentable.queryOutput, a requirement the sql package names.
-        public var queryOutput: Time.Instant
+        public var output: Time.Instant
 
-        public init(queryOutput: Time.Instant) {
-            self.queryOutput = queryOutput
+        public init(output: Time.Instant) {
+            self.output = output
         }
     }
 }
 
 extension SQLite.Instant.Julian {
-    public static func _queryFragment(jsonEncoding queryFragment: ISO.`9075`.Fragment) -> ISO.`9075`.Fragment {
-        subsecDateTime([queryFragment, "'julianday'"])
+    public static func _queryFragment(jsonEncoding fragment: ISO.`9075`.Fragment) -> ISO.`9075`.Fragment {
+        subsecDateTime([fragment, "'julianday'"])
     }
 
-    public static func _queryFragment(jsonDecoding queryFragment: ISO.`9075`.Fragment) -> ISO.`9075`.Fragment {
-        "julianday(\(queryFragment))"
+    public static func _queryFragment(jsonDecoding fragment: ISO.`9075`.Fragment) -> ISO.`9075`.Fragment {
+        "julianday(\(fragment))"
     }
 }
 
 extension SQLite.Instant.Julian: SQL.Query.Bindable {
-    public var queryBinding: ISO.`9075`.Value {
+    public var parameter: ISO.`9075`.Value {
         .double(
             2_440_587.5
-                + (Double(queryOutput.seconds) + Double(queryOutput.nanoseconds) / 1_000_000_000)
+                + (Double(output.seconds) + Double(output.nanoseconds) / 1_000_000_000)
                 / 86_400
         )
     }
@@ -36,7 +34,7 @@ extension SQLite.Instant.Julian: SQL.Query.Bindable {
 
 extension SQLite.Instant.Julian: SQL.Query.Decodable {
     public init(decoder: inout some SQL.Query.Decoder & ~Escapable) throws(SQL.Query.Decoding.Error) {
-        self.init(queryOutput: Time.Instant(secondsSinceUnixEpoch: (try Double(decoder: &decoder) - 2_440_587.5) * 86_400))
+        self.init(output: Time.Instant(secondsSinceUnixEpoch: (try Double(decoder: &decoder) - 2_440_587.5) * 86_400))
     }
 }
 

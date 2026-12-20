@@ -244,7 +244,7 @@ extension SQLite.JSON {
 }
 
 extension SQLite.JSON.Each {
-    public static var tableName: String { "json_each" }
+    public static var primary: SQL.Primary { SQL.Primary(name: "json_each") }
 
     public static var columns: Columns { Columns() }
 
@@ -263,8 +263,8 @@ extension SQLite.JSON.Each: SQL.Query.Representable {
 
 extension SQLite.JSON.Each: SQL.Query.Decodable {
     public init(decoder: inout some SQL.Query.Decoder & ~Escapable) throws(SQL.Query.Decoding.Error) {
-        self.key = try Key(decoder: &decoder).queryOutput
-        self.value = try Value(decoder: &decoder).queryOutput
+        self.key = try Key(decoder: &decoder).output
+        self.value = try Value(decoder: &decoder).output
     }
 }
 

@@ -10,10 +10,10 @@ where QueryValue: SQL.Query.Representable {
 }
 
 extension _JSONMutationExpression {
-    public var queryFragment: ISO.`9075`.Fragment {
+    public var fragment: ISO.`9075`.Fragment {
         let fragment: ISO.`9075`.Fragment =
             "\(function)(\(base), \(arguments.joined(separator: ", ")))"
-        return _isSelecting ? QueryValue.queryFragment(decoding: fragment) : fragment
+        return _isSelecting ? QueryValue.fragment(decoding: fragment) : fragment
     }
 
     func appending(_ argument: ISO.`9075`.Fragment) -> Self {

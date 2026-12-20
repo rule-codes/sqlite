@@ -9,7 +9,7 @@ extension SQL.Definition where QueryValue: SQLite.FTS5 {
     public func bm25(
         _ rankings: KeyValuePairs<PartialKeyPath<QueryValue>, Double> = [:]
     ) -> some SQL.Query.Expression<Double> {
-        var queryFragments: [ISO.`9075`.Fragment] = ["\(quote: QueryValue.tableName)"]
+        var queryFragments: [ISO.`9075`.Fragment] = ["\(quote: QueryValue.primary.name)"]
         if !rankings.isEmpty {
             var columnNameToRanking: ISO.`9075`.Fragment = """
                 CASE "name"
@@ -29,7 +29,7 @@ extension SQL.Definition where QueryValue: SQLite.FTS5 {
                 queryFragments.append(
                     """
                     (SELECT \(columnNameToRanking) \
-                    FROM pragma_table_info(\(text: QueryValue.tableName)) \
+                    FROM pragma_table_info(\(text: QueryValue.primary.name)) \
                     WHERE "cid" = \(offset))
                     """
                 )
@@ -68,7 +68,7 @@ where
         SQL.Expression(
             """
             highlight(\
-            \(quote: Root.tableName), \
+            \(quote: Root.primary.name), \
             (\(cid)),
             \(text: "\(open)"), \
             \(text: "\(close)")\
@@ -90,7 +90,7 @@ where
         SQL.Expression(
             """
             snippet(\
-            \(quote: Root.tableName), \
+            \(quote: Root.primary.name), \
             (\(cid)),
             \(text: "\(open)"), \
             \(text: "\(close)"), \
@@ -106,7 +106,7 @@ extension SQL.Columns.Expression {
     fileprivate var cid: some SQL.Statement<Int> {
         SQL.Expression(
             """
-            SELECT "cid" FROM pragma_table_info(\(text: Root.tableName)) \
+            SELECT "cid" FROM pragma_table_info(\(text: Root.primary.name)) \
             WHERE "name" = \(text: name)
             """
         )

@@ -205,8 +205,8 @@
                 SQLite.Sync.Metadata.where {
                     #sql(
                         """
-                        \($0.recordPrimaryKey) = \(PrimaryKey(queryOutput: primaryKey)) \
-                        AND \($0.recordType) = \(bind: tableName)
+                        \($0.recordPrimaryKey) = \(PrimaryKey(output: primaryKey)) \
+                        AND \($0.recordType) = \(bind: primary.name)
                         """
                     )
                 }
@@ -215,12 +215,12 @@
             public var syncMetadataID: SQLite.Sync.Metadata.ID {
                 SQLite.Sync.Metadata.ID(
                     recordPrimaryKey: primaryKey.text,
-                    recordType: Self.tableName
+                    recordType: Self.primary.name
                 )
             }
 
             package static func name(for id: PrimaryKey.QueryOutput) -> String {
-                "\(id.text):\(tableName)"
+                "\(id.text):\(primary.name)"
             }
 
             var recordName: String {
@@ -237,18 +237,18 @@
                     """
             )
             public func hasMetadata(in metadata: SQLite.Sync.Metadata.Definition) -> some SQL.Query.Expression<Bool> {
-                metadata.recordType.eq(QueryValue.tableName)
+                metadata.recordType.eq(QueryValue.primary.name)
                     && #sql("\(primaryKey)").eq(metadata.recordPrimaryKey)
             }
 
             public var syncMetadataID: some SQL.Query.Expression<SQLite.Sync.Metadata.ID> {
-                #sql("\(primaryKey), \(bind: QueryValue.tableName)")
+                #sql("\(primaryKey), \(bind: QueryValue.primary.name)")
             }
         }
 
         extension SQL.Keyed.Definition {
             var _recordName: some SQL.Query.Expression<String> {
-                #sql("\(primaryKey) || ':' || \(text: QueryValue.tableName)")
+                #sql("\(primaryKey) || ':' || \(text: QueryValue.primary.name)")
             }
         }
     #endif

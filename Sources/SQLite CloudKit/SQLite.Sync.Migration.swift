@@ -68,7 +68,7 @@
 
                 var migratedTableNames: [String] = []
                 for table in repeat each tables {
-                    migratedTableNames.append(table.tableName)
+                    migratedTableNames.append(table.primary.name)
                 }
                 let indicesAndTriggersSQL = try SQLite.Sync.Engine.Error.lift {
                     try SQLiteSchema

@@ -12,7 +12,7 @@ extension SQLite.Temporary.Trigger {
             when: @autoclosure () -> (any SQL.Query.Expression<Bool>)?
         ) {
             let (kind, when) = $_isCreatingTemporaryTrigger.withValue(true) {
-                (kind(), when()?.queryFragment)
+                (kind(), when()?.fragment)
             }
             self.kind = kind
             self.when = when
@@ -208,7 +208,7 @@ extension SQLite.Temporary.Trigger.Operation {
         )
     }
 
-    public var queryFragment: ISO.`9075`.Fragment {
+    public var fragment: ISO.`9075`.Fragment {
         var query: ISO.`9075`.Fragment = ""
         let statements: [ISO.`9075`.Fragment]
         switch kind {

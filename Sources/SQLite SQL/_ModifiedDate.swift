@@ -12,7 +12,7 @@ extension _ModifiedDate {
         base + modifier.fragments
     }
 
-    public var queryFragment: ISO.`9075`.Fragment {
+    public var fragment: ISO.`9075`.Fragment {
         QueryValue._dateStorage(timeValueArguments)
     }
 }

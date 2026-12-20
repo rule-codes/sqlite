@@ -46,7 +46,7 @@
 
             // swift-linter:disable:next compound identifier
             // REASON: the name is the requirement of SQL's query representable and bindable protocols it witnesses.
-            package var queryBinding: ISO.`9075`.Value {
+            package var parameter: ISO.`9075`.Value {
                 .text(text)
             }
 

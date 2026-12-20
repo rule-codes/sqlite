@@ -8,13 +8,13 @@ extension SQLite {
         let order: ISO.`9075`.Fragment
 
         package init(_ expression: some SQL.Query.Expression) {
-            select = expression.queryFragment
-            order = expression.queryFragment
+            select = expression.fragment
+            order = expression.fragment
         }
 
         package init<Value>(_ orderingTerm: _OrderingTerm<Value>) {
             select = orderingTerm.operand
-            order = orderingTerm.queryFragment
+            order = orderingTerm.fragment
         }
     }
 }

@@ -61,8 +61,8 @@ private struct Cast<QueryValue: SQLite.Affinity.`Protocol`, Base: SQL.Query.Expr
 }
 
 extension Cast {
-    var queryFragment: ISO.`9075`.Fragment {
-        "CAST(\(base.queryFragment) AS \(QueryValue.affinity.rawValue))"
+    var fragment: ISO.`9075`.Fragment {
+        "CAST(\(base.fragment) AS \(QueryValue.affinity.rawValue))"
     }
 }
 

@@ -14,8 +14,8 @@
 
     extension Allocations {
         static let sqlite6: Swift.Int = 1
-        static let sqlite7: SQLite.JSON.Representation<Swift.Int> = SQLite.JSON.Representation<Int>(queryOutput: Self.sqlite6)
-        static let sqlite8: SQLite.JSONB.Representation<Swift.Int> = SQLite.JSONB.Representation<Int>(queryOutput: Self.sqlite6)
+        static let sqlite7: SQLite.JSON.Representation<Swift.Int> = SQLite.JSON.Representation<Int>(output: Self.sqlite6)
+        static let sqlite8: SQLite.JSONB.Representation<Swift.Int> = SQLite.JSONB.Representation<Int>(output: Self.sqlite6)
         static let sqlite9: Swift.Double = 1.5
         static let sqlite10: SQLite.Modifier.Unit = SQLite.Modifier.Unit.day
 
@@ -25,8 +25,8 @@
         }
 
         @Test
-        func `SQLite.JSON.Representation.queryBinding allocates 3`() {
-            Self.record("SQLite.JSON.Representation.queryBinding", expected: 3) { Benchmark.consume(Self.sqlite7.queryBinding) }
+        func `SQLite.JSON.Representation.parameter allocates 3`() {
+            Self.record("SQLite.JSON.Representation.parameter", expected: 3) { Benchmark.consume(Self.sqlite7.parameter) }
         }
 
         @Test
@@ -35,13 +35,13 @@
         }
 
         @Test
-        func `SQLite.JSONB.Representation.queryBinding allocates 3`() {
-            Self.record("SQLite.JSONB.Representation.queryBinding", expected: 3) { Benchmark.consume(Self.sqlite8.queryBinding) }
+        func `SQLite.JSONB.Representation.parameter allocates 3`() {
+            Self.record("SQLite.JSONB.Representation.parameter", expected: 3) { Benchmark.consume(Self.sqlite8.parameter) }
         }
 
         @Test
-        func `SQLite.JSONB.Representation.queryFragment allocates 5`() {
-            Self.record("SQLite.JSONB.Representation.queryFragment", expected: 5) { Benchmark.consume(Self.sqlite8.queryFragment) }
+        func `SQLite.JSONB.Representation.fragment allocates 5`() {
+            Self.record("SQLite.JSONB.Representation.fragment", expected: 5) { Benchmark.consume(Self.sqlite8.fragment) }
         }
 
         @Test
@@ -55,13 +55,13 @@
         }
 
         @Test
-        func `SQLite.Pragma.Database.List.tableFragment allocates 1`() {
-            Self.record("SQLite.Pragma.Database.List.tableFragment", expected: 1) { Benchmark.consume(SQLite.Pragma.Database.List.tableFragment) }
+        func `SQLite.Pragma.Database.List.primary allocates 1`() {
+            Self.record("SQLite.Pragma.Database.List.primary", expected: 1) { Benchmark.consume(SQLite.Pragma.Database.List.primary) }
         }
 
         @Test
-        func `SQLite.Pragma.Foreign.Key.Check.tableFragment allocates 1`() {
-            Self.record("SQLite.Pragma.Foreign.Key.Check.tableFragment", expected: 1) { Benchmark.consume(SQLite.Pragma.Foreign.Key.Check.tableFragment) }
+        func `SQLite.Pragma.Foreign.Key.Check.primary allocates 1`() {
+            Self.record("SQLite.Pragma.Foreign.Key.Check.primary", expected: 1) { Benchmark.consume(SQLite.Pragma.Foreign.Key.Check.primary) }
         }
     }
 #endif

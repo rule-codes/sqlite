@@ -15,7 +15,7 @@ extension ISO.`9075`.Fragment {
         var values: [ISO.`9075`.Value] = []
         values.reserveCapacity(count)
         for argument in repeat each arguments {
-            values.append(argument.queryBinding)
+            values.append(argument.parameter)
         }
         return values
     }

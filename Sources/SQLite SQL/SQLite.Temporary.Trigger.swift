@@ -39,7 +39,7 @@ extension SQLite.Temporary.Trigger {
     }
 
     private var triggerName: ISO.`9075`.Fragment {
-        "\(quote: name ?? "\(operation.description)_on_\(On.tableName)@\(fileID):\(line):\(column)")"
+        "\(quote: name ?? "\(operation.description)_on_\(On.primary.name)@\(fileID):\(line):\(column)")"
     }
 }
 

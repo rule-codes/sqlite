@@ -630,7 +630,7 @@ extension SQL.Query.Expression {
     ) -> JSONFunctionExpression<Result> {
         JSONFunctionExpression(
             base: _jsonExtract("jsonb_extract", path),
-            decode: Member.queryFragment(decoding:)
+            decode: Member.fragment(decoding:)
         )
     }
 
@@ -670,8 +670,8 @@ extension SQL.Query.Expression {
             "json_group_array",
             quantifier: quantifier,
             ["json(\(argumentFragment))"],
-            order: order?.queryFragment,
-            filter: filter?.queryFragment
+            order: order?.fragment,
+            filter: filter?.fragment
         )
     }
 
@@ -684,8 +684,8 @@ extension SQL.Query.Expression {
             "jsonb_group_array",
             quantifier: quantifier,
             ["jsonb(\(argumentFragment))"],
-            order: order?.queryFragment,
-            filter: filter?.queryFragment
+            order: order?.fragment,
+            filter: filter?.fragment
         )
     }
 }
@@ -696,7 +696,7 @@ private struct JSONFunctionExpression<QueryValue>: SQL.Query.Expression {
 }
 
 extension JSONFunctionExpression {
-    var queryFragment: ISO.`9075`.Fragment {
+    var fragment: ISO.`9075`.Fragment {
         _isSelecting ? decode(base) : base
     }
 }

@@ -150,15 +150,15 @@ extension Plugin.Function: PeerMacro {
                     )
                     }
                     return \#(representableOutputType)(
-                    queryOutput: \#(baseAccess)
+                    output: \#(baseAccess)
                     )
-                    .queryBinding
+                    .parameter
                     """#
                     : """
                     return \(representableOutputType)(
-                    queryOutput: \(baseAccess)
+                    output: \(baseAccess)
                     )
-                    .queryBinding
+                    .parameter
                     """
             } else if isInstance {
                 projectedCallSyntax =
@@ -172,9 +172,9 @@ extension Plugin.Function: PeerMacro {
                     """
                 invocation = """
                     return \(representableOutputType)(
-                    queryOutput: \(getterEffects)self.body()
+                    output: \(getterEffects)self.body()
                     )
-                    .queryBinding
+                    .parameter
                     """
             } else {
                 projectedCallSyntax = "\(functionTypeName)()"
@@ -191,9 +191,9 @@ extension Plugin.Function: PeerMacro {
                     """
                 invocation = """
                     return \(representableOutputType)(
-                    queryOutput: \(getterEffects)\(thunkName)()
+                    output: \(getterEffects)\(thunkName)()
                     )
-                    .queryBinding
+                    .parameter
                     """
             }
 
@@ -241,7 +241,7 @@ extension Plugin.Function: PeerMacro {
                 ) throws -> ISO.`9075`.Value {
                 \(raw: invocation)
                 }
-                public var queryFragment: ISO.`9075`.Fragment {
+                public var fragment: ISO.`9075`.Fragment {
                 "\\(quote: self.name)()"
                 }
                 }
@@ -724,7 +724,7 @@ extension Plugin.Function: PeerMacro {
                 \(bodyInvocation)
                 return .null
                 """
-                : "return \(representableOutputType)(queryOutput: \(bodyInvocation)).queryBinding"
+                : "return \(representableOutputType)(output: \(bodyInvocation)).parameter"
             if functionOriginallyThrows {
                 invocationBody = """
                     do {
@@ -778,9 +778,9 @@ extension Plugin.Function: PeerMacro {
                 """
                 : """
                 return \(functionRepresentation?.returnClause.type ?? outputType)(
-                queryOutput: \(bodyInvocation)
+                output: \(bodyInvocation)
                 )
-                .queryBinding
+                .parameter
                 """
             if functionOriginallyThrows {
                 invocationBody = """
