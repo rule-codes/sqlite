@@ -719,8 +719,6 @@
                 else { return }
                 let error = Error(failure)
                 if case .cancelled = error { throw error }
-                guard case .database(let database) = error, database.extendedCode == .constraint(.foreign)
-                else { return surface(error) }
                 try Error.lift {
                     try UnsyncedRecordID.insert {
                         UnsyncedRecordID(recordID: record.recordID)
@@ -728,6 +726,8 @@
                     }
                     .execute(db)
                 }
+                guard case .database(let database) = error, database.extendedCode == .constraint(.foreign)
+                else { return surface(error) }
             }
 
             package func uninstall() async throws(Error) {
@@ -2198,16 +2198,16 @@
                             }
                         }
                         if case .failure(let error) = saved {
-                            guard SQLite.Error(error).extendedCode == .constraint(.foreign)
-                            else {
-                                throw .database(SQLite.Error(error))
-                            }
                             try SQLite.Sync.Engine.Error.lift {
                                 try UnsyncedRecordID.insert {
                                     UnsyncedRecordID(recordID: serverRecord.recordID)
                                 } onConflictDoUpdate: { _ in
                                 }
                                 .execute(db)
+                            }
+                            guard SQLite.Error(error).extendedCode == .constraint(.foreign)
+                            else {
+                                throw .database(SQLite.Error(error))
                             }
                         }
                     }
