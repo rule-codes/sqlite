@@ -40,6 +40,17 @@
             }
         }
 
+        @Test func `the bare form on a table reads the whole table`() async throws {
+            let database = try await Note.database("First", "Second")
+            withDependencies {
+                $0.defaultDatabase = database
+            } operation: {
+                let all = SQLite.Observed.All<Note>()
+                #expect(all.projectedValue.failure == nil)
+                #expect(all.wrappedValue.map(\.title) == ["First", "Second"])
+            }
+        }
+
         @Test func `an explicit database wins over the default`() async throws {
             let ambient = try await Note.database("Default")
             let explicit = try await Note.database("Explicit")

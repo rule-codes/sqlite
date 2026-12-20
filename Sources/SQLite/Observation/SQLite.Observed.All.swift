@@ -15,9 +15,20 @@
             // REASON: Swift names the storage of a property wrapper `wrappedValue` and its projection `projectedValue`.
             public var wrappedValue: [Element] { projectedValue.value.elements }
 
-            public init(wrappedValue: [Element] = []) {
+            init(unstarted wrappedValue: [Element]) {
                 projectedValue = SQLite.Observed.Store(value: SQLite.Sections(elements: wrappedValue, sectionName: nil))
             }
+
+            public init(wrappedValue: [Element] = []) {
+                self.init(unstarted: wrappedValue)
+            }
+
+            #if !Dependencies
+                @available(*, unavailable, message: "A table reads from a database: pass `database:`, or enable the trait Dependencies to read `defaultDatabase`.")
+                public init(wrappedValue: [Element] = []) where Element: SQL::SQL.Table, Element.QueryOutput == Element {
+                    fatalError("unavailable")
+                }
+            #endif
 
             public init<QueryValue: SQL.Query.Representable>(
                 wrappedValue: [Element] = [],
@@ -25,7 +36,7 @@
                 database: SQLite.Database,
                 scheduling scheduler: SQLite.Scheduler = .immediate
             ) where Element == QueryValue.QueryOutput {
-                self.init(wrappedValue: wrappedValue)
+                self.init(unstarted: wrappedValue)
                 projectedValue.start(statement, database: database, scheduling: scheduler)
             }
 
@@ -34,7 +45,7 @@
                 database: SQLite.Database,
                 scheduling scheduler: SQLite.Scheduler = .immediate
             ) where Element: SQL::SQL.Table, Element.QueryOutput == Element {
-                self.init(wrappedValue: wrappedValue)
+                self.init(unstarted: wrappedValue)
                 let statement: SQL.Select<Element, Element, ()> = Element.all.star()
                 projectedValue.start(statement, database: database, scheduling: scheduler)
             }
@@ -45,7 +56,7 @@
                 database: SQLite.Database,
                 scheduling scheduler: SQLite.Scheduler = .immediate
             ) where Element: SQL::SQL.Table, Element.QueryOutput == Element {
-                self.init(wrappedValue: wrappedValue)
+                self.init(unstarted: wrappedValue)
                 projectedValue.start(
                     Element.all.select(),
                     sectionBy: sectioning(Element.columns),
@@ -60,7 +71,7 @@
                 database: SQLite.Database,
                 scheduling scheduler: SQLite.Scheduler = .immediate
             ) where S.QueryValue == (), S.From == Element, S.Joins == (), Element.QueryOutput == Element {
-                self.init(wrappedValue: wrappedValue)
+                self.init(unstarted: wrappedValue)
                 let statement: SQL.Select<Element, Element, ()> = statement.star()
                 projectedValue.start(statement, database: database, scheduling: scheduler)
             }
@@ -72,7 +83,7 @@
                 database: SQLite.Database,
                 scheduling scheduler: SQLite.Scheduler = .immediate
             ) where S.QueryValue == (), S.From == Element, S.Joins == (), Element.QueryOutput == Element {
-                self.init(wrappedValue: wrappedValue)
+                self.init(unstarted: wrappedValue)
                 projectedValue.start(
                     statement.select(),
                     sectionBy: sectioning(Element.columns),
@@ -88,7 +99,7 @@
                 database: SQLite.Database,
                 scheduling scheduler: SQLite.Scheduler = .immediate
             ) where Element == QueryValue.QueryOutput {
-                self.init(wrappedValue: wrappedValue)
+                self.init(unstarted: wrappedValue)
                 projectedValue.start(statement, sectionBy: sectioning(From.columns), database: database, scheduling: scheduler)
             }
         }
