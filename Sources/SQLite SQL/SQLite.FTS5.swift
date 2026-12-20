@@ -1,6 +1,5 @@
 import ISO_9075
 public import SQL
-public import Time
 
 extension SQLite {
     public protocol FTS5: SQL.Table {}

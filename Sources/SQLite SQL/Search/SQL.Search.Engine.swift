@@ -18,7 +18,7 @@ extension SQL.Search.Engine {
                 snippet(\(quote: column.table), \
                 (SELECT "cid" FROM pragma_table_info(\(text: column.table)) WHERE "name" = \(text: column.name)), \
                 \(text: String(SQL.Search.Snippet.open)), \(text: String(SQL.Search.Snippet.close)), '', \
-                \(raw: Swift.min(Swift.max(words, 1), 64)))
+                \(raw: Swift.min(Swift.max(words, 1), 64 as Cardinal)))
                 """
             },
             containing: { text, needle in
