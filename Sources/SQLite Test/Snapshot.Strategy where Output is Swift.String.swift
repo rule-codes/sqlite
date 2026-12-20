@@ -1,6 +1,6 @@
 internal import ISO_9075_Call_Level_Interface
 public import SQL
-import SQL_Test_Support
+import SQL_Test
 public import SQLite
 public import Snapshot
 
@@ -79,16 +79,5 @@ extension Snapshot.Strategy where Output == Swift.String {
             },
             drawing: drawing
         )
-    }
-}
-
-// swift-linter:disable:next unconditional unchecked sendable
-// REASON: rows on their way out of a read's body. The compiler does not see that the rows a read's body decodes are made there and share nothing with the
-// connection, because `fetch.all` does not return them as `sending`. Each row is new, and only the caller reads them.
-private struct Carried<Row>: @unchecked Sendable {
-    let rows: [Row]
-
-    init(_ rows: [Row]) {
-        self.rows = rows
     }
 }

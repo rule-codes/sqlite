@@ -20,12 +20,14 @@ let package = Package(
         .library(name: "SQLite CloudKit UIKit", targets: ["SQLite CloudKit UIKit"]),
         .library(name: "SQLite CloudKit Test Support", targets: ["SQLite CloudKit Test Support"]),
         .library(name: "SQLite Test Support", targets: ["SQLite Test Support"]),
+        .library(name: "SQLite Test", targets: ["SQLite Test"]),
     ],
     traits: [
         .trait(name: "Observation", description: "Observed fetches"),
         .trait(name: "CloudKit", description: "CloudKit synchronization", enabledTraits: ["Observation"]),
         .trait(name: "Tagged", description: "SQLite conformances for Tagged"),
         .trait(name: "Dependencies", description: "The ambient database as a dependency value"),
+        .trait(name: "Test", description: "SQLite Test: the snapshot strategies of the rows a statement returns in a database, over the package snapshot"),
     ],
     dependencies: [
         .package(
@@ -119,17 +121,17 @@ let package = Package(
             name: "SQLite CloudKit",
             dependencies: [
                 .target(name: "SQLite"),
-                .product(name: "SQL", package: "sql"),
-                .product(name: "SQL Macros", package: "sql"),
-                .product(name: "SQL Migrations", package: "sql"),
-                .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
-                .product(name: "Path", package: "path"),
-                .product(name: "Byte", package: "byte"),
-                .product(name: "Time", package: "time"),
-                .product(name: "Time Foundation Integration", package: "time"),
-                .product(name: "IETF RFC 4122", package: "ietf-rfc-4122"),
-                .product(name: "Tagged", package: "tagged"),
-                .product(name: "Dependency", package: "dependency"),
+                .product(name: "SQL", package: "sql", condition: .when(traits: ["CloudKit"])),
+                .product(name: "SQL Macros", package: "sql", condition: .when(traits: ["CloudKit"])),
+                .product(name: "SQL Migrations", package: "sql", condition: .when(traits: ["CloudKit"])),
+                .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075", condition: .when(traits: ["CloudKit"])),
+                .product(name: "Path", package: "path", condition: .when(traits: ["CloudKit"])),
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["CloudKit"])),
+                .product(name: "Time", package: "time", condition: .when(traits: ["CloudKit"])),
+                .product(name: "Time Foundation Integration", package: "time", condition: .when(traits: ["CloudKit"])),
+                .product(name: "IETF RFC 4122", package: "ietf-rfc-4122", condition: .when(traits: ["CloudKit"])),
+                .product(name: "Tagged", package: "tagged", condition: .when(traits: ["CloudKit"])),
+                .product(name: "Dependency", package: "dependency", condition: .when(traits: ["CloudKit"])),
             ],
             path: "Sources/SQLite CloudKit"
         ),
@@ -144,7 +146,7 @@ let package = Package(
             name: "SQLite CloudKit Test Support",
             dependencies: [
                 .target(name: "SQLite CloudKit"),
-                .product(name: "Dependency Test Support", package: "dependency"),
+                .product(name: "Dependency Test Support", package: "dependency", condition: .when(traits: ["CloudKit"])),
             ],
             path: "Sources/SQLite CloudKit Test Support"
         ),
@@ -162,6 +164,15 @@ let package = Package(
             dependencies: [
                 .target(name: "SQLite"),
                 .product(name: "SQL Test Support", package: "sql"),
+            ]
+        ),
+        .target(
+            name: "SQLite Test",
+            dependencies: [
+                .target(name: "SQLite"),
+                .product(name: "SQL", package: "sql"),
+                .product(name: "SQL Test", package: "sql"),
+                .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
                 .product(name: "Snapshot", package: "snapshot"),
             ]
         ),
@@ -190,9 +201,11 @@ let package = Package(
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Path", package: "path"),
                 .target(name: "SQLite Test Support"),
+                .target(name: "SQLite Test"),
                 .product(name: "SQL Macros", package: "sql"),
                 .product(name: "SQL Migrations", package: "sql"),
                 .product(name: "SQL Test Support", package: "sql"),
+                .product(name: "SQL Test", package: "sql"),
                 .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
                 .product(name: "Dependency", package: "dependency"),
                 .product(name: "Tests Inline Snapshot", package: "tests"),
@@ -212,6 +225,7 @@ let package = Package(
                 .target(name: "SQLite CloudKit UIKit"),
                 .target(name: "SQLite CloudKit Test Support"),
                 .target(name: "SQLite Test Support"),
+                .target(name: "SQLite Test"),
                 .product(name: "SQL Macros", package: "sql"),
                 .product(name: "Tests Inline Snapshot", package: "tests"),
                 .product(name: "Test", package: "test"),
