@@ -233,7 +233,6 @@ let package = Package(
                 .target(name: "SQLite"),
                 .product(name: "Path", package: "path"),
                 .target(name: "SQLite CloudKit"),
-                .target(name: "SQLite CloudKit UIKit"),
                 .target(name: "SQLite CloudKit Test Support"),
                 .target(name: "SQLite Test Support"),
                 .target(name: "SQLite Test"),

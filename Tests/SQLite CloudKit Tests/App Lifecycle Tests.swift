@@ -1,14 +1,16 @@
-#if CloudKit && canImport(UIKit)
+#if CloudKit && canImport(CloudKit)
     import CloudKit
     import Foundation
     import SQL
     import SQLite
     import SQLite_CloudKit
     @_spi(Testing) import SQLite_CloudKit_Test_Support
-    import SQLite_CloudKit_UIKit
     import Testing
     import Test_Inline_Snapshot
-    import UIKit
+
+    extension Notification.Name {
+        fileprivate static let resignation = Notification.Name("codes.rule.SQLite.Testing.resignation")
+    }
 
     extension SQLite.Sync.Engine.Fixture {
         @Suite(.timeLimit(.minutes(5)))
@@ -33,9 +35,9 @@
                         Checklist(id: 1, title: "Personal")
                     }
                 }
-                syncEngine.send(onResignActive: notificationCenter)
+                syncEngine.send(on: .resignation, of: notificationCenter)
                 notificationCenter.post(
-                    name: UIApplication.willResignActiveNotification,
+                    name: .resignation,
                     object: nil
                 )
                 try await waitUntilChangesAreSent()
@@ -105,10 +107,10 @@
                     }
                 }
 
-                syncEngine.send(onResignActive: notificationCenter)
+                syncEngine.send(on: .resignation, of: notificationCenter)
 
                 notificationCenter.post(
-                    name: UIApplication.willResignActiveNotification,
+                    name: .resignation,
                     object: nil
                 )
                 try await waitUntilChangesAreSent()
@@ -171,9 +173,9 @@
             }
 
             @Test func `moving to the background while not running does nothing`() async throws {
-                syncEngine.send(onResignActive: notificationCenter)
+                syncEngine.send(on: .resignation, of: notificationCenter)
                 notificationCenter.post(
-                    name: UIApplication.willResignActiveNotification,
+                    name: .resignation,
                     object: nil
                 )
                 try await Task.sleep(for: .seconds(1))
