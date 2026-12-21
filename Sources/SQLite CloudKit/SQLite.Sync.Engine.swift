@@ -2579,13 +2579,26 @@
             columnNames: some Swift.Collection<String>,
             files: some SQLite.Sync.Files
         ) -> ISO.`9075`.Fragment {
+            var assets: [String: [Byte]] = [:]
+            var unreadable: Set<String> = []
             let setColumnNames = T.Definition.writable.map(\.name)
                 .filter { record.hasSet(key: $0) }
             guard !setColumnNames.isEmpty
             else {
                 return ""
             }
-            let columnNames = columnNames.filter { setColumnNames.contains($0) }
+            for columnName in setColumnNames {
+                guard let asset = record[columnName] as? CKAsset else { continue }
+                // swift-linter:disable:next try optional
+                // REASON: an asset whose file cannot be read keeps the local bytes; it is not written as NULL.
+                if let data = try? asset.fileURL.map({ try files.load($0) }) {
+                    assets[columnName] = [Byte](data)
+                } else {
+                    unreadable.insert(columnName)
+                }
+            }
+            let primaryKey = record.encryptedValues[T.primaryKey.name]?.fragment ?? "NULL"
+            let columnNames = columnNames.filter { setColumnNames.contains($0) && !unreadable.contains($0) }
             let hasNonPrimaryKeyColumns = columnNames.contains { $0 != T.primaryKey.name }
             var query: ISO.`9075`.Fragment = "INSERT INTO \(T.self) ("
             query.append(setColumnNames.map { "\(quote: $0)" }.joined(separator: ", "))
@@ -2593,13 +2606,16 @@
             query.append(
                 setColumnNames
                     .map { columnName in
-                        guard let asset = record[columnName] as? CKAsset else {
+                        if unreadable.contains(columnName) {
+                            return """
+                                (SELECT \(quote: columnName) FROM \(T.self) \
+                                WHERE \(quote: T.primaryKey.name) = \(primaryKey))
+                                """
+                        }
+                        guard let bytes = assets[columnName] else {
                             return record.encryptedValues[columnName]?.fragment ?? "NULL"
                         }
-                        // swift-linter:disable:next try optional
-                        // REASON: an asset whose file cannot be loaded binds NULL, as a missing asset does.
-                        return (try? asset.fileURL.map { try files.load($0) })
-                            .map { [Byte]($0).fragment } ?? "NULL"
+                        return bytes.fragment
                     }
                     .joined(separator: ", ")
             )
