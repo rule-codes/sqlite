@@ -3,6 +3,7 @@ import SQL_Macros
 import SQL_Test
 import SQL_Test_Support
 import SQLite
+import SQLite_SQL
 import SQLite_Test
 import SQLite_Test_Support
 import Test_Apple_Testing_Bridge

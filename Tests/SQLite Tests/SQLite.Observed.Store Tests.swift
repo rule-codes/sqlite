@@ -4,6 +4,7 @@
     import SQL
     import SQL_Macros
     import SQLite
+    import SQLite_SQL
     import Testing
 
     #if canImport(SwiftUI)

@@ -3,6 +3,7 @@ public import IETF_RFC_4122
 public import ISO_9075
 public import SQL
 public import SQLite
+public import SQLite_SQL
 public import Time
 
 extension SQLite.Row {

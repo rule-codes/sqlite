@@ -2,6 +2,7 @@ public import File_System
 public import SQL
 public import SQL_Migrations
 public import SQLite
+public import SQLite_SQL
 
 extension SQLite.Application {
     public enum Error: Swift.Error, Equatable, Sendable {

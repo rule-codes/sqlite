@@ -1,6 +1,7 @@
 #if CloudKit
     #if canImport(CloudKit)
         public import SQLite
+        public import SQLite_SQL
         public import CloudKit
         import Synchronization
         public import SQL

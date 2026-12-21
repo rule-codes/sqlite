@@ -1,6 +1,6 @@
 #if CloudKit
     #if canImport(CloudKit)
-        package import SQLite
+        package import SQLite_SQL
         package import SQL
         import SQL_Macros
 

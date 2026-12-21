@@ -3,6 +3,7 @@
         import ISO_9075_Call_Level_Interface
         import Path
         package import SQLite
+        package import SQLite_SQL
 
         package struct UserDatabase: Sendable {
             package let database: SQLite.Database

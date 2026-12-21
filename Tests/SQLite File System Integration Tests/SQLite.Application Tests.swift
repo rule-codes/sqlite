@@ -4,6 +4,7 @@ import SQL
 import SQL_Migrations
 import SQLite
 import SQLite_File_System_Integration
+import SQLite_SQL
 import SQLite_Test_Support
 import Testing
 

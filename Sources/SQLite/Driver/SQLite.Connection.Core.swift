@@ -3,7 +3,7 @@ internal import Cardinal
 internal import IETF_RFC_4122
 internal import ISO_9075_Call_Level_Interface
 internal import SQL
-internal import SQLite_SQL
+public import SQLite_SQL
 internal import SQLite_Shims
 
 extension SQLite.Connection {

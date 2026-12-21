@@ -7,6 +7,7 @@
     import IETF_RFC_4122
     import SQL
     import SQLite
+    import SQLite_SQL
     public import SQLite_CloudKit
     @_spi(Testing) import SQLite_CloudKit_Test_Support
     import Testing
