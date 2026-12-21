@@ -180,8 +180,8 @@
                       "record" TEXT NOT NULL,
                       "zone" TEXT NOT NULL,
                       "owner" TEXT NOT NULL,
-                      "field" TEXT NOT NULL,
-                      PRIMARY KEY ("record", "zone", "owner", "field")
+                      "key" TEXT NOT NULL,
+                      PRIMARY KEY ("record", "zone", "owner", "key")
                     ) STRICT
                     """
                 )

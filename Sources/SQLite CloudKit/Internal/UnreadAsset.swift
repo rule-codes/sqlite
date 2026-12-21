@@ -9,7 +9,7 @@
             package let record: String
             package let zone: String
             package let owner: String
-            package let field: String
+            package let key: String
         }
 
         extension UnreadAsset {
@@ -17,7 +17,7 @@
                 record = recordID.recordName
                 zone = recordID.zoneID.zoneName
                 owner = recordID.zoneID.ownerName
-                self.field = field
+                key = field
             }
 
             package static func find(_ recordID: CKRecord.ID) -> SQL.Where<UnreadAsset> {
@@ -33,7 +33,7 @@
                     $0.record.eq(recordID.recordName)
                         && $0.zone.eq(recordID.zoneID.zoneName)
                         && $0.owner.eq(recordID.zoneID.ownerName)
-                        && $0.field.eq(field)
+                        && $0.key.eq(field)
                 }
             }
         }
