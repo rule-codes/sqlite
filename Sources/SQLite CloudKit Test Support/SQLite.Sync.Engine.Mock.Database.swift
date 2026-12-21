@@ -101,11 +101,11 @@
 
                 switch savePolicy {
                 case .ifServerRecordUnchanged:
+                    let savingRecordIDs = Set(recordsToSave.map(\.recordID))
+                    let sharedRootIDs = Set(recordsToSave.compactMap { $0.share?.recordID })
                     for recordToSave in recordsToSave {
                         if let share = recordToSave as? CKShare {
-                            let isSavingRootRecord = recordsToSave.contains(where: {
-                                $0.share?.recordID == share.recordID
-                            })
+                            let isSavingRootRecord = sharedRootIDs.contains(share.recordID)
                             let shareWasPreviouslySaved =
                                 state.storage[share.recordID.zoneID]?.records[share.recordID] != nil
                             guard shareWasPreviouslySaved || isSavingRootRecord
@@ -135,7 +135,7 @@
                             let hasReferenceViolation =
                                 recordToSave.parent.map { parent in
                                     state.storage[parent.recordID.zoneID]?.records[parent.recordID] == nil
-                                        && !recordsToSave.contains { $0.recordID == parent.recordID }
+                                        && !savingRecordIDs.contains(parent.recordID)
                                 }
                                 ?? false
                             guard !hasReferenceViolation
@@ -161,7 +161,7 @@
                             }
                             let rootRecord = root(of: recordToSave)
                             let share = share(for: rootRecord)
-                            let isSavingShare = recordsToSave.contains { $0.recordID == share?.recordID }
+                            let isSavingShare = share.map { savingRecordIDs.contains($0.recordID) } ?? false
                             if !isSavingShare,
                                 !(recordToSave is CKShare),
                                 let share,
@@ -199,7 +199,7 @@
                             saveResults[recordToSave.recordID] = .success(savedCopy)
 
                             if let parent = recordToSave.parent,
-                                !recordsToSave.contains(where: { $0.recordID == parent.recordID }),
+                                !savingRecordIDs.contains(parent.recordID),
                                 let parentRecord = state.storage[parent.recordID.zoneID]?.records[parent.recordID]?
                                     .copy()
                                     as? CKRecord

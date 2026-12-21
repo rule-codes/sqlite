@@ -144,13 +144,17 @@
                 var failedRecordSaves: [(record: CKRecord, error: CKError)] = []
                 var deletedRecordIDs: [CKRecord.ID] = []
                 var failedRecordDeletes: [CKRecord.ID: CKError] = [:]
+                let pendingRecords = Dictionary(
+                    batch.recordsToSave.map { ($0.recordID, $0) },
+                    uniquingKeysWith: { first, _ in first }
+                )
                 for (recordID, result) in saveResults {
                     switch result {
                     case .success(let record):
                         savedRecords.append(record)
 
                     case .failure(let error as CKError):
-                        guard let record = batch.recordsToSave.first(where: { $0.recordID == recordID })
+                        guard let record = pendingRecords[recordID]
                         // swift-linter:disable:next fatal error outside tests
                         // REASON: the mock stands in for CloudKit only in previews and tests, where this state is a programming error.
                         else { fatalError("\(recordID.debugDescription) not found in pending changes") }

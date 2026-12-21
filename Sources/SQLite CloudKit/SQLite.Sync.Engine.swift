@@ -645,7 +645,10 @@
             private static let setupPage = 150
 
             private func assets(of records: [CKRecord], changed: Set<String>) async throws(Error) -> [CKRecord.ID: CKRecord] {
-                let ids = records.filter { record in changed.contains { record[$0] is CKAsset } }.map(\.recordID)
+                let ids = records.filter { record in
+                    record.allKeys().contains { changed.contains($0) && record[$0] is CKAsset }
+                }
+                .map(\.recordID)
                 var fetched: [CKRecord.ID: CKRecord] = [:]
                 for ids in Dictionary(grouping: ids, by: \.zoneID.ownerName).values {
                     guard let first = ids.first
