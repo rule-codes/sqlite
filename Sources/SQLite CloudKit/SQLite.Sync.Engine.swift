@@ -490,6 +490,39 @@
                 try results.1.get()
             }
 
+            package func send(
+                on notification: Notification.Name,
+                of center: NotificationCenter,
+                during begin: @escaping @MainActor @Sendable () -> @MainActor @Sendable () -> Void = { {} }
+            ) {
+                let (posts, post) = AsyncStream.makeStream(of: Void.self)
+                // SAFETY: the token is written once here, and NotificationCenter takes it from any thread.
+                nonisolated(unsafe) let token = center.addObserver(forName: notification, object: nil, queue: nil) { _ in
+                    post.yield()
+                }
+                let observation = Task { @MainActor [weak self] in
+                    for await _ in posts {
+                        let end = begin()
+                        do throws(Error) {
+                            try await self?.send()
+                        } catch {
+                            self?.surface(error)
+                        }
+                        end()
+                    }
+                }
+                let previous = state.withLock { state in
+                    defer {
+                        state.observer = {
+                            observation.cancel()
+                            unsafe center.removeObserver(token)
+                        }
+                    }
+                    return state.observer
+                }
+                previous?()
+            }
+
             public func sync(
                 fetchOptions: CKSyncEngine.FetchChangesOptions = CKSyncEngine.FetchChangesOptions(),
                 sendOptions: CKSyncEngine.SendChangesOptions = CKSyncEngine.SendChangesOptions()
