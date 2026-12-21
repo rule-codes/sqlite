@@ -4,14 +4,11 @@
     import Synchronization
 
     final class Incrementing: Sendable {
-        private let count = Mutex<UInt64>(0)
+        private let count = Atomic<UInt64>(0)
 
         func callAsFunction() -> IETF.RFC.`4122`.UUID {
             IETF.RFC.`4122`.UUID(
-                count.withLock { count in
-                    defer { count += 1 }
-                    return count
-                }
+                count.add(1, ordering: .sequentiallyConsistent).oldValue
             )
         }
     }

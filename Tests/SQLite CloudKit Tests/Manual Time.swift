@@ -4,14 +4,14 @@
     import Synchronization
 
     final class Ticker: Sendable {
-        private let seconds: Mutex<Int64>
+        private let seconds: Atomic<Int64>
 
         init(secondsSinceUnixEpoch: Int64 = 0) {
-            seconds = Mutex(secondsSinceUnixEpoch)
+            seconds = Atomic(secondsSinceUnixEpoch)
         }
 
         var secondsSinceUnixEpoch: Int64 {
-            seconds.withLock { $0 }
+            seconds.load(ordering: .sequentiallyConsistent)
         }
 
         var nanoseconds: Int64 {
@@ -23,7 +23,7 @@
         }
 
         func advance(by seconds: Int64) {
-            self.seconds.withLock { $0 += seconds }
+            self.seconds.add(seconds, ordering: .sequentiallyConsistent)
         }
     }
 #endif

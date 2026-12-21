@@ -251,15 +251,15 @@
     }
 
     private final class AccountChangeRecordingDelegate: SQLite.Sync.Engine.Delegate {
-        let wasCalled = Mutex(false)
+        let wasCalled = Atomic<Bool>(false)
         func account(
             changed changeType: CKSyncEngine.Event.AccountChange.ChangeType,
             in syncEngine: SQLite.Sync.Engine
         ) async {
-            wasCalled.withLock { $0 = true }
+            wasCalled.store(true, ordering: .sequentiallyConsistent)
         }
         deinit {
-            guard wasCalled.withLock({ $0 }) || Test.current == nil
+            guard wasCalled.load(ordering: .sequentiallyConsistent) || Test.current == nil
             else {
                 Issue.record("Delegate method 'account(changed:in:)' was not called.")
                 return
