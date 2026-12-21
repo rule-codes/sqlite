@@ -11,6 +11,8 @@
                 package let parent: SQLite.Sync.Engine
                 package let state: SQLite.Sync.Engine.Mock.Engine.State
                 package let sends = Atomic<Int>(0)
+                // SAFETY: a test and the engine's resend task both send; a Mutex keeps the list whole, as an Atomic cannot.
+                package let refusals = Mutex<[CKError.Code]>([])
 
                 package init(
                     database: SQLite.Sync.Engine.Mock.Database,

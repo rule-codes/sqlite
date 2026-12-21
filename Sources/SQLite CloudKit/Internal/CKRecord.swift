@@ -108,10 +108,12 @@
             func update<T: SQL.Keyed.Table>(
                 with row: T,
                 userModificationTime: Int64,
-                files: some SQLite.Sync.Files
+                files: some SQLite.Sync.Files,
+                unread: Set<String>
             ) throws(SQLite.Sync.Engine.Error) {
                 var failures: [String: SQLite.Sync.Engine.Error] = [:]
                 for column in row.writableBindings {
+                    if case .null = column.binding, unread.contains(column.name) { continue }
                     func open(_ column: (name: String, binding: ISO.`9075`.Value)) throws(SQLite.Sync.Engine.Error) {
                         switch column.binding {
                         case .blob(let value):
