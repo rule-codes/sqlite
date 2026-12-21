@@ -338,14 +338,14 @@
                 try await syncEngine.metadatabase.read { db in
                     try #expect(SQLite.Sync.Metadata.all.fetch.count(db) > 0)
                     try #expect(RecordType.all.fetch.count(db) > 0)
-                    try #expect(StateSerialization.all.fetch.count(db) == 0)
+                    try #expect(SQLite.Sync.Engine.State.Serialization.all.fetch.count(db) == 0)
                 }
 
                 try await syncEngine.uninstall()
                 try await syncEngine.metadatabase.read { db in
                     try #expect(SQLite.Sync.Metadata.all.fetch.count(db) == 0)
                     try #expect(RecordType.all.fetch.count(db) == 0)
-                    try #expect(StateSerialization.all.fetch.count(db) == 0)
+                    try #expect(SQLite.Sync.Engine.State.Serialization.all.fetch.count(db) == 0)
                 }
                 try await syncEngine.install()
             }
