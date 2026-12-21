@@ -153,7 +153,7 @@
 
     extension CKRecord: StateMirroring {
         public var stateMirror: Mirror {
-            let timeKey = CKRecord.modificationKey
+            let timeKey = CKRecord.modification.key
             let keys = encryptedValues.allKeys()
                 .filter { key in Printing.timestamps || !key.hasPrefix(timeKey) }
                 .sorted { lhs, rhs in

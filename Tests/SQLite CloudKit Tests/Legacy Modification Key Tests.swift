@@ -21,8 +21,8 @@
                 try await syncEngine.process(zoneChangesIn: .private)
 
                 let record = try await syncEngine.private.database.record(for: Reminder.recordID(for: 1))
-                let current = CKRecord.modificationKey
-                let legacy = CKRecord.legacyModificationKey
+                let current = CKRecord.modification.key
+                let legacy = CKRecord.modification.legacy
                 for key in record.encryptedValues.allKeys() where key.hasPrefix(current) {
                     record.encryptedValues[legacy + key.dropFirst(current.count)] = record.encryptedValues[key]
                     record.encryptedValues[key] = nil

@@ -38,7 +38,7 @@
                     #sql("(\($0.recordName), \($0.zoneName), \($0.ownerName)) IN (\(condition))")
                 }
             }
-            package var recordID: CKRecord.ID {
+            package var id: CKRecord.ID {
                 CKRecord.ID(
                     recordName: recordName,
                     zoneID: CKRecordZone.ID(zoneName: zoneName, ownerName: ownerName)

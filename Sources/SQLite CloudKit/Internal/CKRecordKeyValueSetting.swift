@@ -5,12 +5,12 @@
         extension CKRecordKeyValueSetting {
             subscript(at key: String) -> Int64 {
                 get {
-                    self["\(CKRecord.modificationKey)_\(key)"] as? Int64
-                        ?? self["\(CKRecord.legacyModificationKey)_\(key)"] as? Int64
+                    self["\(CKRecord.modification.key)_\(key)"] as? Int64
+                        ?? self["\(CKRecord.modification.legacy)_\(key)"] as? Int64
                         ?? -1
                 }
                 set {
-                    self["\(CKRecord.modificationKey)_\(key)"] = max(self[at: key], newValue)
+                    self["\(CKRecord.modification.key)_\(key)"] = max(self[at: key], newValue)
                 }
             }
             subscript(hash key: String) -> Data? {

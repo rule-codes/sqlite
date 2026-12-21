@@ -1522,7 +1522,7 @@
                     }
                     let delivered = Set(deletions.map(\.recordID))
                     deletions += kept.compactMap { deletion in
-                        delivered.contains(deletion.recordID) ? nil : (deletion.recordID, deletion.recordType)
+                        delivered.contains(deletion.id) ? nil : (deletion.id, deletion.recordType)
                     }
                 } catch {
                     surface(error)
@@ -2108,8 +2108,8 @@
                 do throws(Error) {
                     guard
                         let recordPrimaryKey = serverRecord.recordID.recordPrimaryKey,
-                        serverRecord.encryptedValues[CKRecord.modificationKey] != nil
-                            || serverRecord.encryptedValues[CKRecord.legacyModificationKey] != nil
+                        serverRecord.encryptedValues[CKRecord.modification.key] != nil
+                            || serverRecord.encryptedValues[CKRecord.modification.legacy] != nil
                     else {
                         return
                     }
