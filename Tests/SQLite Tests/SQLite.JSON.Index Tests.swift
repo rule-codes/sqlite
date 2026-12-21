@@ -5,8 +5,8 @@ import SQLite
 import Testing
 
 extension SQLite.JSON.Index {
-    @Suite struct Test {
-        @Suite struct Integration {}
+    @Suite(.timeLimit(.minutes(1))) struct Test {
+        @Suite(.timeLimit(.minutes(1))) struct Integration {}
     }
 }
 

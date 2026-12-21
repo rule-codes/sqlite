@@ -12,6 +12,7 @@
     import Test_Inline_Snapshot
 
     extension SQLite.Sync.Engine.Fixture {
+        @Suite(.timeLimit(.minutes(5)))
         @MainActor
         final class `Next record zone change batch`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             @Test func `sends nothing for a record without metadata`() async throws {

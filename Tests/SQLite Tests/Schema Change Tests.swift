@@ -6,7 +6,7 @@ import SQLite
 import SQLite_Test_Support
 import Testing
 
-@Suite(.timeLimit(.minutes(5))) struct `Schema Change Tests` {
+@Suite(.timeLimit(.minutes(5))) struct `Rebuild Tests` {
     private static func migrator(rebuild: String) -> SQL.Migrator<SQLite.Database> {
         var migrator = SQL.Migrator<SQLite.Database>()
         migrator.register("Create lists and items") { connection throws(ISO.`9075`.Error) in

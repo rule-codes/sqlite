@@ -13,6 +13,7 @@
     import Test_Inline_Snapshot
 
     extension SQLite.Sync.Engine.Fixture {
+        @Suite(.timeLimit(.minutes(5)))
         @MainActor
         final class `Reference violations`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             @Test func `moving a reminder to a list the remote deletes deletes the reminder`() async throws {

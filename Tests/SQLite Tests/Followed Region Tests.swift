@@ -67,8 +67,8 @@ private func write(_ database: SQLite.Database, _ script: String) async throws(I
     try await database.write { connection throws(ISO.`9075`.Error) in try connection.execute(script: script) }
 }
 
-@Suite struct `Region Tests` {
-    @Suite struct Integration {}
+@Suite(.timeLimit(.minutes(1))) struct `Region Tests` {
+    @Suite(.timeLimit(.minutes(1))) struct Integration {}
 }
 
 extension `Region Tests`.Integration {

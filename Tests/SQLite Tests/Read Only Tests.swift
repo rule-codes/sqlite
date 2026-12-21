@@ -5,7 +5,7 @@ import SQLite
 import SQLite_Test_Support
 import Testing
 
-@Suite struct `Readonly Tests` {
+@Suite(.timeLimit(.minutes(1))) struct `Readonly Tests` {
     static func folder() throws -> URL {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -45,7 +45,7 @@ import Testing
         }
     }
 
-    @Suite struct Integration {}
+    @Suite(.timeLimit(.minutes(1))) struct Integration {}
 }
 
 extension `Readonly Tests`.Integration {

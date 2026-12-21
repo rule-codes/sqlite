@@ -8,6 +8,7 @@
     import Test_Inline_Snapshot
 
     extension SQLite.Sync.Engine.Fixture {
+        @Suite(.timeLimit(.minutes(5)))
         @MainActor
         final class `Atomic zone changes`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             @Test func `an edit conflict and a new record`() async throws {

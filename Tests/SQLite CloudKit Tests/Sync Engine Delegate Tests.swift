@@ -12,6 +12,7 @@
     import Test_Inline_Snapshot
 
     extension SQLite.Sync.Engine.Fixture {
+        @Suite(.timeLimit(.minutes(5)))
         @MainActor
         final class `Sync engine delegate`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             // swift-linter:disable:next untyped throws
@@ -185,6 +186,8 @@
                 #expect(try await takeUnconfirmedChanges() == ["1:remindersLists"])
             }
         }
+
+        @Suite(.timeLimit(.minutes(5)))
 
         @MainActor
         final class `Sync engine delegate default implementation`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {

@@ -16,11 +16,11 @@ private final class Seen: Sendable {
     }
 }
 
-@Suite(.timeLimit(.minutes(1))) struct `Statement Observation Tests` {
+@Suite(.timeLimit(.minutes(1))) struct `Observer Tests` {
     @Suite struct Integration {}
 }
 
-extension `Statement Observation Tests`.Integration {
+extension `Observer Tests`.Integration {
     @Test func `an observer in the configuration gets the text and the rows of each statement`() async throws {
         let seen = Seen()
         var configuration = SQLite.Configuration()

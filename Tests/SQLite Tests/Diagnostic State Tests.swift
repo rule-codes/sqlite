@@ -3,14 +3,14 @@ import SQLite
 import Testing
 
 extension ISO.`9075`.Diagnostic.State {
-    @Suite struct Test {
-        @Suite struct Unit {}
+    @Suite(.timeLimit(.minutes(1))) struct Test {
+        @Suite(.timeLimit(.minutes(1))) struct Unit {}
     }
 }
 
 extension SQLite.Error.Code {
-    @Suite struct Test {
-        @Suite struct Unit {}
+    @Suite(.timeLimit(.minutes(1))) struct Test {
+        @Suite(.timeLimit(.minutes(1))) struct Unit {}
     }
 }
 

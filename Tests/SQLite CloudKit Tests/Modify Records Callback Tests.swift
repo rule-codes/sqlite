@@ -7,6 +7,7 @@
     import Testing
 
     extension SQLite.Sync.Engine.Fixture {
+        @Suite(.timeLimit(.minutes(5)))
         @MainActor
         final class `Modify records callback`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             @Test func `deferred callback delivers the latest records`() async throws {

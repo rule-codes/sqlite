@@ -11,6 +11,7 @@
     import UIKit
 
     extension SQLite.Sync.Engine.Fixture {
+        @Suite(.timeLimit(.minutes(5)))
         @MainActor
         final class `App lifecycle`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
 
@@ -158,6 +159,8 @@
                 }
             }
         }
+
+        @Suite(.timeLimit(.minutes(5)))
 
         @MainActor
         final class `App lifecycle while not started`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {

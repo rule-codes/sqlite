@@ -12,6 +12,7 @@
     import Test_Inline_Snapshot
 
     extension SQLite.Sync.Engine.Fixture {
+        @Suite(.timeLimit(.minutes(5)))
         @MainActor
         final class `CloudKit synchronization`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             @Test func `set up records the record types`() async throws {

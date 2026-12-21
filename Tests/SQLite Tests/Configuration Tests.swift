@@ -22,8 +22,8 @@ private func fill(_ database: SQLite.Database) async throws(ISO.`9075`.Error) {
     }
 }
 
-@Suite struct `Configuration Tests` {
-    @Suite struct Integration {}
+@Suite(.timeLimit(.minutes(1))) struct `Configuration Tests` {
+    @Suite(.timeLimit(.minutes(1))) struct Integration {}
 }
 
 extension `Configuration Tests`.Integration {

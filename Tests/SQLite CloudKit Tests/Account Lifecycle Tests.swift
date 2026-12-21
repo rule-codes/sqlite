@@ -12,6 +12,7 @@
     import Test_Inline_Snapshot
 
     extension SQLite.Sync.Engine.Fixture {
+        @Suite(.timeLimit(.minutes(5)))
         @MainActor
         final class `Account lifecycle`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             @Test func `signing out clears the user database and the metadatabase`() async throws {
@@ -515,6 +516,8 @@
             }
         }
 
+        @Suite(.timeLimit(.minutes(5)))
+
         @MainActor
         final class `Account lifecycle when signed out`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             // swift-linter:disable:next untyped throws
@@ -610,6 +613,8 @@
                 }
             }
         }
+
+        @Suite(.timeLimit(.minutes(5)))
 
         @MainActor
         final class `Account lifecycle when signed out with existing data`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {

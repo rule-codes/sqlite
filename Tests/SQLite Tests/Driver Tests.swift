@@ -35,8 +35,8 @@ private func count(_ database: SQLite.Database) async throws(ISO.`9075`.Error) -
     }
 }
 
-@Suite struct `Driver Tests` {
-    @Suite struct Integration {}
+@Suite(.timeLimit(.minutes(1))) struct `Driver Tests` {
+    @Suite(.timeLimit(.minutes(1))) struct Integration {}
 }
 
 extension `Driver Tests`.Integration {

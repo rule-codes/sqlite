@@ -13,6 +13,7 @@
     import Test_Inline_Snapshot
 
     extension SQLite.Sync.Engine.Fixture {
+        @Suite(.timeLimit(.minutes(5)))
         @MainActor
         final class `Foreign key constraints`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             @Test func `synchronizes a child record received before its parent`() async throws {

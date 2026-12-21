@@ -166,7 +166,7 @@
         }
     }
 
-    @Test func `a sync engine for a temporary database in the test context`() async throws {
+    @Test(.timeLimit(.minutes(1))) func `a sync engine for a temporary database in the test context`() async throws {
         _ = try await SQLite.Sync.Engine(
             for: SQLite.Database(
                 path: Path::Path(
@@ -179,7 +179,7 @@
         )
     }
 
-    @Test func `a sync engine for an in-memory database in the preview context`() async throws {
+    @Test(.timeLimit(.minutes(1))) func `a sync engine for an in-memory database in the preview context`() async throws {
         _ = try await SQLite.Sync.Engine(for: SQLite.Database(), context: .preview)
     }
 #endif

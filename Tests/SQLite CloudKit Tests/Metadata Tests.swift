@@ -13,6 +13,7 @@
     import Test_Inline_Snapshot
 
     extension SQLite.Sync.Engine.Fixture {
+        @Suite(.timeLimit(.minutes(5)))
         @MainActor
         final class `Sync metadata`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             @Test func `the parent record name updates after moving a reminder to a different list`() async throws {
@@ -591,6 +592,8 @@
                 }
             }
         }
+
+        @Suite(.timeLimit(.minutes(5)))
 
         @MainActor
         final class `Sync metadata observation`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {

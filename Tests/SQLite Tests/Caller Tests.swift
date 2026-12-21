@@ -44,8 +44,8 @@ private func add(_ name: String, to database: SQLite.Database) async throws(ISO.
     }
 }
 
-@Suite struct `Caller Tests` {
-    @Suite struct Integration {}
+@Suite(.timeLimit(.minutes(1))) struct `Caller Tests` {
+    @Suite(.timeLimit(.minutes(1))) struct Integration {}
 }
 
 extension `Caller Tests`.Integration {

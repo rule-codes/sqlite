@@ -8,6 +8,7 @@
     import Testing
 
     extension SQLite.Sync.Engine.Fixture {
+        @Suite(.timeLimit(.minutes(5)))
         @MainActor
         final class `Legacy modification key`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             @Test func `a server record that holds only the swiftsqlite_icloud times is applied`() async throws {

@@ -9,6 +9,7 @@
     import Test_Inline_Snapshot
 
     extension SQLite.Sync.Engine.Fixture {
+        @Suite(.timeLimit(.minutes(5)))
         @MainActor
         final class `Trigger generation`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             @Test func `installs, drops and reinstalls the synchronization triggers`() async throws {

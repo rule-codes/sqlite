@@ -11,6 +11,7 @@
     import Test_Inline_Snapshot
 
     extension SQLite.Sync.Engine.Fixture {
+        @Suite(.timeLimit(.minutes(5)))
         @MainActor
         final class `Attached metadatabase`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             // swift-linter:disable:next untyped throws

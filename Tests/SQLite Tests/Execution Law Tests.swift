@@ -5,8 +5,8 @@ import Testing
 @testable import SQLite
 
 extension SQLite.Database {
-    @Suite struct Test {
-        @Suite struct Integration {}
+    @Suite(.timeLimit(.minutes(1))) struct Test {
+        @Suite(.timeLimit(.minutes(1))) struct Integration {}
     }
 }
 

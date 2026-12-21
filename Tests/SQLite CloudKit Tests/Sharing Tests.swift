@@ -13,6 +13,7 @@
     import Test_Inline_Snapshot
 
     extension SQLite.Sync.Engine.Fixture {
+        @Suite(.timeLimit(.minutes(5)))
         @MainActor
         final class `Sharing`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             @Test func `sharing a non-root record throws`() async throws {

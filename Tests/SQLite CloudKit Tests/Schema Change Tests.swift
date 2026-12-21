@@ -15,6 +15,7 @@
     import Test_Inline_Snapshot
 
     extension SQLite.Sync.Engine.Fixture {
+        @Suite(.timeLimit(.minutes(5)))
         @MainActor
         final class `Schema changes`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
             @Test func `adds a column to reminders and reminders lists`() async throws {
