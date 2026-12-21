@@ -19,11 +19,8 @@
             package init(_ serialization: CKSyncEngine.State.Serialization) throws(SQLite.Sync.Engine.Error) {
                 let encoder = JSONEncoder()
                 encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-                do {
-                    self.init(text: String(decoding: try encoder.encode(serialization), as: UTF8.self))
-                } catch {
-                    throw SQLite.Sync.Engine.Error(error)
-                }
+                let json = try SQLite.Sync.Engine.Error.lift { try encoder.encode(serialization) }
+                self.init(text: String(decoding: json, as: UTF8.self))
             }
 
             package func serialization() throws(SQLite.Sync.Engine.Error) -> CKSyncEngine.State.Serialization {
@@ -31,17 +28,19 @@
                 let isArray = text.utf8.prefix(16).contains(UInt8(ascii: "["))
                 let strategies: [JSONDecoder.DataDecodingStrategy] =
                     isArray ? [.deferredToData, .base64] : [.base64, .deferredToData]
-                var failure: any Swift.Error = CocoaError(.coderReadCorrupt)
+                var failure = SQLite.Sync.Engine.Error(CocoaError(.coderReadCorrupt))
                 for strategy in strategies {
                     let decoder = JSONDecoder()
                     decoder.dataDecodingStrategy = strategy
-                    do {
-                        return try decoder.decode(CKSyncEngine.State.Serialization.self, from: json)
+                    do throws(SQLite.Sync.Engine.Error) {
+                        return try SQLite.Sync.Engine.Error.lift {
+                            try decoder.decode(CKSyncEngine.State.Serialization.self, from: json)
+                        }
                     } catch {
                         failure = error
                     }
                 }
-                throw SQLite.Sync.Engine.Error(failure)
+                throw failure
             }
 
             // swift-linter:disable:next compound identifier
