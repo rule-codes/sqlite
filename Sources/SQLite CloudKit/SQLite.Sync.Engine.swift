@@ -223,9 +223,11 @@
                     for task in tasks { task.cancel() }
                     if let temporaryMetadatabase {
                         for suffix in ["", "-wal", "-shm", "-journal"] {
-                            try? FileManager.default.removeItem(
-                                atPath: temporaryMetadatabase.path(percentEncoded: false) + suffix
-                            )
+                            do {
+                                try FileManager.default.removeItem(
+                                    atPath: temporaryMetadatabase.path(percentEncoded: false) + suffix
+                                )
+                            } catch {}
                         }
                     }
                 }
