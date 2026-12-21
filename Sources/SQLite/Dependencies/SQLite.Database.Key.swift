@@ -1,5 +1,6 @@
 #if Dependencies
     public import Dependency
+    public import SQLite_SQL
 
     extension SQLite.Database {
         fileprivate enum Key: Dependency.Key {}

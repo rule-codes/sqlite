@@ -2,6 +2,7 @@ internal import ISO_9075
 public import ISO_9075_Call_Level_Interface
 public import SQL
 public import SQLite
+public import SQLite_SQL
 
 extension SQL.Query.Representable {
     // swift-linter:disable:next compound identifier

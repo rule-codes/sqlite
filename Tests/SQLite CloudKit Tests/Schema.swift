@@ -7,6 +7,7 @@
     import SQL
     import SQL_Macros
     import SQLite
+    import SQLite_SQL
     import SQLite_CloudKit
     @_spi(Testing) import SQLite_CloudKit_Test_Support
     import Time

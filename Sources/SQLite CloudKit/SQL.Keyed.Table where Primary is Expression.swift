@@ -1,6 +1,7 @@
 #if CloudKit
     #if canImport(CloudKit) && canImport(CryptoKit)
         import SQLite
+        import SQLite_SQL
         import IETF_RFC_4122
         import SQL
         import SQL_Macros

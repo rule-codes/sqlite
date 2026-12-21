@@ -1,5 +1,6 @@
 #if Observation && canImport(SwiftUI)
     public import SQLite
+    public import SQLite_SQL
     public import SwiftUI
 
     extension SQLite.Scheduler {

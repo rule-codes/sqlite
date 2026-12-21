@@ -2,6 +2,7 @@
     import CloudKit
     import Foundation
     import SQLite
+    import SQLite_SQL
     import Path
     import SQLite_CloudKit
     @_spi(Testing) import SQLite_CloudKit_Test_Support

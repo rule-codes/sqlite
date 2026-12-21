@@ -1,4 +1,4 @@
-import SQLite_SQL
+internal import SQLite_SQL
 import SQLite_Shims
 
 @usableFromInline

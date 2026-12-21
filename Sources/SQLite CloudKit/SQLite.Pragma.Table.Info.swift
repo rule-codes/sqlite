@@ -1,6 +1,7 @@
 #if CloudKit
     #if canImport(CloudKit) && canImport(CryptoKit)
         import SQLite
+        import SQLite_SQL
 
         extension SQLite.Pragma.Table.Info {
             var isInt: Bool {

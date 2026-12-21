@@ -2,6 +2,7 @@ import Foundation
 import ISO_9075_Call_Level_Interface
 import Path
 import SQLite
+import SQLite_SQL
 
 enum Scratch {
     static func path(_ name: String = "store.sqlite") throws(ISO.`9075`.Error) -> Path::Path {

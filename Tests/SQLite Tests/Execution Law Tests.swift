@@ -1,5 +1,6 @@
 import ISO_9075_Call_Level_Interface
 import SQL_Test_Support
+import SQLite_SQL
 import Testing
 
 @testable import SQLite
