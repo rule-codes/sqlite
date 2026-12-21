@@ -114,6 +114,7 @@ let package = Package(
             name: "SQLite File System Integration",
             dependencies: [
                 .target(name: "SQLite"),
+                .target(name: "SQLite SQL"),
                 .product(name: "File System", package: "file-system"),
                 .product(name: "SQL", package: "sql"),
                 .product(name: "SQL Migrations", package: "sql"),
@@ -132,6 +133,7 @@ let package = Package(
             name: "SQLite CloudKit",
             dependencies: [
                 .target(name: "SQLite"),
+                .target(name: "SQLite SQL"),
                 .product(name: "SQL", package: "sql", condition: .when(traits: ["CloudKit"])),
                 .product(name: "SQL Macros", package: "sql", condition: .when(traits: ["CloudKit"])),
                 .product(name: "SQL Migrations", package: "sql", condition: .when(traits: ["CloudKit"])),
@@ -149,7 +151,8 @@ let package = Package(
         .target(
             name: "SQLite CloudKit UIKit",
             dependencies: [
-                .target(name: "SQLite CloudKit")
+                .target(name: "SQLite CloudKit"),
+                .target(name: "SQLite SQL"),
             ],
             path: "Sources/SQLite CloudKit UIKit"
         ),
@@ -157,6 +160,8 @@ let package = Package(
             name: "SQLite CloudKit Test Support",
             dependencies: [
                 .target(name: "SQLite CloudKit"),
+                .target(name: "SQLite"),
+                .target(name: "SQLite SQL"),
                 .product(name: "Dependency Test Support", package: "dependency", condition: .when(traits: ["CloudKit"])),
             ],
             path: "Sources/SQLite CloudKit Test Support"
@@ -174,6 +179,7 @@ let package = Package(
             name: "SQLite Test Support",
             dependencies: [
                 .target(name: "SQLite"),
+                .target(name: "SQLite SQL"),
                 .product(name: "SQL Test Support", package: "sql"),
             ]
         ),
@@ -181,6 +187,7 @@ let package = Package(
             name: "SQLite Test",
             dependencies: [
                 .target(name: "SQLite"),
+                .target(name: "SQLite SQL"),
                 .product(name: "SQL", package: "sql"),
                 .product(name: "SQL Test", package: "sql"),
                 .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
@@ -192,6 +199,7 @@ let package = Package(
             name: "SQLite Benchmark",
             dependencies: [
                 .target(name: "SQLite"),
+                .target(name: "SQLite SQL"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Path", package: "path"),
                 .product(name: "File System", package: "file-system"),
@@ -205,6 +213,7 @@ let package = Package(
             name: "SQLite Tests",
             dependencies: [
                 .target(name: "SQLite"),
+                .target(name: "SQLite SQL"),
                 .target(name: "SQLite SwiftUI"),
                 .target(name: "SQLite CloudKit", condition: .when(traits: ["CloudKit"])),
                 .target(name: "SQLite CloudKit Test Support", condition: .when(traits: ["CloudKit"])),
@@ -231,6 +240,7 @@ let package = Package(
             dependencies: [
                 .product(name: "SQL Foundation Integration", package: "sql"),
                 .target(name: "SQLite"),
+                .target(name: "SQLite SQL"),
                 .product(name: "Path", package: "path"),
                 .target(name: "SQLite CloudKit"),
                 .target(name: "SQLite CloudKit Test Support"),
@@ -250,6 +260,7 @@ let package = Package(
             name: "SQLite File System Integration Tests",
             dependencies: [
                 .target(name: "SQLite"),
+                .target(name: "SQLite SQL"),
                 .target(name: "SQLite File System Integration"),
                 .target(name: "SQLite Test Support"),
                 .product(name: "File System", package: "file-system"),

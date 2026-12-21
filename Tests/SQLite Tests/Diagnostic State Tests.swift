@@ -1,5 +1,6 @@
 import ISO_9075_Call_Level_Interface
 import SQLite
+import SQLite_SQL
 import Testing
 
 extension ISO.`9075`.Diagnostic.State {

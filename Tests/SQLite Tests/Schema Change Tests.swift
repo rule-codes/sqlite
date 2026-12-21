@@ -3,6 +3,7 @@ import SQL
 import SQL_Macros
 import SQL_Migrations
 import SQLite
+import SQLite_SQL
 import SQLite_Test_Support
 import Testing
 

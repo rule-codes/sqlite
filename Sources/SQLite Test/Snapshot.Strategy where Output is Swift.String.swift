@@ -2,6 +2,7 @@ internal import ISO_9075_Call_Level_Interface
 public import SQL
 import SQL_Test
 public import SQLite
+public import SQLite_SQL
 public import Snapshot
 
 extension Snapshot.Strategy where Output == Swift.String {

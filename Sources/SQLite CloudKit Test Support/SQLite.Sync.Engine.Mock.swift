@@ -7,6 +7,7 @@
         public import SQL
         import IETF_RFC_4122
         public import SQLite
+        public import SQLite_SQL
         import Synchronization
 
         extension SQLite.Sync.Engine {

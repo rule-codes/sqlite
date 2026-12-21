@@ -4,6 +4,7 @@ import Path
 import SQL
 import SQL_Macros
 import SQLite
+import SQLite_SQL
 import SQLite_Test_Support
 import Synchronization
 import Testing

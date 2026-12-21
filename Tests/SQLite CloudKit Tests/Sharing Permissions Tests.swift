@@ -4,6 +4,7 @@
     import ISO_9075_Call_Level_Interface
     import SQL
     import SQLite
+    import SQLite_SQL
     import SQLite_CloudKit
     @_spi(Testing) import SQLite_CloudKit_Test_Support
     import Testing

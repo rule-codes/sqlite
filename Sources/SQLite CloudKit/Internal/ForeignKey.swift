@@ -2,7 +2,7 @@
     #if canImport(CloudKit)
         package import SQL
         import SQL_Macros
-        public import SQLite
+        public import SQLite_SQL
 
         @Table
         package struct ForeignKey {
