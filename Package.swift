@@ -288,10 +288,3 @@ for target in package.targets where ![.system, .binary, .plugin, .macro].contain
             .treatAllWarnings(as: .error),
         ]
 }
-
-// rule-codes/sql#2: in SQLite CloudKit the compiler reports a package import as unused where a
-// macro expansion or a package declaration uses it. Until that issue closes, that one diagnostic
-// stays a warning in that target; this block goes when the issue closes.
-for target in package.targets where target.name == "SQLite CloudKit" {
-    target.swiftSettings = (target.swiftSettings ?? []) + [.treatWarning("UnusedImportAccess", as: .warning)]
-}
