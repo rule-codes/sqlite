@@ -173,6 +173,20 @@
                 )
                 .execute(db)
             }
+            migrator.register("Keep Unread Assets") { db throws(ISO.`9075`.Error) in
+                try #sql(
+                    """
+                    CREATE TABLE IF NOT EXISTS "\(raw: .sqliteCloudKitSchemaName)_unreadAssets" (
+                      "record" TEXT NOT NULL,
+                      "zone" TEXT NOT NULL,
+                      "owner" TEXT NOT NULL,
+                      "field" TEXT NOT NULL,
+                      PRIMARY KEY ("record", "zone", "owner", "field")
+                    ) STRICT
+                    """
+                )
+                .execute(db)
+            }
             try migrator.migrate(in: connection)
         }
 

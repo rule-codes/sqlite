@@ -1194,6 +1194,8 @@
                     func open<T>(_: some SQLite.Sync.Table<T>) async -> CKRecord? {
                         // SAFETY: the read's closure is the only writer, and it finishes before `row` is read.
                         nonisolated(unsafe) var row: T.QueryOutput?
+                        // SAFETY: the read's closure is the only writer, and it finishes before `unreadable` is read.
+                        nonisolated(unsafe) var unreadable: Set<String> = []
                         do throws(Error) {
                             try await userDatabase.read { db in
                                 unsafe row =
@@ -1203,6 +1205,7 @@
                                         #sql("\($0.primaryKey) = \(bind: metadata.recordPrimaryKey)")
                                     }
                                     .fetch.one(db)
+                                unsafe unreadable = try Set(UnreadAsset.find(recordID).select(\.field).fetch.all(db))
                             }
                         } catch {
                             surface(error)
@@ -1237,14 +1240,34 @@
                             record.parent = nil
                         }
 
+                        let values = T(output: row)
+                        let unread = unsafe unreadable
                         do throws(Error) {
                             try record.update(
-                                with: T(output: row),
+                                with: values,
                                 userModificationTime: metadata.userModificationTime,
-                                files: files
+                                files: files,
+                                unread: unread
                             )
                         } catch {
                             surface(error)
+                        }
+                        let filled = values.writableBindings
+                            .filter { column in
+                                guard case .null = column.binding else { return unread.contains(column.name) }
+                                return false
+                            }
+                            .map(\.name)
+                        if !filled.isEmpty {
+                            do throws(Error) {
+                                try await userDatabase.write { db in
+                                    for field in filled {
+                                        try UnreadAsset.find(recordID, field: field).delete().execute(db)
+                                    }
+                                }
+                            } catch {
+                                surface(error)
+                            }
                         }
                         await refreshLastKnownServerRecord(record)
                         sentRecord = recordID
@@ -2178,16 +2201,21 @@
 
                         let saved: Result<Void, ISO.`9075`.Error> = $_currentZoneID.withValue(serverRecord.recordID.zoneID) {
                             do throws(ISO.`9075`.Error) {
-                                try #sql(
-                                    upsert(
-                                        table,
-                                        record: serverRecord,
-                                        columnNames: columnNames,
-                                        files: files
-                                    )
+                                let written = upsert(
+                                    table,
+                                    record: serverRecord,
+                                    columnNames: columnNames,
+                                    files: files
                                 )
-                                .execute(db)
+                                try #sql(written.query).execute(db)
                                 try UnsyncedRecordID.find(serverRecord.recordID).delete().execute(db)
+                                try UnreadAsset.find(serverRecord.recordID).delete().execute(db)
+                                for field in written.unread.sorted() {
+                                    try UnreadAsset.insert {
+                                        UnreadAsset(recordID: serverRecord.recordID, field: field)
+                                    }
+                                    .execute(db)
+                                }
                                 try SQLite.Sync.Metadata
                                     .find(serverRecord.recordID)
                                     .update { $0.setLastKnownServerRecord(serverRecord) }
@@ -2578,14 +2606,14 @@
             record: CKRecord,
             columnNames: some Swift.Collection<String>,
             files: some SQLite.Sync.Files
-        ) -> ISO.`9075`.Fragment {
+        ) -> (query: ISO.`9075`.Fragment, unread: Set<String>) {
             var assets: [String: [Byte]] = [:]
             var unreadable: Set<String> = []
             let setColumnNames = T.Definition.writable.map(\.name)
                 .filter { record.hasSet(key: $0) }
             guard !setColumnNames.isEmpty
             else {
-                return ""
+                return ("", [])
             }
             for columnName in setColumnNames {
                 guard let asset = record[columnName] as? CKAsset else { continue }
@@ -2598,6 +2626,7 @@
                 }
             }
             let primaryKey = record.encryptedValues[T.primaryKey.name]?.fragment ?? "NULL"
+            let unread = unreadable.filter { columnNames.contains($0) }
             let columnNames = columnNames.filter { setColumnNames.contains($0) && !unreadable.contains($0) }
             let hasNonPrimaryKeyColumns = columnNames.contains { $0 != T.primaryKey.name }
             var query: ISO.`9075`.Fragment = "INSERT INTO \(T.self) ("
@@ -2635,7 +2664,7 @@
             } else {
                 query.append(" NOTHING")
             }
-            return query
+            return (query, unread)
         }
 
         @TaskLocal package var _isSynchronizingChanges = false

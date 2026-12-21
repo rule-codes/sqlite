@@ -176,6 +176,7 @@
                         fatalError("Mocks should only raise 'CKError' values.")
                     }
                 }
+                syncEngine.refusals.withLock { $0.append(contentsOf: failedRecordSaves.map(\.error.code)) }
                 syncEngine.state.remove(
                     pendingRecordZoneChanges: savedRecords.map { .saveRecord($0.recordID) }
                 )
