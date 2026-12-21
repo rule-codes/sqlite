@@ -32,6 +32,7 @@
             var sleeps = 0
         }
 
+        // SAFETY: a Mutex, not an actor: these fields change together in one step with no await inside; no atomic holds them.
         private let state = Mutex(State())
 
         var now: Instant {

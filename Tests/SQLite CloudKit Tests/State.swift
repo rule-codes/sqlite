@@ -122,6 +122,7 @@
     }
 
     extension SQLite.Sync.Memory {
+        // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
         static let registered = Mutex<[SQLite.Sync.Memory]>([])
 
         func register() {

@@ -7,6 +7,7 @@ import Synchronization
 import Testing
 
 private final class Seen: Sendable {
+    // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
     private let all = Mutex<[SQL.Observation]>([])
 
     func add(_ observation: SQL.Observation) { all.withLock { $0.append(observation) } }

@@ -224,7 +224,9 @@ extension `Caller Tests`.Integration {
 
 extension `Caller Tests`.Integration {
     @Test func `the trace names each statement, the driver's transactions among them, on the thread that runs it`() async throws {
+        // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
         let seen = Mutex<[String]>([])
+        // SAFETY: a Mutex, not an actor: it guards only short appends and reads of this record, none across an await; no atomic holds a collection.
         let main = Mutex<[Bool]>([])
         var configuration = SQLite.Configuration()
         configuration.trace = { statement in
