@@ -9,7 +9,7 @@
     import SQLite_Test
     import SQLite_Test_Support
     import Testing
-    import Tests_Inline_Snapshot
+    import Test_Inline_Snapshot
 
     extension SQLite.Sync.Engine.Fixture {
         @Suite(.timeLimit(.minutes(5))) struct `Sync engine lifecycle` {

@@ -7,7 +7,7 @@
     @_spi(Testing) import SQLite_CloudKit_Test_Support
     import Synchronization
     import Testing
-    import Tests_Inline_Snapshot
+    import Test_Inline_Snapshot
 
     extension SQLite.Sync.Engine.Fixture {
         @MainActor

@@ -47,9 +47,8 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/tagged", branch: "main"),
         .package(url: "https://github.com/rule-codes/time", branch: "main"),
         .package(url: "https://github.com/rule-codes/dependency", branch: "main"),
-        .package(url: "https://github.com/rule-codes/test", branch: "main"),
+        .package(url: "https://github.com/rule-codes/test", branch: "main", traits: ["SwiftSyntax"]),
         .package(url: "https://github.com/rule-codes/snapshot", branch: "main"),
-        .package(url: "https://github.com/rule-codes/tests", branch: "main", traits: ["SwiftSyntax"]),
     ],
     targets: [
         // SQLite's dialect as statements and expressions: functions, FTS5, JSON, dates, pragmas, triggers, views and the
@@ -208,8 +207,8 @@ let package = Package(
                 .product(name: "SQL Test", package: "sql"),
                 .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
                 .product(name: "Dependency", package: "dependency"),
-                .product(name: "Tests Inline Snapshot", package: "tests"),
-                .product(name: "Tests Apple Testing Bridge", package: "tests"),
+                .product(name: "Test Inline Snapshot", package: "test"),
+                .product(name: "Test Apple Testing Bridge", package: "test"),
             ],
             swiftSettings: [
                 .treatAllWarnings(as: .error)
@@ -227,7 +226,7 @@ let package = Package(
                 .target(name: "SQLite Test Support"),
                 .target(name: "SQLite Test"),
                 .product(name: "SQL Macros", package: "sql"),
-                .product(name: "Tests Inline Snapshot", package: "tests"),
+                .product(name: "Test Inline Snapshot", package: "test"),
                 .product(name: "Test", package: "test"),
                 .product(name: "Dependency", package: "dependency"),
                 .product(name: "Snapshot", package: "snapshot"),
