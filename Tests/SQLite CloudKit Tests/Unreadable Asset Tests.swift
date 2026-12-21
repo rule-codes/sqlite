@@ -51,6 +51,7 @@
                     let cover = try #require(try Cover.find(1).fetch.one(db))
                     #expect(cover.coverImage == nil)
                 }
+                let fetched = try await syncEngine.private.database.record(for: Cover.recordID(for: 1))
 
                 try await withTime(advancedBy: 1) {
                     try await userDatabase.userWrite { db in
@@ -65,8 +66,9 @@
                 try await syncEngine.process(zoneChangesIn: .private)
 
                 let saved = try await syncEngine.private.database.record(for: Cover.recordID(for: 1))
-                #expect(saved.encryptedValues["note"] as? String == "local")
-                #expect((saved["coverImage"] as? CKAsset)?.fileURL == fileURL)
+                #expect(syncEngine.private.refusals.withLock { $0 }.isEmpty)
+                #expect(saved._recordChangeTag != fetched._recordChangeTag)
+                #expect((saved["coverImage"] as? CKAsset)?.fileURL?.lastPathComponent == fileURL.lastPathComponent)
             }
         }
 

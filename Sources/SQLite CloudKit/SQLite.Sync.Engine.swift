@@ -1138,14 +1138,16 @@
                 return await syncEngine.recordZoneChangeBatch(pendingChanges: changes) { recordID in
                     let metadataAndAllFields: (SQLite.Sync.Metadata, CKRecord?)?
                     let revision: Int64?
+                    let unread: Set<String>
                     do throws(Error) {
-                        (metadataAndAllFields, revision) = try await metadatabase.read { db in
+                        (metadataAndAllFields, revision, unread) = try await metadatabase.read { db in
                             (
                                 try SQLite.Sync.Metadata
                                     .find(recordID)
                                     .select { ($0, $0._lastKnownServerRecordAllFields) }
                                     .fetch.one(db),
-                                try SQLite.Sync.Change.find(recordID).select(\.revision).fetch.one(db)
+                                try SQLite.Sync.Change.find(recordID).select(\.revision).fetch.one(db),
+                                try Set(UnreadAsset.find(recordID).select(\.key).fetch.all(db))
                             )
                         }
                     } catch {
@@ -1194,8 +1196,6 @@
                     func open<T>(_: some SQLite.Sync.Table<T>) async -> CKRecord? {
                         // SAFETY: the read's closure is the only writer, and it finishes before `row` is read.
                         nonisolated(unsafe) var row: T.QueryOutput?
-                        // SAFETY: the read's closure is the only writer, and it finishes before `unreadable` is read.
-                        nonisolated(unsafe) var unreadable: Set<String> = []
                         do throws(Error) {
                             try await userDatabase.read { db in
                                 unsafe row =
@@ -1205,7 +1205,6 @@
                                         #sql("\($0.primaryKey) = \(bind: metadata.recordPrimaryKey)")
                                     }
                                     .fetch.one(db)
-                                unsafe unreadable = try Set(UnreadAsset.find(recordID).select(\.key).fetch.all(db))
                             }
                         } catch {
                             surface(error)
@@ -1241,7 +1240,6 @@
                         }
 
                         let values = T(output: row)
-                        let unread = unsafe unreadable
                         do throws(Error) {
                             try record.update(
                                 with: values,
