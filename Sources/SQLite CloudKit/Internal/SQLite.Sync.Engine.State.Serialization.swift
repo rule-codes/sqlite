@@ -5,20 +5,22 @@
         package import SQL
         import SQL_Macros
 
-        @Table("rulecodes_icloud_stateSerialization")
-        package struct StateSerialization {
-            @Column(as: SQLite.Sync.Scope.self, primaryKey: true)
-            package var scope: CKDatabase.Scope
-            package var data: StateSerialization.Encoded
+        extension SQLite.Sync.Engine.State {
+            @Table("rulecodes_icloud_stateSerialization")
+            package struct Serialization {
+                @Column(as: SQLite.Sync.Scope.self, primaryKey: true)
+                package var scope: CKDatabase.Scope
+                package var data: Encoded
+            }
         }
 
-        extension StateSerialization {
+        extension SQLite.Sync.Engine.State.Serialization {
             package static func stored(
                 _ scope: CKDatabase.Scope,
                 in metadatabase: UserDatabase
             ) throws(SQLite.Sync.Engine.Error) -> CKSyncEngine.State.Serialization? {
                 let encoded = try metadatabase.read { db in
-                    try StateSerialization
+                    try Self
                         .find(#bind(scope))
                         .select(\.data)
                         .fetch.one(db)

@@ -22,10 +22,10 @@
                 let state = try Self.state(bytes: 4096)
                 await syncEngine.handleStateUpdate(stateSerialization: state, syncEngine: syncEngine.private)
 
-                let stored = try StateSerialization.stored(.private, in: syncEngine.metadatabase)
+                let stored = try SQLite.Sync.Engine.State.Serialization.stored(.private, in: syncEngine.metadatabase)
                 let read = try #require(stored)
-                #expect(try StateSerialization.Encoded(read) == StateSerialization.Encoded(state))
-                #expect(try StateSerialization.stored(.shared, in: syncEngine.metadatabase) == nil)
+                #expect(try SQLite.Sync.Engine.State.Serialization.Encoded(read) == SQLite.Sync.Engine.State.Serialization.Encoded(state))
+                #expect(try SQLite.Sync.Engine.State.Serialization.stored(.shared, in: syncEngine.metadatabase) == nil)
             }
 
             @Test(.timeLimit(.minutes(1))) func `a state stored as an array of numbers still reads back`() async throws {
@@ -37,15 +37,15 @@
                 }
                 #expect(text.hasPrefix(#"{"data":["#))
                 try await syncEngine.metadatabase.write { db in
-                    try StateSerialization.upsert {
-                        StateSerialization.Draft(scope: .private, data: StateSerialization.Encoded(text: text))
+                    try SQLite.Sync.Engine.State.Serialization.upsert {
+                        SQLite.Sync.Engine.State.Serialization.Draft(scope: .private, data: .init(text: text))
                     }
                     .execute(db)
                 }
 
-                let stored = try StateSerialization.stored(.private, in: syncEngine.metadatabase)
+                let stored = try SQLite.Sync.Engine.State.Serialization.stored(.private, in: syncEngine.metadatabase)
                 let read = try #require(stored)
-                #expect(try StateSerialization.Encoded(read) == StateSerialization.Encoded(state))
+                #expect(try SQLite.Sync.Engine.State.Serialization.Encoded(read) == SQLite.Sync.Engine.State.Serialization.Encoded(state))
             }
 
             @Test(.timeLimit(.minutes(1))) func `a large state is stored as about 4 characters per 3 bytes`() async throws {

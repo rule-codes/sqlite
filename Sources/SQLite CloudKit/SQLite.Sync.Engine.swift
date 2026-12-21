@@ -91,7 +91,7 @@
                                         database: container.privateCloudDatabase,
                                         // swift-linter:disable:next try optional
                                         // REASON: a state that cannot be read starts the engine without one, as on a first launch.
-                                        stateSerialization: try? StateSerialization.stored(.private, in: metadatabase),
+                                        stateSerialization: try? State.Serialization.stored(.private, in: metadatabase),
                                         delegate: syncEngine
                                     )
                                 ),
@@ -100,7 +100,7 @@
                                         database: container.sharedCloudDatabase,
                                         // swift-linter:disable:next try optional
                                         // REASON: a state that cannot be read starts the engine without one, as on a first launch.
-                                        stateSerialization: try? StateSerialization.stored(.shared, in: metadatabase),
+                                        stateSerialization: try? State.Serialization.stored(.shared, in: metadatabase),
                                         delegate: syncEngine
                                     )
                                 )
@@ -1397,12 +1397,12 @@
                 syncEngine: some SyncEngineProtocol
             ) async {
                 do throws(Error) {
-                    let state = StateSerialization.Draft(
+                    let state = State.Serialization.Draft(
                         scope: syncEngine.database.databaseScope,
-                        data: try StateSerialization.Encoded(stateSerialization)
+                        data: try State.Serialization.Encoded(stateSerialization)
                     )
                     try await userDatabase.write { db in
-                        try StateSerialization.upsert { state }.execute(db)
+                        try State.Serialization.upsert { state }.execute(db)
                     }
                 } catch {
                     surface(error)

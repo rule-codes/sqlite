@@ -5,7 +5,7 @@
         package import SQL
         package import SQLite
 
-        extension StateSerialization {
+        extension SQLite.Sync.Engine.State.Serialization {
             package struct Encoded: Hashable, Sendable, SQL.Query.Bindable, SQL.Query.Representable {
                 package let text: String
 
@@ -15,7 +15,7 @@
             }
         }
 
-        extension StateSerialization.Encoded {
+        extension SQLite.Sync.Engine.State.Serialization.Encoded {
             package init(_ serialization: CKSyncEngine.State.Serialization) throws(SQLite.Sync.Engine.Error) {
                 let encoder = JSONEncoder()
                 encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
