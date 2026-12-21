@@ -16,9 +16,9 @@ extension SQLite {
 extension SQLite.Connection {
     public var dialect: SQLite { SQLite() }
 
-    public func execute(_ statement: ISO.`9075`.Rendering) throws(ISO.`9075`.Error) -> Int {
+    public func execute(_ statement: ISO.`9075`.Rendering) throws(ISO.`9075`.Error) -> Cardinal {
         try core.step(statement) { _ in }
-        return core.changes
+        return Cardinal(UInt(core.changes))
     }
 
     // swift-linter:disable:next compound identifier

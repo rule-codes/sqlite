@@ -24,7 +24,7 @@ extension SQLite.Connection {
 extension SQLite.Connection.Row: Sendable {}
 
 extension SQLite.Connection.Row {
-    public func value(at index: Int) throws(ISO.`9075`.Error) -> ISO.`9075`.Value {
+    public func value(at index: Ordinal) throws(ISO.`9075`.Error) -> ISO.`9075`.Value {
         unsafe SQLite.Connection.Core.value(statement, try column(index))
     }
 
@@ -33,7 +33,7 @@ extension SQLite.Connection.Row {
     }
 
     @_lifetime(borrow self)
-    public func bytes(at index: Int) throws(ISO.`9075`.Error) -> Span<Byte>? {
+    public func bytes(at index: Ordinal) throws(ISO.`9075`.Error) -> Span<Byte>? {
         let column = try column(index)
         switch unsafe sqlite3_column_type(statement, column) {
         case SQLITE_NULL: return nil
@@ -51,7 +51,7 @@ extension SQLite.Connection.Row {
     }
 
     @_lifetime(borrow self)
-    public func text(at index: Int) throws(ISO.`9075`.Error) -> UTF8Span? {
+    public func text(at index: Ordinal) throws(ISO.`9075`.Error) -> UTF8Span? {
         let column = try column(index)
         switch unsafe sqlite3_column_type(statement, column) {
         case SQLITE_NULL: return nil
@@ -73,8 +73,14 @@ extension SQLite.Connection.Row {
         }
     }
 
-    private func column(_ index: Int) throws(ISO.`9075`.Error) -> Int32 {
-        guard index >= 0, index < Int(count) else { throw .decoding("no column \(index)") }
-        return Int32(index)
+    private func column(_ index: Ordinal) throws(ISO.`9075`.Error) -> Int32 {
+        let position: Int
+        do throws(Ordinal.Error) {
+            position = try Int(index)
+        } catch {
+            throw .decoding("no column \(index)")
+        }
+        guard position < Int(count) else { throw .decoding("no column \(index)") }
+        return Int32(position)
     }
 }

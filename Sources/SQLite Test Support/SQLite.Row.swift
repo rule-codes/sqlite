@@ -29,13 +29,13 @@ extension SQLite.Row {
 
     public var databaseValues: [ISO.`9075`.Value] {
         columns.indices.map { index in
-            do throws(ISO.`9075`.Error) { return try value(at: index) } catch { return .null }
+            do throws(ISO.`9075`.Error) { return try value(at: Ordinal(UInt(index))) } catch { return .null }
         }
     }
 
     public subscript(_ name: String) -> ISO.`9075`.Value {
         guard let index = columns.firstIndex(of: name) else { return .null }
-        do throws(ISO.`9075`.Error) { return try value(at: index) } catch { return .null }
+        do throws(ISO.`9075`.Error) { return try value(at: Ordinal(UInt(index))) } catch { return .null }
     }
 
     public subscript<Value: SQL.Query.Decodable>(_ name: String) -> Value {

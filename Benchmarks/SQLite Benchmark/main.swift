@@ -224,7 +224,7 @@ func readRows(_ count: Int, in database: SQLite.Database) throws(ISO.`9075`.Erro
             var total = 0
             _ = try connection.fetchAll(select) { row throws(ISO.`9075`.Error) in
                 for index in 0..<columns {
-                    if case .text(let text) = try row.value(at: index) { total &+= text.utf8.count }
+                    if case .text(let text) = try row.value(at: Ordinal(UInt(index))) { total &+= text.utf8.count }
                 }
             }
             return total
@@ -240,7 +240,7 @@ func readRows(_ count: Int, in database: SQLite.Database) throws(ISO.`9075`.Erro
     let viewed = try database.read { connection throws(ISO.`9075`.Error) -> Int in
         var total = 0
         _ = try connection.fetchAll(select) { row throws(ISO.`9075`.Error) in
-            for index in [1, 2, 3, 6, 7] {
+            for index: Ordinal in [1, 2, 3, 6, 7] {
                 // The text where SQLite holds it: no String is made.
                 total &+= try row.text(at: index)?.count ?? 0
             }

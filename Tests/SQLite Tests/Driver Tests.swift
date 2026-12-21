@@ -397,7 +397,7 @@ extension `Driver Tests`.Integration {
             try connection.execute(script: "CREATE TABLE cell (number INTEGER, word TEXT, bytes BLOB); INSERT INTO cell VALUES (7, 'seven', x'07')")
             return try connection.fetchAll("SELECT number, word, bytes FROM cell") { row throws(ISO.`9075`.Error) in
                 var seen: [String] = []
-                for index in 0..<3 {
+                for index: Ordinal in [0, 1, 2] {
                     let before = try row.value(at: index)
                     do throws(ISO.`9075`.Error) {
                         if let text = try row.text(at: index) { seen.append(String(copying: text)) } else { seen.append("nil") }

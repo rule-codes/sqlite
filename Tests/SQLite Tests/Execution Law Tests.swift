@@ -84,7 +84,7 @@ struct Dropping: ISO.`9075`.Database {
 
         var dialect: SQLite { SQLite() }
 
-        func execute(_ statement: ISO.`9075`.Rendering) throws(ISO.`9075`.Error) -> Int {
+        func execute(_ statement: ISO.`9075`.Rendering) throws(ISO.`9075`.Error) -> Cardinal {
             try SQLite.Connection(core).execute(statement)
         }
 

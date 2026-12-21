@@ -5,7 +5,7 @@ public import ISO_9075
 }
 
 extension SQLite {
-    public func placeholder(_ offset: Int) -> String { "?" }
+    public func placeholder(_ position: Ordinal) -> String { "?" }
 
     public var defaultPrimaryKey: String { "NULL" }
 

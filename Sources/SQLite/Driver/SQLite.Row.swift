@@ -14,8 +14,14 @@ extension SQLite {
 }
 
 extension SQLite.Row {
-    public func value(at index: Int) throws(ISO.`9075`.Error) -> ISO.`9075`.Value {
-        guard values.indices.contains(index) else { throw .decoding("no column \(index)") }
-        return values[index]
+    public func value(at index: Ordinal) throws(ISO.`9075`.Error) -> ISO.`9075`.Value {
+        let position: Int
+        do throws(Ordinal.Error) {
+            position = try Int(index)
+        } catch {
+            throw .decoding("no column \(index)")
+        }
+        guard values.indices.contains(position) else { throw .decoding("no column \(index)") }
+        return values[position]
     }
 }
