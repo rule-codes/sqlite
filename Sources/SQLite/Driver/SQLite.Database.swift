@@ -21,6 +21,8 @@ extension SQLite {
 
         let observers: SQL.Observation.Observers
 
+        let observing: SQL.Observation.Subscription?
+
         public let path: Path::Path?
 
         public init(configuration: SQLite.Configuration = SQLite.Configuration()) throws(SQLite.Error) {
@@ -40,6 +42,7 @@ extension SQLite {
             self.holder = nil
             self.hub = SQLite.Hub()
             self.observers = observers
+            self.observing = configuration.observer.map { observers.observe($0) }
             slot.follow(hub)
             self.path = nil
         }
@@ -100,6 +103,7 @@ extension SQLite {
             self.holder = holder
             self.hub = SQLite.Hub()
             self.observers = observers
+            self.observing = configuration.observer.map { observers.observe($0) }
             writer.follow(hub)
             self.path = file
         }
