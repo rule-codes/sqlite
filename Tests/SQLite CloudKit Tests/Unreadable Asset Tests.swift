@@ -11,6 +11,7 @@
     import SQL_Foundation_Integration
     import SQLite_Test
     import SQLite_Test_Support
+    import Synchronization
     import Testing
 
     extension SQLite.Sync.Engine.Fixture {
@@ -29,6 +30,44 @@
 
             @Test func `a refused save keeps the local bytes`() async throws {
                 try await expectRefusedSaveKeepsLocalBytes()
+            }
+
+            @Test func `a new row keeps the asset in iCloud after a local edit and a save`() async throws {
+                try await userDatabase.userWrite { db in
+                    try db.seed { Checklist(id: 1, title: "Personal") }
+                }
+                try await syncEngine.process(zoneChangesIn: .private)
+                let fileURL = URL(fileURLWithPath: ProcessInfo.processInfo.globallyUniqueString)
+                try await withTime(advancedBy: 1) {
+                    let elsewhere = SQLite.Sync.Memory()
+                    try elsewhere.save(Data("lost".utf8), to: fileURL)
+                    let checklist = try await syncEngine.private.database.record(for: Checklist.recordID(for: 1))
+                    let record = CKRecord(recordType: Cover.primary.name, recordID: Cover.recordID(for: 1))
+                    record.set("1", forKey: "remindersListID", at: now)
+                    record.set(asset: CKAsset(fileURL: fileURL), forKey: "coverImage", at: now, files: elsewhere)
+                    record.parent = CKRecord.Reference(record: checklist, action: .none)
+                    try await syncEngine.modifyRecords(scope: .private, saving: [record]).notify()
+                }
+                try await userDatabase.read { db in
+                    let cover = try #require(try Cover.find(1).fetch.one(db))
+                    #expect(cover.coverImage == nil)
+                }
+
+                try await withTime(advancedBy: 1) {
+                    try await userDatabase.userWrite { db in
+                        try #sql(
+                            """
+                            UPDATE "remindersListAssets" SET "note" = 'local' WHERE "remindersListID" = 1
+                            """
+                        )
+                        .execute(db)
+                    }
+                }
+                try await syncEngine.process(zoneChangesIn: .private)
+
+                let saved = try await syncEngine.private.database.record(for: Cover.recordID(for: 1))
+                #expect(saved.encryptedValues["note"] as? String == "local")
+                #expect((saved["coverImage"] as? CKAsset)?.fileURL == fileURL)
             }
         }
 
@@ -117,6 +156,7 @@
                 }
             }
             try await syncEngine.process(zoneChangesIn: .private)
+            #expect(syncEngine.private.refusals.withLock { $0 }.contains(.serverRecordChanged))
             try await syncEngine.process(zoneChangesIn: .private)
             try await expectLocalBytesKept()
         }
