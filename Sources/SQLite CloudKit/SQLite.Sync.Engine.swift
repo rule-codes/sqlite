@@ -1245,7 +1245,7 @@
                                         #sql("\($0.primaryKey) = \(bind: metadata.recordPrimaryKey)")
                                     }
                                     .fetch.one(db)
-                                unsafe unreadable = try Set(UnreadAsset.find(recordID).select(\.field).fetch.all(db))
+                                unsafe unreadable = try Set(UnreadAsset.find(recordID).select(\.key).fetch.all(db))
                             }
                         } catch {
                             surface(error)
