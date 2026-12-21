@@ -1,3 +1,5 @@
+internal import SQLite_SQL
+
 extension SQLite {
     struct Footprint: Sendable {
         var reads = Region()

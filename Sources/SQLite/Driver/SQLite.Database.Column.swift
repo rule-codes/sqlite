@@ -1,5 +1,6 @@
 public import ISO_9075_Call_Level_Interface
 public import ISO_9075_Information_Schema
+public import SQLite_SQL
 
 extension SQLite.Database {
     public func schema() async throws(ISO.`9075`.Error) -> ISO.`9075`.Schema {

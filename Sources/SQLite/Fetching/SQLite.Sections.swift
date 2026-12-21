@@ -1,4 +1,4 @@
-import SQLite_SQL
+public import SQLite_SQL
 
 extension SQLite {
     // UNFROZEN: its index of sections is a choice of the fetching code and can change.

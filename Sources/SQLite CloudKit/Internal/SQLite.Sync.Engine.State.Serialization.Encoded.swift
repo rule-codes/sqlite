@@ -3,7 +3,7 @@
         package import CloudKit
         import Foundation
         package import SQL
-        package import SQLite
+        package import SQLite_SQL
 
         extension SQLite.Sync.Engine.State.Serialization {
             package struct Encoded: Hashable, Sendable, SQL.Query.Bindable, SQL.Query.Representable {

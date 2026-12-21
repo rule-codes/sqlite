@@ -1,3 +1,5 @@
+public import SQLite_SQL
+
 extension SQLite.Configuration {
     // UNFROZEN: more checkpoint strategies can be added.
     public enum Checkpoint: Sendable, Equatable {

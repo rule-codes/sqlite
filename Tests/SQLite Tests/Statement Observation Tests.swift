@@ -2,6 +2,7 @@ import Cardinal
 import ISO_9075_Call_Level_Interface
 import SQL
 import SQLite
+import SQLite_SQL
 import SQLite_Test_Support
 import Synchronization
 import Testing

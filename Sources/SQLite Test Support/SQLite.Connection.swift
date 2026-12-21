@@ -2,6 +2,7 @@ internal import ISO_9075
 public import ISO_9075_Call_Level_Interface
 public import SQL
 public import SQLite
+public import SQLite_SQL
 
 extension SQLite.Connection {
     public func execute<each Argument: SQL.Query.Bindable>(sql: String, arguments: repeat each Argument) throws(ISO.`9075`.Error) {
