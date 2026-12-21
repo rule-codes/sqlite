@@ -48,6 +48,17 @@ extension SQLite {
         }
 
         public init(
+            path: Path::Path?,
+            configuration: SQLite.Configuration = SQLite.Configuration()
+        ) throws(SQLite.Error) {
+            if let path {
+                try self.init(path: path, configuration: configuration)
+            } else {
+                try self.init(configuration: configuration)
+            }
+        }
+
+        public init(
             path file: Path::Path,
             configuration: SQLite.Configuration = SQLite.Configuration()
         ) throws(SQLite.Error) {
