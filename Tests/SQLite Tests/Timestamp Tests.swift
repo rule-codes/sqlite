@@ -48,7 +48,8 @@ private struct Record: Equatable {
         let instant = try Time.Instant(secondsSinceUnixEpoch: 1_767_275_110, nanosecondFraction: 250_000_000)
         let row = try await database.write { connection throws(ISO.`9075`.Error) in
             try Record.insert { Record.Draft(instant: instant) }.execute(connection)
-            return try Record
+            return
+                try Record
                 .select { ($0.instant.day(), $0.instant.adding(days: 3), $0.instant.subtracting(days: 3), $0.id.text()) }
                 .fetch.one(connection)
         }
