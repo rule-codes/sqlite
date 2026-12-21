@@ -15,6 +15,7 @@ let package = Package(
     products: [
         .library(name: "SQLite SQL", targets: ["SQLite SQL"]),
         .library(name: "SQLite", targets: ["SQLite"]),
+        .library(name: "SQLite File System Integration", targets: ["SQLite File System Integration"]),
         .library(name: "SQLite SwiftUI", targets: ["SQLite SwiftUI"]),
         .library(name: "SQLite CloudKit", targets: ["SQLite CloudKit"]),
         .library(name: "SQLite CloudKit UIKit", targets: ["SQLite CloudKit UIKit"]),
@@ -106,6 +107,16 @@ let package = Package(
                 .product(name: "IETF RFC 4122", package: "ietf-rfc-4122"),
                 .product(name: "Tagged", package: "tagged"),
                 .product(name: "Dependency", package: "dependency", condition: .when(traits: ["Dependencies"])),
+            ]
+        ),
+        // An app's store: one file in the app's support folder, opened and migrated in one call.
+        .target(
+            name: "SQLite File System Integration",
+            dependencies: [
+                .target(name: "SQLite"),
+                .product(name: "File System", package: "file-system"),
+                .product(name: "SQL", package: "sql"),
+                .product(name: "SQL Migrations", package: "sql"),
             ]
         ),
         // The database's observed fetches in SwiftUI: a change delivered inside an animation.
@@ -231,6 +242,21 @@ let package = Package(
                 .product(name: "Test", package: "test"),
                 .product(name: "Dependency", package: "dependency"),
                 .product(name: "Snapshot", package: "snapshot"),
+            ],
+            swiftSettings: [
+                .treatAllWarnings(as: .error)
+            ]
+        ),
+        .testTarget(
+            name: "SQLite File System Integration Tests",
+            dependencies: [
+                .target(name: "SQLite"),
+                .target(name: "SQLite File System Integration"),
+                .target(name: "SQLite Test Support"),
+                .product(name: "File System", package: "file-system"),
+                .product(name: "SQL", package: "sql"),
+                .product(name: "SQL Migrations", package: "sql"),
+                .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
             ],
             swiftSettings: [
                 .treatAllWarnings(as: .error)
