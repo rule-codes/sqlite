@@ -21,9 +21,7 @@ extension SQLite {
 
         let observers: SQL.Observation.Observers
 
-        // swift-linter:disable:next raw concept
-        // REASON: SQLite's name of the database location: a file path, or :memory: for a database with no file, which File.Path does not describe.
-        public let path: String
+        public let path: Path::Path?
 
         public init(configuration: SQLite.Configuration = SQLite.Configuration()) throws(SQLite.Error) {
             let observers = SQL.Observation.Observers()
@@ -43,14 +41,14 @@ extension SQLite {
             self.hub = SQLite.Hub()
             self.observers = observers
             slot.follow(hub)
-            self.path = ":memory:"
+            self.path = nil
         }
 
         public init(
-            path: Path::Path,
+            path file: Path::Path,
             configuration: SQLite.Configuration = SQLite.Configuration()
         ) throws(SQLite.Error) {
-            let path = path.string
+            let path = file.string
             guard path != ":memory:" else {
                 self = try Self(configuration: configuration)
                 return
@@ -103,7 +101,7 @@ extension SQLite {
             self.hub = SQLite.Hub()
             self.observers = observers
             writer.follow(hub)
-            self.path = path
+            self.path = file
         }
     }
 }

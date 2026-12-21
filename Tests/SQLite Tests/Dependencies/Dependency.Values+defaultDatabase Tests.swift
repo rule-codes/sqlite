@@ -15,7 +15,7 @@
                 $0.defaultDatabase = wired
             } operation: {
                 @Dependency(\.defaultDatabase) var database
-                #expect(database.path == path)
+                #expect(database.path?.string == path)
             }
         }
     }
