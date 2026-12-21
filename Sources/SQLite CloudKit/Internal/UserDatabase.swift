@@ -1,6 +1,7 @@
 #if CloudKit
     #if canImport(CloudKit)
         import ISO_9075_Call_Level_Interface
+        import Path
         package import SQLite
 
         package struct UserDatabase: Sendable {
