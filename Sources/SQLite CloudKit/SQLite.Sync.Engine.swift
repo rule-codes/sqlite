@@ -257,15 +257,16 @@
                             .select(\.file)
                             .fetch.one(db)
                     }
+                let metadatabasePath = metadatabase.path?.string ?? ""
                 if let attachedMetadatabasePath {
-                    let metadatabaseName = URL(filePath: metadatabase.path).lastPathComponent
+                    let metadatabaseName = URL(filePath: metadatabasePath).lastPathComponent
                     let attachedMetadatabaseName = URL(filePath: attachedMetadatabasePath).lastPathComponent
                     if metadatabaseName != attachedMetadatabaseName {
                         throw SQLite.Sync.Engine.Error.schema(
                             SQLite.Sync.Engine.Schema.Error(
                                 reason: .metadatabaseMismatch(
                                     attachedPath: attachedMetadatabasePath,
-                                    syncEngineConfiguredPath: metadatabase.path
+                                    syncEngineConfiguredPath: metadatabasePath
                                 ),
                                 debugDescription: """
                                     Metadatabase attached in 'prepareDatabase' does not match metadatabase prepared in \
@@ -278,7 +279,7 @@
                     try SQLite.Sync.Engine.Error.lift {
                         try #sql(
                             """
-                            ATTACH DATABASE \(bind: metadatabase.path) AS \(quote: .sqliteCloudKitSchemaName)
+                            ATTACH DATABASE \(bind: metadatabasePath) AS \(quote: .sqliteCloudKitSchemaName)
                             """
                         )
                         .execute(db)
