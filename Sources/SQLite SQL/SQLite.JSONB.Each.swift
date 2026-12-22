@@ -22,7 +22,7 @@ extension SQLite.JSONB.Each {
 
     static func select(from tableReference: ISO.`9075`.Fragment) -> SQL.SelectOf<Self> {
         var select = all.select()
-        select.tableReference = tableReference
+        select.tableReference = "\(tableReference) AS \(quote: primary.name)"
         return select
     }
 }

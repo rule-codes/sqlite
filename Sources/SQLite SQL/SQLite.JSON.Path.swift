@@ -124,7 +124,7 @@ extension SQLite.JSON.Path {
     }
 
     public subscript<Object: SQL.Table & Codable, Member: SQL.Table & Codable>(
-        dynamicMember keyPath: KeyPath<Object.Definition, SQL.Columns.Group<Object, Member?>>
+        dynamicMember keyPath: KeyPath<Object.Definition, SQL.Columns.Nullable<Object, Member>>
     ) -> SQLite.JSON.Path<Context._Member, SQLite.JSON.Representation<Member>?>
     where
         Context: _JSONPathContext,
@@ -151,7 +151,7 @@ extension SQLite.JSON.Path {
     }
 
     public subscript<Object: SQL.Table & Codable, Member: SQL.Table & Codable>(
-        dynamicMember keyPath: KeyPath<Object.Definition, SQL.Columns.Group<Object, Member?>>
+        dynamicMember keyPath: KeyPath<Object.Definition, SQL.Columns.Nullable<Object, Member>>
     ) -> SQLite.JSON.Path<Context._Member, SQLite.JSONB.Representation<Member>?>
     where
         Context: _JSONPathContext,
