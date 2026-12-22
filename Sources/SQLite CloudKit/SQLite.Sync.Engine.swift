@@ -1449,10 +1449,10 @@
                     } catch {
                         surface(error)
                     }
-                    await delegate.account(changed: changeType, in: self)
+                    await delegate.account(changed: changeType, in: Local(engine: self))
 
                 case .signOut, .switchAccounts:
-                    await delegate.account(changed: changeType, in: self)
+                    await delegate.account(changed: changeType, in: Local(engine: self))
 
                 @unknown default:
                     break
@@ -2093,7 +2093,9 @@
                 state.withLock { state in
                     guard state.engines.isRunning else { return }
                     let previous = state.resends[scope]?.task
-                    state.resends[scope, default: State.Resend()].task = Task {
+                    // swift-linter:disable:next detached task
+                    // REASON: a `Task` inherits the callback it starts in, and CloudKit traps on a send from there; the state holds this one and stop() cancels it.
+                    state.resends[scope, default: State.Resend()].task = Task.detached { [self] in
                         await previous?.value
                         guard !Task.isCancelled else { return }
                         do throws(Error) {

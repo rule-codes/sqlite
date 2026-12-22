@@ -7,7 +7,7 @@
             public protocol Delegate: AnyObject, Sendable {
                 func account(
                     changed changeType: CKSyncEngine.Event.AccountChange.ChangeType,
-                    in syncEngine: SQLite.Sync.Engine
+                    in local: SQLite.Sync.Engine.Local
                 ) async
             }
         }
@@ -15,14 +15,14 @@
         extension SQLite.Sync.Engine.Delegate {
             public func account(
                 changed changeType: CKSyncEngine.Event.AccountChange.ChangeType,
-                in syncEngine: SQLite.Sync.Engine
+                in local: SQLite.Sync.Engine.Local
             ) async {
                 switch changeType {
                 case .signOut, .switchAccounts:
                     do throws(SQLite.Sync.Engine.Error) {
-                        try await syncEngine.removeAll()
+                        try await local.removeAll()
                     } catch {
-                        syncEngine.surface(SQLite.Sync.Engine.Error(error))
+                        local.engine.surface(error)
                     }
 
                 case .signIn:

@@ -27,12 +27,27 @@
         }
 
         extension SQLite.Sync.Engine.Mock.Engine {
+            @TaskLocal private static var isDelivering = false
+
+            package func deliver(_ event: SQLite.Sync.Engine.Event) async {
+                await Self.$isDelivering.withValue(true) {
+                    await parent.handleEvent(event, syncEngine: self)
+                }
+            }
+
+            private func requireNoCallback() {
+                precondition(
+                    !Self.isDelivering,
+                    "Cannot await a call into CKSyncEngine from within a delegate callback. Try a detached Task instead."
+                )
+            }
 
             package var scope: CKDatabase.Scope {
                 database.databaseScope
             }
 
             package func fetchChanges(_ options: CKSyncEngine.FetchChangesOptions) async throws {
+                requireNoCallback()
                 let modifications: [CKRecord]
                 let zoneIDs: [CKRecordZone.ID]
                 switch options.scope {
@@ -93,17 +108,15 @@
                     pending.changeTag = (modifications.compactMap(\._recordChangeTag) + deleted.map(\.changeTag)).max() ?? pending.changeTag
                 }
 
-                await parent.handleEvent(
-                    .fetchedRecordZoneChanges(modifications: modifications, deletions: deletions),
-                    syncEngine: self
-                )
+                await deliver(.fetchedRecordZoneChanges(modifications: modifications, deletions: deletions))
             }
 
             package func sendChanges(_ options: CKSyncEngine.SendChangesOptions) async throws {
+                requireNoCallback()
                 sends.add(1, ordering: .relaxed)
-                await parent.handleEvent(.willSendChanges, syncEngine: self)
+                await deliver(.willSendChanges)
                 let sent = await SQLite.Sync.Engine.Error.result { try await send() }
-                await parent.handleEvent(.didSendChanges, syncEngine: self)
+                await deliver(.didSendChanges)
                 try sent.get()
             }
 

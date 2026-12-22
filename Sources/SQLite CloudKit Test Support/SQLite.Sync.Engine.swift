@@ -195,16 +195,14 @@
                 )
 
                 return SendRecordsCallback { [savedRecords, failedRecordSaves, deletedRecordIDs, failedRecordDeletes] in
-                    await syncEngine.parent
-                        .handleEvent(
-                            .sentRecordZoneChanges(
-                                savedRecords: savedRecords,
-                                failedRecordSaves: failedRecordSaves,
-                                deletedRecordIDs: deletedRecordIDs,
-                                failedRecordDeletes: failedRecordDeletes
-                            ),
-                            syncEngine: syncEngine
+                    await syncEngine.deliver(
+                        .sentRecordZoneChanges(
+                            savedRecords: savedRecords,
+                            failedRecordSaves: failedRecordSaves,
+                            deletedRecordIDs: deletedRecordIDs,
+                            failedRecordDeletes: failedRecordDeletes
                         )
+                    )
                 }
             }
 
@@ -309,16 +307,14 @@
                 syncEngine.state.remove(pendingDatabaseChanges: savedZones.map { .saveZone($0) })
                 syncEngine.state.remove(pendingDatabaseChanges: deletedZoneIDs.map { .deleteZone($0) })
 
-                await syncEngine.parent
-                    .handleEvent(
-                        .sentDatabaseChanges(
-                            savedZones: savedZones,
-                            failedZoneSaves: failedZoneSaves,
-                            deletedZoneIDs: deletedZoneIDs,
-                            failedZoneDeletes: failedZoneDeletes
-                        ),
-                        syncEngine: syncEngine
+                await syncEngine.deliver(
+                    .sentDatabaseChanges(
+                        savedZones: savedZones,
+                        failedZoneSaves: failedZoneSaves,
+                        deletedZoneIDs: deletedZoneIDs,
+                        failedZoneDeletes: failedZoneDeletes
                     )
+                )
             }
 
             package var `private`: SQLite.Sync.Engine.Mock.Engine {

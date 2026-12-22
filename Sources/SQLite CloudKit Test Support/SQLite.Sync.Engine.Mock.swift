@@ -95,17 +95,15 @@
 
             @_spi(Testing)
             public func receive(_ change: CKSyncEngine.Event.AccountChange.ChangeType) async {
-                let (privateSyncEngine, sharedSyncEngine) = state.withLock { ($0.engines.private, $0.engines.shared) }
-                if let privateSyncEngine { await handleEvent(.accountChange(changeType: change), syncEngine: privateSyncEngine) }
-                if let sharedSyncEngine { await handleEvent(.accountChange(changeType: change), syncEngine: sharedSyncEngine) }
+                let engines = state.withLock { $0.engines }
+                for case let engine as Mock.Engine in [engines.private, engines.shared] {
+                    await engine.deliver(.accountChange(changeType: change))
+                }
             }
 
             @_spi(Testing)
             public func receive(deletion zone: CKRecordZone.ID, reason: CKDatabase.DatabaseChange.Deletion.Reason) async {
-                await handleEvent(
-                    .fetchedDatabaseChanges(modifications: [], deletions: [(zoneID: zone, reason: reason)]),
-                    syncEngine: `private`
-                )
+                await `private`.deliver(.fetchedDatabaseChanges(modifications: [], deletions: [(zoneID: zone, reason: reason)]))
             }
 
             @_spi(Testing)

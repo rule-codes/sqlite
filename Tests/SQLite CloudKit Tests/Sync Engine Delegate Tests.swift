@@ -249,13 +249,65 @@
                 }
             }
         }
+
+        @Suite(.timeLimit(.minutes(5)))
+        @MainActor
+        final class `Sync engine delegate that forgets`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+            // swift-linter:disable:next untyped throws
+            // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
+            init() async throws {
+                try await super.init(delegate: ForgettingDelegate())
+            }
+
+            @Test func `a delegate forgets the account and starts again from its callback`() async throws {
+                try await userDatabase.userWrite { db in
+                    try db.seed {
+                        Checklist(id: 1, title: "Personal")
+                    }
+                }
+                try await syncEngine.process(zoneChangesIn: .private)
+                await container.privateCloudDatabase.access { $0.storage = [:] }
+
+                await syncEngine.private.deliver(
+                    .accountChange(
+                        changeType: .switchAccounts(
+                            previousUser: CKRecord.ID(recordName: "previousUser"),
+                            currentUser: CKRecord.ID(recordName: "currentUser")
+                        )
+                    )
+                )
+
+                #expect(syncEngine.isRunning)
+                #expect(syncEngine.lastError == nil)
+                try await userDatabase.read { db in
+                    try #expect(Checklist.count().fetch.one(db) == 1)
+                }
+                try await syncEngine.process(databaseChangesIn: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
+            }
+        }
+    }
+
+    private final class ForgettingDelegate: SQLite.Sync.Engine.Delegate {
+        func account(
+            changed changeType: CKSyncEngine.Event.AccountChange.ChangeType,
+            in local: SQLite.Sync.Engine.Local
+        ) async {
+            guard case .switchAccounts = changeType else { return }
+            do throws(SQLite.Sync.Engine.Error) {
+                try await local.forget()
+                try await local.start()
+            } catch {
+                Issue.record(error)
+            }
+        }
     }
 
     private final class AccountChangeRecordingDelegate: SQLite.Sync.Engine.Delegate {
         let wasCalled = Atomic<Bool>(false)
         func account(
             changed changeType: CKSyncEngine.Event.AccountChange.ChangeType,
-            in syncEngine: SQLite.Sync.Engine
+            in local: SQLite.Sync.Engine.Local
         ) async {
             wasCalled.store(true, ordering: .sequentiallyConsistent)
         }
