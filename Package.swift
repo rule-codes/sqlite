@@ -246,7 +246,7 @@ let package = Package(
                 .target(name: "SQLite Test"),
                 .product(name: "SQL Macros", package: "sql"),
                 .product(name: "Test Runner Inline Snapshot", package: "test-runner"),
-                .product(name: "Test", package: "test"),
+                .product(name: "Test", package: "test", condition: .when(traits: ["CloudKit"])),
                 .product(name: "Dependency", package: "dependency"),
                 .product(name: "Snapshot", package: "snapshot"),
             ],
