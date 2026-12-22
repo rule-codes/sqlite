@@ -16,6 +16,37 @@
         @Suite(.timeLimit(.minutes(5)))
         @MainActor
         final class `Account lifecycle`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+            @Test func `forgetting keeps the rows and sends each of them again`() async throws {
+                try await userDatabase.userWrite { db in
+                    try db.seed {
+                        Checklist(id: 1, title: "Personal")
+                        Reminder(id: 1, title: "Get milk", remindersListID: 1)
+                    }
+                }
+                try await syncEngine.process(zoneChangesIn: .private)
+                await container.privateCloudDatabase.access { $0.storage = [:] }
+
+                try await syncEngine.forget()
+
+                #expect(!syncEngine.isRunning)
+                try await userDatabase.read { db in
+                    try #expect(Checklist.count().fetch.one(db) == 1)
+                    try #expect(Reminder.count().fetch.one(db) == 1)
+                }
+                try await syncEngine.metadatabase.read { db in
+                    try #expect(SQLite.Sync.Metadata.count().fetch.one(db) == 0)
+                }
+
+                try await syncEngine.start()
+                try await syncEngine.process(databaseChangesIn: .private)
+                try await syncEngine.process(zoneChangesIn: .private)
+
+                let sent = await container.privateCloudDatabase.access { state in
+                    state.storage.values.flatMap { $0.records.keys.map(\.recordName) }.sorted()
+                }
+                #expect(sent == ["1:reminders", "1:remindersLists"])
+            }
+
             @Test func `signing out clears the user database and the metadatabase`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
@@ -635,37 +666,6 @@
                         }
                     }
                 )
-            }
-
-            @Test func `forgetting keeps the rows and sends each of them again`() async throws {
-                try await userDatabase.userWrite { db in
-                    try db.seed {
-                        Checklist(id: 1, title: "Personal")
-                        Reminder(id: 1, title: "Get milk", remindersListID: 1)
-                    }
-                }
-                try await syncEngine.process(zoneChangesIn: .private)
-                await container.privateCloudDatabase.access { $0.storage = [:] }
-
-                try await syncEngine.forget()
-
-                #expect(!syncEngine.isRunning)
-                try await userDatabase.read { db in
-                    try #expect(Checklist.count().fetch.one(db) == 1)
-                    try #expect(Reminder.count().fetch.one(db) == 1)
-                }
-                try await syncEngine.metadatabase.read { db in
-                    try #expect(SQLite.Sync.Metadata.count().fetch.one(db) == 0)
-                }
-
-                try await syncEngine.start()
-                try await syncEngine.process(databaseChangesIn: .private)
-                try await syncEngine.process(zoneChangesIn: .private)
-
-                let sent = await container.privateCloudDatabase.access { state in
-                    state.storage.values.flatMap { $0.records.keys.map(\.recordName) }.sorted()
-                }
-                #expect(sent == ["1:reminders", "1:remindersLists"])
             }
 
             @Test func `existing data is not uploaded to CloudKit while signed out`() async {
