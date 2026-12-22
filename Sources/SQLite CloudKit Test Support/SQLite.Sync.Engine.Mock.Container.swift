@@ -11,6 +11,9 @@
                 package let containerIdentifier: String?
                 package let privateCloudDatabase: SQLite.Sync.Engine.Mock.Database
                 package let sharedCloudDatabase: SQLite.Sync.Engine.Mock.Database
+                // swift-linter:disable:next lock without reason
+                // REASON: a test sets what a metadata request waits for, and concurrent requests read it; no await inside.
+                package let holding = Mutex<(@Sendable () async -> Void)?>(nil)
 
                 package init(
                     accountStatus: CKAccountStatus = .available,
@@ -56,6 +59,8 @@
                 for share: CKShare,
                 shouldFetchRootRecord: Bool
             ) async throws(SQLite.Sync.Engine.Error) -> ShareMetadata {
+                await holding.withLock { $0 }?()
+
                 let database =
                     share.recordID.zoneID.ownerName == CKCurrentUserDefaultName
                     ? privateCloudDatabase

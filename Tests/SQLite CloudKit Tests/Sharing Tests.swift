@@ -483,6 +483,45 @@
                 }
             }
 
+            @Test func `shares fetched in a task cancelled while it caches them are all cached`() async throws {
+                let zone = CKRecordZone(zoneID: CKRecordZone.ID(zoneName: "external.zone", ownerName: "external.owner"))
+                try await syncEngine.modifyRecordZones(scope: .shared, saving: [zone]).notify()
+                var records: [CKRecord] = []
+                for id in 1...4 {
+                    let root = CKRecord(
+                        recordType: Checklist.primary.name,
+                        recordID: Checklist.recordID(for: id, zoneID: zone.zoneID)
+                    )
+                    root.set(id, forKey: "id", at: now)
+                    root.set("Shared", forKey: "title", at: now)
+                    let share = CKShare(
+                        rootRecord: root,
+                        shareID: CKRecord.ID(recordName: "share-\(root.recordID.recordName)", zoneID: zone.zoneID)
+                    )
+                    records += [share, root]
+                }
+                let fetched = try await syncEngine.modifyRecords(scope: .shared, saving: records)
+
+                let (arrivals, arrival) = AsyncStream<Void>.makeStream()
+                let (releases, release) = AsyncStream<Void>.makeStream()
+                container.holding.withLock {
+                    $0 = {
+                        arrival.yield()
+                        for await _ in releases {}
+                    }
+                }
+                let handling = Task { await fetched.notify() }
+                for await _ in arrivals.prefix(records.count) {}
+                handling.cancel()
+                release.finish()
+                await handling.value
+
+                try await userDatabase.read { db in
+                    let cached = try SQLite.Sync.Metadata.select(\.share).fetch.all(db).compactMap { $0?.recordID.recordName }
+                    #expect(cached.sorted() == (1...4).map { "share-\($0):remindersLists" })
+                }
+            }
+
             @Test func `sharee creates multiple child records`() async throws {
                 let externalZoneID = CKRecordZone.ID(
                     zoneName: "external.zone",
