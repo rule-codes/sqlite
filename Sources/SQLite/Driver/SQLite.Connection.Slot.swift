@@ -148,18 +148,23 @@ extension SQLite.Connection.Slot {
 extension SQLite.Connection.Slot.Scope {
     fileprivate func begin(_ core: SQLite.Connection.Core) throws(SQLite.Error) {
         switch self {
-        case .read: try core.transact("BEGIN DEFERRED TRANSACTION")
+        case .read: try core.open("BEGIN DEFERRED TRANSACTION")
 
         case .guardedRead:
-            try core.transact("BEGIN DEFERRED TRANSACTION")
+            try core.open("BEGIN DEFERRED TRANSACTION")
             core.guarded = true
 
-        case .write, .rollback: try core.transact("BEGIN IMMEDIATE TRANSACTION")
+        case .write, .rollback: try core.open("BEGIN IMMEDIATE TRANSACTION")
         case .bare: break
 
         case .schema:
             if core.enforced { try core.control("PRAGMA foreign_keys = OFF") }
-            try core.transact("BEGIN IMMEDIATE TRANSACTION")
+            do throws(SQLite.Error) {
+                try core.open("BEGIN IMMEDIATE TRANSACTION")
+            } catch {
+                abandon(core)
+                throw error
+            }
         }
     }
 

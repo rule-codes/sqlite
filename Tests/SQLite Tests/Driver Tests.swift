@@ -283,6 +283,106 @@ extension `Driver Tests`.Integration {
         #expect(try await count(database) == 0)
     }
 
+    @Test(.timeLimit(.minutes(1))) func `a write cancelled while it waits for another connection's lock is refused at once, as an interrupt`() async throws {
+        let path = try Scratch.path()
+        let holder = try await items(in: SQLite.Database(path: path))
+        var configuration = SQLite.Configuration()
+        configuration.busyTimeout = .seconds(40)
+        let database = try SQLite.Database(path: path, configuration: configuration)
+        let (held, holding) = AsyncStream<Void>.makeStream()
+        let release = DispatchSemaphore(value: 0)
+        let lock = Task {
+            try await holder.write { connection throws(ISO.`9075`.Error) in
+                try connection.execute(sql: "INSERT INTO item (name) VALUES ('held')")
+                holding.yield()
+                release.wait()
+            }
+        }
+        for await _ in held { break }
+        let waiting = Task {
+            try await database.write { connection throws(ISO.`9075`.Error) in
+                try connection.execute(sql: "INSERT INTO item (name) VALUES ('never')")
+            }
+        }
+        try await Task.sleep(for: .milliseconds(500))
+        let cancelled = ContinuousClock.now
+        waiting.cancel()
+        let error = await #expect(throws: ISO.`9075`.Error.self) { try await waiting.value }
+        #expect(ContinuousClock.now - cancelled < .seconds(10))
+        #expect(error.flatMap(SQLite.Error.Code.init) == .interrupt)
+        release.signal()
+        try await lock.value
+        try await database.write { connection throws(ISO.`9075`.Error) in
+            try connection.execute(sql: "INSERT INTO item (name) VALUES ('next')")
+        }
+        #expect(try await count(database) == 2)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func `a write that waits longer than its busy timeout is refused as busy`() async throws {
+        let path = try Scratch.path()
+        let holder = try await items(in: SQLite.Database(path: path))
+        var configuration = SQLite.Configuration()
+        configuration.busyTimeout = .milliseconds(300)
+        let database = try SQLite.Database(path: path, configuration: configuration)
+        let (held, holding) = AsyncStream<Void>.makeStream()
+        let release = DispatchSemaphore(value: 0)
+        let lock = Task {
+            try await holder.write { connection throws(ISO.`9075`.Error) in
+                try connection.execute(sql: "INSERT INTO item (name) VALUES ('held')")
+                holding.yield()
+                release.wait()
+            }
+        }
+        for await _ in held { break }
+        let started = ContinuousClock.now
+        let error = await #expect(throws: ISO.`9075`.Error.self) {
+            try await database.write { connection throws(ISO.`9075`.Error) in
+                try connection.execute(sql: "INSERT INTO item (name) VALUES ('never')")
+            }
+        }
+        #expect(ContinuousClock.now - started >= .milliseconds(290))
+        #expect(error.flatMap(SQLite.Error.Code.init) == .busy)
+        release.signal()
+        try await lock.value
+        #expect(try await count(database) == 1)
+    }
+
+    @Test(.timeLimit(.minutes(1)), arguments: [true, false])
+    func `a change of schema that never gets the lock leaves foreign keys on`(cancelled: Bool) async throws {
+        let path = try Scratch.path()
+        let holder = try await items(in: SQLite.Database(path: path))
+        var configuration = SQLite.Configuration()
+        configuration.busyTimeout = cancelled ? .seconds(40) : .milliseconds(300)
+        let database = try SQLite.Database(path: path, configuration: configuration)
+        let (held, holding) = AsyncStream<Void>.makeStream()
+        let release = DispatchSemaphore(value: 0)
+        let lock = Task {
+            try await holder.write { connection throws(ISO.`9075`.Error) in
+                try connection.execute(sql: "INSERT INTO item (name) VALUES ('held')")
+                holding.yield()
+                release.wait()
+            }
+        }
+        for await _ in held { break }
+        let waiting = Task {
+            try await database.alter { connection throws(ISO.`9075`.Error) in
+                try connection.execute(sql: "ALTER TABLE item ADD COLUMN rank INTEGER")
+            }
+        }
+        if cancelled {
+            try await Task.sleep(for: .milliseconds(500))
+            waiting.cancel()
+        }
+        let error = await #expect(throws: ISO.`9075`.Failure<ISO.`9075`.Error>.self) { try await waiting.value }
+        #expect((error?.error).flatMap(SQLite.Error.Code.init) == (cancelled ? .interrupt : .busy))
+        release.signal()
+        try await lock.value
+        let enforced = try await database.write { connection throws(ISO.`9075`.Error) in
+            try Int.fetchOne(connection, sql: "PRAGMA foreign_keys")
+        }
+        #expect(enforced == 1)
+    }
+
     @Test func `a task cancelled while its statement runs has the statement interrupted and the write rolled back`() async throws {
         let database = try await items(in: SQLite.Database(path: Scratch.path()))
         let (entered, signal) = AsyncStream<Void>.makeStream()

@@ -101,7 +101,7 @@ extension SQLite.Connection {
         _ body: () throws(Thrown) -> Completion
     ) throws(ISO.`9075`.Failure<Thrown>) {
         do throws(SQLite.Error) {
-            try core.control(opening)
+            try core.open(opening)
         } catch {
             throw .database(ISO.`9075`.Error(error))
         }

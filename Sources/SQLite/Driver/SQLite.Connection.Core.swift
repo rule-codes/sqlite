@@ -29,6 +29,12 @@ extension SQLite.Connection {
 
         private var shielded = false
 
+        private var opening = false
+
+        private var patience: Int32 = 0
+
+        private var abandoned = false
+
         var publishing = false
 
         private var tracer: (@Sendable (String) -> Void)?
@@ -121,6 +127,7 @@ extension SQLite.Connection {
         deinit {
             for unsafe statement in unsafe statements.values { unsafe sqlite3_finalize(statement.pointer) }
             unsafe sqlite3_progress_handler(pointer, 0, nil, nil)
+            _ = unsafe sqlite3_busy_handler(pointer, nil, nil)
             _ = unsafe sqlite3_trace_v2(pointer, 0, nil, nil)
             unsafe sqlite3_wal_hook(pointer, nil, nil)
             _ = unsafe sqlite3_commit_hook(pointer, nil, nil)
@@ -152,7 +159,7 @@ extension SQLite.Connection.Core {
         let code = unsafe sqlite3_exec(pointer, script, nil, nil, nil)
         ended()
         guard code == SQLITE_OK else {
-            throw unsafe SQLite.Error(connection: pointer, statement: script)
+            throw failure(script)
         }
     }
 
@@ -165,7 +172,7 @@ extension SQLite.Connection.Core {
         let code = unsafe sqlite3_exec(pointer, script, nil, nil, nil)
         ended()
         guard code == SQLITE_OK else {
-            throw unsafe SQLite.Error(connection: pointer, statement: script)
+            throw failure(script)
         }
     }
 
@@ -209,7 +216,7 @@ extension SQLite.Connection.Core {
 
             default:
                 ended()
-                throw unsafe SQLite.Error(connection: pointer, statement: statement)
+                throw failure(statement)
             }
         }
     }
@@ -240,7 +247,39 @@ extension SQLite.Connection.Core {
 
     func busy(timeout: Duration) {
         let (seconds, attoseconds) = timeout.components
-        unsafe sqlite3_busy_timeout(pointer, Int32(clamping: seconds * 1000 + attoseconds / 1_000_000_000_000_000))
+        patience = Int32(clamping: seconds * 1000 + attoseconds / 1_000_000_000_000_000)
+        _ = unsafe sqlite3_busy_handler(
+            pointer,
+            { context, count in
+                guard let context = unsafe context else { return 0 }
+                return unsafe Unmanaged<SQLite.Connection.Core>.fromOpaque(context).takeUnretainedValue().wait(count) ? 1 : 0
+            },
+            unsafe Unmanaged.passUnretained(self).toOpaque()
+        )
+    }
+
+    private func wait(_ count: Int32) -> Bool {
+        abandoned = !publishing && (opening || !shielded) && Task.isCancelled
+        guard !abandoned else { return false }
+        let delays: [Int32] = [1, 2, 5, 10, 15, 20, 25, 25, 25, 50, 50, 100]
+        let past = Int(count)
+        let waited = delays.prefix(past).reduce(0, +) + 100 * Int32(clamping: max(0, past - delays.count))
+        let delay = min(past < delays.count ? delays[past] : 100, patience - waited)
+        guard delay > 0 else { return false }
+        _ = sqlite3_sleep(delay)
+        return true
+    }
+
+    private func failure(_ statement: String) -> SQLite.Error {
+        let error = unsafe SQLite.Error(connection: pointer, statement: statement)
+        defer { abandoned = false }
+        return abandoned && error.code == .busy ? .cancelled : error
+    }
+
+    func open(_ statement: String) throws(SQLite.Error) {
+        opening = true
+        defer { opening = false }
+        try transact(statement)
     }
 
     func checkpointAutomatically(at pages: Int) {
@@ -365,7 +404,7 @@ extension SQLite.Connection.Core {
                 return
 
             default:
-                throw unsafe ISO.`9075`.Error(SQLite.Error(connection: pointer, statement: sql))
+                throw ISO.`9075`.Error(failure(sql))
             }
         }
     }
