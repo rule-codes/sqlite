@@ -3,6 +3,7 @@
     import Foundation
     import Path
     import SQLite
+    import SQLite_Dependency
     import SQLite_SQL
     import Testing
 

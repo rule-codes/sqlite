@@ -23,6 +23,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `SQLite SQL` (library)
 - `SQLite` (library)
+- `SQLite Dependency` (library)
 - `SQLite File System Integration` (library)
 - `SQLite SwiftUI` (library)
 - `SQLite CloudKit` (library)

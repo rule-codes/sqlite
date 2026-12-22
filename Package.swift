@@ -15,6 +15,7 @@ let package = Package(
     products: [
         .library(name: "SQLite SQL", targets: ["SQLite SQL"]),
         .library(name: "SQLite", targets: ["SQLite"]),
+        .library(name: "SQLite Dependency", targets: ["SQLite Dependency"]),
         .library(name: "SQLite File System Integration", targets: ["SQLite File System Integration"]),
         .library(name: "SQLite SwiftUI", targets: ["SQLite SwiftUI"]),
         .library(name: "SQLite CloudKit", targets: ["SQLite CloudKit"]),
@@ -107,6 +108,15 @@ let package = Package(
                 .product(name: "Order", package: "order"),
                 .product(name: "Time", package: "time"),
                 .product(name: "IETF RFC 4122", package: "ietf-rfc-4122"),
+            ]
+        ),
+        // The ambient database: `Dependency.Values.defaultDatabase`, and the observed fetches that read it.
+        .target(
+            name: "SQLite Dependency",
+            dependencies: [
+                .target(name: "SQLite"),
+                .target(name: "SQLite SQL"),
+                .product(name: "SQL", package: "sql", condition: .when(traits: ["Dependencies"])),
                 .product(name: "Dependency", package: "dependency", condition: .when(traits: ["Dependencies"])),
             ]
         ),
@@ -145,7 +155,6 @@ let package = Package(
                 .product(name: "Time Foundation Integration", package: "time", condition: .when(traits: ["CloudKit"])),
                 .product(name: "IETF RFC 4122", package: "ietf-rfc-4122", condition: .when(traits: ["CloudKit"])),
                 .product(name: "Tagged", package: "tagged", condition: .when(traits: ["CloudKit"])),
-                .product(name: "Dependency", package: "dependency", condition: .when(traits: ["CloudKit"])),
             ],
             path: "Sources/SQLite CloudKit"
         ),
@@ -163,7 +172,6 @@ let package = Package(
                 .target(name: "SQLite CloudKit"),
                 .target(name: "SQLite"),
                 .target(name: "SQLite SQL"),
-                .product(name: "Dependency Test Support", package: "dependency", condition: .when(traits: ["CloudKit"])),
             ],
             path: "Sources/SQLite CloudKit Test Support"
         ),
@@ -215,6 +223,7 @@ let package = Package(
                 .target(name: "SQLite"),
                 .target(name: "SQLite SQL"),
                 .target(name: "SQLite SwiftUI"),
+                .target(name: "SQLite Dependency", condition: .when(traits: ["Dependencies"])),
                 .target(name: "SQLite CloudKit", condition: .when(traits: ["CloudKit"])),
                 .target(name: "SQLite CloudKit Test Support", condition: .when(traits: ["CloudKit"])),
                 .product(name: "SQL", package: "sql"),
@@ -249,7 +258,6 @@ let package = Package(
                 .product(name: "SQL Macros", package: "sql"),
                 .product(name: "Test Runner Inline Snapshot", package: "test-runner"),
                 .product(name: "Test", package: "test", condition: .when(traits: ["CloudKit"])),
-                .product(name: "Dependency", package: "dependency"),
                 .product(name: "Snapshot", package: "snapshot"),
             ],
             swiftSettings: [

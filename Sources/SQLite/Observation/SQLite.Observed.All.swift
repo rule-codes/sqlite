@@ -15,7 +15,7 @@
             // REASON: Swift names the storage of a property wrapper `wrappedValue` and its projection `projectedValue`.
             public var wrappedValue: [Element] { projectedValue.value.elements }
 
-            init(unstarted wrappedValue: [Element]) {
+            package init(unstarted wrappedValue: [Element]) {
                 projectedValue = SQLite.Observed.Store(value: [Element].Sections(elements: wrappedValue, sectionName: nil))
             }
 
@@ -24,7 +24,7 @@
             }
 
             #if !Dependencies
-                @available(*, unavailable, message: "A table reads from a database: pass `database:`, or enable the trait Dependencies to read `defaultDatabase`.")
+                @available(*, unavailable, message: "A table reads from a database: pass `database:`, or enable the trait Dependencies and import SQLite_Dependency to read `defaultDatabase`.")
                 public init(wrappedValue: [Element] = []) where Element: SQL::SQL.Table, Element.QueryOutput == Element {
                     fatalError("unavailable")
                 }
@@ -171,91 +171,4 @@
             return try await load(Sectioned<QueryValue>(query: sectioned.query), database: database, scheduling: scheduler)
         }
     }
-
-    #if Dependencies
-        extension SQLite.Observed.All {
-            public init<QueryValue: SQL.Query.Representable>(
-                wrappedValue: [Element] = [],
-                _ statement: some SQL::SQL.Statement<QueryValue>,
-                scheduling scheduler: SQLite.Scheduler = .immediate
-            ) where Element == QueryValue.QueryOutput {
-                guard let database = SQLite.Database.configured else {
-                    self.init(unstarted: wrappedValue)
-                    projectedValue.fail(.connection(SQLite.Database.unconfiguredMessage))
-                    return
-                }
-                self.init(wrappedValue: wrappedValue, statement, database: database, scheduling: scheduler)
-            }
-
-            public init(wrappedValue: [Element] = []) where Element: SQL::SQL.Table, Element.QueryOutput == Element {
-                self.init(wrappedValue: wrappedValue, scheduling: .immediate)
-            }
-
-            public init(
-                wrappedValue: [Element] = [],
-                scheduling scheduler: SQLite.Scheduler = .immediate
-            ) where Element: SQL::SQL.Table, Element.QueryOutput == Element {
-                guard let database = SQLite.Database.configured else {
-                    self.init(unstarted: wrappedValue)
-                    projectedValue.fail(.connection(SQLite.Database.unconfiguredMessage))
-                    return
-                }
-                self.init(wrappedValue: wrappedValue, database: database, scheduling: scheduler)
-            }
-
-            public init(
-                wrappedValue: [Element] = [],
-                @SQL.Sectioning<String?>.Builder sectionBy sectioning: (Element.Definition) -> SQL.Sectioning<String?>,
-                scheduling scheduler: SQLite.Scheduler = .immediate
-            ) where Element: SQL::SQL.Table, Element.QueryOutput == Element {
-                guard let database = SQLite.Database.configured else {
-                    self.init(unstarted: wrappedValue)
-                    projectedValue.fail(.connection(SQLite.Database.unconfiguredMessage))
-                    return
-                }
-                self.init(wrappedValue: wrappedValue, sectionBy: sectioning, database: database, scheduling: scheduler)
-            }
-
-            public init<S: SQL.Query.Select>(
-                wrappedValue: [Element] = [],
-                _ statement: S,
-                scheduling scheduler: SQLite.Scheduler = .immediate
-            ) where S.QueryValue == (), S.From == Element, S.Joins == (), Element.QueryOutput == Element {
-                guard let database = SQLite.Database.configured else {
-                    self.init(unstarted: wrappedValue)
-                    projectedValue.fail(.connection(SQLite.Database.unconfiguredMessage))
-                    return
-                }
-                self.init(wrappedValue: wrappedValue, statement, database: database, scheduling: scheduler)
-            }
-
-            public init<S: SQL.Query.Select>(
-                wrappedValue: [Element] = [],
-                _ statement: S,
-                @SQL.Sectioning<String?>.Builder sectionBy sectioning: (Element.Definition) -> SQL.Sectioning<String?>,
-                scheduling scheduler: SQLite.Scheduler = .immediate
-            ) where S.QueryValue == (), S.From == Element, S.Joins == (), Element.QueryOutput == Element {
-                guard let database = SQLite.Database.configured else {
-                    self.init(unstarted: wrappedValue)
-                    projectedValue.fail(.connection(SQLite.Database.unconfiguredMessage))
-                    return
-                }
-                self.init(wrappedValue: wrappedValue, statement, sectionBy: sectioning, database: database, scheduling: scheduler)
-            }
-
-            public init<QueryValue: SQL.Query.Representable, From: SQL::SQL.Table>(
-                wrappedValue: [Element] = [],
-                _ statement: SQL.Select<QueryValue, From, ()>,
-                @SQL.Sectioning<String?>.Builder sectionBy sectioning: (From.Definition) -> SQL.Sectioning<String?>,
-                scheduling scheduler: SQLite.Scheduler = .immediate
-            ) where Element == QueryValue.QueryOutput {
-                guard let database = SQLite.Database.configured else {
-                    self.init(unstarted: wrappedValue)
-                    projectedValue.fail(.connection(SQLite.Database.unconfiguredMessage))
-                    return
-                }
-                self.init(wrappedValue: wrappedValue, statement, sectionBy: sectioning, database: database, scheduling: scheduler)
-            }
-        }
-    #endif
 #endif

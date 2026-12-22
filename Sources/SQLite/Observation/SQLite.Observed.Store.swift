@@ -107,7 +107,7 @@
             }
         }
 
-        func fail(_ error: ISO.`9075`.Error) {
+        package func fail(_ error: ISO.`9075`.Error) {
             isLoading = false
             failure = error
         }

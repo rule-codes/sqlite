@@ -14,11 +14,6 @@
         import TabularData
         public import ISO_9075_Call_Level_Interface
         package import Path
-        public import Dependency
-
-        extension SQLite.Sync.Engine {
-            public typealias Context = __Dependency.Scope.Mode
-        }
 
         extension SQLite.Sync {
             public final class Engine: Observable, Sendable {
