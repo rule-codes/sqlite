@@ -1,0 +1,39 @@
+#if (os(macOS) || os(Linux)) && !DEBUG
+    import Benchmark
+    import Byte
+    import ISO_9075
+    import ISO_9075_Call_Level_Interface
+    import SQL
+    import SQL_Macros
+    import SQLite
+    import SQLite_SQL
+    import Testing
+
+    private let blob = [Byte](repeating: Byte(bitPattern: 7), count: 16 << 20)
+
+    extension Allocations {
+        @Test
+        func `a blob of 16 MiB is bound in bulk`() async throws {
+            let database = try SQLite.Database()
+            try await database.read { connection throws(ISO.`9075`.Error) in
+                Self.record("SQLite binds a blob of 16 MiB", expected: 7) {
+                    do throws(ISO.`9075`.Error) {
+                        Benchmark.consume(try #sql("SELECT length(\(blob))", as: Int.self).fetch.one(connection))
+                    } catch {}
+                }
+            }
+        }
+
+        @Test
+        func `a blob of 16 MiB is decoded in bulk`() async throws {
+            let database = try SQLite.Database()
+            try await database.read { connection throws(ISO.`9075`.Error) in
+                Self.record("SQLite decodes a blob of 16 MiB", expected: 5) {
+                    do throws(ISO.`9075`.Error) {
+                        Benchmark.consume(try #sql("SELECT zeroblob(16777216)", as: [Byte].self).fetch.one(connection))
+                    } catch {}
+                }
+            }
+        }
+    }
+#endif

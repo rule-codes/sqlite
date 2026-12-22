@@ -27,18 +27,14 @@ private struct Attachment {
         #expect(MemoryLayout<Byte>.alignment == MemoryLayout<UInt8>.alignment)
     }
 
-    @Test func `a multi-megabyte blob is bound and decoded in bulk`() async throws {
+    @Test func `a multi-megabyte blob comes back as it was written`() async throws {
         let payload = (0..<(16 << 20)).map { Byte(bitPattern: UInt8(truncatingIfNeeded: $0 &* 31 &+ 7)) }
-        let clock = ContinuousClock()
-        let start = clock.now
         try await database.write { connection throws(ISO.`9075`.Error) in
             try Attachment.insert { Attachment(payload: payload) }.execute(connection)
         }
         let fetched = try await database.read { connection throws(ISO.`9075`.Error) in
             try Attachment.all.select(\.payload).fetch.all(connection)
         }
-        let elapsed = clock.now - start
         #expect(fetched == [payload])
-        #expect(elapsed < .seconds(3))
     }
 }
