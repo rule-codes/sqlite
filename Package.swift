@@ -98,7 +98,6 @@ let package = Package(
                 .product(name: "Thread", package: "thread"),
                 .product(name: "Path", package: "path"),
                 .product(name: "SQL", package: "sql"),
-                .product(name: "SQL Macros", package: "sql"),
                 .product(name: "ISO 9075", package: "iso-9075"),
                 .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
                 .product(name: "ISO 9075 Information Schema", package: "iso-9075"),
