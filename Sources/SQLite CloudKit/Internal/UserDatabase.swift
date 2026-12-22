@@ -1,6 +1,6 @@
 #if CloudKit
     #if canImport(CloudKit)
-        import ISO_9075_Call_Level_Interface
+        package import ISO_9075_Call_Level_Interface
         import Path
         package import SQLite
         package import SQLite_SQL
@@ -26,7 +26,7 @@
             }
 
             package func write<T: Sendable, Thrown>(
-                transaction: SQLite.Database.Transaction,
+                transaction: ISO.`9075`.Transaction,
                 _ updates: @Sendable (borrowing SQLite.Connection) throws(Thrown) -> T
             ) async throws(SQLite.Sync.Engine.Error) -> T {
                 let result: Result<T, SQLite.Sync.Engine.Error> = await $_isSynchronizingChanges.withValue(true) {

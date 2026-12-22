@@ -62,7 +62,6 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `SQLite.Database.Connection` (typealias)
 - `SQLite.Database.Opening` (struct)
 - `SQLite.Database.Opening.Connection` (typealias)
-- `SQLite.Database.Transaction` (enum)
 - `SQLite.Error` (struct)
 - `SQLite.Error.Code` (struct)
 - `SQLite.Error.Code.Constraint` (enum)
