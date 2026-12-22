@@ -15,6 +15,7 @@ extension SQL.Query.Expression where QueryValue: Codable & SQL.Query.Bindable {
         )
     }
 
+    @_disfavoredOverload
     public func json(
         group duplicates: SQLite.Duplicates,
         order: some SQL.Query.Expression,
@@ -44,6 +45,7 @@ extension SQL.Query.Expression where QueryValue: Codable & SQL.Query.Bindable {
         )
     }
 
+    @_disfavoredOverload
     public func jsonb(
         group duplicates: SQLite.Duplicates,
         order: some SQL.Query.Expression,

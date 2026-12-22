@@ -121,14 +121,14 @@ extension SQL.Query.Expression where QueryValue: _AnyJSONRepresentable & _JSONAr
         each _: SQLite.JSON.Root
     ) -> SQL.SelectOf<SQLite.JSONB.Each<Int, SQLite.JSONB.Representation<Element>>>
     where QueryValue._ElementRepresentation: _JSONObjectRepresentation<Element> {
-        SQLite.JSONB.Each.select(from: "jsonb_each(\(argumentFragment))")
+        SQLite.JSONB.Each.select(from: "json_each(\(argumentFragment))")
     }
 
     public func jsonb(
         each _: SQLite.JSON.Root
     ) -> SQL.SelectOf<SQLite.JSONB.Each<Int, QueryValue._Element>>
     where QueryValue._Element: SQL.Query.Representable & SQL.Query.Bindable {
-        SQLite.JSONB.Each.select(from: "jsonb_each(\(argumentFragment))")
+        SQLite.JSONB.Each.select(from: "json_each(\(argumentFragment))")
     }
 }
 
@@ -141,14 +141,14 @@ where QueryValue: _AnyJSONRepresentable & _JSONDictionaryRepresentation {
         QueryValue._Key: SQL.Query.Bindable,
         QueryValue._ValueRepresentation: _JSONObjectRepresentation<Element>
     {
-        SQLite.JSONB.Each.select(from: "jsonb_each(\(argumentFragment))")
+        SQLite.JSONB.Each.select(from: "json_each(\(argumentFragment))")
     }
 
     public func jsonb(
         each _: SQLite.JSON.Root
     ) -> SQL.SelectOf<SQLite.JSONB.Each<QueryValue._Key, QueryValue._Value>>
     where QueryValue._Key: SQL.Query.Bindable, QueryValue._Value: SQL.Query.Representable & SQL.Query.Bindable {
-        SQLite.JSONB.Each.select(from: "jsonb_each(\(argumentFragment))")
+        SQLite.JSONB.Each.select(from: "json_each(\(argumentFragment))")
     }
 }
 
@@ -161,14 +161,14 @@ where
         each _: SQLite.JSON.Root
     ) -> SQL.SelectOf<SQLite.JSONB.Each<Int, SQLite.JSONB.Representation<Element>>>
     where QueryValue.Wrapped._ElementRepresentation: _JSONObjectRepresentation<Element> {
-        SQLite.JSONB.Each.select(from: "jsonb_each(\(argumentFragment))")
+        SQLite.JSONB.Each.select(from: "json_each(\(argumentFragment))")
     }
 
     public func jsonb(
         each _: SQLite.JSON.Root
     ) -> SQL.SelectOf<SQLite.JSONB.Each<Int, QueryValue.Wrapped._Element>>
     where QueryValue.Wrapped._Element: SQL.Query.Representable & SQL.Query.Bindable {
-        SQLite.JSONB.Each.select(from: "jsonb_each(\(argumentFragment))")
+        SQLite.JSONB.Each.select(from: "json_each(\(argumentFragment))")
     }
 }
 
@@ -184,7 +184,7 @@ where
         QueryValue.Wrapped._Key: SQL.Query.Bindable,
         QueryValue.Wrapped._ValueRepresentation: _JSONObjectRepresentation<Element>
     {
-        SQLite.JSONB.Each.select(from: "jsonb_each(\(argumentFragment))")
+        SQLite.JSONB.Each.select(from: "json_each(\(argumentFragment))")
     }
 
     public func jsonb(
@@ -194,7 +194,7 @@ where
         QueryValue.Wrapped._Key: SQL.Query.Bindable,
         QueryValue.Wrapped._Value: SQL.Query.Representable & SQL.Query.Bindable
     {
-        SQLite.JSONB.Each.select(from: "jsonb_each(\(argumentFragment))")
+        SQLite.JSONB.Each.select(from: "json_each(\(argumentFragment))")
     }
 }
 
@@ -203,14 +203,14 @@ extension SQL.Query.Expression where QueryValue: _AnyJSONRepresentable {
         each path: KeyPath<SQLite.JSON.Path<_JSONPathRoot, QueryValue>, SQLite.JSON.Path<Context, Member>>
     ) -> SQL.SelectOf<SQLite.JSONB.Each<Int, SQLite.JSONB.Representation<Element>>>
     where Member._ElementRepresentation: _JSONObjectRepresentation<Element> {
-        SQLite.JSONB.Each.select(from: jsonbEachFragment(path))
+        SQLite.JSONB.Each.select(from: jsonEachFragment(path))
     }
 
     public func jsonb<Context, Member: _JSONArrayRepresentation>(
         each path: KeyPath<SQLite.JSON.Path<_JSONPathRoot, QueryValue>, SQLite.JSON.Path<Context, Member>>
     ) -> SQL.SelectOf<SQLite.JSONB.Each<Int, Member._Element>>
     where Member._Element: SQL.Query.Representable & SQL.Query.Bindable {
-        SQLite.JSONB.Each.select(from: jsonbEachFragment(path))
+        SQLite.JSONB.Each.select(from: jsonEachFragment(path))
     }
 
     public func jsonb<Context, Member: _JSONDictionaryRepresentation, Element: SQL.Table & Codable>(
@@ -220,14 +220,14 @@ extension SQL.Query.Expression where QueryValue: _AnyJSONRepresentable {
         Member._Key: SQL.Query.Bindable,
         Member._ValueRepresentation: _JSONObjectRepresentation<Element>
     {
-        SQLite.JSONB.Each.select(from: jsonbEachFragment(path))
+        SQLite.JSONB.Each.select(from: jsonEachFragment(path))
     }
 
     public func jsonb<Context, Member: _JSONDictionaryRepresentation>(
         each path: KeyPath<SQLite.JSON.Path<_JSONPathRoot, QueryValue>, SQLite.JSON.Path<Context, Member>>
     ) -> SQL.SelectOf<SQLite.JSONB.Each<Member._Key, Member._Value>>
     where Member._Key: SQL.Query.Bindable, Member._Value: SQL.Query.Representable & SQL.Query.Bindable {
-        SQLite.JSONB.Each.select(from: jsonbEachFragment(path))
+        SQLite.JSONB.Each.select(from: jsonEachFragment(path))
     }
 }
 
@@ -276,21 +276,8 @@ extension SQL.Query.Expression {
     fileprivate func jsonEachFragment<Root, Context, Member>(
         _ path: KeyPath<SQLite.JSON.Path<_JSONPathRoot, Root>, SQLite.JSON.Path<Context, Member>>
     ) -> ISO.`9075`.Fragment {
-        eachFragment("json_each", path)
-    }
-
-    fileprivate func jsonbEachFragment<Root, Context, Member>(
-        _ path: KeyPath<SQLite.JSON.Path<_JSONPathRoot, Root>, SQLite.JSON.Path<Context, Member>>
-    ) -> ISO.`9075`.Fragment {
-        eachFragment("jsonb_each", path)
-    }
-
-    private func eachFragment<Root, Context, Member>(
-        _ function: ISO.`9075`.Fragment,
-        _ path: KeyPath<SQLite.JSON.Path<_JSONPathRoot, Root>, SQLite.JSON.Path<Context, Member>>
-    ) -> ISO.`9075`.Fragment {
         """
-        \(function)(\
+        json_each(\
         \(argumentFragment), \
         \(text: SQLite.JSON.Path()[keyPath: path].pathString)\
         )
