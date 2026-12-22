@@ -81,6 +81,48 @@ private final class Owner {
         #expect(answers.1 == "a1a1c3")
     }
 
+    private static func scalar<F: SQLite.Function.Scalar<Int, Int>>(_ function: F) -> some SQL.Query.Expression<Int> {
+        function(Entry.columns.amount)
+    }
+
+    private static func aggregate<F: SQLite.Function.Aggregate<Int, Int>>(
+        _ function: F
+    ) -> (some SQL.Query.Expression<Int>, some SQL.Query.Expression<Int>) {
+        (
+            function(Entry.columns.amount, duplicates: .removed),
+            function(Entry.columns.amount, duplicates: .kept, order: Entry.columns.id)
+        )
+    }
+
+    private static func pair<F: SQLite.Function.Aggregate<(Int, String), String>>(
+        _ function: F
+    ) -> (some SQL.Query.Expression<String>, some SQL.Query.Expression<String>) {
+        (
+            function(Entry.columns.amount, Entry.columns.label, filter: Entry.columns.id.eq(1)),
+            function(Entry.columns.amount, Entry.columns.label, order: Entry.columns.id.desc())
+        )
+    }
+
+    @Test func `a function held as its protocol is called the same way`() async throws {
+        let database = try await Self.database()
+        let answers = try await database.read { connection throws(ISO.`9075`.Error) in
+            let sums = Self.aggregate($added)
+            let labels = Self.pair($weighed)
+            return (
+                try Entry.order(by: \.id).select { _ in Self.scalar($doubled) }.fetch.all(connection),
+                try Entry.select { _ in sums.0 }.fetch.one(connection),
+                try Entry.select { _ in sums.1 }.fetch.one(connection),
+                try Entry.select { _ in labels.0 }.fetch.one(connection),
+                try Entry.select { _ in labels.1 }.fetch.one(connection)
+            )
+        }
+        #expect(answers.0 == [6, 2, 2])
+        #expect(answers.1 == 4)
+        #expect(answers.2 == 5)
+        #expect(answers.3 == "c3")
+        #expect(answers.4 == "a1a1c3")
+    }
+
     @Test func `a function of an object that is gone fails the call`() async throws {
         var configuration = SQLite.Configuration()
         configuration.prepare { connection throws(ISO.`9075`.Error) in

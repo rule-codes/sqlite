@@ -67,33 +67,6 @@ extension SQLite.Connection {
         try scope(opening: "BEGIN IMMEDIATE TRANSACTION", keeping: "COMMIT TRANSACTION", undoing: "ROLLBACK TRANSACTION", body)
     }
 
-    @_disfavoredOverload
-    // swift-linter:disable:next untyped throws
-    // REASON: the overload for a body with an untyped `throws`: what the body throws is any error, and it is thrown as the body threw it.
-    public func savepoint(_ body: () throws -> Completion) throws {
-        do throws(ISO.`9075`.Failure<any Swift.Error>) {
-            try scope(
-                opening: "SAVEPOINT sqlite_scope",
-                keeping: "RELEASE SAVEPOINT sqlite_scope",
-                undoing: "ROLLBACK TRANSACTION TO SAVEPOINT sqlite_scope; RELEASE SAVEPOINT sqlite_scope",
-                body
-            )
-        } catch {
-            throw error.thrown
-        }
-    }
-
-    @_disfavoredOverload
-    // swift-linter:disable:next untyped throws
-    // REASON: the overload for a body with an untyped `throws`: what the body throws is any error, and it is thrown as the body threw it.
-    public func transaction(_ body: () throws -> Completion) throws {
-        do throws(ISO.`9075`.Failure<any Swift.Error>) {
-            try scope(opening: "BEGIN IMMEDIATE TRANSACTION", keeping: "COMMIT TRANSACTION", undoing: "ROLLBACK TRANSACTION", body)
-        } catch {
-            throw error.thrown
-        }
-    }
-
     private func scope<Thrown: Swift.Error>(
         opening: String,
         keeping: String,

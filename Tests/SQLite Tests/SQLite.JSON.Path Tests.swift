@@ -32,6 +32,10 @@ struct Card: Codable, Equatable {
 struct Shelf: Codable, Equatable {
     @Column(as: SQLite.JSON.Representation<[String]>.self)
     var books: [String]
+    @Column(as: SQLite.JSON.Representation<[Meta]>?.self)
+    var authors: [Meta]?
+    @Column(as: SQLite.JSON.Representation<[String: Meta]>.self)
+    var named: [String: Meta]
 }
 
 @Table
@@ -201,5 +205,44 @@ enum Cards {
             }
             #expect(answer == expected)
         }
+    }
+
+    @Test func `an object is appended to an optional list, and objects are read from a map at a path`() async throws {
+        let shelf: SQL.Expression<SQLite.JSON.Representation<Shelf>> = SQL.Expression(#"'{"books":[],"authors":[],"named":{}}'"#)
+        let binary: SQL.Expression<SQLite.JSONB.Representation<Shelf>> = SQL.Expression(#"jsonb('{"books":[],"authors":[],"named":{}}')"#)
+        let entry = SQLite.JSON.Representation(output: Meta(author: "q", stars: 1))
+        let expected = #"{"books":[],"authors":[{"author":"q","stars":1}],"named":{}}"#
+        #expect(try await Cards.document(shelf.json(append: \.authors, entry)) == expected)
+        #expect(try await Cards.document(binary.jsonb(append: \.authors, entry)) == expected)
+        let books = #"{"books":["b"],"authors":[{"author":"q","stars":1}],"named":{}}"#
+        #expect(try await Cards.document(shelf.json(append: \.books, "b").json(append: \.authors, entry)) == books)
+        #expect(try await Cards.document(binary.jsonb(append: \.books, "b").jsonb(append: \.authors, entry)) == books)
+    }
+
+    @Test func `members of an optional object are reached and elements of an optional list`() async throws {
+        #expect(try await Cards.answer(Cards.json.json(extract: \.extra[0]).fragment) == "z")
+        let shelf: SQL.Expression<SQLite.JSON.Representation<Room>> = SQL.Expression(
+            #"'{"shelf":{"books":["b"],"authors":[{"author":"k","stars":2}],"named":{}}}'"#
+        )
+        #expect(try await Cards.document(shelf.json(extract: \.shelf.books)) == #"["b"]"#)
+        #expect(try await Cards.document(shelf.json(extract: \.shelf.authors[0])) == #"{"author":"k","stars":2}"#)
+    }
+
+    @Test func `a member of an optional document is extracted`() async throws {
+        let document: SQL.Expression<SQLite.JSON.Representation<Card>?> = SQL.Expression("\(bind: Cards.text)")
+        let binary: SQL.Expression<SQLite.JSONB.Representation<Card>?> = SQL.Expression("jsonb(\(bind: Cards.text))")
+        #expect(try await Cards.answer(document.json(extract: \.title).fragment) == "a")
+        #expect(try await Cards.answer(binary.jsonb(extract: \.title).fragment) == "a")
+    }
+
+    @Test func `a member of a stored binary document is read in a selection as text`() async throws {
+        let database = try SQLite.Database()
+        let answers = try await database.write { connection throws(ISO.`9075`.Error) in
+            try #sql(#"CREATE TABLE "meta" ("author" TEXT, "stars" INTEGER)"#).execute(connection)
+            try #sql(#"INSERT INTO "meta" VALUES ('k', 2)"#).execute(connection)
+            let document: SQL.Expression<SQLite.JSONB.Representation<Card>> = SQL.Expression("jsonb(\(bind: Cards.text))")
+            return try Meta.select { _ in document.jsonb(extract: \.tags) }.fetch.all(connection)
+        }
+        #expect(answers == [["x", "y"]])
     }
 }

@@ -600,7 +600,7 @@ extension SQL.Query.Expression {
     ) -> JSONFunctionExpression<Result> {
         JSONFunctionExpression(
             base: _jsonExtract("jsonb_extract", path),
-            decode: Member.fragment(decoding:)
+            selected: Member.fragment(decoding: _jsonExtract("json_extract", path))
         )
     }
 
@@ -662,11 +662,11 @@ extension SQL.Query.Expression {
 
 private struct JSONFunctionExpression<QueryValue>: SQL.Query.Expression {
     let base: ISO.`9075`.Fragment
-    let decode: (ISO.`9075`.Fragment) -> ISO.`9075`.Fragment
+    let selected: ISO.`9075`.Fragment
 }
 
 extension JSONFunctionExpression {
     var fragment: ISO.`9075`.Fragment {
-        _isSelecting ? decode(base) : base
+        _isSelecting ? selected : base
     }
 }

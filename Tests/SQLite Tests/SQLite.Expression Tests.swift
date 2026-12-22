@@ -7,6 +7,15 @@ import SQLite_SQL
 import Testing
 import Time
 
+extension SQLite.Modifier {
+    fileprivate static var endOfMonth: Self { .start(of: .month).months(1).days(-1) }
+}
+
+@Table
+private struct Flag: Codable {
+    var on: Bool
+}
+
 @Suite struct `SQLite.Expression Tests` {
     private func answer(_ fragment: ISO.`9075`.Fragment) async throws -> String? {
         let database = try SQLite.Database()
@@ -76,6 +85,7 @@ import Time
             (value.joined(separator: separator, order: value).fragment, "a-a-b"),
             (value.joined(duplicates: .removed, order: value).fragment, "a,b"),
             (value.joined(duplicates: .removed, filter: value.eq("b")).fragment, "b"),
+            (value.joined().fragment, "b,a,a"),
             (count.total().fragment, "5.0"),
             (count.total(duplicates: .removed).fragment, "3.0"),
         ]
@@ -162,5 +172,20 @@ import Time
         }
         #expect(answers.0?.output == instant)
         #expect(answers.1?.output == instant)
+    }
+
+    @Test func `a JSON object writes its booleans as true and false`() async throws {
+        let database = try SQLite.Database()
+        let answer = try await database.write { connection throws(ISO.`9075`.Error) in
+            try #sql(#"CREATE TABLE "flag" ("on" INTEGER NOT NULL)"#).execute(connection)
+            try #sql(#"INSERT INTO "flag" VALUES (1)"#).execute(connection)
+            return try #sql("SELECT json(\(Flag.columns.json.fragment)) FROM \(Flag.self)", as: String.self).fetch.one(connection)
+        }
+        #expect(answer == #"{"on":true}"#)
+    }
+
+    @Test func `a named modifier of a consumer chains after another`() async throws {
+        let start = SQL.Expression<Time.Instant>("'2024-01-31 10:20:30'")
+        #expect(try await answer(start(.days(1).endOfMonth).strftime("%d").fragment) == "29")
     }
 }

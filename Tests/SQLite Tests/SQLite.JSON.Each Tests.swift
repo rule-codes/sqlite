@@ -106,4 +106,15 @@ import Testing
             #expect(other.map(\.key) == ["a"])
         }
     }
+
+    @Test func `each follows a path to a map of objects`() async throws {
+        let database = try SQLite.Database()
+        let literal = #"'{"books":[],"named":{"o":{"author":"k","stars":2}}}'"#
+        let shelf = expression(literal, as: SQLite.JSON.Representation<Shelf>.self)
+        let other = binary(literal, as: SQLite.JSONB.Representation<Shelf>.self)
+        try await database.read { connection throws(ISO.`9075`.Error) in
+            #expect(try shelf.json(each: \.named).fetch.all(connection).map(\.value) == [Self.meta])
+            #expect(try other.jsonb(each: \.named).fetch.all(connection).map(\.value) == [Self.meta])
+        }
+    }
 }
