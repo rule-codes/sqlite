@@ -14,8 +14,8 @@
 
         extension UserDatabase {
 
-            var path: String {
-                database.path?.string ?? ""
+            var path: Path::Path? {
+                database.path
             }
 
             package func write<T: Sendable, Thrown>(

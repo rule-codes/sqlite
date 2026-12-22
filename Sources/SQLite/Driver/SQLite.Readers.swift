@@ -1,17 +1,18 @@
 internal import Cardinal
+internal import Path
 internal import SQLite_SQL
 internal import SQLite_Shims
 internal import Synchronization
 
 extension SQLite {
     final class Readers: Sendable {
-        private let path: String
+        private let path: Path::Path
         private let configuration: SQLite.Configuration
         // swift-linter:disable:next lock without reason
         // REASON: a reader connection is leased and released by synchronous calls on any thread that reads; no await inside.
         private let state = Mutex(State())
 
-        init(path: String, configuration: SQLite.Configuration) {
+        init(path: Path::Path, configuration: SQLite.Configuration) {
             self.path = path
             self.configuration = configuration
         }
@@ -20,7 +21,7 @@ extension SQLite {
 
 extension SQLite.Readers {
 
-    static func slot(path: String, configuration: SQLite.Configuration) throws(SQLite.Error) -> SQLite.Connection.Slot {
+    static func slot(path: Path::Path, configuration: SQLite.Configuration) throws(SQLite.Error) -> SQLite.Connection.Slot {
         try SQLite.Connection.Slot(path: path, flags: SQLITE_OPEN_READONLY, journal: .asFound, configuration: configuration)
     }
 

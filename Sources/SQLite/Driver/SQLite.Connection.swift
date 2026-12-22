@@ -54,9 +54,9 @@ extension SQLite.Connection {
         _ body: () throws(Thrown) -> Completion
     ) throws(ISO.`9075`.Failure<Thrown>) {
         try scope(
-            begin: "SAVEPOINT sqlite_scope",
-            commit: "RELEASE SAVEPOINT sqlite_scope",
-            rollback: "ROLLBACK TRANSACTION TO SAVEPOINT sqlite_scope; RELEASE SAVEPOINT sqlite_scope",
+            opening: "SAVEPOINT sqlite_scope",
+            keeping: "RELEASE SAVEPOINT sqlite_scope",
+            undoing: "ROLLBACK TRANSACTION TO SAVEPOINT sqlite_scope; RELEASE SAVEPOINT sqlite_scope",
             body
         )
     }
@@ -64,7 +64,7 @@ extension SQLite.Connection {
     public func transaction<Thrown: Swift.Error>(
         _ body: () throws(Thrown) -> Completion
     ) throws(ISO.`9075`.Failure<Thrown>) {
-        try scope(begin: "BEGIN IMMEDIATE TRANSACTION", commit: "COMMIT TRANSACTION", rollback: "ROLLBACK TRANSACTION", body)
+        try scope(opening: "BEGIN IMMEDIATE TRANSACTION", keeping: "COMMIT TRANSACTION", undoing: "ROLLBACK TRANSACTION", body)
     }
 
     @_disfavoredOverload
@@ -73,9 +73,9 @@ extension SQLite.Connection {
     public func savepoint(_ body: () throws -> Completion) throws {
         do throws(ISO.`9075`.Failure<any Swift.Error>) {
             try scope(
-                begin: "SAVEPOINT sqlite_scope",
-                commit: "RELEASE SAVEPOINT sqlite_scope",
-                rollback: "ROLLBACK TRANSACTION TO SAVEPOINT sqlite_scope; RELEASE SAVEPOINT sqlite_scope",
+                opening: "SAVEPOINT sqlite_scope",
+                keeping: "RELEASE SAVEPOINT sqlite_scope",
+                undoing: "ROLLBACK TRANSACTION TO SAVEPOINT sqlite_scope; RELEASE SAVEPOINT sqlite_scope",
                 body
             )
         } catch {
@@ -88,20 +88,20 @@ extension SQLite.Connection {
     // REASON: the overload for a body with an untyped `throws`: what the body throws is any error, and it is thrown as the body threw it.
     public func transaction(_ body: () throws -> Completion) throws {
         do throws(ISO.`9075`.Failure<any Swift.Error>) {
-            try scope(begin: "BEGIN IMMEDIATE TRANSACTION", commit: "COMMIT TRANSACTION", rollback: "ROLLBACK TRANSACTION", body)
+            try scope(opening: "BEGIN IMMEDIATE TRANSACTION", keeping: "COMMIT TRANSACTION", undoing: "ROLLBACK TRANSACTION", body)
         } catch {
             throw error.thrown
         }
     }
 
     private func scope<Thrown: Swift.Error>(
-        begin: String,
-        commit: String,
-        rollback: String,
+        opening: String,
+        keeping: String,
+        undoing: String,
         _ body: () throws(Thrown) -> Completion
     ) throws(ISO.`9075`.Failure<Thrown>) {
         do throws(SQLite.Error) {
-            try core.control(begin)
+            try core.control(opening)
         } catch {
             throw .database(ISO.`9075`.Error(error))
         }
@@ -110,18 +110,18 @@ extension SQLite.Connection {
             completion = try body()
         } catch {
             if core.isInsideTransaction {
-                do throws(SQLite.Error) { try core.control(rollback) } catch {}
+                do throws(SQLite.Error) { try core.control(undoing) } catch {}
             }
             throw .body(error)
         }
         do throws(SQLite.Error) {
             switch completion {
-            case .commit: try core.control(commit)
-            case .rollback: try core.control(rollback)
+            case .commit: try core.control(keeping)
+            case .rollback: try core.control(undoing)
             }
         } catch {
             if core.isInsideTransaction {
-                do throws(SQLite.Error) { try core.control(rollback) } catch {}
+                do throws(SQLite.Error) { try core.control(undoing) } catch {}
             }
             throw .database(ISO.`9075`.Error(error))
         }

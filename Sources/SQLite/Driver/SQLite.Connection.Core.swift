@@ -2,6 +2,7 @@ internal import Byte
 internal import Cardinal
 internal import IETF_RFC_4122
 internal import ISO_9075_Call_Level_Interface
+package import Path
 internal import SQL
 internal import SQLite_SQL
 internal import SQLite_Shims
@@ -38,7 +39,7 @@ extension SQLite.Connection {
 
         private var committing = false
 
-        init(path: String, flags: Int32) throws(SQLite.Error) {
+        init(path: Path::Path, flags: Int32) throws(SQLite.Error) {
             guard sqlite3_libversion_number() >= Self.lowestVersion else {
                 throw SQLite.Error(
                     extendedCode: .misuse,
@@ -46,7 +47,7 @@ extension SQLite.Connection {
                 )
             }
             var opened: OpaquePointer?
-            let code = unsafe sqlite3_open_v2(path, &opened, flags | SQLITE_OPEN_NOMUTEX, nil)
+            let code = unsafe sqlite3_open_v2(path.string, &opened, flags | SQLITE_OPEN_NOMUTEX, nil)
             guard code == SQLITE_OK, let opened = unsafe opened else {
                 let error =
                     unsafe opened.map { unsafe SQLite.Error(connection: $0) } ?? SQLite.Error(code: code)
@@ -272,13 +273,13 @@ extension SQLite.Connection.Core {
         _ = unsafe sqlite3_wal_checkpoint_v2(pointer, "main", SQLITE_CHECKPOINT_PASSIVE, nil, nil)
     }
 
-    func establishWriteAheadLog(at path: String) throws(SQLite.Error) {
+    func establishWriteAheadLog(at path: Path::Path) throws(SQLite.Error) {
         var persistent: Int32 = 0
         _ = unsafe sqlite3_file_control(pointer, nil, SQLITE_FCNTL_PERSIST_WAL, &persistent)
         try control("SELECT 1 FROM sqlite_master LIMIT 1")
         var exists: Int32 = 0
         let vfs = unsafe sqlite3_vfs_find(nil)
-        _ = unsafe vfs?.pointee.xAccess?(vfs, path + "-wal", SQLITE_ACCESS_EXISTS, &exists)
+        _ = unsafe vfs?.pointee.xAccess?(vfs, path.string + "-wal", SQLITE_ACCESS_EXISTS, &exists)
         guard exists == 0 else { return }
         let versions: [ISO.`9075`.Value]
         do throws(ISO.`9075`.Error) {
@@ -503,7 +504,7 @@ extension String {
 }
 
 extension SQLite.Connection {
-    package static func create(at path: String) throws(SQLite.Error) {
+    package static func create(at path: Path::Path) throws(SQLite.Error) {
         _ = try Core(path: path, flags: SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE)
     }
 }

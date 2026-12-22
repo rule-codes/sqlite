@@ -62,8 +62,8 @@ extension SQLite {
             path file: Path::Path,
             configuration: SQLite.Configuration = SQLite.Configuration()
         ) throws(SQLite.Error) {
-            let path = file.string
-            guard path != ":memory:" else {
+            let path = file
+            guard path.string != ":memory:" else {
                 self = try Self(configuration: configuration)
                 return
             }

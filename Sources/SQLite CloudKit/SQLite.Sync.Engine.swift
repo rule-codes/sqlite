@@ -12,7 +12,7 @@
         package import Synchronization
         import TabularData
         public import ISO_9075_Call_Level_Interface
-        import Path
+        package import Path
         public import Dependency
 
         extension SQLite.Sync.Engine {
@@ -186,7 +186,7 @@
                     self.now = now
                     self.uuid = uuid
                     self.clock = clock
-                    guard !userDatabase.path.isEmpty || context != .live
+                    guard userDatabase.path != nil || context != .live
                     else {
                         throw SQLite.Sync.Engine.Error.underlying(SQLite.Sync.Engine.Error.Memory())
                     }
@@ -2376,12 +2376,11 @@
 
         extension URL {
             package static func metadatabase(
-                databasePath: String,
+                databasePath: Path::Path?,
                 containerIdentifier: String?
             ) throws(SQLite.Sync.Engine.Error) -> URL {
                 struct InvalidDatabasePath: Swift.Error {}
-                let databasePath = databasePath.isEmpty ? ":memory:" : databasePath
-                guard let databaseURL = URL(string: databasePath)
+                guard let databaseURL = URL(string: databasePath?.string ?? ":memory:")
                 else {
                     throw SQLite.Sync.Engine.Error.underlying(InvalidDatabasePath())
                 }
@@ -2406,7 +2405,7 @@
                     databasePath: userDatabase.path,
                     containerIdentifier: containerIdentifier
                 )
-                guard userDatabase.path.isEmpty else { return url }
+                guard userDatabase.path == nil else { return url }
                 let attachedPath: String? = try await userDatabase.read { db in
                     try SQLite.Pragma.Database.List
                         .where { $0.name.eq(String.sqliteCloudKitSchemaName) }
@@ -2453,11 +2452,11 @@
                 let path: String
                 do throws(Error) {
                     path = try URL.metadatabase(
-                        databasePath: databasePath,
+                        databasePath: databasePath.isEmpty ? nil : Path::Path(validating: databasePath),
                         containerIdentifier: containerIdentifier
                     )
                     .path(percentEncoded: false)
-                    try SQLite.Connection.create(at: path)
+                    try SQLite.Connection.create(at: Path::Path(validating: path))
                 } catch let error as SQLite.Error {
                     throw ISO.`9075`.Error(error)
                 } catch {

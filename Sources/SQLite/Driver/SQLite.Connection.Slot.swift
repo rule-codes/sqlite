@@ -1,4 +1,5 @@
 internal import ISO_9075_Call_Level_Interface
+internal import Path
 internal import SQLite_SQL
 internal import SQLite_Shims
 internal import Synchronization
@@ -15,7 +16,7 @@ extension SQLite.Connection {
 
         let logged = Atomic<Int>(0)
 
-        init(path: String, flags: Int32, journal: Journal, configuration: SQLite.Configuration) throws(SQLite.Error) {
+        init(path: Path::Path, flags: Int32, journal: Journal, configuration: SQLite.Configuration) throws(SQLite.Error) {
             let core = try Core(path: path, flags: flags)
             if let trace = configuration.trace { core.trace(trace) }
             core.busy(timeout: configuration.busyTimeout ?? .seconds(5))
