@@ -83,6 +83,7 @@ let package = Package(
                 .define("SQLITE_ENABLE_MATH_FUNCTIONS"),
                 .define("SQLITE_OMIT_LOAD_EXTENSION"),
                 .define("HAVE_USLEEP", to: "1"),
+                .define("SQLITE_DEFAULT_MEMSTATUS", to: "0"),
             ],
             linkerSettings: [
                 .linkedLibrary("sqlite3", .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .macCatalyst]))
