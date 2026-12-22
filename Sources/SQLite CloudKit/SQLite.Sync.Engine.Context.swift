@@ -1,6 +1,6 @@
 #if CloudKit
     #if canImport(CloudKit)
-        public import SQLite
+        public import SQLite_SQL
 
         extension SQLite.Sync.Engine {
             public enum Context: Sendable, Hashable {
