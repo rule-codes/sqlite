@@ -38,6 +38,7 @@ let package = Package(
         ),
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
         .package(url: "https://github.com/rule-codes/order", branch: "main"),
+        .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
         .package(url: "https://github.com/rule-codes/iso-9075", branch: "main", traits: ["Interface"]),
         .package(url: "https://github.com/rule-codes/thread", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-4122", branch: "main"),
@@ -95,6 +96,7 @@ let package = Package(
             dependencies: [
                 .target(name: "SQLite SQL"),
                 .target(name: "SQLite Shims"),
+                .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
                 .product(name: "Thread", package: "thread"),
                 .product(name: "Path", package: "path"),
                 .product(name: "SQL", package: "sql"),
