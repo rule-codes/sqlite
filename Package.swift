@@ -205,7 +205,7 @@ let package = Package(
                 .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
                 .product(name: "Thread", package: "thread"),
             ],
-            path: "Benchmarks/SQLite Benchmark"
+            path: "Sources/SQLite Benchmark"
         ),
         .testTarget(
             name: "SQLite Tests",

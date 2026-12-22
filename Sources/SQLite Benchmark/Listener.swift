@@ -3,7 +3,6 @@ import SQL
 import SQLite
 import SQLite_SQL
 
-/// A listener on an actor of its own that follows the number of rows of `followed`.
 actor Listener {
     var last = -1
 }

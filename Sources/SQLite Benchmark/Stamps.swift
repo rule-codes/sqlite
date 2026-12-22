@@ -1,4 +1,3 @@
-/// When each part of one call began and ended: the way out, the body, and the way back.
 struct Stamps: Sendable {
     var out = Duration.zero
     var body = Duration.zero

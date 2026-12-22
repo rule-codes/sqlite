@@ -1,4 +1,3 @@
-/// An actor on the cooperative pool that counts.
 actor Pooled {
     var count = 0
 }
