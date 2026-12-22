@@ -80,12 +80,6 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `SQLite.Request` (protocol)
 - `SQLite.Row` (struct)
 - `SQLite.Scheduler` (struct)
-- `SQLite.Sectioning` (struct)
-- `SQLite.Sectioning.Builder` (enum)
-- `SQLite.Sections` (struct)
-- `SQLite.Sections.Index` (typealias)
-- `SQLite.Sections.Section` (struct)
-- `SQLite.Sections.Section.Index` (typealias)
 - `SQLite.Transaction` (protocol)
 
 ### SQLite_CloudKit

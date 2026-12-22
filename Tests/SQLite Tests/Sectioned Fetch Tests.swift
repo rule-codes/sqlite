@@ -97,10 +97,10 @@
 
         @Test func `loading again with another sectioning replaces the sections`() async throws {
             let database = try await chores()
-            let store = SQLite.Observed.Store(value: SQLite.Sections<Chore, String?>())
-            try await store.load(Chore.all.select(), sectionBy: SQLite.Sectioning(Chore.columns.list), database: database)
+            let store = SQLite.Observed.Store(value: [Chore].Sections<String?>())
+            try await store.load(Chore.all.select(), sectionBy: SQL.Sectioning<String?>(Chore.columns.list), database: database)
             #expect(store.value.names == [nil, "Home", "Work"])
-            try await store.load(Chore.all.select(), sectionBy: SQLite.Sectioning(Chore.columns.list.desc()), database: database)
+            try await store.load(Chore.all.select(), sectionBy: SQL.Sectioning<String?>(Chore.columns.list.desc()), database: database)
             #expect(store.value.names == ["Work", "Home", nil])
         }
     }

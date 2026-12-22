@@ -1,14 +1,3 @@
-// What the driver's fixed costs are, each as two variants in one run. Run it optimised:
-//
-//     swift run -c release "SQLite Benchmark"
-//
-// With names after it, only those groups run: followed, reads, fetches, hops, rows, binds, tail.
-// The tail group runs each checkpoint policy twice: writes with no pause, and in bursts.
-//
-// It prints one line per variant. It asserts nothing: the numbers are for a reader to compare within one run. A
-// variant that loops runs its loop five times and prints the fastest, because other work on the machine slows a run
-// and never speeds one up.
-
 import Byte
 import ISO_9075_Call_Level_Interface
 import Path
@@ -17,8 +6,6 @@ import SQLite
 import SQLite_SQL
 import Synchronization
 import struct File_System.File
-
-// MARK: - Measuring
 
 let clock = ContinuousClock()
 
@@ -34,7 +21,6 @@ func report(_ name: String, _ variant: String, operations: Int, _ elapsed: Durat
     print("\(name) | \(variant) | \(operations) operations | \(unit) each")
 }
 
-/// `value` with two digits after the point.
 func hundredths(_ value: Double) -> String {
     let count = Int64((value * 100).rounded())
     let fraction = count % 100
@@ -43,7 +29,6 @@ func hundredths(_ value: Double) -> String {
 
 let batches = 5
 
-/// The fastest of five runs of `body`.
 func fastest<Failure: Swift.Error>(_ body: () throws(Failure) -> Void) throws(Failure) -> Duration {
     var best = Duration.seconds(1_000_000)
     for _ in 0..<batches {
@@ -54,7 +39,6 @@ func fastest<Failure: Swift.Error>(_ body: () throws(Failure) -> Void) throws(Fa
     return best
 }
 
-/// The fastest of five runs of `body`.
 func fastest<Failure: Swift.Error>(_ body: () async throws(Failure) -> Void) async throws(Failure) -> Duration {
     var best = Duration.seconds(1_000_000)
     for _ in 0..<batches {
@@ -65,8 +49,6 @@ func fastest<Failure: Swift.Error>(_ body: () async throws(Failure) -> Void) asy
     return best
 }
 
-/// The path of a database file no other run names, in the system's folder for temporary files. A path that cannot be
-/// named is a connection that cannot be opened.
 func scratch() throws(ISO.`9075`.Error) -> Path::Path {
     do throws(File.Path.Temporary.Error) {
         return try File.Path.Temporary.unique(prefix: "sqlite-benchmark-", suffix: ".sqlite")
@@ -75,7 +57,6 @@ func scratch() throws(ISO.`9075`.Error) -> Path::Path {
     }
 }
 
-/// A database with a file in a scratch folder.
 func opened(_ configuration: SQLite.Configuration = SQLite.Configuration()) throws(ISO.`9075`.Error) -> SQLite.Database {
     let path = try scratch()
     do throws(SQLite.Error) {
@@ -85,7 +66,6 @@ func opened(_ configuration: SQLite.Configuration = SQLite.Configuration()) thro
     }
 }
 
-/// A database in memory.
 func memory() throws(ISO.`9075`.Error) -> SQLite.Database {
     do throws(SQLite.Error) {
         return try SQLite.Database()
@@ -94,9 +74,6 @@ func memory() throws(ISO.`9075`.Error) -> SQLite.Database {
     }
 }
 
-// MARK: - Followed reads: a write to a table they read, and to one they do not
-
-/// How often the bodies of the followed reads ran.
 final class Runs: Sendable {
     private let count = Atomic<Int>(0)
 }
@@ -138,8 +115,6 @@ func followedReads(listeners count: Int, writes: Int) async throws(ISO.`9075`.Er
     database.close()
 }
 
-// MARK: - One small read: asynchronous, synchronous, and an empty scope
-
 func smallReads(_ count: Int) async throws(ISO.`9075`.Error) {
     let database = try opened()
     try await database.write { connection throws(ISO.`9075`.Error) in
@@ -165,7 +140,6 @@ func smallReads(_ count: Int) async throws(ISO.`9075`.Error) {
 
 let selectOne: ISO.`9075`.Fragment = "SELECT n FROM item WHERE id = 1"
 
-/// The one row's value, with no decoder between the driver and the caller.
 func one(_ connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Int {
     var total = 0
     _ = try connection.fetchAll(selectOne) { row throws(ISO.`9075`.Error) in
@@ -174,7 +148,6 @@ func one(_ connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> 
     return total
 }
 
-/// In a function that is not asynchronous, so that `read` is the synchronous one.
 func synchronousReads(_ count: Int, in database: SQLite.Database) throws(ISO.`9075`.Error) {
     var elapsed = try fastest { () throws(ISO.`9075`.Error) in
         for _ in 0..<count {
@@ -190,8 +163,6 @@ func synchronousReads(_ count: Int, in database: SQLite.Database) throws(ISO.`90
     }
     report("one-row read", "synchronous read, empty body (begin and commit only)", operations: count, elapsed)
 }
-
-// MARK: - Rows: every column read, and one column read
 
 func rows(_ count: Int) async throws(ISO.`9075`.Error) {
     let database = try opened()
@@ -216,7 +187,6 @@ func rows(_ count: Int) async throws(ISO.`9075`.Error) {
     database.close()
 }
 
-/// In a function that is not asynchronous, so that `read` is the synchronous one.
 func readRows(_ count: Int, in database: SQLite.Database) throws(ISO.`9075`.Error) {
     let select: ISO.`9075`.Fragment = "SELECT id, a, b, c, d, e, f, g FROM wide"
     for columns in [8, 1] {
@@ -242,7 +212,6 @@ func readRows(_ count: Int, in database: SQLite.Database) throws(ISO.`9075`.Erro
         var total = 0
         _ = try connection.fetchAll(select) { row throws(ISO.`9075`.Error) in
             for index: Ordinal in [1, 2, 3, 6, 7] {
-                // The text where SQLite holds it: no String is made.
                 total &+= try row.text(at: index)?.count ?? 0
             }
         }
@@ -250,8 +219,6 @@ func readRows(_ count: Int, in database: SQLite.Database) throws(ISO.`9075`.Erro
     }
     report("\(count) rows of 8 columns", "the text columns as spans (\(viewed))", operations: count, clock.now - spans)
 }
-
-// MARK: - Binds: text and blobs
 
 func binds() async throws(ISO.`9075`.Error) {
     let database = try opened()
@@ -274,9 +241,6 @@ func binds() async throws(ISO.`9075`.Error) {
     database.close()
 }
 
-// MARK: - The slowest write: where a checkpoint falls
-
-/// Writes with no pause between them, or in bursts of 50 with 2 ms between the bursts.
 func writeTail(
     _ count: Int,
     _ variant: String,
@@ -312,7 +276,6 @@ func writeTail(
     report(name, "slowest", operations: 1, each[count - 1])
     let slow = each.filter { $0 > .milliseconds(1) }.count
     print("\(name) | writes over 1 ms | \(slow)")
-    // One checkpoint of what the log holds now, timed alone.
     let start = clock.now
     try await database.write(transaction: .omitted) { connection throws(ISO.`9075`.Error) in
         try connection.execute(script: "PRAGMA wal_checkpoint(PASSIVE)")
@@ -321,7 +284,6 @@ func writeTail(
     database.close()
 }
 
-/// Two milliseconds between bursts of writes. A cancelled pause ends the run.
 func pause() async throws(ISO.`9075`.Error) {
     do {
         try await Task.sleep(for: .milliseconds(2))
@@ -330,9 +292,6 @@ func pause() async throws(ISO.`9075`.Error) {
     }
 }
 
-// MARK: - Fetches in one scope: what one more fetch costs
-
-/// In a function that is not asynchronous, so that `read` is the synchronous one.
 func fetches(_ count: Int, in database: SQLite.Database, _ kind: String) throws(ISO.`9075`.Error) {
     for each in [0, 1, 2, 10, 100] {
         let elapsed = try fastest { () throws(ISO.`9075`.Error) in
@@ -346,7 +305,6 @@ func fetches(_ count: Int, in database: SQLite.Database, _ kind: String) throws(
         }
         report("synchronous read, \(kind)", "\(each) fetches in the scope", operations: count, elapsed)
     }
-    // The same fetch through the typed layer, and through the test support's helper that parses its text.
     let typed = try fastest { () throws(ISO.`9075`.Error) in
         for _ in 0..<count {
             _ = try database.read { connection throws(ISO.`9075`.Error) -> Int in
@@ -378,8 +336,6 @@ func fetchCosts(_ count: Int) async throws(ISO.`9075`.Error) {
         database.close()
     }
 }
-
-// MARK: - The hop: the way out, the body, and the way back
 
 func hops(_ count: Int, in database: SQLite.Database, write: Bool, fetching: Bool = false) async throws(ISO.`9075`.Error) -> Stamps {
     var best: Stamps?
@@ -415,7 +371,6 @@ func hops(_ count: Int, in database: SQLite.Database, write: Bool, fetching: Boo
     try await hops(count, in: database, write: write, fetching: fetching)
 }
 
-/// How many rounds of the actors' loop take about as long as one small read: 3 µs.
 func roundsOfThreeMicroseconds() -> Int {
     var count = 0
     let start = clock.now
@@ -489,8 +444,6 @@ func hopCosts(_ count: Int) async throws(ISO.`9075`.Error) {
     }
     database.close()
 }
-
-// MARK: - Run
 
 let chosen = Set(CommandLine.arguments.dropFirst())
 func runs(_ name: String) -> Bool { chosen.isEmpty || chosen.contains(name) }

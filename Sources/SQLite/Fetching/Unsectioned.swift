@@ -9,8 +9,8 @@ struct Unsectioned<QueryValue: SQL.Query.Representable> where QueryValue.QueryOu
 extension Unsectioned: SQLite.Request {
     func fetch(
         _ connection: borrowing SQLite.Connection
-    ) throws(ISO.`9075`.Error) -> SQLite.Sections<QueryValue.QueryOutput, String?> {
-        SQLite.Sections(
+    ) throws(ISO.`9075`.Error) -> [QueryValue.QueryOutput].Sections<String?> {
+        [QueryValue.QueryOutput].Sections(
             elements: try SQL.Expression(query, as: QueryValue.self).fetch.all(connection),
             sectionName: nil
         )
