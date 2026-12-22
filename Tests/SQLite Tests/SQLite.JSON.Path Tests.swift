@@ -246,3 +246,10 @@ enum Cards {
         #expect(answers == [["x", "y"]])
     }
 }
+
+extension `SQLite.JSON.Path Tests` {
+    @Test func `an index reaches an element that is itself a list`() async throws {
+        let lists: SQL.Expression<SQLite.JSON.Representation<[[String]]>> = SQL.Expression(#"'[["x"],["y","z"]]'"#)
+        #expect(try await Cards.document(lists.json(extract: \.[1])) == #"["y","z"]"#)
+    }
+}

@@ -105,3 +105,29 @@
         }
     }
 #endif
+
+#if Observation
+    extension `Sectioned Tests` {
+        @Test func `a connection fetches the sections of a statement`() async throws {
+            let database = try await chores()
+            try await database.write { connection throws(ISO.`9075`.Error) in
+                try #sql(#"CREATE TABLE "place" ("name" TEXT NOT NULL)"#).execute(connection)
+                try #sql(#"INSERT INTO "place" VALUES ('Home')"#).execute(connection)
+            }
+            try await database.read { connection throws(ISO.`9075`.Error) in
+                let list: KeyPath<Chore.Definition, SQL.Columns.Stored<Chore, String?>> = \.list
+                let byPath = try Chore.order(by: \.id).select(\.title).sections(connection, by: list)
+                #expect(byPath.names == [nil, "Home", "Work"])
+                let joined = try Chore.join(Place.all) { $0.list.eq($1.name) }
+                    .select { chore, _ in chore.title }
+                    .sections(connection, by: { chore, _ in chore.list })
+                #expect(joined.names == ["Home"])
+            }
+        }
+    }
+
+    @Table
+    struct Place {
+        let name: String
+    }
+#endif

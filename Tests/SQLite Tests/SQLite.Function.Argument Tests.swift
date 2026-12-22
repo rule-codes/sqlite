@@ -81,3 +81,42 @@ private func identifier(_ uuid: IETF.RFC.`4122`.UUID) -> String {
         }
     }
 }
+
+@DatabaseFunction
+private func nothing() -> [Byte] { [] }
+
+private struct Document: SQLite.Function.Scalar {
+    typealias Input = ()
+    typealias Output = String
+
+    let name = "document"
+    let argumentCount: Int? = 0
+    let isDeterministic = true
+
+    func invoke(_: inout some SQL.Query.Decoder) throws -> ISO.`9075`.Value {
+        .json(#"{"a":1}"#.utf8.map(Byte.init(bitPattern:)))
+    }
+}
+
+@Suite(.timeLimit(.minutes(1))) struct `SQLite.Function.Result Tests` {
+    @Test func `a function gives an empty blob as a blob and a document as its text`() async throws {
+        var configuration = SQLite.Configuration()
+        configuration.prepare { connection throws(ISO.`9075`.Error) in
+            connection.add(function: $nothing)
+            connection.add(function: Document())
+        }
+        let database = try Scratch.database(configuration: configuration)
+        try await database.read { connection throws(ISO.`9075`.Error) in
+            #expect(try #sql(#"SELECT typeof("nothing"()) || length("nothing"())"#, as: String.self).fetch.one(connection) == "blob0")
+            #expect(try #sql(#"SELECT "document"()"#, as: String.self).fetch.one(connection) == #"{"a":1}"#)
+        }
+    }
+
+    @Test func `a bound document is read as JSON`() async throws {
+        let value = ISO.`9075`.Value.json(#"{"a":1}"#.utf8.map(Byte.init(bitPattern:)))
+        let database = try Scratch.database()
+        try await database.read { connection throws(ISO.`9075`.Error) in
+            #expect(try #sql("SELECT json_extract(\(ISO.`9075`.Fragment("\(value)")), '$.a')", as: Int.self).fetch.one(connection) == 1)
+        }
+    }
+}

@@ -192,3 +192,20 @@ extension `Assertion Tests`.Integration {
         }
     }
 }
+
+extension `Assertion Tests`.Integration {
+    @Test func `snapshots the rows of a selection read through the writer`() async {
+        await snapshot(as: .rows(writing: database)) {
+            Record.all.where { $0.id.eq(2) }
+        } matches: {
+            """
+            ┌─────────────────────────────────────────────┐
+            │ Record(                                     │
+            │   id: 2,                                    │
+            │   date: TIMESTAMP '1970-01-01 00:00:42.000' │
+            │ )                                           │
+            └─────────────────────────────────────────────┘
+            """
+        }
+    }
+}

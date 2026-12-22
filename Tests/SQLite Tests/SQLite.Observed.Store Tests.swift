@@ -237,3 +237,24 @@
         #endif
     }
 #endif
+
+#if Observation
+    extension `SQLite.Observed.Store Tests` {
+        @Test func `a fetched value of a request reads it`() async throws {
+            let database = try await reminders()
+            let fetched = SQLite.Fetch(wrappedValue: [], Titles(), database: database)
+            #expect(fetched.wrappedValue == ["Groceries"])
+        }
+
+        @Test func `a store that is let go is released`() async throws {
+            let database = try await reminders()
+            weak var released: SQLite.Observed.Store<[String]>?
+            do {
+                let store = SQLite.Observed.Store(value: [], Titles(), database: database)
+                released = store
+                #expect(released != nil)
+            }
+            #expect(released == nil)
+        }
+    }
+#endif

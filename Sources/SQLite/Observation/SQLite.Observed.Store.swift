@@ -29,7 +29,7 @@
                 start(request, database: database, scheduling: scheduler)
             }
 
-            isolated deinit {
+            deinit {
                 following?.cancel()
             }
         }

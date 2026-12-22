@@ -27,7 +27,7 @@ extension SQLite.Connection.Arguments {
     mutating func reset(argumentCount: Int32, arguments: UnsafeMutablePointer<OpaquePointer?>?) {
         self.argumentCount = argumentCount
         unsafe self.arguments = arguments
-        self.currentIndex = 0
+        next()
     }
 
     mutating func next() {

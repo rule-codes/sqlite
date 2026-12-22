@@ -4,10 +4,6 @@ public import SQL
 extension SQLite.JSON.Each {
     @frozen public struct Selection: SQL.Selection {
         public let all: [ISO.`9075`.Fragment]
-
-        public init(all: [ISO.`9075`.Fragment]) {
-            self.all = all
-        }
     }
 }
 

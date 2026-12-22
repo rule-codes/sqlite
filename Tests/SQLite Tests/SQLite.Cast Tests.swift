@@ -6,6 +6,10 @@ import SQLite
 import SQLite_SQL
 import Testing
 
+#if Tagged
+    import Tagged
+#endif
+
 private enum Color: String, SQLite.Affinity.`Protocol` {
     case red
 }
@@ -42,3 +46,12 @@ private enum Color: String, SQLite.Affinity.`Protocol` {
         #expect(try await kind(present.cast(as: Int?.self)) == "integer")
     }
 }
+
+#if Tagged
+    extension `SQLite.Cast Tests` {
+        @Test func `a tagged value has the affinity of its underlying value`() {
+            #expect(Tagged<Self, Int>.affinity == Int.affinity)
+            #expect(Tagged<Self, String>.affinity == String.affinity)
+        }
+    }
+#endif

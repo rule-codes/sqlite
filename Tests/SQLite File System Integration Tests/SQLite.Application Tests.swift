@@ -130,3 +130,12 @@ extension `SQLite.Application Tests`.`Edge Case` {
         #expect(error == .migration(.duplicate(name: "Create notes")))
     }
 }
+
+extension `SQLite.Application Tests`.Integration {
+    @Test func `an application database is opened in the application support folder`() async throws {
+        let support = try File.Path.Application.support
+        let name = try `SQLite.Application Tests`.name("sqlite-application-\(UInt64.random(in: 0 ... .max)).sqlite")
+        let database = try await SQLite.Database(application: name, migrator: `SQLite.Application Tests`.migrator)
+        #expect(database.path?.string == Swift.String(support / name))
+    }
+}

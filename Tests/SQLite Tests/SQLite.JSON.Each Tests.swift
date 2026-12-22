@@ -118,3 +118,14 @@ import Testing
         }
     }
 }
+
+extension `SQLite.JSON.Each Tests` {
+    @Test func `each has a key and a value and no column that can be written`() {
+        typealias Text = SQLite.JSON.Each<Int, String>
+        typealias Binary = SQLite.JSONB.Each<Int, String>
+        #expect(Text.Columns.writable.isEmpty)
+        #expect(Binary.Columns.writable.isEmpty)
+        #expect(Text._columnWidth == 2)
+        #expect(Binary._columnWidth == 2)
+    }
+}

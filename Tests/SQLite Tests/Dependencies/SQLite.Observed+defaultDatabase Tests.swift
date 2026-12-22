@@ -80,3 +80,29 @@
         }
     }
 #endif
+
+#if Observation && Dependencies
+    @MainActor
+    @Suite(.timeLimit(.minutes(5))) struct `Unconfigured Tests` {
+        @Test func `without a default every form of a fetched list and value fails and keeps its value`() {
+            withDependencies {
+                $0.context = .test
+            } operation: {
+                let kept = [Note(id: 9, title: "Kept")]
+                let lists = [
+                    SQLite.Observed.All<Note>(wrappedValue: kept, Note.all.select(\.self)),
+                    SQLite.Observed.All<Note>(wrappedValue: kept, sectionBy: { _ in SQL.Expression<String?>(#""notes"."title""#) }),
+                    SQLite.Observed.All<Note>(wrappedValue: kept, Note.all, sectionBy: { _ in SQL.Expression<String?>(#""notes"."title""#) }),
+                    SQLite.Observed.All<Note>(wrappedValue: kept, Note.all.select(\.self), sectionBy: { _ in SQL.Expression<String?>(#""notes"."title""#) }),
+                ]
+                for list in lists {
+                    #expect(list.wrappedValue == kept)
+                    #expect(list.projectedValue.failure != nil)
+                }
+                let one = SQLite.Observed.One<Int>(wrappedValue: 3, Note.all.select { _ in SQL.Expression<Int>("1") }.limit(1))
+                #expect(one.wrappedValue == 3)
+                #expect(one.projectedValue.failure != nil)
+            }
+        }
+    }
+#endif

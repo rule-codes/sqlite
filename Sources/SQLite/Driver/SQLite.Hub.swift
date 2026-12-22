@@ -12,8 +12,6 @@ extension SQLite {
 }
 
 extension SQLite.Hub {
-    var isEmpty: Bool { state.withLock { $0.followers.isEmpty } }
-
     func add(_ follower: some SQLite.Follower) {
         state.withLock { $0.followers.append(follower) }
     }
