@@ -1,4 +1,7 @@
 import ISO_9075_Call_Level_Interface
+import SQL
+import SQL_Macros
+import SQL_Migrations
 import SQL_Test_Support
 import SQLite_SQL
 import Testing
@@ -11,7 +14,16 @@ extension SQLite.Database {
     }
 }
 
+@Table("seats")
+private struct Seat {
+    let id: Int
+}
+
 extension SQLite.Database.Test.Integration {
+    @Test func `a write holds every row on SQLite, so a held select adds no clause`() throws {
+        #expect(try SQLite().render(Seat.all.held().query) == SQLite().render(Seat.all.query))
+    }
+
     @Test func `swift-sql's statements run on SQLite in memory as the laws expect`() async throws {
         #expect(try await Laws.violations(of: SQLite.Database()) == [])
     }
@@ -32,6 +44,30 @@ extension SQLite.Database.Test.Integration {
         let database = try SQLite.Database()
         for statement in Laws.describing { _ = try await database.execute(statement) }
         #expect(Laws.violations(of: try await database.schema(), snapshot: Laws.described) == [])
+    }
+
+    @Test func `a migrator installs on SQLite twice as once`() async throws {
+        var migrator = SQL.Migrator<SQLite.Database>()
+        migrator.register("notes") { connection throws(ISO.`9075`.Error) in
+            _ = try connection.execute(#"CREATE TABLE "notes" ("id" INTEGER PRIMARY KEY)"#)
+        }
+        migrator.register("titles") { connection throws(ISO.`9075`.Error) in
+            _ = try connection.execute(#"ALTER TABLE "notes" ADD COLUMN "title" TEXT"#)
+        }
+        let violations = try await Laws.violations(installing: migrator, on: SQLite.Database()) { database throws(ISO.`9075`.Error) in try await database.schema() }
+        #expect(violations == [])
+    }
+
+    @Test func `the laws find a migrator that forgets what it installed`() async throws {
+        var migrator = SQL.Migrator<SQLite.Database>()
+        migrator.register("notes") { connection throws(ISO.`9075`.Error) in
+            _ = try connection.execute(#"CREATE TABLE "notes" ("id" INTEGER PRIMARY KEY)"#)
+        }
+        migrator.register("forget") { connection throws(ISO.`9075`.Error) in
+            _ = try connection.execute(#"DELETE FROM "_sql_migrations""#)
+        }
+        let violations = try await Laws.violations(installing: migrator, on: SQLite.Database()) { database throws(ISO.`9075`.Error) in try await database.schema() }
+        #expect(violations.map(\.law) == ["a migrator installs twice", "an installed migrator has no migration pending"])
     }
 
     @Test func `the laws find a connection that drops the last row of every fetch`() async throws {

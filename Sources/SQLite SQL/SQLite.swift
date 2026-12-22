@@ -13,6 +13,8 @@ extension SQLite {
 
     public var unboundedLimit: String { "-1" }
 
+    public var hold: String { "" }
+
     // swift-linter:disable:next compound identifier
     // REASON: witness of ISO.`9075`.Dialect.jsonBooleanOpen, a requirement iso-9075 names.
     public var jsonBooleanOpen: String { "json(CASE " }
