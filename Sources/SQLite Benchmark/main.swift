@@ -286,7 +286,7 @@ func writeTail(
 
 func pause() async throws(ISO.`9075`.Error) {
     do {
-        try await Task.sleep(for: .milliseconds(2))
+        try await clock.sleep(for: .milliseconds(2))
     } catch {
         throw .execution("cancelled: \(error)")
     }
