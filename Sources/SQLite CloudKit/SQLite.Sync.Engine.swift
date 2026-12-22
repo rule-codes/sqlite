@@ -793,6 +793,12 @@
                 }
             }
 
+            public func forget() async throws(Error) {
+                stop()
+                try await uninstall()
+                try await userDatabase.write { db throws(Error) in try self.createTriggers(on: db) }
+            }
+
             public func removeAll() async throws(Error) {
                 stop()
                 try await uninstall()
