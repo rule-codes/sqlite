@@ -12,7 +12,7 @@
     private let blob = [Byte](repeating: Byte(bitPattern: 7), count: 16 << 20)
 
     extension Allocations {
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `a blob of 16 MiB is bound in bulk`() async throws {
             let database = try SQLite.Database()
             try await database.read { connection throws(ISO.`9075`.Error) in
@@ -24,7 +24,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `a blob of 16 MiB is decoded in bulk`() async throws {
             let database = try SQLite.Database()
             try await database.read { connection throws(ISO.`9075`.Error) in
