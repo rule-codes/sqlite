@@ -6,7 +6,7 @@
     import SQLite_CloudKit
     @_spi(Testing) import SQLite_CloudKit_Test_Support
     import Testing
-    import Test_Inline_Snapshot
+    import Test_Runner_Inline_Snapshot
 
     extension Notification.Name {
         fileprivate static let resignation = Notification.Name("codes.rule.SQLite.Testing.resignation")
