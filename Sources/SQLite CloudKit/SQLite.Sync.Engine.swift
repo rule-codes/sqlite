@@ -1789,29 +1789,34 @@
                 await withTaskGroup(of: Void.self) { group in
                     for share in shares {
                         group.addTask {
-                            switch share {
-                            case .share(let share):
-                                do throws(Error) {
-                                    try await self.cacheShare(share)
-                                } catch {
-                                    self.surface(error)
-                                }
-
-                            case .reference(let shareReference):
-                                guard
-                                    // swift-linter:disable:next try optional
-                                    // REASON: a share whose record cannot be fetched is left as it is; the next fetch brings it.
-                                    let record = try? await syncEngine.database.record(for: shareReference.recordID),
-                                    let share = record as? CKShare
-                                else { return }
-                                do throws(Error) {
-                                    try await self.cacheShare(share)
-                                } catch {
-                                    self.surface(error)
-                                }
+                            // TRACKING: rule-codes/toolchain-issues#125
+                            await withTaskCancellationShield {
+                                await self.cache(share, from: syncEngine.database)
                             }
                         }
                     }
+                }
+            }
+
+            private func cache(_ shared: SQLite.Sync.Engine.Shared, from database: some CloudDatabase) async {
+                let share: CKShare
+                switch shared {
+                case .share(let found):
+                    share = found
+
+                case .reference(let reference):
+                    guard
+                        // swift-linter:disable:next try optional
+                        // REASON: a share whose record cannot be fetched is left as it is; the next fetch brings it.
+                        let record = try? await database.record(for: reference.recordID),
+                        let found = record as? CKShare
+                    else { return }
+                    share = found
+                }
+                do throws(Error) {
+                    try await cacheShare(share)
+                } catch {
+                    surface(error)
                 }
             }
 
