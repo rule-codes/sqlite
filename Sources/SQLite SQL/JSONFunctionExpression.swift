@@ -94,21 +94,6 @@ extension SQL.Query.Expression where QueryValue: _AnyJSONRepresentable {
         )
     }
 
-    @_documentation(visibility: private)
-    public func json<Member: SQL.Query.Bindable>(
-        set path: KeyPath<
-            SQLite.JSON.Path<_JSONPathRoot, SQLite.JSON.Representation<QueryValue.QueryOutput>>,
-            SQLite.JSON.Path<_JSONPathCase, Member>
-        >,
-        _ value: some SQL.Query.Expression<Member>
-    ) -> _JSONSetExpression<SQLite.JSON.Representation<QueryValue.QueryOutput>> {
-        _JSONSetExpression(
-            function: "json_set",
-            base: argumentFragment,
-            arguments: [.jsonSetArguments("json_object", path, .jsonEncoded(value))]
-        )
-    }
-
     public func json<Member: SQL.Query.Bindable & SQL::_OptionalProtocol>(
         insert path: KeyPath<
             SQLite.JSON.Path<_JSONPathRoot, SQLite.JSON.Representation<QueryValue.QueryOutput>>,
@@ -347,21 +332,6 @@ extension SQL.Query.Expression where QueryValue: _AnyJSONRepresentable {
         set path: KeyPath<
             SQLite.JSON.Path<_JSONPathRoot, SQLite.JSONB.Representation<QueryValue.QueryOutput>>,
             SQLite.JSON.Path<Context, Member>
-        >,
-        _ value: some SQL.Query.Expression<Member>
-    ) -> _JSONSetExpression<SQLite.JSONB.Representation<QueryValue.QueryOutput>> {
-        _JSONSetExpression(
-            function: "jsonb_set",
-            base: argumentFragment,
-            arguments: [.jsonSetArguments("jsonb_object", path, .jsonEncoded(value))]
-        )
-    }
-
-    @_documentation(visibility: private)
-    public func jsonb<Member: SQL.Query.Bindable>(
-        set path: KeyPath<
-            SQLite.JSON.Path<_JSONPathRoot, SQLite.JSONB.Representation<QueryValue.QueryOutput>>,
-            SQLite.JSON.Path<_JSONPathCase, Member>
         >,
         _ value: some SQL.Query.Expression<Member>
     ) -> _JSONSetExpression<SQLite.JSONB.Representation<QueryValue.QueryOutput>> {
