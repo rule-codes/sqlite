@@ -170,8 +170,6 @@ extension SQLite.Database {
     }
 
     @_disfavoredOverload
-    // swift-linter:disable:next compound identifier
-    // REASON: the name of `ISO.9075.Database.withRollback(_:)`, the requirement of the call-level interface, and of its overloads.
     nonisolated(nonsending) public func withRollback<Value, Thrown: Swift.Error>(
         _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
     ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
@@ -189,9 +187,6 @@ extension SQLite.Database {
         await hub.settle(receipt)
         return value
     }
-}
-
-extension SQLite.Database {
 }
 
 extension SQLite.Database {

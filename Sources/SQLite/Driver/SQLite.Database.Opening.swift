@@ -58,9 +58,6 @@ extension SQLite.Database.Opening: ISO.`9075`.Database {
     }
 }
 
-extension SQLite.Database.Opening {
-}
-
 extension SQLite.Database.Opening: SQL.Follow.Database {
     public func follow<Value: Equatable & Sendable>(
         on isolation: isolated any Actor,
