@@ -18,6 +18,9 @@ static inline int sqlite_shims_disable_double_quoted_strings(sqlite3 *connection
     return sqlite3_db_config(connection, SQLITE_DBCONFIG_DQS_DDL, 0, (void *)0);
 }
 
+/// The function a tokenizer of FTS5 hands each of its tokens to.
+typedef int (*sqlite_shims_fts5_token)(void *, int, const char *, int, int, int);
+
 /// The FTS5 extension's API of a connection, by the way SQLite documents it; null where FTS5 is not compiled in.
 static inline fts5_api *sqlite_shims_fts5(sqlite3 *connection) {
     fts5_api *api = 0;

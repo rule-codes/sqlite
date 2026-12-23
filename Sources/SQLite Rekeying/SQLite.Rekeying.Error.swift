@@ -12,6 +12,7 @@ extension SQLite.Rekeying {
         case invalidForeignKey
         case foreignKeyViolations([SQLite.Pragma.Foreign.Key.Check])
         case syntax
+        case rebuild(SQLite.Rebuild.Error)
     }
 }
 
@@ -40,6 +41,8 @@ extension SQLite.Rekeying.Error: CustomStringConvertible {
 
         case .syntax:
             "The table's schema could not be read."
+
+        case .rebuild(let error): error.description
         }
     }
 }

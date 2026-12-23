@@ -70,28 +70,31 @@ extension SQLite.Rekeying {
         for table in repeat each tables {
             migratedTableNames.append(table.primary.name)
         }
-        let indicesAndTriggersSQL = try SQLite.Rekeying.Error.lift { () throws(ISO.`9075`.Error) in
-            try SQLite.Schema
-                .select(\.sql)
-                .where {
-                    $0.table.in(migratedTableNames)
-                        && $0.type.in(["index", "trigger"])
-                        && $0.sql.isNot(nil)
-                }
-                .fetch.all(db)
-                .compactMap(\.self)
-        }
+        var rebuilds: [SQLite.Rebuild] = []
         for table in repeat each tables {
-            try table.migrate(
-                db: db,
-                uniqueness: uniqueness,
-                function: function,
-                migratedTableNames: migratedTableNames,
-                salt: salt
+            rebuilds.append(
+                try table.rebuild(
+                    db: db,
+                    uniqueness: uniqueness,
+                    function: function,
+                    migratedTableNames: migratedTableNames,
+                    salt: salt
+                )
             )
         }
-        for sql in indicesAndTriggersSQL {
-            try SQLite.Rekeying.Error.lift { () throws(ISO.`9075`.Error) in try #sql(ISO.`9075`.Fragment(sql)).execute(db) }
+        try SQLite.Rekeying.Error.lift { () throws(ISO.`9075`.Error) in
+            guard try SQLite.Schema.where({ $0.name.eq("sqlite_sequence") }).fetch.count(db) > 0 else { return }
+            for table in migratedTableNames {
+                try #sql("DELETE FROM sqlite_sequence WHERE name = \(bind: table)").execute(db)
+            }
+        }
+        do throws(SQLite.Rebuild.Error) {
+            try db.rebuild(rebuilds)
+        } catch {
+            switch error {
+            case .database(let error): throw .database(error)
+            default: throw .rebuild(error)
+            }
         }
 
         let checks = try SQLite.Rekeying.Error.lift { () throws(ISO.`9075`.Error) in try SQLite.Pragma.Foreign.Key.Check.all.fetch.all(db) }
