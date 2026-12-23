@@ -93,8 +93,6 @@ extension SQLite.Database.Opening {
 
     // swift-format-ignore
     @_disfavoredOverload
-    // swift-linter:disable:next compound identifier
-    // REASON: the name of `ISO.9075.Database.withRollback(_:)`, the requirement of the call-level interface, and of its overloads.
     nonisolated(nonsending) public func withRollback<Value>(
         // swift-linter:disable:next untyped throws
         // REASON: the overload for a body with an untyped `throws`: what the body throws is any error, and it is thrown as the body threw it.

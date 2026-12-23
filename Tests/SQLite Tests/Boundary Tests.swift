@@ -8,8 +8,7 @@ import Synchronization
 import Testing
 
 private final class Log: Sendable {
-    // swift-linter:disable:next lock without reason
-    // REASON: the boundary reports from the writer's synchronous commit and rollback hooks; no await inside.
+    // SAFETY: the boundary reports from the writer's synchronous commit and rollback hooks; no await inside.
     let events = Mutex<[String]>([])
 
     func boundary() -> SQLite.Boundary {

@@ -175,9 +175,7 @@
                 syncEngine.private.state.assertPendingDatabaseChanges([])
                 syncEngine.private.state.assertPendingRecordZoneChanges([])
 
-                // swift-linter:disable:next do throws for typed catch
-                // REASON: The closure under test throws errors of several types, so the catch has no single type to name.
-                do {
+                do throws(any Swift.Error) {
                     try syncEngine.metadatabase.read { db in
                         try #expect(UnsyncedRecordID.count().fetch.one(db) == 0)
                         try #expect(SQLite.Sync.Change.count().fetch.one(db) == 0)
