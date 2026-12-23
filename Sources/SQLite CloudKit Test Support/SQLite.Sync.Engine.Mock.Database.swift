@@ -234,7 +234,7 @@
                         case (.some(let existingRecord), .none):
                             saveResults[recordToSave.recordID] = .failure(
                                 CKError(
-                                    .serverRejectedRequest,
+                                    .serverRecordChanged,
                                     userInfo: [
                                         CKRecordChangedErrorServerRecordKey: existingRecord.copy() as Any,
                                         CKRecordChangedErrorClientRecordKey: recordToSave.copy(),

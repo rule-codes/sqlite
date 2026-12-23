@@ -469,7 +469,7 @@
                     │   dueDate: nil,       │
                     │   isCompleted: false, │
                     │   priority: nil,      │
-                    │   title: "Get milk",  │
+                    │   title: "Buy milk",  │
                     │   remindersListID: 1  │
                     │ )                     │
                     └───────────────────────┘
@@ -498,7 +498,7 @@
                             priority🗓️: 0,
                             remindersListID: 1,
                             remindersListID🗓️: 0,
-                            title: "Get milk",
+                            title: "Buy milk",
                             title🗓️: 60000000000,
                             🗓️: 60000000000
                           ),
