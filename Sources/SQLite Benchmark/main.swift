@@ -204,7 +204,7 @@ func readRows(_ count: Int, in database: SQLite.Database) throws(ISO.`9075`.Erro
     }
     let start = clock.now
     let kept = try database.read { connection throws(ISO.`9075`.Error) -> Int in
-        try connection.fetchAll(select) { row in SQLite.Row(row) }.count
+        try connection.fetchAll(select) { row throws(ISO.`9075`.Error) in try SQL.Row(row) }.count
     }
     report("\(count) rows of 8 columns", "every row kept (\(kept))", operations: count, clock.now - start)
     let spans = clock.now

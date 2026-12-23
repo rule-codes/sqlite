@@ -78,7 +78,6 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `SQLite.Observed.Store` (class)
 - `SQLite.Observed.Subscription` (struct)
 - `SQLite.Request` (protocol)
-- `SQLite.Row` (struct)
 - `SQLite.Scheduler` (struct)
 - `SQLite.Transaction` (protocol)
 
@@ -185,10 +184,6 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `SQLite.Temporary.View` (struct)
 - `SQLite.Temporary.View.From` (typealias)
 - `SQLite.Temporary.View.QueryValue` (typealias)
-
-### SQLite_Test_Support
-
-- `SQLite.Row.Decoder` (struct)
 
 ## Notice
 
