@@ -36,8 +36,7 @@
                 let uuid: @Sendable () -> IETF.RFC.`4122`.UUID
                 let clock: any Clock<Duration>
                 private let observationRegistrar = ObservationRegistrar()
-                // swift-linter:disable:next lock without reason
-                // REASON: SQLite triggers call didUpdate and didDelete synchronously on the writer's connection, and isRunning, lastError, stop() and the deinit are synchronous; no await inside.
+                // SAFETY: SQLite triggers call didUpdate and didDelete synchronously on the writer's connection, and isRunning, lastError, stop() and the deinit are synchronous; no await inside.
                 package let state = Mutex(SQLite.Sync.Engine.State())
 
                 public convenience init<
@@ -1159,8 +1158,7 @@
                 }
 
                 #if DEBUG
-                    // swift-linter:disable:next lock without reason
-                    // REASON: the batch logs from a synchronous record provider that may run on any thread; no await inside.
+                    // SAFETY: the batch logs from a synchronous record provider that may run on any thread; no await inside.
                     let state = Mutex(NextRecordZoneChangeBatchLoggingState())
                     defer {
                         let state = state.withLock { $0 }
