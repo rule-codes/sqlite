@@ -92,22 +92,18 @@ extension SQLite.Connection {
                     case SQLITE_INSERT, SQLITE_UPDATE, SQLITE_DELETE:
                         if let first = unsafe first { core.pending.writes.tables.insert(unsafe String(cString: first)) }
                         if core.ledger != nil, let first = unsafe first {
-                            core.pending.effect = core.pending.effect ?? Effect()
-                            core.pending.effect?.writes.insert(
-                                Effect.Write(
-                                    table: unsafe String(cString: first),
-                                    column: unsafe second.map { unsafe String(cString: $0) },
-                                    trigger: unsafe trigger.map { unsafe String(cString: $0) }
-                                )
+                            let write = Effect.Write(
+                                table: unsafe String(cString: first),
+                                column: unsafe second.map { unsafe String(cString: $0) },
+                                trigger: unsafe trigger.map { unsafe String(cString: $0) }
                             )
+                            core.pending.effect = Effect(writes: [write]).union(core.pending.effect)
                         }
 
                     case SQLITE_SAVEPOINT:
                         if core.ledger != nil, let first = unsafe first, let second = unsafe second {
-                            core.pending.effect = core.pending.effect ?? Effect()
-                            core.pending.effect?.savepoint = unsafe Effect.Savepoint(
-                                operation: String(cString: first),
-                                name: String(cString: second)
+                            core.pending.effect = unsafe Effect(
+                                savepoint: Effect.Savepoint(operation: String(cString: first), name: String(cString: second))
                             )
                         }
 
@@ -223,11 +219,11 @@ extension SQLite.Connection.Core {
     }
 
     private func resolve(_ sql: String) {
-        guard ledger != nil, var effect = pending.effect else { return }
+        guard ledger != nil, let effect = pending.effect else { return }
         let compiled = pending
-        unsafe effect.resolve(sql, on: pointer)
+        let resolved = unsafe effect.resolved(sql, on: pointer)
         pending = compiled
-        pending.effect = effect
+        pending.effect = resolved
     }
 
     private func forget() {

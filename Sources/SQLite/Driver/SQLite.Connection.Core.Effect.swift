@@ -2,38 +2,47 @@ internal import SQLite_SQL
 internal import SQLite_Shims
 
 extension SQLite.Connection.Core {
-    struct Effect: Sendable {
-        var writes: Set<Write> = []
+    final class Effect: Sendable {
+        let writes: Set<Write>
 
-        var unreported: Set<String> = []
+        let unreported: Set<String>
 
-        var savepoint: Savepoint?
+        let savepoint: Savepoint?
+
+        init(writes: Set<Write> = [], unreported: Set<String> = [], savepoint: Savepoint? = nil) {
+            self.writes = writes
+            self.unreported = unreported
+            self.savepoint = savepoint
+        }
     }
 }
 
 extension SQLite.Connection.Core.Effect {
-    mutating func formUnion(_ other: Self) {
-        writes.formUnion(other.writes)
-        unreported.formUnion(other.unreported)
-        savepoint = other.savepoint ?? savepoint
+    func union(_ other: SQLite.Connection.Core.Effect?) -> SQLite.Connection.Core.Effect {
+        guard let other else { return self }
+        return SQLite.Connection.Core.Effect(
+            writes: writes.union(other.writes),
+            unreported: unreported.union(other.unreported),
+            savepoint: other.savepoint ?? savepoint
+        )
     }
 }
 
 extension SQLite.Connection.Core.Effect {
     @unsafe
-    mutating func resolve(_ sql: String, on connection: OpaquePointer) {
-        guard !writes.isEmpty else { return }
+    func resolved(_ sql: String, on connection: OpaquePointer) -> SQLite.Connection.Core.Effect {
+        guard !writes.isEmpty else { return self }
         guard !sql.namesReplacePolicy, let replacing = unsafe Self.replacing(on: connection) else {
-            unreported = Set(writes.map(\.table.folded))
-            return
+            return SQLite.Connection.Core.Effect(writes: writes, unreported: Set(writes.map(\.table.folded)), savepoint: savepoint)
         }
-        unreported = Set(
+        let unreported = Set(
             writes.filter { write in
                 replacing.contains(write.table.folded)
                     || write.trigger.map { replacing.contains($0.folded) } ?? false
                     || write.column.map { unsafe Self.isRowID($0, of: write.table, on: connection) } ?? false
             }.map(\.table.folded)
         )
+        return SQLite.Connection.Core.Effect(writes: writes, unreported: unreported, savepoint: savepoint)
     }
 
     @unsafe
