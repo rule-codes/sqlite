@@ -14,11 +14,15 @@
             }
         }
 
+        extension Int64 {
+            fileprivate init(_ scope: CKDatabase.Scope) {
+                self.init(scope.rawValue)
+            }
+        }
+
         extension SQLite.Sync.Scope {
             public var parameter: ISO.`9075`.Value {
-                // swift-linter:disable:next raw value access
-                // REASON: CKDatabase.Scope is CloudKit's enum, whose raw value is its only integer form.
-                .int(Int64(output.rawValue))
+                .int(Int64(output))
             }
 
             public init(decoder: inout some SQL.Query.Decoder & ~Escapable) throws(SQL.Query.Decoding.Error) {
