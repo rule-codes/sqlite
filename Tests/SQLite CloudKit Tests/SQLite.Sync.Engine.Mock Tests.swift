@@ -92,7 +92,7 @@
                     let result = await #expect(
                         processExitsWith: .failure,
                         observing: [\.standardErrorContent]
-                    ) { [nested] in
+                    ) { [nested = nested as Bool] in
                         let caller = Caller(nested: nested)
                         let device = try await Device(mock: SQLite.Sync.Engine.Mock(), delegate: caller)
                         caller.engine.withLock { $0 = device.engine }
