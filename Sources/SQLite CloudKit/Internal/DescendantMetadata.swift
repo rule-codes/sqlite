@@ -86,7 +86,7 @@
                             defaultZone: defaultZone,
                             privates: privates
                         )
-                        recordFieldTimes(onlyChanged: false)
+                        recordFieldTimes(new: new, onlyChanged: false)
                     }
                 )
             }
@@ -118,15 +118,18 @@
                             defaultZone: defaultZone,
                             privates: privates
                         )
-                        recordFieldTimes(onlyChanged: true)
+                        recordFieldTimes(new: new, onlyChanged: true)
                     }
                 )
             }
 
-            private static func recordFieldTimes(onlyChanged: Bool) -> some SQL::SQL.Statement<Never> {
+            private static func recordFieldTimes<Name>(
+                new: SQL::SQL.Aliased<Self, Name>.Definition,
+                onlyChanged: Bool
+            ) -> some SQL::SQL.Statement {
                 var query: ISO.`9075`.Fragment = """
                     INSERT INTO "\(raw: .sqliteCloudKitSchemaName)_fieldTimes" ("record", "key", "time")
-                    SELECT "new".\(quote: primaryKey.name) || \(text: ":\(primary.name)"), "column1", \
+                    SELECT \(new.primaryKey) || \(text: ":\(primary.name)"), "column1", \
                     "rulecodes_icloud_currentTime"()
                     FROM (VALUES
                     """
