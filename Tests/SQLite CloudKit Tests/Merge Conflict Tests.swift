@@ -14,6 +14,20 @@
     import Test_Runner_Inline_Snapshot
     import Time
 
+    enum Arrival: CaseIterable, Sendable {
+        case fetchThenSend
+        case sendThenFetch
+    }
+
+    struct Edits: Sendable {
+        let local: Int64
+        let other: Int64
+
+        static let all = [Edits(local: 60, other: 30), Edits(local: 30, other: 60), Edits(local: 30, other: 30)]
+
+        var isLocalLater: Bool { local > other }
+    }
+
     extension SQLite.Sync.Engine.Fixture {
         @Suite(.timeLimit(.minutes(5)))
         @MainActor
@@ -745,6 +759,151 @@
                         )
                     }
                 }
+            }
+
+            @Test(arguments: Arrival.allCases, Edits.all)
+            func `two values of a field`(arrival: Arrival, edits: Edits) async throws {
+                try await seed(Reminder(id: 1, title: "", remindersListID: 1))
+
+                let callback = try await editOnServer(at: edits.other) { record, time in
+                    record.set("Buy milk", forKey: "title", at: time)
+                }
+                try await withTime(advancedBy: edits.local) {
+                    try await userDatabase.userWrite { db in
+                        try Reminder.find(1).update { $0.title = "Get milk" }.execute(db)
+                    }
+                }
+                try await deliver(callback, arrival)
+
+                try await expect(title: edits.isLocalLater ? "Get milk" : "Buy milk")
+            }
+
+            @Test(arguments: Arrival.allCases, Edits.all)
+            func `a removal meets a value on the server`(arrival: Arrival, edits: Edits) async throws {
+                try await seed(Reminder(id: 1, priority: 2, title: "", remindersListID: 1))
+
+                let callback = try await editOnServer(at: edits.other) { record, time in
+                    record.set(1, forKey: "priority", at: time)
+                }
+                try await withTime(advancedBy: edits.local) {
+                    try await userDatabase.userWrite { db in
+                        try Reminder.find(1).update { $0.priority = #bind(nil) }.execute(db)
+                    }
+                }
+                try await deliver(callback, arrival)
+
+                try await expect(priority: edits.isLocalLater ? nil : 1)
+            }
+
+            @Test(arguments: Arrival.allCases, Edits.all)
+            func `a value meets a removal on the server`(arrival: Arrival, edits: Edits) async throws {
+                try await seed(Reminder(id: 1, priority: 2, title: "", remindersListID: 1))
+
+                let callback = try await editOnServer(at: edits.other) { record, time in
+                    record.remove(forKey: "priority", at: time)
+                }
+                try await withTime(advancedBy: edits.local) {
+                    try await userDatabase.userWrite { db in
+                        try Reminder.find(1).update { $0.priority = #bind(3) }.execute(db)
+                    }
+                }
+                try await deliver(callback, arrival)
+
+                try await expect(priority: edits.isLocalLater ? 3 : nil)
+            }
+
+            @Test(arguments: Arrival.allCases)
+            func `an edit taken back is still the later edit`(arrival: Arrival) async throws {
+                try await seed(Reminder(id: 1, title: "", remindersListID: 1))
+
+                let callback = try await editOnServer(at: 30) { record, time in
+                    record.set("Buy milk", forKey: "title", at: time)
+                }
+                try await withTime(advancedBy: 60) {
+                    try await userDatabase.userWrite { db in
+                        try Reminder.find(1).update { $0.title = "Get milk" }.execute(db)
+                        try Reminder.find(1).update { $0.title = "" }.execute(db)
+                    }
+                }
+                try await deliver(callback, arrival)
+
+                try await expect(title: "")
+            }
+
+            @Test(arguments: Arrival.allCases, Edits.all)
+            func `the same row inserted on both devices`(arrival: Arrival, edits: Edits) async throws {
+                try await userDatabase.userWrite { db in
+                    try db.seed { Checklist(id: 1, title: "") }
+                }
+                try await syncEngine.process(zoneChangesIn: .private)
+
+                let zoneID = try await syncEngine.private.database.record(for: Checklist.recordID(for: 1))
+                    .recordID.zoneID
+                let record = CKRecord(
+                    recordType: "reminders",
+                    recordID: CKRecord.ID(recordName: "1:reminders", zoneID: zoneID)
+                )
+                let time = edits.other * 1_000_000_000
+                record.set(1, forKey: "id", at: time)
+                record.set(0, forKey: "isCompleted", at: time)
+                record.set(1, forKey: "remindersListID", at: time)
+                record.set("Buy milk", forKey: "title", at: time)
+                let callback = try await syncEngine.modifyRecords(scope: .private, saving: [record])
+
+                try await withTime(advancedBy: edits.local) {
+                    try await userDatabase.userWrite { db in
+                        try db.seed { Reminder(id: 1, title: "Get milk", remindersListID: 1) }
+                    }
+                }
+                try await deliver(callback, arrival)
+
+                try await expect(title: edits.isLocalLater ? "Get milk" : "Buy milk")
+            }
+
+            private func seed(_ reminder: Reminder) async throws {
+                try await userDatabase.userWrite { db in
+                    try db.seed {
+                        Checklist(id: 1, title: "")
+                        reminder
+                    }
+                }
+                try await syncEngine.process(zoneChangesIn: .private)
+            }
+
+            private func editOnServer(
+                at seconds: Int64,
+                _ edit: (CKRecord, Int64) -> Void
+            ) async throws -> SQLite.Sync.Engine.Callback {
+                let record = try await syncEngine.private.database.record(for: Reminder.recordID(for: 1))
+                edit(record, seconds * 1_000_000_000)
+                return try await syncEngine.modifyRecords(scope: .private, saving: [record])
+            }
+
+            private func deliver(_ callback: SQLite.Sync.Engine.Callback, _ arrival: Arrival) async throws {
+                switch arrival {
+                case .fetchThenSend:
+                    await callback.notify()
+                    try await syncEngine.process(zoneChangesIn: .private)
+
+                case .sendThenFetch:
+                    try await syncEngine.process(zoneChangesIn: .private)
+                    try await syncEngine.process(zoneChangesIn: .private)
+                    await callback.notify()
+                }
+            }
+
+            private func expect(title: String) async throws {
+                let row = try await userDatabase.read { db in try Reminder.find(1).fetch.one(db) }
+                let record = try await syncEngine.private.database.record(for: Reminder.recordID(for: 1))
+                #expect(row?.title == title)
+                #expect(record.encryptedValues["title"] as? String == title)
+            }
+
+            private func expect(priority: Int?) async throws {
+                let row = try await userDatabase.read { db in try Reminder.find(1).fetch.one(db) }
+                let record = try await syncEngine.private.database.record(for: Reminder.recordID(for: 1))
+                #expect(row?.priority == priority)
+                #expect(record.encryptedValues["priority"] as? Int == priority)
             }
         }
     }

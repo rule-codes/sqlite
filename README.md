@@ -40,6 +40,15 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `Dependencies`
 - `Test`
 
+## Two devices that edit one field
+
+With `SQLite CloudKit`, two devices that edit the same field of a row end with the same value: the one edited later, whatever the order in which the edits are sent and fetched.
+
+- The rule holds per field, so edits of different fields of a row are both kept. A removal (`NULL`) is an edit like any other.
+- A field keeps the time it was edited on its device. An edit that waits to be sent is not given a new time when it goes out.
+- On equal times the value already on the server stays.
+- The times are the wall clocks of the devices. A device whose clock is ahead wins over one edited after it.
+
 ## Platforms
 
 - macOS 27

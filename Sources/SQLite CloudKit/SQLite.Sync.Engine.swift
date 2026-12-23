@@ -1237,6 +1237,8 @@
                     func open<T>(_: some SQLite.Sync.Table<T>) async -> CKRecord? {
                         // SAFETY: the read's closure is the only writer, and it finishes before `row` is read.
                         nonisolated(unsafe) var row: T.QueryOutput?
+                        // SAFETY: as `row`.
+                        nonisolated(unsafe) var fieldTimes: [String: Int64] = [:]
                         do throws(Error) {
                             try await userDatabase.read { db in
                                 unsafe row =
@@ -1246,6 +1248,7 @@
                                         #sql("\($0.primaryKey) = \(bind: metadata.recordPrimaryKey)")
                                     }
                                     .fetch.one(db)
+                                unsafe fieldTimes = try Self.fieldTimes(recordID, db: db)
                             }
                         } catch {
                             surface(error)
@@ -1285,6 +1288,7 @@
                             try record.update(
                                 with: values,
                                 userModificationTime: metadata.userModificationTime,
+                                fieldTimes: unsafe fieldTimes,
                                 files: files,
                                 unread: unread
                             )
@@ -2219,22 +2223,34 @@
 
                     func open<T>(_ table: some SQLite.Sync.Table<T>, _ db: borrowing SQLite.Connection) throws(Error) {
                         var columnNames: [String] = T.Definition.writable.map(\.name)
+                        let allFields = metadata._lastKnownServerRecordAllFields
+                        let fieldTimes = try Error.lift { try Self.fieldTimes(serverRecord.recordID, db: db) }
                         if !force,
-                            let allFields = metadata._lastKnownServerRecordAllFields,
+                            allFields != nil || !fieldTimes.isEmpty,
                             let row = try Error.lift({
                                 try T.unscoped.find(#sql("\(bind: metadata.recordPrimaryKey)")).fetch.one(db)
                             })
                         {
                             do throws(Error) {
-                                try serverRecord.update(
+                                let superseded = try serverRecord.update(
                                     with: allFields,
                                     row: T(output: row),
                                     columnNames: &columnNames,
                                     parentForeignKey: foreignKeysByTableName[T.primary.name]?.count == 1
                                         ? foreignKeysByTableName[T.primary.name]?.first
                                         : nil,
+                                    userModificationTime: metadata.userModificationTime,
+                                    fieldTimes: fieldTimes,
                                     files: files
                                 )
+                                for (field, time) in superseded {
+                                    try Error.lift {
+                                        try FieldTime.find(serverRecord.recordID)
+                                            .where { $0.key.eq(field) }
+                                            .update { $0.time = time }
+                                            .execute(db)
+                                    }
+                                }
                             } catch {
                                 surface(error)
                             }
@@ -2284,6 +2300,15 @@
                 } catch {
                     surface(error)
                 }
+            }
+
+            private static func fieldTimes(
+                _ recordID: CKRecord.ID,
+                db: borrowing SQLite.Connection
+            ) throws(ISO.`9075`.Error) -> [String: Int64] {
+                Dictionary(
+                    uniqueKeysWithValues: try FieldTime.find(recordID).fetch.all(db).map { ($0.key, $0.time) }
+                )
             }
 
             private func refreshLastKnownServerRecord(_ record: CKRecord) async {

@@ -86,6 +86,7 @@
                             defaultZone: defaultZone,
                             privates: privates
                         )
+                        recordFieldTimes(onlyChanged: false)
                     }
                 )
             }
@@ -117,8 +118,34 @@
                             defaultZone: defaultZone,
                             privates: privates
                         )
+                        recordFieldTimes(onlyChanged: true)
                     }
                 )
+            }
+
+            private static func recordFieldTimes(onlyChanged: Bool) -> some SQL::SQL.Statement<Never> {
+                var query: ISO.`9075`.Fragment = """
+                    INSERT INTO "\(raw: .sqliteCloudKitSchemaName)_fieldTimes" ("record", "key", "time")
+                    SELECT "new".\(quote: primaryKey.name) || \(text: ":\(primary.name)"), "column1", \
+                    "rulecodes_icloud_currentTime"()
+                    FROM (VALUES
+                    """
+                query.append(" ")
+                for (index, column) in Definition.writable.map(\.name).enumerated() {
+                    if index > 0 { query.append(", ") }
+                    if onlyChanged {
+                        query.append("(\(text: column), \"old\".\(quote: column) IS NOT \"new\".\(quote: column))")
+                    } else {
+                        query.append("(\(text: column), 1)")
+                    }
+                }
+                query.append(
+                    """
+                    ) WHERE "column2" AND NOT "rulecodes_icloud_syncEngineIsSynchronizingChanges"() \
+                    ON CONFLICT ("record", "key") DO UPDATE SET "time" = "excluded"."time"
+                    """
+                )
+                return #sql(query, as: Never.self)
             }
 
             fileprivate static func afterDeleteFromUser(

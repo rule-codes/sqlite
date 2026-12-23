@@ -108,49 +108,51 @@
             func update<T: SQL.Keyed.Table>(
                 with row: T,
                 userModificationTime: Int64,
+                fieldTimes: [String: Int64],
                 files: some SQLite.Sync.Files,
                 unread: Set<String>
             ) throws(SQLite.Sync.Engine.Error) {
                 var failures: [String: SQLite.Sync.Engine.Error] = [:]
                 for column in row.writableBindings {
                     if case .null = column.binding, unread.contains(column.name) { continue }
+                    let time = fieldTimes[column.name] ?? userModificationTime
                     func open(_ column: (name: String, binding: ISO.`9075`.Value)) throws(SQLite.Sync.Engine.Error) {
                         switch column.binding {
                         case .blob(let value):
                             try set(
                                 bytes: value,
                                 forKey: column.name,
-                                at: userModificationTime,
+                                at: time,
                                 files: files
                             )
 
                         case .bool(let value):
-                            set(value, forKey: column.name, at: userModificationTime)
+                            set(value, forKey: column.name, at: time)
 
                         case .double(let value):
-                            set(value, forKey: column.name, at: userModificationTime)
+                            set(value, forKey: column.name, at: time)
 
                         case .timestamp(let value):
-                            set(Date(value), forKey: column.name, at: userModificationTime)
+                            set(Date(value), forKey: column.name, at: time)
 
                         case .int(let value):
-                            set(value, forKey: column.name, at: userModificationTime)
+                            set(value, forKey: column.name, at: time)
 
                         case .null:
-                            remove(forKey: column.name, at: userModificationTime)
+                            remove(forKey: column.name, at: time)
 
                         case .text(let value), .decimal(let value):
-                            set(value, forKey: column.name, at: userModificationTime)
+                            set(value, forKey: column.name, at: time)
 
                         case .json(let value):
                             set(
                                 String(decoding: value, as: UTF8.self),
                                 forKey: column.name,
-                                at: userModificationTime
+                                at: time
                             )
 
                         case .uuid(let value):
-                            set(String(value).lowercased(), forKey: column.name, at: userModificationTime)
+                            set(String(value).lowercased(), forKey: column.name, at: time)
 
                         case .array:
                             throw .binding(ISO.`9075`.Value.Failure("SQLite has no array values"))
@@ -172,35 +174,43 @@
             }
 
             func update<T: SQL.Keyed.Table>(
-                with other: CKRecord,
+                with other: CKRecord?,
                 row: T,
                 columnNames: inout [String],
                 parentForeignKey: ForeignKey?,
+                userModificationTime: Int64,
+                fieldTimes: [String: Int64],
                 files: some SQLite.Sync.Files
-            ) throws(SQLite.Sync.Engine.Error) {
+            ) throws(SQLite.Sync.Engine.Error) -> [String: Int64] {
                 typealias EquatableCKRecordValueProtocol = CKRecordValueProtocol & Equatable
 
                 var failures: [String: SQLite.Sync.Engine.Error] = [:]
-                self.userModificationTime = other.userModificationTime
+                var superseded: [String: Int64] = [:]
+                if let other {
+                    self.userModificationTime = other.userModificationTime
+                }
                 for column in row.writableBindings {
                     func open(_ column: (name: String, binding: ISO.`9075`.Value)) {
                         let key = column.name
-                        let didSet =
-                            if let value = other[key] as? CKAsset {
-                                set(
-                                    asset: value,
-                                    forKey: key,
-                                    at: other.encryptedValues[at: key],
-                                    files: files
-                                )
-                            } else if let value = other.encryptedValues[key] as? any EquatableCKRecordValueProtocol {
-                                set(value, forKey: key, at: other.encryptedValues[at: key])
-                            } else if other.encryptedValues[key] == nil {
-                                remove(forKey: key, at: other.encryptedValues[at: key])
-                            } else {
-                                false
-                            }
+                        let serverTime = encryptedValues[at: key]
+                        let localTime = fieldTimes[key] ?? userModificationTime
+                        var didSet = false
+                        if let other, other.encryptedValues[at: key] > serverTime {
+                            let time = other.encryptedValues[at: key]
+                            didSet =
+                                if let value = other[key] as? CKAsset {
+                                    set(asset: value, forKey: key, at: time, files: files)
+                                } else if let value = other.encryptedValues[key] as? any EquatableCKRecordValueProtocol {
+                                    set(value, forKey: key, at: time)
+                                } else if other.encryptedValues[key] == nil {
+                                    remove(forKey: key, at: time)
+                                } else {
+                                    false
+                                }
+                        }
                         var isRowValueModified: Bool {
+                            guard let other else { return fieldTimes[key] != nil }
+                            if let time = fieldTimes[key], time > other.encryptedValues[at: key] { return true }
                             switch column.binding {
                             case .blob(let value):
                                 return other.encryptedValues[hash: key] != value.sha256
@@ -238,11 +248,13 @@
                                 return false
                             }
                         }
-                        if didSet || isRowValueModified {
+                        if didSet || (isRowValueModified && localTime > serverTime) {
                             columnNames.removeAll(where: { $0 == key })
                             if didSet, let parentForeignKey, key == parentForeignKey.from {
-                                self.parent = other.parent
+                                self.parent = other?.parent
                             }
+                        } else if let time = fieldTimes[key], serverTime > time {
+                            superseded[key] = serverTime
                         }
                     }
                     open(column)
@@ -251,6 +263,7 @@
                 else {
                     throw SQLite.Sync.Engine.Error.unencodableColumns(recordName: recordID.recordName, failures)
                 }
+                return superseded
             }
 
             static func isConfirmed(archive bytes: [Byte]) -> Bool {

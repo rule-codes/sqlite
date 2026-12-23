@@ -188,6 +188,19 @@
                 )
                 .execute(db)
             }
+            migrator.register("Keep Field Times") { db throws(ISO.`9075`.Error) in
+                try #sql(
+                    """
+                    CREATE TABLE IF NOT EXISTS "\(raw: .sqliteCloudKitSchemaName)_fieldTimes" (
+                      "record" TEXT NOT NULL,
+                      "key" TEXT NOT NULL,
+                      "time" INTEGER NOT NULL,
+                      PRIMARY KEY ("record", "key")
+                    ) STRICT
+                    """
+                )
+                .execute(db)
+            }
             try migrator.migrate(in: connection)
         }
 
