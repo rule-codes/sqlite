@@ -1713,7 +1713,7 @@
                         }
                     }
                     if !superseded.isEmpty {
-                        try await userDatabase.write { db in
+                        try await userDatabase.write { [superseded] db in
                             try UnsyncedRecordID
                                 .find(all: superseded)
                                 .delete()
