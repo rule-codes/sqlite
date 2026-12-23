@@ -19,9 +19,7 @@ extension Substring {
         guard parseKeywords(["CREATE", "TABLE"]) else { throw .syntax }
         parseKeywords(["IF", "NOT", "EXISTS"])
         parseTrivia()
-        flush()
-        guard let tableName = try parseIdentifier() else { throw .syntax }
-        newSchema.append("new_\(tableName)".quoted())
+        guard try parseIdentifier() != nil else { throw .syntax }
         index = startIndex
         parseTrivia()
         guard parseOpen() else { throw .syntax }
