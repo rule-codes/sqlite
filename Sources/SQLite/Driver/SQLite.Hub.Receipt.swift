@@ -5,8 +5,7 @@ internal import Synchronization
 extension SQLite.Hub {
     final class Receipt: Sendable {
         let hub: SQLite.Hub
-        // swift-linter:disable:next lock without reason
-        // REASON: settlements are added from SQLite's synchronous commit hook on the writer's connection and taken after it; no await inside.
+        // SAFETY: settlements are added from SQLite's synchronous commit hook on the writer's connection and taken after it; no await inside.
         private let settlements = Mutex<[any SQLite.Settlement]>([])
 
         init(hub: SQLite.Hub) { self.hub = hub }

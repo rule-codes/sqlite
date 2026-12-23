@@ -87,9 +87,11 @@
             let sleeps = state.withLock { $0.sleeps }
             await advance(by: duration)
             for _ in 0..<500 where state.withLock({ $0.sleeps }) == sleeps {
-                // swift-linter:disable:next try optional
-                // REASON: The nil is intended: a failed lookup in this mock means the record or zone is absent.
-                try? await Task.sleep(for: .milliseconds(10))
+                do {
+                    try await Task.sleep(for: .milliseconds(10))
+                } catch {
+                    return
+                }
             }
         }
     }

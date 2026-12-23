@@ -13,8 +13,6 @@
     }
 
     extension Dependency.Values {
-        // swift-linter:disable:next compound identifier
-        // REASON: defaultDatabase is the name every SQLite consumer and the examples already read through @Dependency.
         public var defaultDatabase: SQLite.Database {
             get {
                 guard let database = self[SQLite.Database.Key.self] else {

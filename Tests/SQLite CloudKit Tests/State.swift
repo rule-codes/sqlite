@@ -136,9 +136,14 @@
         }
 
         static func data(at url: URL) -> Data? {
-            // swift-linter:disable:next try optional
-            // REASON: The nil is intended: a failed lookup in this mock means the record or zone is absent.
-            registered.withLock { $0 }.lazy.compactMap { try? $0.load(url) }.first
+            for memory in registered.withLock({ $0 }) {
+                do throws(SQLite.Sync.Engine.Error) {
+                    return try memory.load(url)
+                } catch {
+                    continue
+                }
+            }
+            return nil
         }
     }
 
