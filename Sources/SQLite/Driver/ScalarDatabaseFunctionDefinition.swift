@@ -121,11 +121,7 @@ private final class ScalarDatabaseFunctionDefinition {
 
 extension ScalarDatabaseFunctionDefinition {
     func invoke() throws(ISO.`9075`.Value.Failure) -> ISO.`9075`.Value {
-        do {
-            return try function.invoke(&decoder)
-        } catch {
-            throw ISO.`9075`.Value.Failure(error)
-        }
+        try function.invoke(&decoder)
     }
 }
 
@@ -256,18 +252,10 @@ extension AggregateDatabaseFunctionIterator {
     }
 
     private func invoke() throws(ISO.`9075`.Value.Failure) -> ISO.`9075`.Value {
-        do {
-            return try body.invoke(elements)
-        } catch {
-            throw ISO.`9075`.Value.Failure(error)
-        }
+        try body.invoke(elements)
     }
 
     func step(_ decoder: inout some SQL.Query.Decoder) throws(ISO.`9075`.Value.Failure) {
-        do {
-            elements.append(try body.step(&decoder))
-        } catch {
-            throw ISO.`9075`.Value.Failure(error)
-        }
+        elements.append(try body.step(&decoder))
     }
 }

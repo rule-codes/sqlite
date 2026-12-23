@@ -107,8 +107,6 @@
                 try await syncEngine.process(databaseChangesIn: .private)
             }
 
-            // swift-linter:disable:next untyped throws
-            // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
             func takeUnconfirmedChanges() async throws -> [String] {
                 try await userDatabase.write { db in
                     let names = try SQLite.Sync.Change.all.order(by: { $0.recordName }).select { $0.recordName }.fetch.all(db)
@@ -175,9 +173,7 @@
                 syncEngine.private.state.assertPendingDatabaseChanges([])
                 syncEngine.private.state.assertPendingRecordZoneChanges([])
 
-                // swift-linter:disable:next do throws for typed catch
-                // REASON: The closure under test throws errors of several types, so the catch has no single type to name.
-                do {
+                do throws(any Swift.Error) {
                     try syncEngine.metadatabase.read { db in
                         try #expect(UnsyncedRecordID.count().fetch.one(db) == 0)
                         try #expect(SQLite.Sync.Change.count().fetch.one(db) == 0)
@@ -207,8 +203,6 @@
             uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = Incrementing().callAsFunction,
             clock: Stepper = Stepper(),
             context: Context = .test
-                // swift-linter:disable:next untyped throws
-                // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
         ) async throws
         where
             repeat (each T1).PrimaryKey.QueryOutput: SQLite.Sync.Identifier,
@@ -245,8 +239,6 @@
             uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = Incrementing().callAsFunction,
             clock: Stepper = Stepper(),
             context: Context = .test
-                // swift-linter:disable:next untyped throws
-                // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
         ) async throws {
             try await self.init(
                 container: container,

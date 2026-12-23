@@ -18,8 +18,6 @@
         @Suite(.timeLimit(.minutes(5)))
         @MainActor
         final class `Unreadable asset in a nullable column`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
-            // swift-linter:disable:next untyped throws
-            // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
             init() async throws {
                 try await super.init(prepareDatabase: { try await recreateCovers($0, nullable: true) })
             }
@@ -76,8 +74,6 @@
         @Suite(.timeLimit(.minutes(5)))
         @MainActor
         final class `Unreadable asset in a NOT NULL column`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
-            // swift-linter:disable:next untyped throws
-            // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
             init() async throws {
                 try await super.init(prepareDatabase: { try await recreateCovers($0, nullable: false) })
             }
@@ -93,8 +89,6 @@
     }
 
     extension SQLite.Sync.Engine.Fixture {
-        // swift-linter:disable:next untyped throws
-        // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
         fileprivate func seedCover() async throws {
             try await userDatabase.userWrite { db in
                 try db.seed {
@@ -105,8 +99,6 @@
             try await syncEngine.process(zoneChangesIn: .private)
         }
 
-        // swift-linter:disable:next untyped throws
-        // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
         fileprivate func coverWithUnreadableAsset() async throws -> CKRecord {
             let elsewhere = SQLite.Sync.Memory()
             let fileURL = URL(fileURLWithPath: ProcessInfo.processInfo.globallyUniqueString)
@@ -116,8 +108,6 @@
             return record
         }
 
-        // swift-linter:disable:next untyped throws
-        // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
         fileprivate func expectLocalBytesKept() async throws {
             try await userDatabase.read { db in
                 let cover = try #require(try Cover.find(1).fetch.one(db))
@@ -128,8 +118,6 @@
             }
         }
 
-        // swift-linter:disable:next untyped throws
-        // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
         fileprivate func expectFetchKeepsLocalBytes() async throws {
             try await seedCover()
             try await withTime(advancedBy: 1) {
@@ -139,8 +127,6 @@
             try await expectLocalBytesKept()
         }
 
-        // swift-linter:disable:next untyped throws
-        // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
         fileprivate func expectRefusedSaveKeepsLocalBytes() async throws {
             try await seedCover()
             try await withTime(advancedBy: 1) {
@@ -164,8 +150,6 @@
         }
     }
 
-    // swift-linter:disable:next untyped throws
-    // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
     private func recreateCovers(_ userDatabase: UserDatabase, nullable: Bool) async throws {
         try await userDatabase.write { db in
             try #sql(#"DROP TABLE "remindersListAssets""#).execute(db)

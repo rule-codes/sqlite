@@ -83,8 +83,6 @@
                 #expect(engine.sends.load(ordering: .relaxed) == 0)
             }
 
-            // swift-linter:disable:next untyped throws
-            // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
             private func seed() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {

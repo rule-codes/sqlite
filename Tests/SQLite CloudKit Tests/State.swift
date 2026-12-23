@@ -8,6 +8,7 @@
     @_spi(Testing) import SQLite_CloudKit_Test_Support
     import Synchronization
     import Test
+    package import Time
 
     private enum Printing {
         @TaskLocal static var timestamps = false
@@ -135,9 +136,14 @@
         }
 
         static func data(at url: URL) -> Data? {
-            // swift-linter:disable:next try optional
-            // REASON: The nil is intended: a failed lookup in this mock means the record or zone is absent.
-            registered.withLock { $0 }.lazy.compactMap { try? $0.load(url) }.first
+            for memory in registered.withLock({ $0 }) {
+                do throws(SQLite.Sync.Engine.Error) {
+                    return try memory.load(url)
+                } catch {
+                    continue
+                }
+            }
+            return nil
         }
     }
 
@@ -148,6 +154,16 @@
             case .private: ".private"
             case .shared: ".shared"
             @unknown default: "@unknown"
+            }
+        }
+    }
+
+    extension Time.Instant: StateDescribing {
+        package var stateDescription: String {
+            do throws(Time.Instant.Error) {
+                return "\(try Time.Instant.Offset<Time.Epoch.Unix, Time.Nanosecond>(self).value)"
+            } catch {
+                return "\(error)"
             }
         }
     }

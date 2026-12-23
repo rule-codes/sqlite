@@ -95,8 +95,6 @@
                 try await expect(title: "Again", parent: 1)
             }
 
-            // swift-linter:disable:next untyped throws
-            // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
             private func seed() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
@@ -111,8 +109,6 @@
                 await syncEngine.private.database.access { $0.storage[id.zoneID]?.records[id]?.copy() as? CKRecord }
             }
 
-            // swift-linter:disable:next untyped throws
-            // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
             private func expect(title: String, parent: Int, sourceLocation: SourceLocation = #_sourceLocation) async throws {
                 #expect(syncEngine.private.state.pendingRecordZoneChanges.isEmpty, sourceLocation: sourceLocation)
                 let record = await stored(Reminder.recordID(for: 1))

@@ -184,10 +184,12 @@
                             for key in databaseCopy.allKeys() {
                                 guard let assetURL = (databaseCopy[key] as? CKAsset)?.fileURL
                                 else { continue }
-                                // swift-linter:disable:next try optional
-                                // REASON: an asset whose file cannot be loaded is stored as missing, as CloudKit leaves it.
-                                let data = try? files.load(assetURL)
-                                state.assets[Asset.ID(recordID: databaseCopy.recordID, key: key)] = data
+                                let asset = Asset.ID(recordID: databaseCopy.recordID, key: key)
+                                do throws(SQLite.Sync.Engine.Error) {
+                                    state.assets[asset] = try files.load(assetURL)
+                                } catch {
+                                    state.assets[asset] = nil
+                                }
                             }
 
                             state.storage[recordToSave.recordID.zoneID]?.records[recordToSave.recordID] =

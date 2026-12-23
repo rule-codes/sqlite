@@ -1114,7 +1114,7 @@
             }
 
             private func describe(_ error: any Swift.Error) -> String {
-                if case .migration(let failure)? = error as? SQLite.Sync.Engine.Error { return failure.description }
+                if case .migration(let failure) = SQLite.Sync.Engine.Error(error) { return failure.description }
                 return String(describing: error)
             }
 

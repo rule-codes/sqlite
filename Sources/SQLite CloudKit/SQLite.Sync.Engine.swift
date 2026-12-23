@@ -12,6 +12,7 @@
         import SwiftData
         package import Synchronization
         import TabularData
+        import Time
         public import ISO_9075_Call_Level_Interface
         package import Path
 
@@ -36,8 +37,7 @@
                 let uuid: @Sendable () -> IETF.RFC.`4122`.UUID
                 let clock: any Clock<Duration>
                 private let observationRegistrar = ObservationRegistrar()
-                // swift-linter:disable:next lock without reason
-                // REASON: SQLite triggers call didUpdate and didDelete synchronously on the writer's connection, and isRunning, lastError, stop() and the deinit are synchronous; no await inside.
+                // SAFETY: SQLite triggers call didUpdate and didDelete synchronously on the writer's connection, and isRunning, lastError, stop() and the deinit are synchronous; no await inside.
                 package let state = Mutex(SQLite.Sync.Engine.State())
 
                 public convenience init<
@@ -81,22 +81,25 @@
                         container: container,
                         defaultZone: defaultZone,
                         defaultSyncEngines: { metadatabase, syncEngine in
-                            (
+                            func restored(_ scope: CKDatabase.Scope) -> CKSyncEngine.State.Serialization? {
+                                do throws(SQLite.Sync.Engine.Error) {
+                                    return try State.Serialization.stored(scope, in: metadatabase)
+                                } catch {
+                                    return nil
+                                }
+                            }
+                            return (
                                 private: CKSyncEngine(
                                     CKSyncEngine.Configuration(
                                         database: container.privateCloudDatabase,
-                                        // swift-linter:disable:next try optional
-                                        // REASON: a state that cannot be read starts the engine without one, as on a first launch.
-                                        stateSerialization: try? State.Serialization.stored(.private, in: metadatabase),
+                                        stateSerialization: restored(.private),
                                         delegate: syncEngine
                                     )
                                 ),
                                 shared: CKSyncEngine(
                                     CKSyncEngine.Configuration(
                                         database: container.sharedCloudDatabase,
-                                        // swift-linter:disable:next try optional
-                                        // REASON: a state that cannot be read starts the engine without one, as on a first launch.
-                                        stateSerialization: try? State.Serialization.stored(.shared, in: metadatabase),
+                                        stateSerialization: restored(.shared),
                                         delegate: syncEngine
                                     )
                                 )
@@ -1159,8 +1162,7 @@
                 }
 
                 #if DEBUG
-                    // swift-linter:disable:next lock without reason
-                    // REASON: the batch logs from a synchronous record provider that may run on any thread; no await inside.
+                    // SAFETY: the batch logs from a synchronous record provider that may run on any thread; no await inside.
                     let state = Mutex(NextRecordZoneChangeBatchLoggingState())
                     defer {
                         let state = state.withLock { $0 }
@@ -1291,9 +1293,10 @@
 
                         let values = T(output: row)
                         do throws(Error) {
+                            let modified = Time.Instant.Offset<Time.Epoch.Unix, Time.Nanosecond>(metadata.userModificationTime)
                             try record.update(
                                 with: values,
-                                userModificationTime: metadata.userModificationTime,
+                                userModificationTime: try Error.lift { () throws(Time.Instant.Error) in try modified.value },
                                 fieldTimes: fieldTimes,
                                 files: files,
                                 unread: unread
@@ -1809,12 +1812,13 @@
                                 }
 
                             case .reference(let shareReference):
-                                guard
-                                    // swift-linter:disable:next try optional
-                                    // REASON: a share whose record cannot be fetched is left as it is; the next fetch brings it.
-                                    let record = try? await syncEngine.database.record(for: shareReference.recordID),
-                                    let share = record as? CKShare
-                                else { return }
+                                let record: CKRecord
+                                do {
+                                    record = try await syncEngine.database.record(for: shareReference.recordID)
+                                } catch {
+                                    return
+                                }
+                                guard let share = record as? CKShare else { return }
                                 do throws(Error) {
                                     try await self.cacheShare(share)
                                 } catch {
@@ -2191,6 +2195,9 @@
                         if let stored = known??._modificationDate, fetched < stored { return }
                     }
 
+                    let modified = try Error.lift { () throws(Time.Instant.Error) in
+                        try Time.Instant.Offset<Time.Epoch.Unix, Time.Nanosecond>(serverRecord.userModificationTime)
+                    }
                     try SQLite.Sync.Engine.Error.lift {
                         try SQLite.Sync.Metadata.insert {
                             SQLite.Sync.Metadata(
@@ -2203,7 +2210,7 @@
                                 lastKnownServerRecord: serverRecord,
                                 _lastKnownServerRecordAllFields: serverRecord,
                                 share: nil,
-                                userModificationTime: serverRecord.userModificationTime
+                                userModificationTime: modified.instant
                             )
                         } existing: {
                             ($0.recordPrimaryKey, $0.recordType)
@@ -2225,7 +2232,9 @@
                         return
                     }
 
-                    serverRecord.userModificationTime = metadata.userModificationTime
+                    let kept = Time.Instant.Offset<Time.Epoch.Unix, Time.Nanosecond>(metadata.userModificationTime)
+                    let keptTime = try Error.lift { () throws(Time.Instant.Error) in try kept.value }
+                    serverRecord.userModificationTime = keptTime
 
                     func open<T>(_ table: some SQLite.Sync.Table<T>, _ db: borrowing SQLite.Connection) throws(Error) {
                         var columnNames: [String] = T.Definition.writable.map(\.name)
@@ -2245,7 +2254,7 @@
                                     parentForeignKey: foreignKeysByTableName[T.primary.name]?.count == 1
                                         ? foreignKeysByTableName[T.primary.name]?.first
                                         : nil,
-                                    userModificationTime: metadata.userModificationTime,
+                                    userModificationTime: keptTime,
                                     fieldTimes: fieldTimes,
                                     files: files
                                 )
@@ -2688,11 +2697,13 @@
             }
             for columnName in setColumnNames {
                 guard let asset = record[columnName] as? CKAsset else { continue }
-                // swift-linter:disable:next try optional
-                // REASON: an asset whose file cannot be read keeps the local bytes; it is not written as NULL.
-                if let data = try? asset.fileURL.map({ try files.load($0) }) {
-                    assets[columnName] = [Byte](data)
-                } else {
+                guard let url = asset.fileURL else {
+                    unreadable.insert(columnName)
+                    continue
+                }
+                do throws(SQLite.Sync.Engine.Error) {
+                    assets[columnName] = [Byte](try files.load(url))
+                } catch {
                     unreadable.insert(columnName)
                 }
             }

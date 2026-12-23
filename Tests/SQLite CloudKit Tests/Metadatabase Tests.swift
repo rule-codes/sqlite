@@ -10,6 +10,7 @@
     @testable import SQLite_CloudKit
     @_spi(Testing) import SQLite_CloudKit_Test_Support
     import Testing
+    import Time
 
     @Suite(.timeLimit(.minutes(5))) struct `Metadatabase Tests` {
         @Test func `an in-memory database gets a metadatabase of its own in a temporary file`() async throws {
@@ -136,7 +137,7 @@
                             zoneName: "zone",
                             ownerName: "owner",
                             lastKnownServerRecord: record,
-                            userModificationTime: 0
+                            userModificationTime: Time.Instant(secondsSinceUnixEpoch: 0)
                         )
                     }
                     .execute(db)
@@ -147,6 +148,35 @@
             }
             #expect(changes.map(\.recordName) == ["deleted:reminders", "new:reminders", "sent:reminders"])
             #expect(changes.map(\.isDeletion) == [true, false, false])
+        }
+
+        @Test func `a modification time is stored as nanoseconds since 1970 and read back as the same instant`() async throws {
+            let url = try URL.metadatabase(databasePath: ":memory:", containerIdentifier: nil)
+            let metadatabase = try defaultMetadatabase(
+                logger: Logger(subsystem: "test", category: "test"),
+                url: url,
+                context: .test
+            )
+            let modified = try Time.Instant(secondsSinceUnixEpoch: 1_798_011_762, nanosecondFraction: 123_456_789)
+            let (stored, read) = try await metadatabase.write { db in
+                try prepare(metadatabase: db)
+                try SQLite.Sync.Metadata.insert {
+                    SQLite.Sync.Metadata(
+                        recordPrimaryKey: "1",
+                        recordType: "reminders",
+                        zoneName: "zone",
+                        ownerName: "owner",
+                        userModificationTime: modified
+                    )
+                }
+                .execute(db)
+                return (
+                    try #sql(#"SELECT "userModificationTime" FROM "rulecodes_icloud_metadata""#, as: Int.self).fetch.one(db),
+                    try SQLite.Sync.Metadata.select(\.userModificationTime).fetch.one(db)
+                )
+            }
+            #expect(stored == 1_798_011_762_123_456_789)
+            #expect(read == modified)
         }
 
         @Test func `a metadatabase made by GRDB is taken over as it is`() async throws {

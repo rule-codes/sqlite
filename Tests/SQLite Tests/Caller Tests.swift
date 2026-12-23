@@ -11,6 +11,10 @@ import Testing
 
 private struct Refused: Swift.Error, Equatable {}
 
+private func isRefusedBody(_ error: any Swift.Error) -> Bool {
+    if case .body(let thrown)? = error as? ISO.`9075`.Failure<any Swift.Error> { thrown is Refused } else { false }
+}
+
 private func items(in database: SQLite.Database) async throws(ISO.`9075`.Error) -> SQLite.Database {
     try await database.write { connection throws(ISO.`9075`.Error) in
         try connection.execute(script: "CREATE TABLE item (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE); CREATE TABLE other (id INTEGER PRIMARY KEY)")
@@ -50,40 +54,52 @@ private func add(_ name: String, to database: SQLite.Database) async throws(ISO.
 }
 
 extension `Caller Tests`.Integration {
-    @Test func `a body that throws any error has it thrown as it threw it`() async throws {
+    @Test func `a body that throws any error has it thrown as the failure of the body`() async throws {
         let database = try await items(in: SQLite.Database())
-        await #expect(throws: Refused()) {
+        await #expect {
             try await database.read { _ in throw Refused() }
+        } throws: { error in
+            isRefusedBody(error)
         }
-        await #expect(throws: Refused()) {
+        await #expect {
             try await database.write { connection in
                 try connection.execute(sql: "INSERT INTO item (name) VALUES ('a')")
                 throw Refused()
             }
+        } throws: { error in
+            isRefusedBody(error)
         }
-        await #expect(throws: Refused()) {
+        await #expect {
             try await database.withRollback { _ in throw Refused() }
+        } throws: { error in
+            isRefusedBody(error)
         }
-        await #expect(throws: Refused()) {
+        await #expect {
             try await database.write(transaction: .omitted) { _ in throw Refused() }
+        } throws: { error in
+            isRefusedBody(error)
         }
         #expect(try await database.read { connection in try names(connection) }.isEmpty)
     }
 
-    @Test func `a synchronous read with a body that throws any error has it thrown as it threw it`() throws {
+    @Test func `a synchronous read with a body that throws any error has it thrown as the failure of the body`() throws {
         let database = try SQLite.Database()
-        #expect(throws: Refused()) {
+        #expect {
             try database.read { _ in throw Refused() }
+        } throws: { error in
+            isRefusedBody(error)
         }
     }
 
-    @Test func `the database's error under a body that throws any error is the database's error`() async throws {
+    @Test func `the database's error under a body that throws any error is thrown as the failure of the body`() async throws {
         let database = try await items(in: SQLite.Database())
         try await add("a", to: database)
-        await #expect(throws: ISO.`9075`.Error.self) {
+        await #expect {
             try await database.write { (connection: borrowing SQLite.Connection) throws in
                 try connection.execute(sql: "INSERT INTO item (name) VALUES ('a')")
             }
+        } throws: { error in
+            if case .body(let thrown)? = error as? ISO.`9075`.Failure<any Swift.Error> { thrown is ISO.`9075`.Error } else { false }
         }
     }
 
@@ -146,7 +162,11 @@ extension `Caller Tests`.Integration {
             try connection.execute(sql: "INSERT INTO item (name) VALUES ('a')")
         }
         #expect(try await opening.read { connection throws(ISO.`9075`.Error) in try names(connection) } == ["a"])
-        await #expect(throws: Refused()) { try await opening.write { _ in throw Refused() } }
+        await #expect {
+            try await opening.write { _ in throw Refused() }
+        } throws: { error in
+            isRefusedBody(error)
+        }
         var answers = opening.following { connection throws(ISO.`9075`.Error) in try names(connection) }.makeAsyncIterator()
         #expect(try await answers.next() == ["a"])
         try await add("b", to: try await opening.database)

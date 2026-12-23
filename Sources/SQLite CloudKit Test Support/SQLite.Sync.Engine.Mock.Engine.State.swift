@@ -7,8 +7,7 @@
 
         extension SQLite.Sync.Engine.Mock.Engine {
             package final class State: CKSyncEngineStateProtocol {
-                // swift-linter:disable:next lock without reason
-                // REASON: SQLite triggers add pending changes synchronously on the writer's connection, and CKSyncEngineStateProtocol is synchronous; no await inside.
+                // SAFETY: SQLite triggers add pending changes synchronously on the writer's connection, and CKSyncEngineStateProtocol is synchronous; no await inside.
                 package let pending = Mutex(Pending())
                 private let fileID: StaticString
                 private let filePath: StaticString

@@ -74,10 +74,8 @@ public macro DatabaseFunction<R: SQL.Query.Bindable>(
 
 @_documentation(visibility: private)
 @freestanding(declaration)
-public macro SQLiteIsolationCheck<each Input, Output>(
-    // swift-linter:disable:next untyped throws
-    // REASON: the macro only checks the isolation of the user's closure, which may throw any error; a typed throws here would reject such closures.
-    collation: (repeat each Input) throws -> Output
+public macro SQLiteIsolationCheck<each Input, Output, Failure: Swift.Error>(
+    collation: (repeat each Input) throws(Failure) -> Output
 ) =
     #externalMacro(
         module: "SQLite_Macros_Implementation",
@@ -86,10 +84,8 @@ public macro SQLiteIsolationCheck<each Input, Output>(
 
 @_documentation(visibility: private)
 @freestanding(declaration)
-public macro SQLiteIsolationCheck<each Input, Output>(
-    // swift-linter:disable:next untyped throws
-    // REASON: the macro only checks the isolation of the user's closure, which may throw any error; a typed throws here would reject such closures.
-    collation: @MainActor (repeat each Input) throws -> Output
+public macro SQLiteIsolationCheck<each Input, Output, Failure: Swift.Error>(
+    collation: @MainActor (repeat each Input) throws(Failure) -> Output
 ) =
     #externalMacro(
         module: "SQLite_Macros_Implementation",
@@ -98,10 +94,8 @@ public macro SQLiteIsolationCheck<each Input, Output>(
 
 @_documentation(visibility: private)
 @freestanding(declaration)
-public macro SQLiteIsolationCheck<each Input, Output>(
-    // swift-linter:disable:next untyped throws
-    // REASON: the macro only checks the isolation of the user's closure, which may throw any error; a typed throws here would reject such closures.
-    function: (repeat each Input) throws -> Output
+public macro SQLiteIsolationCheck<each Input, Output, Failure: Swift.Error>(
+    function: (repeat each Input) throws(Failure) -> Output
 ) =
     #externalMacro(
         module: "SQLite_Macros_Implementation",
@@ -110,10 +104,8 @@ public macro SQLiteIsolationCheck<each Input, Output>(
 
 @_documentation(visibility: private)
 @freestanding(declaration)
-public macro SQLiteIsolationCheck<each Input, Output>(
-    // swift-linter:disable:next untyped throws
-    // REASON: the macro only checks the isolation of the user's closure, which may throw any error; a typed throws here would reject such closures.
-    function: @MainActor (repeat each Input) throws -> Output
+public macro SQLiteIsolationCheck<each Input, Output, Failure: Swift.Error>(
+    function: @MainActor (repeat each Input) throws(Failure) -> Output
 ) =
     #externalMacro(
         module: "SQLite_Macros_Implementation",

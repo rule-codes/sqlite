@@ -93,8 +93,6 @@
     func cloudKitTestDatabase(
         containerIdentifier: String,
         attachMetadatabase: Bool
-            // swift-linter:disable:next untyped throws
-            // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
     ) async throws -> SQLite.Database {
         var configuration = SQLite.Configuration()
         configuration.prepare { (db: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in

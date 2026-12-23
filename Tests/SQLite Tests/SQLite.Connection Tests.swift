@@ -29,8 +29,10 @@ private struct Stopped: Swift.Error, Equatable {}
         let opening = SQLite.Database.Opening { () async throws(ISO.`9075`.Error) -> SQLite.Database in
             try await Self.database()
         }
-        await #expect(throws: Stopped.self) {
+        await #expect {
             try await opening.read { (_: borrowing SQLite.Connection) throws -> Int in throw Stopped() }
+        } throws: { error in
+            if case .body(let thrown)? = error as? ISO.`9075`.Failure<any Swift.Error> { thrown is Stopped } else { false }
         }
         try await opening.withRollback { (connection: borrowing SQLite.Connection) throws in
             try connection.execute(script: #"DELETE FROM "word""#)

@@ -7,12 +7,8 @@
         @MainActor
         @propertyWrapper
         @frozen public struct All<Element: Sendable> {
-            // swift-linter:disable:next compound identifier
-            // REASON: Swift names the storage of a property wrapper `wrappedValue` and its projection `projectedValue`.
             public let projectedValue: SQLite.Observed.Store<[Element].Sections<String?>>
 
-            // swift-linter:disable:next compound identifier
-            // REASON: Swift names the storage of a property wrapper `wrappedValue` and its projection `projectedValue`.
             public var wrappedValue: [Element] { projectedValue.value.elements }
 
             package init(unstarted wrappedValue: [Element]) {

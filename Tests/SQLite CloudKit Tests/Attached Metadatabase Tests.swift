@@ -15,8 +15,6 @@
         @Suite(.timeLimit(.minutes(5)))
         @MainActor
         final class `Attached metadatabase`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
-            // swift-linter:disable:next untyped throws
-            // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
             init() async throws {
                 try await super.init(attachMetadatabase: true)
             }

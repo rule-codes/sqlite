@@ -66,8 +66,6 @@
                 #expect(try await known()?._recordChangeTag == 1_001)
             }
 
-            // swift-linter:disable:next untyped throws
-            // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
             private func seed() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
@@ -78,8 +76,6 @@
                 try await syncEngine.process(zoneChangesIn: .private)
             }
 
-            // swift-linter:disable:next untyped throws
-            // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
             private func known() async throws -> CKRecord? {
                 try await syncEngine.metadatabase.read { db in
                     try SQLite.Sync.Metadata.find(Reminder.recordID(for: 1)).fetch.one(db)?.lastKnownServerRecord

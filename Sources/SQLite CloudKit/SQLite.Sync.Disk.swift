@@ -28,9 +28,12 @@
             }
 
             public func sha256(of url: URL) -> Data? {
-                // swift-linter:disable:next try optional
-                // REASON: a file that cannot be opened has no hash, which this method returns as nil.
-                guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+                let handle: FileHandle
+                do {
+                    handle = try FileHandle(forReadingFrom: url)
+                } catch {
+                    return nil
+                }
                 defer { try? handle.close() }
                 var hasher = SHA256()
                 while true {

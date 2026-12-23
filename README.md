@@ -87,7 +87,6 @@ With `SQLite CloudKit`, two devices that edit the same field of a row end with t
 - `SQLite.Observed.Store` (class)
 - `SQLite.Observed.Subscription` (struct)
 - `SQLite.Request` (protocol)
-- `SQLite.Row` (struct)
 - `SQLite.Scheduler` (struct)
 - `SQLite.Transaction` (protocol)
 
@@ -194,10 +193,6 @@ With `SQLite CloudKit`, two devices that edit the same field of a row end with t
 - `SQLite.Temporary.View` (struct)
 - `SQLite.Temporary.View.From` (typealias)
 - `SQLite.Temporary.View.QueryValue` (typealias)
-
-### SQLite_Test_Support
-
-- `SQLite.Row.Decoder` (struct)
 
 ## Notice
 

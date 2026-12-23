@@ -11,6 +11,7 @@
     import SQLite_Test_Support
     import Testing
     import Test_Runner_Inline_Snapshot
+    import Time
 
     extension SQLite.Sync.Engine.Fixture {
         @Suite(.timeLimit(.minutes(5)))
@@ -48,7 +49,7 @@
                             recordType: UnrecognizedTable.primary.name,
                             zoneName: "zone-name",
                             ownerName: "owner-name",
-                            userModificationTime: 0
+                            userModificationTime: Time.Instant(secondsSinceUnixEpoch: 0)
                         )
                     }
                     .execute(db)
@@ -127,7 +128,7 @@
                             recordType: Checklist.primary.name,
                             zoneName: syncEngine.defaultZone.zoneID.zoneName,
                             ownerName: syncEngine.defaultZone.zoneID.ownerName,
-                            userModificationTime: 0
+                            userModificationTime: Time.Instant(secondsSinceUnixEpoch: 0)
                         )
                     }
                     .execute(db)
