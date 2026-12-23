@@ -101,11 +101,11 @@ extension SQLite.Connection.Core {
 }
 
 extension SQLite_SQL::SQLite.Function.`Protocol` {
-    fileprivate var argumentCount: Int32 {
+    var argumentCount: Int32 {
         Int32(argumentCount ?? -1)
     }
 
-    fileprivate var textEncoding: Int32 {
+    var textEncoding: Int32 {
         SQLITE_UTF8 | (isDeterministic ? SQLITE_DETERMINISTIC : 0)
     }
 }
@@ -160,7 +160,7 @@ private final class AggregateDatabaseFunctionIterator<
 }
 
 extension ISO.`9075`.Value {
-    fileprivate func result(db: OpaquePointer?) {
+    func result(db: OpaquePointer?) {
         switch self {
         case .null:
             unsafe sqlite3_result_null(db)
