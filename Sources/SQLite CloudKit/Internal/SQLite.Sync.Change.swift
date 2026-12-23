@@ -20,8 +20,6 @@
                 // swift-linter:disable:next compound identifier
                 // REASON: the name is a column of the stored sync metadata, which existing databases hold.
                 package let recordType: String
-                // swift-linter:disable:next compound identifier
-                // REASON: the name is a column of the stored sync metadata, which existing databases hold.
                 package let isDeletion: Bool
                 package let revision: Int64
             }

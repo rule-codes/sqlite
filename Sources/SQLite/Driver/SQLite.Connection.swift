@@ -21,8 +21,6 @@ extension SQLite.Connection {
         return Cardinal(UInt(core.changes))
     }
 
-    // swift-linter:disable:next compound identifier
-    // REASON: the name of `ISO.9075.Connection.fetchAll(_:decode:)`, the requirement this witnesses.
     public func fetchAll<Value>(
         _ statement: ISO.`9075`.Rendering,
         decode: (SQLite.Connection.Row) throws(ISO.`9075`.Error) -> Value
@@ -32,8 +30,6 @@ extension SQLite.Connection {
         return values
     }
 
-    // swift-linter:disable:next compound identifier
-    // REASON: the name of `ISO.9075.Connection.fetchOne(_:decode:)`, the requirement this witnesses.
     public func fetchOne<Value>(
         _ statement: ISO.`9075`.Rendering,
         decode: (SQLite.Connection.Row) throws(ISO.`9075`.Error) -> Value

@@ -6,8 +6,6 @@
 
         extension SQLite.Sync {
             @frozen public struct Scope: SQL.Query.Bindable, SQL.Query.Representable {
-                // swift-linter:disable:next compound identifier
-                // REASON: the name is the requirement of SQL's query representable and bindable protocols it witnesses.
                 public let output: CKDatabase.Scope
 
                 public init(output: CKDatabase.Scope) {
@@ -17,8 +15,6 @@
         }
 
         extension SQLite.Sync.Scope {
-            // swift-linter:disable:next compound identifier
-            // REASON: the name is the requirement of SQL's query representable and bindable protocols it witnesses.
             public var parameter: ISO.`9075`.Value {
                 // swift-linter:disable:next raw value access
                 // REASON: CKDatabase.Scope is CloudKit's enum, whose raw value is its only integer form.

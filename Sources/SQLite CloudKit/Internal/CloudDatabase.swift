@@ -46,8 +46,6 @@
         }
 
         extension CloudDatabase {
-            // swift-linter:disable:next compound identifier
-            // REASON: the name of CKDatabase's own method, which witnesses this requirement.
             func modifyRecords(
                 saving recordsToSave: [CKRecord],
                 deleting recordIDsToDelete: [CKRecord.ID]
