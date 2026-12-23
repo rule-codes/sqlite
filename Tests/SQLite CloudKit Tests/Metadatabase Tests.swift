@@ -211,7 +211,7 @@
             }
             #expect(counts[0] == 1)
             #expect(counts[1] == 1)
-            #expect(counts[2] == 7)
+            #expect(counts[2] == 8)
         }
 
         @Test func `a metadatabase made by upstream SQLiteData under other table names gets its own tables`() async throws {
@@ -236,7 +236,7 @@
                     try #sql(#"SELECT count(*) FROM "_sql_migrations""#, as: Int.self).fetch.one(db),
                 ]
             }
-            #expect(counts == [1, 1, 7])
+            #expect(counts == [1, 1, 8])
         }
     }
 #endif
