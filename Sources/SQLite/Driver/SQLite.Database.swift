@@ -298,3 +298,16 @@ extension SQLite.Database {
         return ISO.`9075`.Schema(columns: rows)
     }
 }
+
+extension SQLite.Database {
+    public func changes(to tables: [String]) -> AsyncStream<SQLite.Commit> {
+        AsyncStream(bufferingPolicy: .unbounded) { continuation in
+            guard !tables.isEmpty else { return continuation.finish() }
+            let watcher = SQLite.Commit.Watcher(tables, continuation)
+            continuation.onTermination = { [weak hub, weak watcher] _ in
+                if let watcher { hub?.remove(watcher) }
+            }
+            hub.add(watcher)
+        }
+    }
+}
