@@ -209,6 +209,52 @@
                 #expect(record.encryptedValues["title"] == "Personal")
             }
 
+            @Test func `orders a batch strictly when it holds tables the sort does not know`() async throws {
+                try await userDatabase.userWrite { db in
+                    try db.seed {
+                        Checklist(id: 1, title: "Personal")
+                        Reminder(id: 1, title: "Get milk", remindersListID: 1)
+                    }
+                }
+                let zoneID = syncEngine.defaultZone.zoneID
+                let deletions = [
+                    CKRecord.ID(recordName: "no-table", zoneID: zoneID),
+                    CKRecord.ID(recordName: "1:zzz", zoneID: zoneID),
+                    Checklist.recordID(for: 2),
+                    UnrecognizedTable.recordID(for: 2),
+                    Reminder.recordID(for: 2),
+                ]
+                syncEngine.private.state.add(
+                    pendingRecordZoneChanges: [.saveRecord(UnrecognizedTable.recordID(for: 1))]
+                        + deletions.map { .deleteRecord($0) }
+                )
+
+                let batch = try #require(
+                    await syncEngine.nextRecordZoneChangeBatch(syncEngine: syncEngine.private)
+                )
+                #expect(
+                    batch.recordsToSave.map(\.recordID) == [
+                        Checklist.recordID(for: 1),
+                        Reminder.recordID(for: 1),
+                    ]
+                )
+                #expect(
+                    batch.recordIDsToDelete == [
+                        Reminder.recordID(for: 2),
+                        Checklist.recordID(for: 2),
+                        UnrecognizedTable.recordID(for: 2),
+                        CKRecord.ID(recordName: "1:zzz", zoneID: zoneID),
+                        CKRecord.ID(recordName: "no-table", zoneID: zoneID),
+                    ]
+                )
+
+                syncEngine.private.state.remove(pendingRecordZoneChanges: deletions.map { .deleteRecord($0) })
+                syncEngine.private.state.add(
+                    pendingRecordZoneChanges: batch.recordsToSave.map { .saveRecord($0.recordID) }
+                )
+                try await syncEngine.process(zoneChangesIn: .private)
+            }
+
             @Test func `saves a record with a parent`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
