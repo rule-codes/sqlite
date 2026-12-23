@@ -18,6 +18,7 @@ let package = Package(
         .library(name: "SQLite Dependency", targets: ["SQLite Dependency"]),
         .library(name: "SQLite File System Integration", targets: ["SQLite File System Integration"]),
         .library(name: "SQLite SwiftUI", targets: ["SQLite SwiftUI"]),
+        .library(name: "SQLite Rekeying", targets: ["SQLite Rekeying"]),
         .library(name: "SQLite CloudKit", targets: ["SQLite CloudKit"]),
         .library(name: "SQLite CloudKit UIKit", targets: ["SQLite CloudKit UIKit"]),
         .library(name: "SQLite CloudKit Test Support", targets: ["SQLite CloudKit Test Support"]),
@@ -43,6 +44,9 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/iso-9075", branch: "main", traits: ["Interface"]),
         .package(url: "https://github.com/rule-codes/thread", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-4122", branch: "main"),
+        .package(url: "https://github.com/rule-codes/nist-fips-180-4", branch: "main"),
+        .package(url: "https://github.com/rule-codes/graph", branch: "main", traits: ["Algorithms"]),
+        .package(url: "https://github.com/rule-codes/index", branch: "main"),
         .package(url: "https://github.com/swiftlang/swift-syntax.git", "604.0.0"..<"605.0.0"),
         .package(url: "https://github.com/rule-codes/path", branch: "main"),
         .package(url: "https://github.com/rule-codes/file-system", branch: "main"),
@@ -141,6 +145,21 @@ let package = Package(
             ]
         ),
         .target(
+            name: "SQLite Rekeying",
+            dependencies: [
+                .target(name: "SQLite"),
+                .target(name: "SQLite SQL"),
+                .product(name: "SQL", package: "sql"),
+                .product(name: "SQL Macros", package: "sql"),
+                .product(name: "ISO 9075", package: "iso-9075"),
+                .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
+                .product(name: "Byte", package: "byte"),
+                .product(name: "IETF RFC 4122", package: "ietf-rfc-4122"),
+                .product(name: "NIST FIPS 180-4", package: "nist-fips-180-4"),
+            ],
+            path: "Sources/SQLite Rekeying"
+        ),
+        .target(
             name: "SQLite CloudKit",
             dependencies: [
                 .target(name: "SQLite"),
@@ -154,6 +173,8 @@ let package = Package(
                 .product(name: "Time", package: "time", condition: .when(traits: ["CloudKit"])),
                 .product(name: "Time Foundation Integration", package: "time", condition: .when(traits: ["CloudKit"])),
                 .product(name: "IETF RFC 4122", package: "ietf-rfc-4122", condition: .when(traits: ["CloudKit"])),
+                .product(name: "Graph", package: "graph", condition: .when(traits: ["CloudKit"])),
+                .product(name: "Index", package: "index", condition: .when(traits: ["CloudKit"])),
                 .product(name: "Tagged", package: "tagged", condition: .when(traits: ["CloudKit"])),
             ],
             path: "Sources/SQLite CloudKit"
@@ -238,6 +259,26 @@ let package = Package(
                 .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
                 .product(name: "Dependency", package: "dependency"),
                 .product(name: "Tagged", package: "tagged", condition: .when(traits: ["Tagged"])),
+                .product(name: "Test Runner Inline Snapshot", package: "test-runner"),
+            ],
+            swiftSettings: [
+                .treatAllWarnings(as: .error)
+            ]
+        ),
+        .testTarget(
+            name: "SQLite Rekeying Tests",
+            dependencies: [
+                .target(name: "SQLite"),
+                .target(name: "SQLite SQL"),
+                .target(name: "SQLite Rekeying"),
+                .target(name: "SQLite Test Support"),
+                .target(name: "SQLite Test"),
+                .product(name: "SQL", package: "sql"),
+                .product(name: "SQL Macros", package: "sql"),
+                .product(name: "SQL Test", package: "sql"),
+                .product(name: "ISO 9075 Call-Level Interface", package: "iso-9075"),
+                .product(name: "IETF RFC 4122", package: "ietf-rfc-4122"),
+                .product(name: "Snapshot", package: "snapshot"),
                 .product(name: "Test Runner Inline Snapshot", package: "test-runner"),
                 .product(name: "Test Runner Apple Testing Bridge", package: "test-runner"),
             ],

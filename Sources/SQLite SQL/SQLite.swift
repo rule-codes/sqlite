@@ -1,10 +1,10 @@
 public import ISO_9075
 
-@frozen public struct SQLite: ISO.`9075`.Dialect {
+@frozen public struct SQLite {
     public init() {}
 }
 
-extension SQLite {
+extension SQLite: ISO.`9075`.Dialect {
     public func placeholder(_ position: Ordinal) -> String { "?" }
 
     public var defaultPrimaryKey: String { "NULL" }
@@ -18,9 +18,7 @@ extension SQLite {
     public var jsonBooleanOpen: String { "json(CASE " }
 
     public var jsonBooleanClose: String { " WHEN 0 THEN 'false' WHEN 1 THEN 'true' END)" }
-}
 
-extension SQLite {
     public var dayStartOpen: String { "strftime('%Y-%m-%d 00:00:00.000', " }
 
     public var dayStartClose: String { ")" }
