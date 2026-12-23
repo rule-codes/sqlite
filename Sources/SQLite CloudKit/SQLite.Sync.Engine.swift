@@ -1135,31 +1135,24 @@
                 changes.sort { lhs, rhs in
                     switch (lhs, rhs) {
                     case (.saveRecord(let lhs), .saveRecord(let rhs)):
-                        guard
-                            let lhsRecordType = lhs.tableName,
-                            let lhsIndex = order[lhsRecordType],
-                            let rhsRecordType = rhs.tableName,
-                            let rhsIndex = order[rhsRecordType]
-                        else { return true }
-                        return lhsIndex < rhsIndex
+                        topologicallyAscending(
+                            lhsTableName: lhs.tableName,
+                            rhsTableName: rhs.tableName,
+                            rootFirst: true
+                        )
 
                     case (.deleteRecord(let lhs), .deleteRecord(let rhs)):
-                        guard
-                            let lhsRecordType = lhs.tableName,
-                            let lhsIndex = order[lhsRecordType],
-                            let rhsRecordType = rhs.tableName,
-                            let rhsIndex = order[rhsRecordType]
-                        else { return true }
-                        return lhsIndex > rhsIndex
-
-                    case (.saveRecord, .deleteRecord):
-                        return false
+                        topologicallyAscending(
+                            lhsTableName: lhs.tableName,
+                            rhsTableName: rhs.tableName,
+                            rootFirst: false
+                        )
 
                     case (.deleteRecord, .saveRecord):
-                        return true
+                        true
 
                     default:
-                        return true
+                        false
                     }
                 }
 
