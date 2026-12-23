@@ -37,7 +37,7 @@ private func identifier(_ uuid: IETF.RFC.`4122`.UUID) -> String {
     String(uuid).uppercased()
 }
 
-@Suite struct `SQLite.Function.Argument Tests` {
+@Suite(.timeLimit(.minutes(1))) struct `SQLite.Function.Argument Tests` {
     private func answer(_ sql: ISO.`9075`.Fragment) async throws -> String? {
         var configuration = SQLite.Configuration()
         configuration.prepare { connection throws(ISO.`9075`.Error) in
