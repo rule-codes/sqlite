@@ -692,7 +692,7 @@
                     else { continue }
                     let results: [CKRecord.ID: Result<CKRecord, any Swift.Error>]
                     do throws(Error) {
-                        results = try await Error.lift { try await container.database(for: first).records(for: ids) }
+                        results = try await self.records(for: ids, in: container.database(for: first))
                     } catch {
                         guard case .cloudKit(let failure) = error, !failure.code.transient
                         else { throw error }
@@ -759,13 +759,7 @@
                 else { return }
                 let error = Error(failure)
                 if case .cancelled = error { throw error }
-                try Error.lift {
-                    try UnsyncedRecordID.insert {
-                        UnsyncedRecordID(recordID: record.recordID)
-                    } onConflictDoUpdate: { _ in
-                    }
-                    .execute(db)
-                }
+                try UnsyncedRecordID.keep(record, files: files, db: db)
                 guard case .database(let database) = error, database.extendedCode == .constraint(.foreign)
                 else { return surface(error) }
             }
@@ -949,7 +943,7 @@
                 guard let rootRecordID = metadata.hierarchicalRootRecordID
                 else { preconditionFailure("Attempting to share without root record information.") }
                 let container = type(of: container).container(identifier: metadata.containerIdentifier)
-                _ = try await SQLite.Sync.Engine.Error.lift { try await container.accept(metadata) }
+                _ = try await retrying { () async throws(Error) in try await container.accept(metadata) }
                 try await SQLite.Sync.Engine.Error.lift {
                     try await state.withLock { $0.engines.shared }?.fetchChanges(
                         CKSyncEngine.FetchChangesOptions(
@@ -1521,6 +1515,12 @@
                 }
                 @Sendable
                 func deleteRecords(in zoneID: CKRecordZone.ID, db: borrowing SQLite.Connection) throws(Error) {
+                    try SQLite.Sync.Engine.Error.lift {
+                        try UnsyncedRecordID
+                            .where { $0.zoneName.eq(zoneID.zoneName) && $0.ownerName.eq(zoneID.ownerName) }
+                            .delete()
+                            .execute(db)
+                    }
                     let recordTypes = Dictionary(
                         grouping:
                             try SQLite.Sync.Engine.Error.lift {
@@ -1675,14 +1675,12 @@
                         }
                         await open(table)
                     } else if recordType == CKRecord.SystemType.share {
-                        for shareRecordID in recordIDs {
-                            do throws(Error) {
-                                try await deleteShare(shareRecordID: shareRecordID)
-                                await settle([shareRecordID])
-                            } catch {
-                                surface(error)
-                                await keep([shareRecordID], recordType: recordType)
-                            }
+                        do throws(Error) {
+                            try await deleteShares(shareRecordIDs: recordIDs)
+                            await settle(recordIDs)
+                        } catch {
+                            surface(error)
+                            await keep(recordIDs, recordType: recordType)
                         }
                     } else {
                         do throws(Error) {
@@ -1703,27 +1701,32 @@
                     }
                 }
 
-                let unsyncedRecords: [CKRecord]
+                var unsyncedRecords: [CKRecord] = []
                 do throws(Error) {
-                    var unsyncedRecordIDs = try await userDatabase.write { db in
-                        Set(
-                            try UnsyncedRecordID.all
-                                .fetch.all(db)
-                                .map(CKRecord.ID.init(unsyncedRecordID:))
-                        )
+                    let waiting = try await userDatabase.write { db in
+                        try UnsyncedRecordID.all.fetch.all(db)
                     }
                     let modificationRecordIDs = Set(modifications.map(\.recordID))
-                    let unsyncedRecordIDsToDelete = modificationRecordIDs.intersection(unsyncedRecordIDs)
-                    unsyncedRecordIDs.subtract(modificationRecordIDs)
-                    if !unsyncedRecordIDsToDelete.isEmpty {
+                    var superseded: Set<CKRecord.ID> = []
+                    var unsyncedRecordIDs: Set<CKRecord.ID> = []
+                    for unsynced in waiting {
+                        let recordID = CKRecord.ID(unsyncedRecordID: unsynced)
+                        if modificationRecordIDs.contains(recordID) {
+                            superseded.insert(recordID)
+                        } else if let record = unsynced.restored(files: files) {
+                            unsyncedRecords.append(record)
+                        } else {
+                            unsyncedRecordIDs.insert(recordID)
+                        }
+                    }
+                    if !superseded.isEmpty {
                         try await userDatabase.write { db in
                             try UnsyncedRecordID
-                                .find(all: unsyncedRecordIDsToDelete)
+                                .find(all: superseded)
                                 .delete()
                                 .execute(db)
                         }
                     }
-                    let batchSize = 150
                     let orderedUnsyncedRecordIDs = unsyncedRecordIDs.sorted {
                         topologicallyAscending(
                             lhsTableName: $0.tableName,
@@ -1731,32 +1734,22 @@
                             rootFirst: true
                         )
                     }
-                    var records: [CKRecord] = []
-                    for start in stride(from: 0, to: orderedUnsyncedRecordIDs.count, by: batchSize) {
-                        let recordIDsBatch =
-                            orderedUnsyncedRecordIDs
-                            .dropFirst(start)
-                            .prefix(batchSize)
-                        let results = try await SQLite.Sync.Engine.Error.lift { try await syncEngine.database.records(for: Array(recordIDsBatch)) }
-                        for (recordID, result) in results {
-                            switch result {
-                            case .success(let record):
-                                records.append(record)
+                    for (recordID, result) in try await records(for: orderedUnsyncedRecordIDs, in: syncEngine.database) {
+                        switch result {
+                        case .success(let record):
+                            unsyncedRecords.append(record)
 
-                            case .failure(let error as CKError) where error.code == .unknownItem:
-                                try await userDatabase.write { db in
-                                    try UnsyncedRecordID.find(recordID).delete().execute(db)
-                                }
-
-                            case .failure:
-                                continue
+                        case .failure(let error as CKError) where error.code == .unknownItem:
+                            try await userDatabase.write { db in
+                                try UnsyncedRecordID.find(recordID).delete().execute(db)
                             }
+
+                        case .failure:
+                            continue
                         }
                     }
-                    unsyncedRecords = records
                 } catch {
                     surface(error)
-                    unsyncedRecords = []
                 }
 
                 let modifications = (modifications + unsyncedRecords).sorted { lhs, rhs in
@@ -1767,34 +1760,40 @@
                     )
                 }
 
-                let shares: [SQLite.Sync.Engine.Shared]
+                var shares: [CKShare] = []
+                var shareRecordIDs: Set<CKRecord.ID> = []
                 do throws(Error) {
-                    shares = try await userDatabase.write { db in
-                        var shares: [SQLite.Sync.Engine.Shared] = []
+                    (shares, shareRecordIDs) = try await userDatabase.write { db in
+                        var shares: [CKShare] = []
+                        var shareRecordIDs: Set<CKRecord.ID> = []
                         for record in modifications {
                             if let share = record as? CKShare {
-                                shares.append(.share(share))
+                                shares.append(share)
                             } else {
                                 upsertFromServerRecord(record, db: db)
                                 if let shareReference = record.share {
-                                    shares.append(.reference(shareReference))
+                                    shareRecordIDs.insert(shareReference.recordID)
                                 }
                             }
                         }
-                        return shares
+                        return (shares, shareRecordIDs)
                     }
                 } catch {
                     surface(error)
-                    shares = []
-                    let failed = Set(modifications.map(\.recordID))
                     do throws(Error) {
-                        try await userDatabase.write { db in
-                            for recordID in failed {
-                                try UnsyncedRecordID.insert {
-                                    UnsyncedRecordID(recordID: recordID)
-                                } onConflictDoUpdate: { _ in
+                        try await userDatabase.write { db throws(Error) in
+                            for record in modifications {
+                                if record is CKShare {
+                                    try Error.lift {
+                                        try UnsyncedRecordID.insert {
+                                            UnsyncedRecordID(recordID: record.recordID)
+                                        } onConflictDoUpdate: { _ in
+                                        }
+                                        .execute(db)
+                                    }
+                                } else {
+                                    try UnsyncedRecordID.keep(record, files: files, db: db)
                                 }
-                                .execute(db)
                             }
                         }
                     } catch {
@@ -1802,30 +1801,24 @@
                     }
                 }
 
-                await withTaskGroup(of: Void.self) { group in
+                shareRecordIDs.subtract(shares.map(\.recordID))
+                do throws(Error) {
+                    let results = try await records(for: Array(shareRecordIDs), in: syncEngine.database)
+                    shares += results.values.compactMap { result -> CKShare? in
+                        guard case .success(let record) = result else { return nil }
+                        return record as? CKShare
+                    }
+                } catch {
+                    surface(error)
+                }
+
+                await withTaskGroup(of: Void.self) { [shares] group in
                     for share in shares {
                         group.addTask {
-                            switch share {
-                            case .share(let share):
-                                do throws(Error) {
-                                    try await self.cacheShare(share)
-                                } catch {
-                                    self.surface(error)
-                                }
-
-                            case .reference(let shareReference):
-                                let record: CKRecord
-                                do {
-                                    record = try await syncEngine.database.record(for: shareReference.recordID)
-                                } catch {
-                                    return
-                                }
-                                guard let share = record as? CKShare else { return }
-                                do throws(Error) {
-                                    try await self.cacheShare(share)
-                                } catch {
-                                    self.surface(error)
-                                }
+                            do throws(Error) {
+                                try await self.cacheShare(share)
+                            } catch {
+                                self.surface(error)
                             }
                         }
                     }
@@ -1990,8 +1983,10 @@
                         else { continue }
                         func open<T>(_: some SQLite.Sync.Table<T>) async throws(Error) {
                             do throws(Error) {
-                                let serverRecord = try await Error.lift {
-                                    try await container.sharedCloudDatabase.record(for: failedRecord.recordID)
+                                let serverRecord = try await retrying { () async throws(Error) in
+                                    try await Error.lift {
+                                        try await container.sharedCloudDatabase.record(for: failedRecord.recordID)
+                                    }
                                 }
                                 await upsertFromServerRecord(serverRecord, force: true)
                                 await settle(saves: [failedRecord.recordID])
@@ -2093,6 +2088,47 @@
                     state.resends[syncEngine.database.databaseScope, default: State.Resend()]
                         .note(saved: saved, again: again)
                 }
+
+                await updateQuota(
+                    refused: Set(
+                        failedRecordSaves.compactMap { record, error in
+                            error.code == .quotaExceeded ? record.recordID : nil
+                        }
+                    ),
+                    saved: !savedRecords.isEmpty,
+                    syncEngine: syncEngine
+                )
+            }
+
+            private func updateQuota(
+                refused: Set<CKRecord.ID>,
+                saved: Bool,
+                syncEngine: some SyncEngineProtocol
+            ) async {
+                let scope = syncEngine.database.databaseScope
+                if !refused.isEmpty {
+                    let filled = state.withLock { state in
+                        let filled = state.refused[scope] == nil
+                        state.refused[scope, default: []].formUnion(refused)
+                        return filled
+                    }
+                    if filled { await delegate.quota(.exceeded, in: scope) }
+                } else if saved, let refused = state.withLock({ $0.refused.removeValue(forKey: scope) }) {
+                    do throws(Error) {
+                        let names = Set(refused.map(\.recordName))
+                        let changes = try await metadatabase.read { db in
+                            try SQLite.Sync.Change.all.fetch.all(db)
+                        }
+                        syncEngine.state.add(
+                            pendingRecordZoneChanges: changes.filter { names.contains($0.recordName) }
+                                .map(\.pending)
+                                .filter { change in change.id.map { refused.contains($0) } ?? false }
+                        )
+                    } catch {
+                        surface(error)
+                    }
+                    await delegate.quota(.restored, in: scope)
+                }
             }
 
             private func resend(_ syncEngine: some SyncEngineProtocol) {
@@ -2121,8 +2157,41 @@
                 }
             }
 
+            func retrying<T, Thrown: Swift.Error>(
+                _ request: () async throws(Thrown) -> T
+            ) async throws(Error) -> T {
+                var retries = 0
+                while true {
+                    do throws(Error) {
+                        return try await Error.lift(request)
+                    } catch .cloudKit(let error) where retries < 5 && error.code.limited {
+                        retries += 1
+                        try await Error.lift {
+                            try await clock.sleep(for: .seconds(error.retryAfterSeconds ?? 1))
+                        }
+                    }
+                }
+            }
+
+            func records(
+                for ids: [CKRecord.ID],
+                in database: some CloudDatabase
+            ) async throws(Error) -> [CKRecord.ID: Result<CKRecord, any Swift.Error>] {
+                var results: [CKRecord.ID: Result<CKRecord, any Swift.Error>] = [:]
+                for start in stride(from: 0, to: ids.count, by: 150) {
+                    let batch = Array(ids.dropFirst(start).prefix(150))
+                    let fetched = try await retrying { () async throws(Error) in
+                        try await Error.lift { try await database.records(for: batch) }
+                    }
+                    results.merge(fetched) { _, last in last }
+                }
+                return results
+            }
+
             private func cacheShare(_ share: CKShare) async throws(Error) {
-                let metadata = try await SQLite.Sync.Engine.Error.lift { try await container.metadata(for: share, shouldFetchRootRecord: false) }
+                let metadata = try await retrying { () async throws(Error) in
+                    try await container.metadata(for: share, shouldFetchRootRecord: false)
+                }
                 guard let rootRecordID = metadata.hierarchicalRootRecordID
                 else { return }
                 try await userDatabase.write { db in
@@ -2133,34 +2202,35 @@
                 }
             }
 
-            func deleteShare(shareRecordID: CKRecord.ID) async throws(Error) {
-                let shareAndRecordNameAndZone = try await metadatabase.read { db in
+            func deleteShares(shareRecordIDs: [CKRecord.ID]) async throws(Error) {
+                let deleted = Set(shareRecordIDs)
+                let rootRecordIDs = try await metadatabase.read { db in
                     try SQLite.Sync.Metadata
                         .where(\.isShared)
                         .select { ($0.share, $0.recordName, $0.zoneName, $0.ownerName) }
                         .fetch.all(db)
-                        .first(where: { share, _, _, _ in share?.recordID == shareRecordID })
-                }
-                guard let (_, recordName, zoneName, ownerName) = shareAndRecordNameAndZone
-                else { return }
-                let rootRecordID = CKRecord.ID(
-                    recordName: recordName,
-                    zoneID: CKRecordZone.ID(zoneName: zoneName, ownerName: ownerName)
-                )
-                let rootRecord = try await SQLite.Sync.Engine.Error.lift { try await container.privateCloudDatabase.record(for: rootRecordID) }
-                try await userDatabase.write { db in
-                    try SQLite.Sync.Metadata
-                        .find(
-                            CKRecord.ID(
+                        .compactMap { share, recordName, zoneName, ownerName -> CKRecord.ID? in
+                            guard let share, deleted.contains(share.recordID) else { return nil }
+                            return CKRecord.ID(
                                 recordName: recordName,
                                 zoneID: CKRecordZone.ID(zoneName: zoneName, ownerName: ownerName)
                             )
-                        )
-                        .update {
-                            $0.setLastKnownServerRecord(rootRecord)
-                            $0.share = #bind(nil)
                         }
-                        .execute(db)
+                }
+                let results = try await records(for: rootRecordIDs, in: container.privateCloudDatabase)
+                try await userDatabase.write { db throws(Error) in
+                    for (rootRecordID, result) in results {
+                        try Error.lift {
+                            let rootRecord = try result.get()
+                            try SQLite.Sync.Metadata
+                                .find(rootRecordID)
+                                .update {
+                                    $0.setLastKnownServerRecord(rootRecord)
+                                    $0.share = #bind(nil)
+                                }
+                                .execute(db)
+                        }
+                    }
                 }
             }
 
@@ -2194,7 +2264,17 @@
                         let known = try Error.lift {
                             try SQLite.Sync.Metadata.find(serverRecord.recordID).select(\.lastKnownServerRecord).fetch.one(db)
                         }
-                        if let stored = known??._modificationDate, fetched < stored { return }
+                        if let stored = known??._modificationDate, fetched < stored {
+                            try Error.lift {
+                                try UnsyncedRecordID.find(serverRecord.recordID)
+                                    .update {
+                                        $0.record = #bind(nil)
+                                        $0.assets = #bind(nil)
+                                    }
+                                    .execute(db)
+                            }
+                            return
+                        }
                     }
 
                     let modified = try Error.lift { () throws(Time.Instant.Error) in
@@ -2300,13 +2380,7 @@
                             }
                         }
                         if case .failure(let error) = saved {
-                            try SQLite.Sync.Engine.Error.lift {
-                                try UnsyncedRecordID.insert {
-                                    UnsyncedRecordID(recordID: serverRecord.recordID)
-                                } onConflictDoUpdate: { _ in
-                                }
-                                .execute(db)
-                            }
+                            try UnsyncedRecordID.keep(serverRecord, files: files, db: db)
                             guard SQLite.Error(error).extendedCode == .constraint(.foreign)
                             else {
                                 throw .database(SQLite.Error(error))

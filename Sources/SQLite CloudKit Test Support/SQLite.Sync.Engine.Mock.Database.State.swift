@@ -10,6 +10,9 @@
                 package var storage: [CKRecordZone.ID: SQLite.Sync.Engine.Mock.Database.Zone] = [:]
                 package var unreachable = false
                 package var refusing: Set<CKRecord.ID> = []
+                package var quota = Int.max
+                package var failures: [CKError] = []
+                package var requested: [CKRecord.ID] = []
                 var assets: [Asset.ID: Data] = [:]
                 var deletedRecords: [(CKRecord.ID, CKRecord.RecordType, changeTag: Int)] = []
             }

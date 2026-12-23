@@ -9,10 +9,14 @@
                     changed changeType: CKSyncEngine.Event.AccountChange.ChangeType,
                     in local: SQLite.Sync.Engine.Local
                 ) async
+
+                func quota(_ quota: SQLite.Sync.Engine.Quota, in scope: CKDatabase.Scope) async
             }
         }
 
         extension SQLite.Sync.Engine.Delegate {
+            public func quota(_: SQLite.Sync.Engine.Quota, in _: CKDatabase.Scope) async {}
+
             public func account(
                 changed changeType: CKSyncEngine.Event.AccountChange.ChangeType,
                 in local: SQLite.Sync.Engine.Local

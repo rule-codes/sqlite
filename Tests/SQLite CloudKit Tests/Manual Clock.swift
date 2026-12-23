@@ -68,6 +68,18 @@
             }
         }
 
+        func asleep() async {
+            for _ in 0..<500 where state.withLock({ $0.sleepers.isEmpty }) {
+                do {
+                    // swift-linter:disable:next task sleep
+                    // REASON: The mock clock has no handle to await: it waits until the request under test sleeps.
+                    try await Task.sleep(for: .milliseconds(10))
+                } catch {
+                    return
+                }
+            }
+        }
+
         func advance(by duration: Duration) async {
             let due = state.withLock { state in
                 state.now = state.now.advanced(by: duration)

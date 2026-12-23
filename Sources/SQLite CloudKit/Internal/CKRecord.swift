@@ -64,12 +64,7 @@
                 else { return false }
 
                 let hash = newValue.sha256
-                let fileURL = files.scratch.appending(
-                    component:
-                        hash
-                        .map { ($0 < 16 ? "0" : "") + String($0, radix: 16) }
-                        .joined()
-                )
+                let fileURL = files.url(hash: hash)
                 let asset = CKAsset(fileURL: fileURL)
                 try files.save(Data(newValue), to: fileURL)
                 self[key] = asset

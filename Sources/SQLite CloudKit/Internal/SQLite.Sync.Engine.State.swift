@@ -14,6 +14,7 @@
                 var sent: [CKRecord.ID: Int64] = [:]
                 package var resends: [CKDatabase.Scope: Resend] = [:]
                 var collected: Set<CKRecord.ID> = []
+                var refused: [CKDatabase.Scope: Set<CKRecord.ID>] = [:]
                 var boundary: SQLite.Boundary?
                 var lastError: SQLite.Sync.Engine.Error?
                 #if DEBUG && canImport(DeveloperToolsSupport)

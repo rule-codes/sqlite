@@ -11,5 +11,11 @@
                 var scratch: URL { get }
             }
         }
+
+        extension SQLite.Sync.Files {
+            func url(hash: Data) -> URL {
+                scratch.appending(component: hash.map { ($0 < 16 ? "0" : "") + String($0, radix: 16) }.joined())
+            }
+        }
     #endif
 #endif

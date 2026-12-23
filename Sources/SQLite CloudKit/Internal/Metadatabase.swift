@@ -201,6 +201,16 @@
                 )
                 .execute(db)
             }
+            migrator.register("Keep Unsynced Records") { db throws(ISO.`9075`.Error) in
+                for column in ["record", "assets"] {
+                    try #sql(
+                        """
+                        ALTER TABLE "\(raw: .sqliteCloudKitSchemaName)_unsyncedRecordIDs" ADD COLUMN "\(raw: column)" BLOB
+                        """
+                    )
+                    .execute(db)
+                }
+            }
             try migrator.migrate(in: connection)
         }
 

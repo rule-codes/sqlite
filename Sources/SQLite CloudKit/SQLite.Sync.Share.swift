@@ -111,8 +111,10 @@
                             )
                         )
                     }
-                    return try await container.database(for: lastKnownServerRecord.recordID)
-                        .record(for: lastKnownServerRecord.recordID)
+                    return try await retrying {
+                        try await container.database(for: lastKnownServerRecord.recordID)
+                            .record(for: lastKnownServerRecord.recordID)
+                    }
                 }
 
                 var existingShare: CKShare? {
@@ -129,7 +131,7 @@
                             return nil
                         }
                         do throws(Error) {
-                            return try await Error.lift {
+                            return try await retrying {
                                 try await container.database(for: lastKnownServerRecord.recordID)
                                     .record(for: shareRecordID)
                             } as? CKShare
@@ -150,7 +152,7 @@
                     )
 
                 configure(sharedRecord)
-                let (saveResults, _) = try await Error.lift {
+                let (saveResults, _) = try await retrying {
                     try await container.database(for: sharedRecord.recordID).modifyRecords(
                         saving: [sharedRecord, lastKnownServerRecord],
                         deleting: []
@@ -217,7 +219,7 @@
 
             func unshare(share: CKShare) async throws(SQLite.Sync.Engine.Error) {
                 guard let database = state.withLock({ $0.engines.private })?.database else { return }
-                let result = try await Error.lift {
+                let result = try await retrying {
                     try await database.modifyRecords(saving: [], deleting: [share.recordID])
                 }
                 for deleteResult in result.deleteResults.values { try Error.lift { try deleteResult.get() } }

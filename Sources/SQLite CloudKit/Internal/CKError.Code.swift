@@ -60,6 +60,10 @@
 
     #if canImport(CloudKit)
         extension CKError.Code {
+            var limited: Bool {
+                self == .requestRateLimited || self == .serviceUnavailable
+            }
+
             var transient: Bool {
                 switch self {
                 case .networkUnavailable, .networkFailure, .serviceUnavailable, .requestRateLimited, .zoneBusy,

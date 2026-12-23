@@ -37,10 +37,23 @@
                 else { throw ckError(forAccountStatus: accountStatus) }
             }
 
+            private func checkFailure() throws(CKError) {
+                guard !state.failures.isEmpty else { return }
+                throw state.failures.removeFirst()
+            }
+
             package func record(for recordID: CKRecord.ID) throws -> CKRecord {
                 try checkAccount()
+                try checkFailure()
                 guard !state.unreachable
                 else { throw CKError(.networkUnavailable) }
+                state.requested.append(recordID)
+                return try stored(recordID)
+            }
+
+            // swift-linter:disable:next untyped throws
+            // REASON: the body of record(for:), a witness that throws CloudKit's errors untyped; it throws what that throws.
+            private func stored(_ recordID: CKRecord.ID) throws -> CKRecord {
                 guard let zone = state.storage[recordID.zoneID]
                 else { throw CKError(.zoneNotFound) }
                 guard let stored = zone.records[recordID]
@@ -66,6 +79,7 @@
                 desiredKeys: [CKRecord.FieldKey]?
             ) throws -> [CKRecord.ID: Result<CKRecord, any Swift.Error>] {
                 try checkAccount()
+                try checkFailure()
                 guard !state.unreachable
                 else { throw CKError(.networkUnavailable) }
 
@@ -74,7 +88,8 @@
 
                 var results: [CKRecord.ID: Result<CKRecord, any Swift.Error>] = [:]
                 for id in ids {
-                    results[id] = Result { try record(for: id) }
+                    state.requested.append(id)
+                    results[id] = Result { try stored(id) }
                 }
                 return results
             }
@@ -89,6 +104,7 @@
                 deleteResults: [CKRecord.ID: Result<Void, any Swift.Error>]
             ) {
                 try checkAccount()
+                try checkFailure()
 
                 guard (recordsToSave.count + recordIDsToDelete.count) < 200
                 else {
@@ -248,7 +264,12 @@
                             saveResults[recordToSave.recordID] = .failure(CKError(.unknownItem))
 
                         case (.none, .none):
-                            saveRecordToDatabase()
+                            let count = state.storage.values.reduce(0) { $0 + $1.records.count }
+                            if count < state.quota {
+                                saveRecordToDatabase()
+                            } else {
+                                saveResults[recordToSave.recordID] = .failure(CKError(.quotaExceeded))
+                            }
                         }
                     }
 
