@@ -5,13 +5,9 @@ extension SQLite.Function {
     public protocol Aggregate<Input, Output>: SQLite.Function.`Protocol` {
         associatedtype Element = Input
 
-        // swift-linter:disable:next untyped throws
-        // REASON: the requirement is witnessed by @DatabaseFunction code that calls the user's function, which may throw any error; SQLite reports it as text.
-        func step(_ decoder: inout some SQL.Query.Decoder) throws -> Element
+        func step(_ decoder: inout some SQL.Query.Decoder) throws(ISO.`9075`.Value.Failure) -> Element
 
-        // swift-linter:disable:next untyped throws
-        // REASON: the requirement is witnessed by @DatabaseFunction code that calls the user's function, which may throw any error; SQLite reports it as text.
-        func invoke(_ arguments: some Swift.Sequence<Element>) throws -> ISO.`9075`.Value
+        func invoke(_ arguments: some Swift.Sequence<Element>) throws(ISO.`9075`.Value.Failure) -> ISO.`9075`.Value
     }
 }
 

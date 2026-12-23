@@ -952,8 +952,6 @@
                 }
             }
 
-            // swift-linter:disable:next untyped throws
-            // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
             private func relaunchSyncEngine(tables: SQLite.Sync.Registry) async throws -> SQLite.Sync.Engine {
                 try await SQLite.Sync.Engine(
                     container: container,

@@ -120,9 +120,7 @@
                 try sent.get()
             }
 
-            // swift-linter:disable:next untyped throws
-            // REASON: the send drives the sync engine protocol's methods, which throw CloudKit's errors untyped.
-            private func send() async throws {
+            private func send() async throws(SQLite.Sync.Engine.Error) {
                 if !parent.mock(for: database.databaseScope).state.pendingDatabaseChanges
                     .isEmpty
                 {

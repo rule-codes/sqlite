@@ -3,9 +3,7 @@ public import SQL
 
 extension SQLite.Function {
     public protocol Scalar<Input, Output>: SQLite.Function.`Protocol` {
-        // swift-linter:disable:next untyped throws
-        // REASON: the requirement is witnessed by @DatabaseFunction code that calls the user's function, which may throw any error; SQLite reports it as text.
-        func invoke(_ decoder: inout some SQL.Query.Decoder) throws -> ISO.`9075`.Value
+        func invoke(_ decoder: inout some SQL.Query.Decoder) throws(ISO.`9075`.Value.Failure) -> ISO.`9075`.Value
     }
 }
 

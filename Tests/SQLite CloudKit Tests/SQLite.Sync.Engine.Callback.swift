@@ -34,8 +34,6 @@
             scope: CKDatabase.Scope,
             saving recordZonesToSave: [CKRecordZone] = [],
             deleting recordZoneIDsToDelete: [CKRecordZone.ID] = []
-                // swift-linter:disable:next untyped throws
-                // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
         ) async throws -> Callback {
             let syncEngine = mock(for: scope)
             let (saveResults, deleteResults) = try await syncEngine.database.modifyRecordZones(
@@ -62,8 +60,6 @@
             saving recordsToSave: [CKRecord] = [],
             deleting recordIDsToDelete: [CKRecord.ID] = [],
             atomically: Bool = true
-                // swift-linter:disable:next untyped throws
-                // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
         ) async throws -> Callback {
             let syncEngine = mock(for: scope)
             let recordsToDeleteByID = Dictionary(
@@ -137,15 +133,9 @@
 
     extension UserDatabase {
         func userWrite<T: Sendable>(
-            // swift-linter:disable:next untyped throws
-            // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
             _ updates: @Sendable (borrowing SQLite.Connection) throws -> T
-                // swift-linter:disable:next untyped throws
-                // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
         ) async throws -> T {
             try await $_isSynchronizingChanges.withValue(false) {
-                // swift-linter:disable:next untyped throws
-                // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
                 try await database.write { (connection: borrowing SQLite.Connection) throws -> T in
                     try updates(connection)
                 }

@@ -165,8 +165,6 @@
                     }
                 }
 
-                // swift-linter:disable:next untyped throws
-                // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
                 private func relaunch() async throws {
                     syncEngine.private.state.removeAll()
                     syncEngine.stop()
@@ -174,8 +172,6 @@
                     try await syncEngine.process(databaseChangesIn: .private)
                 }
 
-                // swift-linter:disable:next untyped throws
-                // REASON: Test setup and helpers run user-supplied closures and drivers that throw several error types, so no single typed error fits.
                 private func changes() async throws -> [SQLite.Sync.Change] {
                     try await syncEngine.metadatabase.read { db in try SQLite.Sync.Change.all.fetch.all(db) }
                 }

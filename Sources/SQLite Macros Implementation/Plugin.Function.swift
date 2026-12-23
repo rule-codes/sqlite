@@ -9,6 +9,18 @@ extension Plugin {
     public enum Function {}
 }
 
+extension String {
+    fileprivate var failing: String {
+        """
+        do {
+        \(self)
+        } catch {
+        throw ISO.`9075`.Value.Failure(error)
+        }
+        """
+    }
+}
+
 extension Plugin.Function: PeerMacro {
     public static func expansion<D: DeclSyntaxProtocol, C: MacroExpansionContext>(
         of node: AttributeSyntax,
@@ -702,9 +714,8 @@ extension Plugin.Function: PeerMacro {
                 """
                 public func step(
                 _ decoder: inout some SQL::SQL.Query.Decoder
-                ) throws -> \(raw: rowType) {
-                \(raw: (decodings + decodingUnwrappings).map { "\($0)\n" }.joined())\
-                \(raw: stepReturnClause)\
+                ) throws(ISO.`9075`.Value.Failure) -> \(raw: rowType) {
+                \(raw: decodings.isEmpty ? stepReturnClause : ((decodings + decodingUnwrappings).map { "\($0)\n" }.joined() + stepReturnClause).failing)
                 }
                 """
             )
@@ -736,7 +747,7 @@ extension Plugin.Function: PeerMacro {
             }
             methods.append(
                 """
-                public func invoke(\(parameter)) throws -> ISO.`9075`.Value {
+                public func invoke(\(parameter)) throws(ISO.`9075`.Value.Failure) -> ISO.`9075`.Value {
                 \(raw: baseGuard)\(raw: invocationBody)
                 }
                 """
@@ -796,9 +807,8 @@ extension Plugin.Function: PeerMacro {
                 """
                 public func invoke(
                 _ decoder: inout some SQL::SQL.Query.Decoder
-                ) throws -> ISO.`9075`.Value {
-                \(raw: (decodings + decodingUnwrappings).map { "\($0)\n" }.joined())\
-                \(raw: baseGuard)\(raw: invocationBody)
+                ) throws(ISO.`9075`.Value.Failure) -> ISO.`9075`.Value {
+                \(raw: decodings.isEmpty ? baseGuard + invocationBody : ((decodings + decodingUnwrappings).map { "\($0)\n" }.joined() + baseGuard + invocationBody).failing)
                 }
                 """
             )

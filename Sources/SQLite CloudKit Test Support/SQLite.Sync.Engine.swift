@@ -87,9 +87,7 @@
                 filePath: StaticString = #filePath,
                 line: UInt = #line,
                 column: UInt = #column
-                    // swift-linter:disable:next untyped throws
-                    // REASON: the helper drives the sync engine protocol's methods, which throw CloudKit's errors untyped.
-            ) async throws -> SendRecordsCallback {
+            ) async throws(SQLite.Sync.Engine.Error) -> SendRecordsCallback {
                 let syncEngine = mock(for: scope)
                 precondition(
                     !syncEngine.state.pendingRecordZoneChanges.isEmpty,
@@ -97,7 +95,7 @@
                     file: fileID,
                     line: line
                 )
-                let accountStatus = try await container.accountStatus()
+                let accountStatus = try await Error.lift { try await container.accountStatus() }
                 guard accountStatus == .available
                 else { throw Error.accountUnavailable(accountStatus) }
 
@@ -132,12 +130,14 @@
                     return SendRecordsCallback {}
                 }
 
-                let (saveResults, deleteResults) = try await syncEngine.database.modifyRecords(
-                    saving: batch.recordsToSave,
-                    deleting: batch.recordIDsToDelete,
-                    savePolicy: .ifServerRecordUnchanged,
-                    atomically: batch.atomicByZone
-                )
+                let (saveResults, deleteResults) = try await Error.lift {
+                    try await syncEngine.database.modifyRecords(
+                        saving: batch.recordsToSave,
+                        deleting: batch.recordIDsToDelete,
+                        savePolicy: .ifServerRecordUnchanged,
+                        atomically: batch.atomicByZone
+                    )
+                }
 
                 var savedRecords: [CKRecord] = []
                 var failedRecordSaves: [(record: CKRecord, error: CKError)] = []
@@ -213,9 +213,7 @@
                 filePath: StaticString = #filePath,
                 line: UInt = #line,
                 column: UInt = #column
-                    // swift-linter:disable:next untyped throws
-                    // REASON: the helper drives the sync engine protocol's methods, which throw CloudKit's errors untyped.
-            ) async throws {
+            ) async throws(SQLite.Sync.Engine.Error) {
                 try await send(
                     options: options,
                     zoneChangesIn: scope,
@@ -234,9 +232,7 @@
                 filePath: StaticString = #filePath,
                 line: UInt = #line,
                 column: UInt = #column
-                    // swift-linter:disable:next untyped throws
-                    // REASON: the helper drives the sync engine protocol's methods, which throw CloudKit's errors untyped.
-            ) async throws {
+            ) async throws(SQLite.Sync.Engine.Error) {
                 let syncEngine = mock(for: scope)
                 precondition(
                     !syncEngine.state.pendingDatabaseChanges.isEmpty,
@@ -244,7 +240,7 @@
                     file: fileID,
                     line: line
                 )
-                let accountStatus = try await container.accountStatus()
+                let accountStatus = try await Error.lift { try await container.accountStatus() }
                 guard accountStatus == .available
                 else { throw Error.accountUnavailable(accountStatus) }
 
@@ -268,10 +264,12 @@
                     (
                         saveResults: [CKRecordZone.ID: Result<CKRecordZone, any Swift.Error>],
                         deleteResults: [CKRecordZone.ID: Result<Void, any Swift.Error>]
-                    ) = try await syncEngine.database.modifyRecordZones(
-                        saving: zonesToSave,
-                        deleting: zoneIDsToDelete
-                    )
+                    ) = try await Error.lift {
+                        try await syncEngine.database.modifyRecordZones(
+                            saving: zonesToSave,
+                            deleting: zoneIDsToDelete
+                        )
+                    }
                 var savedZones: [CKRecordZone] = []
                 var failedZoneSaves: [(zone: CKRecordZone, error: CKError)] = []
                 var deletedZoneIDs: [CKRecordZone.ID] = []
@@ -283,11 +281,11 @@
 
                     case .failure(let error as CKError):
                         guard let zone = zonesToSave.first(where: { $0.zoneID == zoneID })
-                        else { throw error }
+                        else { throw Error.cloudKit(error) }
                         failedZoneSaves.append((zone, error))
 
                     case .failure(let error):
-                        throw error
+                        throw Error(error)
                     }
                 }
                 for (zoneID, deleteResult) in results.deleteResults {
@@ -299,7 +297,7 @@
                         failedZoneDeletes[zoneID] = error
 
                     case .failure(let error):
-                        throw error
+                        throw Error(error)
                     }
                 }
 
