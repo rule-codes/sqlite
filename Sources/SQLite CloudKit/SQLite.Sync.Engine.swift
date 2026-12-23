@@ -1237,8 +1237,6 @@
                     func open<T>(_: some SQLite.Sync.Table<T>) async -> CKRecord? {
                         // SAFETY: the read's closure is the only writer, and it finishes before `row` is read.
                         nonisolated(unsafe) var row: T.QueryOutput?
-                        // SAFETY: as `row`.
-                        nonisolated(unsafe) var fieldTimes: [String: Int64] = [:]
                         do throws(Error) {
                             try await userDatabase.read { db in
                                 unsafe row =
@@ -1248,7 +1246,15 @@
                                         #sql("\($0.primaryKey) = \(bind: metadata.recordPrimaryKey)")
                                     }
                                     .fetch.one(db)
-                                unsafe fieldTimes = try Self.fieldTimes(recordID, db: db)
+                            }
+                        } catch {
+                            surface(error)
+                            return nil
+                        }
+                        let fieldTimes: [String: Int64]
+                        do throws(Error) {
+                            fieldTimes = try await metadatabase.read { db in
+                                try Self.fieldTimes(recordID, db: db)
                             }
                         } catch {
                             surface(error)
@@ -1288,7 +1294,7 @@
                             try record.update(
                                 with: values,
                                 userModificationTime: metadata.userModificationTime,
-                                fieldTimes: unsafe fieldTimes,
+                                fieldTimes: fieldTimes,
                                 files: files,
                                 unread: unread
                             )
