@@ -38,8 +38,7 @@
         }
 
         extension SQLite.Sync.Engine.Mock.Container {
-            // swift-linter:disable:next lock without reason
-            // REASON: a static registry that container(identifier:), a synchronous requirement of CloudContainer, reads and fills; no await inside.
+            // SAFETY: a static registry that container(identifier:), a synchronous requirement of CloudContainer, reads and fills; no await inside.
             package static let containers = Mutex<[String: SQLite.Sync.Engine.Mock.Container]>([:])
 
             package var rawValue: CKContainer {

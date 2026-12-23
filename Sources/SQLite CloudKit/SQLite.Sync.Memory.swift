@@ -7,8 +7,7 @@
 
         extension SQLite.Sync {
             public final class Memory: SQLite.Sync.Files {
-                // swift-linter:disable:next lock without reason
-                // REASON: SQLite.Sync.Files is a synchronous protocol called from database transactions; no await inside.
+                // SAFETY: SQLite.Sync.Files is a synchronous protocol called from database transactions; no await inside.
                 package let storage = Mutex<[URL: Data]>([:])
 
                 public init() {}
