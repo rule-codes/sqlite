@@ -10,6 +10,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `.package(url: "https://github.com/rule-codes/sqlite", branch: "main")`
 - `.product(name: "SQLite SQL", package: "sqlite")`
+- `.product(name: "SQLite C Library Shims", package: "sqlite")`
 - `.product(name: "SQLite", package: "sqlite")`
 - `.product(name: "SQLite File System Integration", package: "sqlite")`
 - `.product(name: "SQLite SwiftUI", package: "sqlite")`
@@ -23,6 +24,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 ## Products
 
 - `SQLite SQL` (library)
+- `SQLite C Library Shims` (library)
 - `SQLite` (library)
 - `SQLite Dependency` (library)
 - `SQLite File System Integration` (library)
@@ -50,6 +52,29 @@ With `SQLite CloudKit`, two devices that edit the same field of a row end with t
 - A field keeps the time it was edited on its device. An edit that waits to be sent is not given a new time when it goes out.
 - On equal times the value already on the server stays.
 - The times are the wall clocks of the devices. A device whose clock is ahead wins over one edited after it.
+
+## The C library
+
+`SQLite C Library Shims` is the SQLite that `SQLite` itself runs on. A program that also uses a C binding or C code of its own links this product, so that one process has one SQLite library. Swift imports it as `SQLite_C_Library_Shims`; a C target that depends on it includes `<sqlite3.h>`.
+
+On Apple platforms it is the system's SQLite, with the version and compile options of that system. On every other platform it is SQLite 3.54.1, compiled by this package with these options:
+
+- `SQLITE_ENABLE_FTS3`
+- `SQLITE_ENABLE_FTS3_PARENTHESIS`
+- `SQLITE_ENABLE_FTS4`
+- `SQLITE_ENABLE_FTS5`
+- `SQLITE_ENABLE_RTREE`
+- `SQLITE_ENABLE_COLUMN_METADATA`
+- `SQLITE_ENABLE_MATH_FUNCTIONS`
+- `SQLITE_OMIT_LOAD_EXTENSION`
+- `HAVE_USLEEP=1`
+- `SQLITE_DEFAULT_MEMSTATUS=0`
+
+What differs from Apple's:
+
+- Loading extensions is left out on purpose.
+- The version: a system of Apple has the version it shipped with, which need not be 3.54.1.
+- Every option not listed above has SQLite's default. Apple chooses its own options; `PRAGMA compile_options` on each platform says what that library has.
 
 ## Platforms
 

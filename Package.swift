@@ -14,6 +14,7 @@ let package = Package(
     ],
     products: [
         .library(name: "SQLite SQL", targets: ["SQLite SQL"]),
+        .library(name: "SQLite C Library Shims", targets: ["SQLite C Library Shims"]),
         .library(name: "SQLite", targets: ["SQLite"]),
         .library(name: "SQLite Dependency", targets: ["SQLite Dependency"]),
         .library(name: "SQLite File System Integration", targets: ["SQLite File System Integration"]),
@@ -77,14 +78,18 @@ let package = Package(
                 .product(name: "JSON Standard Library Integration", package: "json"),
             ]
         ),
-        // SQLite, and the one call Swift cannot make of it. No logic. Apple platforms use the system's SQLite; elsewhere
-        // the target compiles the amalgamation of SQLite 3.54.1 in Sources/SQLite Shims/sqlite (sqlite.org,
-        // sqlite-amalgamation-3540100.zip, SHA3-256 92281c86e2957f9b9305890f9ac04204caa7b677cc868dc326d942689df28e30).
+        // SQLite's C library. Apple platforms use the system's SQLite; elsewhere the target compiles the amalgamation of
+        // SQLite 3.54.1 in Sources/SQLite C Library Shims/sqlite (sqlite.org, sqlite-amalgamation-3540100.zip, SHA3-256
+        // 92281c86e2957f9b9305890f9ac04204caa7b677cc868dc326d942689df28e30). The README states every option.
         .target(
-            name: "SQLite Shims",
+            name: "SQLite C Library Shims",
             exclude: ["sqlite/sqlite3.c"],
             cSettings: [
+                .define("SQLITE_ENABLE_FTS3"),
+                .define("SQLITE_ENABLE_FTS3_PARENTHESIS"),
+                .define("SQLITE_ENABLE_FTS4"),
                 .define("SQLITE_ENABLE_FTS5"),
+                .define("SQLITE_ENABLE_RTREE"),
                 .define("SQLITE_ENABLE_COLUMN_METADATA"),
                 .define("SQLITE_ENABLE_MATH_FUNCTIONS"),
                 .define("SQLITE_OMIT_LOAD_EXTENSION"),
@@ -92,7 +97,16 @@ let package = Package(
                 .define("SQLITE_DEFAULT_MEMSTATUS", to: "0"),
             ],
             linkerSettings: [
-                .linkedLibrary("sqlite3", .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .macCatalyst]))
+                .linkedLibrary("sqlite3", .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .macCatalyst])),
+                // The math functions of the compiled copy call the C math library.
+                .linkedLibrary("m", .when(platforms: [.linux, .android])),
+            ]
+        ),
+        // The calls Swift cannot make of SQLite. No logic.
+        .target(
+            name: "SQLite Shims",
+            dependencies: [
+                .target(name: "SQLite C Library Shims")
             ]
         ),
         // The database: connections, execution and the writer and reader actors, over the driver in Sources/SQLite/Driver.
@@ -305,6 +319,12 @@ let package = Package(
             ],
             swiftSettings: [
                 .treatAllWarnings(as: .error)
+            ]
+        ),
+        .testTarget(
+            name: "SQLite C Library Shims Tests",
+            dependencies: [
+                .target(name: "SQLite C Library Shims")
             ]
         ),
         .testTarget(
