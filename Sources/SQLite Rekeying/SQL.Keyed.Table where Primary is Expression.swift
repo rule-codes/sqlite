@@ -6,13 +6,13 @@ import SQLite
 import SQLite_SQL
 
 extension SQL.Keyed.Table where Self: Copyable, Definition.Primary: SQL.Columns.Expression, PrimaryKey: SQLite.Affinity.`Protocol` {
-    static func migrate(
+    static func rebuild(
         db: borrowing SQLite.Connection,
         uniqueness: SQLite.Rekeying.Uniqueness,
         function: String,
         migratedTableNames: [String],
         salt: String
-    ) throws(SQLite.Rekeying.Error) {
+    ) throws(SQLite.Rekeying.Error) -> SQLite.Rebuild {
         guard PrimaryKey.affinity.rawValue == SQLite.Affinity.text.rawValue else { throw .invalidPrimaryKey }
         let schema = try SQLite.Rekeying.Error.lift { () throws(ISO.`9075`.Error) in
             try SQLite.Schema
@@ -39,8 +39,7 @@ extension SQL.Keyed.Table where Self: Copyable, Definition.Primary: SQL.Columns.
             throw .invalidForeignKey
         }
 
-        let newTableName = "new_\(primary.name)"
-        let newSchema = try schema.rewriteSchema(
+        let definition = try schema.rewriteSchema(
             dropUniqueConstraints: uniqueness == .dropped,
             oldPrimaryKey: primaryKeys.first?.name,
             newPrimaryKey: columns.primaryKey.name,
@@ -75,30 +74,10 @@ extension SQL.Keyed.Table where Self: Copyable, Definition.Primary: SQL.Columns.
             }
         )
 
-        try SQLite.Rekeying.Error.lift { () throws(ISO.`9075`.Error) in
-            try #sql(ISO.`9075`.Fragment(newSchema)).execute(db)
-            try #sql(
-                """
-                INSERT INTO \(quote: newTableName) \
-                ("rowid", \(newColumns.map { "\(quote: $0)" }.joined(separator: ", ")))
-                SELECT "rowid", \(convertedColumns.joined(separator: ", ")) \
-                FROM \(Self.self)
-                ORDER BY "rowid"
-                """
-            )
-            .execute(db)
-            try #sql(
-                """
-                DROP TABLE \(Self.self)
-                """
-            )
-            .execute(db)
-            try #sql(
-                """
-                ALTER TABLE \(quote: newTableName) RENAME TO \(Self.self)
-                """
-            )
-            .execute(db)
-        }
+        return SQLite.Rebuild(
+            primary.name,
+            as: ISO.`9075`.Fragment(definition),
+            filling: Dictionary(uniqueKeysWithValues: zip(newColumns, convertedColumns))
+        )
     }
 }

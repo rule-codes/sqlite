@@ -130,6 +130,23 @@ extension SQLite.Connection {
 }
 
 extension SQLite.Connection {
+    public borrowing func rebuild(_ rebuilds: [SQLite.Rebuild]) throws(SQLite.Rebuild.Error) {
+        guard try SQLite.Rebuild.Engine.number(self, "PRAGMA foreign_keys") == 0 else { throw .foreignKeysEnforced }
+        do throws(ISO.`9075`.Failure<SQLite.Rebuild.Error>) {
+            try savepoint { () throws(SQLite.Rebuild.Error) -> Completion in
+                try SQLite.Rebuild.Engine.replace(self, rebuilds)
+                return .commit
+            }
+        } catch {
+            switch error {
+            case .database(let error): throw .database(SQLite.Error(error))
+            case .body(let error): throw error
+            }
+        }
+    }
+}
+
+extension SQLite.Connection {
     public func execute(script: String) throws(ISO.`9075`.Error) {
         do throws(SQLite.Error) {
             try core.run(script: script)
