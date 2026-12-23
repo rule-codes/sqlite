@@ -547,3 +547,7 @@ extension SQLite.Connection {
         _ = try Core(path: path, flags: SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE)
     }
 }
+
+extension SQLite.Connection.Core {
+    var fts5: UnsafeMutablePointer<fts5_api>? { unsafe sqlite_shims_fts5(pointer) }
+}
