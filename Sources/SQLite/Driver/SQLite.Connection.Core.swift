@@ -452,16 +452,15 @@ extension SQLite.Connection.Core {
 
     func step(
         _ rendering: ISO.`9075`.Rendering,
-        first: Bool = false,
-        _ body: (SQLite.Connection.Row) throws(ISO.`9075`.Error) -> Void
+        _ body: (SQLite.Connection.Row) throws(ISO.`9075`.Error) -> ISO.`9075`.Iteration
     ) throws(ISO.`9075`.Error) {
-        guard let observers else { return try stepping(rendering, first: first, body) }
+        guard let observers else { return try stepping(rendering, body) }
         let before = unsafe sqlite3_total_changes64(pointer)
         var returned: UInt = 0
         try observers.measure(rendering.sql) { () throws(ISO.`9075`.Error) in
-            try stepping(rendering, first: first) { row throws(ISO.`9075`.Error) in
+            try stepping(rendering) { row throws(ISO.`9075`.Error) in
                 returned += 1
-                try body(row)
+                return try body(row)
             }
         } rows: { () -> Cardinal in
             if returned > 0 { return Cardinal(returned) }
@@ -471,8 +470,7 @@ extension SQLite.Connection.Core {
 
     private func stepping(
         _ rendering: ISO.`9075`.Rendering,
-        first: Bool,
-        _ body: (SQLite.Connection.Row) throws(ISO.`9075`.Error) -> Void
+        _ body: (SQLite.Connection.Row) throws(ISO.`9075`.Error) -> ISO.`9075`.Iteration
     ) throws(ISO.`9075`.Error) {
         if !publishing, Task.isCancelled { throw ISO.`9075`.Error(SQLite.Error.cancelled) }
         let sql = rendering.sql.isEmpty ? "SELECT 1 WHERE 0" : rendering.sql
@@ -509,10 +507,10 @@ extension SQLite.Connection.Core {
         }
         let count = unsafe sqlite3_column_count(statement)
         var columns: [String]?
-        var seen = false
+        var stopped = false
         while true {
             switch unsafe sqlite3_step(statement) {
-            case SQLITE_ROW where first && seen:
+            case SQLITE_ROW where stopped:
                 continue
 
             case SQLITE_ROW:
@@ -520,9 +518,8 @@ extension SQLite.Connection.Core {
                     columns
                     ?? (0..<count).map { unsafe String(cString: sqlite3_column_name(statement, $0)) }
                 columns = names
-                try body(unsafe SQLite.Connection.Row(self, statement: statement, columns: names))
-                seen = true
-                if first, readonly { return }
+                stopped = try body(unsafe SQLite.Connection.Row(self, statement: statement, columns: names)) == .stop
+                if stopped, readonly { return }
 
             case SQLITE_DONE:
                 failed = false

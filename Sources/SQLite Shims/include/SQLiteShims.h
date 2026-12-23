@@ -1,14 +1,9 @@
 #ifndef SQLITE_SHIMS_H
 #define SQLITE_SHIMS_H
 
-// SQLite, and what Swift cannot call of it: sqlite3_db_config is variadic, and FTS5 gives its API through a bound
-// pointer. Apple platforms have SQLite in the
-// operating system; elsewhere it is the amalgamation in ../sqlite.
-#if defined(__APPLE__)
+// What Swift cannot call of SQLite: sqlite3_db_config is variadic, and FTS5 gives its API through a bound pointer.
+// The library and its header are those of the target SQLite C Library Shims.
 #include <sqlite3.h>
-#else
-#include "../sqlite/sqlite3.h"
-#endif
 
 /// A quoted name that matches no column is an error, not a string literal, in statements and in schema.
 /// Returns SQLite's result code.

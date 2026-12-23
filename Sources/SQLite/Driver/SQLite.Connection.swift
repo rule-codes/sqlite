@@ -17,7 +17,7 @@ extension SQLite.Connection: ISO.`9075`.Connection {
     public var dialect: SQLite { SQLite() }
 
     public func execute(_ statement: ISO.`9075`.Rendering) throws(ISO.`9075`.Error) -> Cardinal {
-        try core.step(statement) { _ in }
+        try core.step(statement) { _ in .proceed }
         return Cardinal(UInt(core.changes))
     }
 
@@ -26,7 +26,10 @@ extension SQLite.Connection: ISO.`9075`.Connection {
         decode: (SQLite.Connection.Row) throws(ISO.`9075`.Error) -> Value
     ) throws(ISO.`9075`.Error) -> [Value] {
         var values: [Value] = []
-        try core.step(statement) { row throws(ISO.`9075`.Error) in values.append(try decode(row)) }
+        try core.step(statement) { row throws(ISO.`9075`.Error) in
+            values.append(try decode(row))
+            return .proceed
+        }
         return values
     }
 
@@ -35,8 +38,37 @@ extension SQLite.Connection: ISO.`9075`.Connection {
         decode: (SQLite.Connection.Row) throws(ISO.`9075`.Error) -> Value
     ) throws(ISO.`9075`.Error) -> Value? {
         var value: Value?
-        try core.step(statement, first: true) { row throws(ISO.`9075`.Error) in value = try decode(row) }
+        try core.step(statement) { row throws(ISO.`9075`.Error) in
+            value = try decode(row)
+            return .stop
+        }
         return value
+    }
+
+    public func fetchEach<Value, Thrown: Swift.Error>(
+        _ statement: ISO.`9075`.Rendering,
+        decode: (SQLite.Connection.Row) throws(ISO.`9075`.Error) -> Value,
+        body: (Value) throws(Thrown) -> ISO.`9075`.Iteration
+    ) throws(ISO.`9075`.Failure<Thrown>) {
+        var thrown: Thrown?
+        do throws(ISO.`9075`.Error) {
+            try core.step(statement) { row throws(ISO.`9075`.Error) in
+                if !core.publishing, Task.isCancelled { throw ISO.`9075`.Error(SQLite.Error.cancelled) }
+                let value = try decode(row)
+                let guarded = core.guarded
+                core.guarded = true
+                defer { core.guarded = guarded }
+                do throws(Thrown) {
+                    return try body(value)
+                } catch {
+                    thrown = error
+                    throw .execution("the body of a row by row read threw")
+                }
+            }
+        } catch {
+            if let thrown { throw .body(thrown) }
+            throw .database(error)
+        }
     }
 }
 
