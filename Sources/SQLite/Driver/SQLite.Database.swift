@@ -123,14 +123,14 @@ extension SQLite {
 }
 
 extension SQLite.Database: SQL.Observation.Database {
+    public typealias Connection = SQLite.Connection
+
     public func observe(statements observer: @escaping @Sendable (SQL.Observation) -> Void) -> SQL.Observation.Subscription {
         observers.observe(observer)
     }
 }
 
 extension SQLite.Database {
-    public typealias Connection = SQLite.Connection
-
     @_disfavoredOverload
     nonisolated(nonsending) public func read<Value, Thrown: Swift.Error>(
         _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
