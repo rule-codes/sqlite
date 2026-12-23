@@ -1,0 +1,1012 @@
+import IETF_RFC_4122
+import ISO_9075_Call_Level_Interface
+import SQL
+import SQL_Macros
+import SQL_Test
+import SQLite
+import SQLite_Rekeying
+import SQLite_SQL
+import SQLite_Test
+import SQLite_Test_Support
+import Snapshot
+import Synchronization
+import Test_Runner_Inline_Snapshot
+import Testing
+
+@Suite struct `SQLite.Rekeying Tests` {
+    @Table("parents") struct Parent: Identifiable {
+        let id: IETF.RFC.`4122`.UUID
+        var title = ""
+    }
+    @Table("children") struct Child {
+        let id: IETF.RFC.`4122`.UUID
+        var title = ""
+        var parentID: Parent.ID
+    }
+    @Table("tags") struct Tag {
+        let id: IETF.RFC.`4122`.UUID
+        var title = ""
+    }
+    @Table("phoneNumbers") struct Phone {
+        @Column(primaryKey: true)
+        let number: String
+    }
+    @Table("users") struct User {
+        @Column(primaryKey: true)
+        let identifier: IETF.RFC.`4122`.UUID
+        var name = ""
+    }
+    let database: SQLite.Database
+    let incrementingUUID = Incrementing()
+
+    init() async throws {
+        database = try SQLite.Database()
+        try await database.write(transaction: .omitted) { db in
+            db.add(function: $uuid)
+            db.add(function: $customUUID)
+        }
+    }
+
+    @DatabaseFunction
+    func uuid() -> IETF.RFC.`4122`.UUID {
+        incrementingUUID()
+    }
+
+    @DatabaseFunction
+    func customUUID() -> IETF.RFC.`4122`.UUID {
+        incrementingUUID()
+    }
+
+    @Test func `migrates integer primary keys, foreign keys and missing primary keys to UUIDs`() async throws {
+        try await database.write { db in
+            try #sql(
+                """
+                CREATE TABLE "parents" (
+                  "id" INTEGER PRIMARY KEY AUTOINCREMENT,
+                  "title" TEXT NOT NULL
+                ) STRICT
+                """
+            )
+            .execute(db)
+            try #sql(
+                """
+                CREATE TABLE "children" (
+                  "id" INTEGER PRIMARY KEY AUTOINCREMENT,
+                  "title" TEXT NOT NULL,
+                  "parentID" INTEGER NOT NULL REFERENCES "parents"("id") ON DELETE CASCADE
+                ) STRICT
+                """
+            )
+            .execute(db)
+            try #sql(
+                """
+                CREATE TABLE "tags" (
+                  "title" TEXT NOT NULL
+                ) STRICT
+                """
+            )
+            .execute(db)
+            try seed(db)
+        }
+
+        try await migrate()
+
+        await snapshot(as: .rows(in: database)) {
+            objects
+        } matches: {
+            #"""
+            ┌─────────┬────────────┬────────────┬──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+            │ "table" │ "children" │ "children" │ "CREATE TABLE \"children\" (\n  \"id\" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT (\"uuid\"()),\n  \"title\" TEXT NOT NULL,\n  \"parentID\" TEXT NOT NULL REFERENCES \"parents\"(\"id\") ON DELETE CASCADE\n) STRICT" │
+            │ "table" │ "parents"  │ "parents"  │ "CREATE TABLE \"parents\" (\n  \"id\" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT (\"uuid\"()),\n  \"title\" TEXT NOT NULL\n) STRICT"                                                                                  │
+            │ "table" │ "tags"     │ "tags"     │ "CREATE TABLE \"tags\" (\n  \"id\" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT (\"uuid\"()),\n  \"title\" TEXT NOT NULL\n) STRICT"                                                                                     │
+            └─────────┴────────────┴────────────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+            """#
+        }
+        await snapshot(as: .rows(in: database)) {
+            Parent.all
+        } matches: {
+            """
+            ┌─────────────────────────────────────────────┐
+            │ Parent(                                     │
+            │   id: e3f34557-843a-17cc-eefc-5287c1748c09, │
+            │   title: "foo"                              │
+            │ )                                           │
+            ├─────────────────────────────────────────────┤
+            │ Parent(                                     │
+            │   id: c7124241-65eb-5fe6-6ff9-f0c635774c58, │
+            │   title: "bar"                              │
+            │ )                                           │
+            ├─────────────────────────────────────────────┤
+            │ Parent(                                     │
+            │   id: a68a6896-42fb-a9b3-faa6-7a3eade7a3a6, │
+            │   title: "baz"                              │
+            │ )                                           │
+            └─────────────────────────────────────────────┘
+            """
+        }
+        await snapshot(as: .rows(in: database)) {
+            Child.all
+        } matches: {
+            """
+            ┌──────────────────────────────────────────────────┐
+            │ Child(                                           │
+            │   id: 1f25bedb-f6c8-ab65-b903-abd88666532f,      │
+            │   title: "foo",                                  │
+            │   parentID: e3f34557-843a-17cc-eefc-5287c1748c09 │
+            │ )                                                │
+            ├──────────────────────────────────────────────────┤
+            │ Child(                                           │
+            │   id: d3d40da9-333a-336f-ed13-df6610efe414,      │
+            │   title: "bar",                                  │
+            │   parentID: c7124241-65eb-5fe6-6ff9-f0c635774c58 │
+            │ )                                                │
+            ├──────────────────────────────────────────────────┤
+            │ Child(                                           │
+            │   id: f7343f46-fccf-a95e-5bd4-df2700e0e2c2,      │
+            │   title: "baz",                                  │
+            │   parentID: a68a6896-42fb-a9b3-faa6-7a3eade7a3a6 │
+            │ )                                                │
+            └──────────────────────────────────────────────────┘
+            """
+        }
+        await snapshot(as: .rows(in: database)) {
+            Tag.all
+        } matches: {
+            """
+            ┌─────────────────────────────────────────────┐
+            │ Tag(                                        │
+            │   id: 00000000-0000-0000-0000-000000000001, │
+            │   title: "personal"                         │
+            │ )                                           │
+            ├─────────────────────────────────────────────┤
+            │ Tag(                                        │
+            │   id: 00000000-0000-0000-0000-000000000002, │
+            │   title: "business"                         │
+            │ )                                           │
+            └─────────────────────────────────────────────┘
+            """
+        }
+    }
+
+    @Test func `preserves the rowid`() async throws {
+        try await database.write { db in
+            try #sql(
+                """
+                CREATE TABLE "parents" (
+                  "id" INTEGER PRIMARY KEY AUTOINCREMENT,
+                  "title" TEXT NOT NULL
+                ) STRICT
+                """
+            )
+            .execute(db)
+            try #sql(
+                """
+                INSERT INTO "parents" ("id", "title") VALUES (1, 'blob'), (1000, 'blob jr')
+                """
+            )
+            .execute(db)
+        }
+
+        try await migrate(tables: Parent.self)
+
+        await snapshot(as: .rows(in: database)) {
+            Parent.select { ($0.rowid, $0) }
+        } matches: {
+            """
+            ┌──────┬─────────────────────────────────────────────┐
+            │ 1    │ Parent(                                     │
+            │      │   id: e3f34557-843a-17cc-eefc-5287c1748c09, │
+            │      │   title: "blob"                             │
+            │      │ )                                           │
+            ├──────┼─────────────────────────────────────────────┤
+            │ 1000 │ Parent(                                     │
+            │      │   id: d8795de0-1302-4756-1857-b50c81d9c7c0, │
+            │      │   title: "blob jr"                          │
+            │      │ )                                           │
+            └──────┴─────────────────────────────────────────────┘
+            """
+        }
+    }
+
+    @Test func `rejects a primary key that is already a UUID`() async throws {
+        try await database.write { db in
+            try #sql(
+                """
+                CREATE TABLE "parents" (
+                  "id" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT (uuid()),
+                  "title" TEXT NOT NULL
+                ) STRICT
+                """
+            )
+            .execute(db)
+        }
+
+        let error = await #expect(throws: (any Swift.Error).self) {
+            try await migrate(tables: Parent.self)
+        }
+        #expect(error.map(describe) == "Invalid primary key. The table must have either no primary key or a single integer primary key to migrate.")
+
+        await snapshot(as: .rows(in: database)) {
+            objects
+        } matches: {
+            #"""
+            ┌─────────┬───────────┬───────────┬─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+            │ "table" │ "parents" │ "parents" │ "CREATE TABLE \"parents\" (\n  \"id\" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT (uuid()),\n  \"title\" TEXT NOT NULL\n) STRICT" │
+            └─────────┴───────────┴───────────┴─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+            """#
+        }
+    }
+
+    @Test func `drops unique constraints`() async throws {
+        try await database.write { db in
+            try #sql(
+                """
+                CREATE TABLE "users" (
+                  "id" INTEGER,
+                  "title" TEXT NOT NULL,
+
+                  PRIMARY KEY("id"),
+                  UNIQUE("title") ON CONFLICT REPLACE
+                ) STRICT
+                """
+            )
+            .execute(db)
+            try #sql(
+                """
+                CREATE TABLE "tags" (
+                  "title" TEXT NOT NULL UNIQUE,
+                  "name" TEXT NOT NULL UNIQUE ON CONFLICT IGNORE
+                ) STRICT
+                """
+            )
+            .execute(db)
+        }
+
+        try await database.write(transaction: .omitted) { db in
+            try #sql("PRAGMA foreign_keys = OFF").execute(db)
+            try db.transaction {
+                try SQLite.Rekeying.run(
+                    db,
+                    primaryKeys: User.self,
+                    Tag.self,
+                    uniqueness: .dropped,
+                    uuid: $uuid
+                )
+                return .commit
+            }
+            try #sql("PRAGMA foreign_keys = ON").execute(db)
+        }
+
+        await snapshot(as: .rows(in: database)) {
+            objects
+        } matches: {
+            #"""
+            ┌─────────┬─────────┬─────────┬─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+            │ "table" │ "tags"  │ "tags"  │ "CREATE TABLE \"tags\" (\n  \"id\" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT (\"uuid\"()),\n  \"title\" TEXT NOT NULL,\n  \"name\" TEXT NOT NULL\n) STRICT" │
+            │ "table" │ "users" │ "users" │ "CREATE TABLE \"users\" (\n  \"id\" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT (\"uuid\"()),\n  \"title\" TEXT NOT NULL) STRICT"                             │
+            └─────────┴─────────┴─────────┴─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+            """#
+        }
+    }
+
+    @Table("users") struct Unique {
+        @Column(primaryKey: true)
+        let unique: IETF.RFC.`4122`.UUID
+        var title = ""
+    }
+    @Test func `migrates a primary key named unique`() async throws {
+        try await database.write { db in
+            try #sql(
+                """
+                CREATE TABLE "users" (
+                  "unique" INTEGER,
+                  "title" TEXT NOT NULL,
+                  PRIMARY KEY("unique")
+                ) STRICT
+                """
+            )
+            .execute(db)
+        }
+
+        try await database.write(transaction: .omitted) { db in
+            try #sql("PRAGMA foreign_keys = OFF").execute(db)
+            try db.transaction {
+                try SQLite.Rekeying.run(
+                    db,
+                    primaryKeys: Unique.self,
+                    uniqueness: .dropped,
+                    uuid: $uuid
+                )
+                return .commit
+            }
+            try #sql("PRAGMA foreign_keys = ON").execute(db)
+        }
+
+        await snapshot(as: .rows(in: database)) {
+            objects
+        } matches: {
+            #"""
+            ┌─────────┬─────────┬─────────┬─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+            │ "table" │ "users" │ "users" │ "CREATE TABLE \"users\" (\n  \"unique\" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT (\"uuid\"()),\n  \"title\" TEXT NOT NULL) STRICT" │
+            └─────────┴─────────┴─────────┴─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+            """#
+        }
+    }
+
+    @Test func `preserves column constraints`() async throws {
+        try await database.write { db in
+            try #sql(
+                """
+                CREATE TABLE "parents" (
+                  "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT UNIQUE CHECK("id" > 0),
+                  "title" TEXT NOT NULL CHECK(length("title") > 0)
+                ) STRICT
+                """
+            )
+            .execute(db)
+            try #sql(
+                """
+                CREATE TABLE "children" (
+                  "id" INTEGER PRIMARY KEY, -- No autoincrement
+                  "title" TEXT COLLATE NOCASE NOT NULL DEFAULT (''),
+                  "parentID" INTEGER NOT NULL REFERENCES "parents"("id") ON DELETE CASCADE,
+                  "exclaimedTitle" TEXT NOT NULL AS ("title" || '!') STORED
+                ) STRICT
+                """
+            )
+            .execute(db)
+            try #sql(
+                """
+                CREATE TABLE "tags" (
+                  "title" TEXT NOT NULL UNIQUE
+                ) STRICT
+                """
+            )
+            .execute(db)
+            try seed(db)
+        }
+
+        try await migrate()
+
+        await snapshot(as: .rows(in: database)) {
+            objects
+        } matches: {
+            #"""
+            ┌─────────┬────────────┬────────────┬────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+            │ "table" │ "children" │ "children" │ "CREATE TABLE \"children\" (\n  \"id\" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT (\"uuid\"()), -- No autoincrement\n  \"title\" TEXT COLLATE NOCASE NOT NULL DEFAULT (\'\'),\n  \"parentID\" TEXT NOT NULL REFERENCES \"parents\"(\"id\") ON DELETE CASCADE,\n  \"exclaimedTitle\" TEXT NOT NULL AS (\"title\" || \'!\') STORED\n) STRICT" │
+            │ "table" │ "parents"  │ "parents"  │ "CREATE TABLE \"parents\" (\n  \"id\" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT (\"uuid\"()),\n  \"title\" TEXT NOT NULL CHECK(length(\"title\") > 0)\n) STRICT"                                                                                                                                                                           │
+            │ "table" │ "tags"     │ "tags"     │ "CREATE TABLE \"tags\" (\n  \"id\" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT (\"uuid\"()),\n  \"title\" TEXT NOT NULL UNIQUE\n) STRICT"                                                                                                                                                                                                    │
+            └─────────┴────────────┴────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+            """#
+        }
+        await snapshot(as: .rows(in: database)) {
+            Parent.all
+        } matches: {
+            """
+            ┌─────────────────────────────────────────────┐
+            │ Parent(                                     │
+            │   id: e3f34557-843a-17cc-eefc-5287c1748c09, │
+            │   title: "foo"                              │
+            │ )                                           │
+            ├─────────────────────────────────────────────┤
+            │ Parent(                                     │
+            │   id: c7124241-65eb-5fe6-6ff9-f0c635774c58, │
+            │   title: "bar"                              │
+            │ )                                           │
+            ├─────────────────────────────────────────────┤
+            │ Parent(                                     │
+            │   id: a68a6896-42fb-a9b3-faa6-7a3eade7a3a6, │
+            │   title: "baz"                              │
+            │ )                                           │
+            └─────────────────────────────────────────────┘
+            """
+        }
+        await snapshot(as: .rows(in: database)) {
+            Child.all
+        } matches: {
+            """
+            ┌──────────────────────────────────────────────────┐
+            │ Child(                                           │
+            │   id: 1f25bedb-f6c8-ab65-b903-abd88666532f,      │
+            │   title: "foo",                                  │
+            │   parentID: e3f34557-843a-17cc-eefc-5287c1748c09 │
+            │ )                                                │
+            ├──────────────────────────────────────────────────┤
+            │ Child(                                           │
+            │   id: d3d40da9-333a-336f-ed13-df6610efe414,      │
+            │   title: "bar",                                  │
+            │   parentID: c7124241-65eb-5fe6-6ff9-f0c635774c58 │
+            │ )                                                │
+            ├──────────────────────────────────────────────────┤
+            │ Child(                                           │
+            │   id: f7343f46-fccf-a95e-5bd4-df2700e0e2c2,      │
+            │   title: "baz",                                  │
+            │   parentID: a68a6896-42fb-a9b3-faa6-7a3eade7a3a6 │
+            │ )                                                │
+            └──────────────────────────────────────────────────┘
+            """
+        }
+        await snapshot(as: .rows(in: database)) {
+            Tag.select(\.title)
+        } matches: {
+            """
+            ┌────────────┐
+            │ "business" │
+            │ "personal" │
+            └────────────┘
+            """
+        }
+    }
+
+    @Test func `preserves top-level constraints`() async throws {
+        try await database.write { db in
+            try #sql(
+                """
+                CREATE TABLE "parents" (
+                  "id" INTEGER,
+                  "title" TEXT NOT NULL,
+
+                  PRIMARY KEY("id"),
+                  UNIQUE("title")
+                ) STRICT
+                """
+            )
+            .execute(db)
+            try #sql(
+                """
+                CREATE TABLE "children" (
+                  "id" INTEGER PRIMARY KEY AUTOINCREMENT,
+                  "title" TEXT NOT NULL,
+                  "parentID" INTEGER NOT NULL,
+
+                  CHECK("id" > 0 AND length("title") > 0),
+                  FOREIGN KEY ("parentID") REFERENCES "parents"("id") ON DELETE CASCADE
+                ) STRICT
+                """
+            )
+            .execute(db)
+            try #sql(
+                """
+                CREATE TABLE "tags" (
+                  "title" TEXT NOT NULL
+                ) STRICT
+                """
+            )
+            .execute(db)
+            try seed(db)
+        }
+
+        try await migrate()
+
+        await snapshot(as: .rows(in: database)) {
+            objects
+        } matches: {
+            #"""
+            ┌─────────┬────────────┬────────────┬───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+            │ "table" │ "children" │ "children" │ "CREATE TABLE \"children\" (\n  \"id\" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT (\"uuid\"()),\n  \"title\" TEXT NOT NULL,\n  \"parentID\" TEXT NOT NULL,\n\n  CHECK(\"id\" > 0 AND length(\"title\") > 0),\n  FOREIGN KEY (\"parentID\") REFERENCES \"parents\"(\"id\") ON DELETE CASCADE\n) STRICT" │
+            │ "table" │ "parents"  │ "parents"  │ "CREATE TABLE \"parents\" (\n  \"id\" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT (\"uuid\"()),\n  \"title\" TEXT NOT NULL,\n  UNIQUE(\"title\")\n) STRICT"                                                                                                                                             │
+            │ "table" │ "tags"     │ "tags"     │ "CREATE TABLE \"tags\" (\n  \"id\" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT (\"uuid\"()),\n  \"title\" TEXT NOT NULL\n) STRICT"                                                                                                                                                                      │
+            └─────────┴────────────┴────────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+            """#
+        }
+        await snapshot(as: .rows(in: database)) {
+            Parent.all
+        } matches: {
+            """
+            ┌─────────────────────────────────────────────┐
+            │ Parent(                                     │
+            │   id: e3f34557-843a-17cc-eefc-5287c1748c09, │
+            │   title: "foo"                              │
+            │ )                                           │
+            ├─────────────────────────────────────────────┤
+            │ Parent(                                     │
+            │   id: c7124241-65eb-5fe6-6ff9-f0c635774c58, │
+            │   title: "bar"                              │
+            │ )                                           │
+            ├─────────────────────────────────────────────┤
+            │ Parent(                                     │
+            │   id: a68a6896-42fb-a9b3-faa6-7a3eade7a3a6, │
+            │   title: "baz"                              │
+            │ )                                           │
+            └─────────────────────────────────────────────┘
+            """
+        }
+        await snapshot(as: .rows(in: database)) {
+            Child.all
+        } matches: {
+            """
+            ┌──────────────────────────────────────────────────┐
+            │ Child(                                           │
+            │   id: 1f25bedb-f6c8-ab65-b903-abd88666532f,      │
+            │   title: "foo",                                  │
+            │   parentID: e3f34557-843a-17cc-eefc-5287c1748c09 │
+            │ )                                                │
+            ├──────────────────────────────────────────────────┤
+            │ Child(                                           │
+            │   id: d3d40da9-333a-336f-ed13-df6610efe414,      │
+            │   title: "bar",                                  │
+            │   parentID: c7124241-65eb-5fe6-6ff9-f0c635774c58 │
+            │ )                                                │
+            ├──────────────────────────────────────────────────┤
+            │ Child(                                           │
+            │   id: f7343f46-fccf-a95e-5bd4-df2700e0e2c2,      │
+            │   title: "baz",                                  │
+            │   parentID: a68a6896-42fb-a9b3-faa6-7a3eade7a3a6 │
+            │ )                                                │
+            └──────────────────────────────────────────────────┘
+            """
+        }
+        await snapshot(as: .rows(in: database)) {
+            Tag.select(\.title)
+        } matches: {
+            """
+            ┌────────────┐
+            │ "personal" │
+            │ "business" │
+            └────────────┘
+            """
+        }
+    }
+
+    @Test func `preserves comments and newlines`() async throws {
+        try await database.write { db in
+            try #sql(
+                """
+                -- Comment
+                CREATE TABLE "parents" ( -- Comment
+                  -- Comment
+                  "id" INTEGER -- Comment
+                    -- Comment
+                    PRIMARY KEY -- Comment
+                    -- Comment
+                    AUTOINCREMENT, -- Comment
+                  -- Comment
+                  "title" TEXT NOT NULL -- Comment
+                  -- Comment
+                ) STRICT -- Comment
+                -- Comment
+                """
+            )
+            .execute(db)
+            try #sql(
+                """
+                CREATE TABLE "children" (
+                  "id" INTEGER PRIMARY KEY AUTOINCREMENT,
+                  "title" TEXT NOT NULL,
+                  "parentID" INTEGER
+                    NOT NULL
+                    REFERENCES "parents"("id")
+                    ON DELETE CASCADE
+                    ON UPDATE CASCADE
+                ) STRICT
+                """
+            )
+            .execute(db)
+            try #sql(
+                """
+                CREATE TABLE "tags" (
+                  "title" TEXT NOT NULL
+                ) STRICT
+                """
+            )
+            .execute(db)
+            try seed(db)
+        }
+
+        try await migrate()
+
+        await snapshot(as: .rows(in: database)) {
+            objects
+        } matches: {
+            #"""
+            ┌─────────┬────────────┬────────────┬────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+            │ "table" │ "children" │ "children" │ "CREATE TABLE \"children\" (\n  \"id\" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT (\"uuid\"()),\n  \"title\" TEXT NOT NULL,\n  \"parentID\" TEXT\n    NOT NULL\n    REFERENCES \"parents\"(\"id\")\n    ON DELETE CASCADE\n    ON UPDATE CASCADE\n) STRICT" │
+            │ "table" │ "parents"  │ "parents"  │ "CREATE TABLE \"parents\" ( -- Comment\n  -- Comment\n  \"id\" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT (\"uuid\"()), -- Comment\n  -- Comment\n  \"title\" TEXT NOT NULL -- Comment\n  -- Comment\n) STRICT -- Comment\n-- Comment"                      │
+            │ "table" │ "tags"     │ "tags"     │ "CREATE TABLE \"tags\" (\n  \"id\" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT (\"uuid\"()),\n  \"title\" TEXT NOT NULL\n) STRICT"                                                                                                                           │
+            └─────────┴────────────┴────────────┴────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+            """#
+        }
+        await snapshot(as: .rows(in: database)) {
+            Parent.all
+        } matches: {
+            """
+            ┌─────────────────────────────────────────────┐
+            │ Parent(                                     │
+            │   id: e3f34557-843a-17cc-eefc-5287c1748c09, │
+            │   title: "foo"                              │
+            │ )                                           │
+            ├─────────────────────────────────────────────┤
+            │ Parent(                                     │
+            │   id: c7124241-65eb-5fe6-6ff9-f0c635774c58, │
+            │   title: "bar"                              │
+            │ )                                           │
+            ├─────────────────────────────────────────────┤
+            │ Parent(                                     │
+            │   id: a68a6896-42fb-a9b3-faa6-7a3eade7a3a6, │
+            │   title: "baz"                              │
+            │ )                                           │
+            └─────────────────────────────────────────────┘
+            """
+        }
+        await snapshot(as: .rows(in: database)) {
+            Child.all
+        } matches: {
+            """
+            ┌──────────────────────────────────────────────────┐
+            │ Child(                                           │
+            │   id: 1f25bedb-f6c8-ab65-b903-abd88666532f,      │
+            │   title: "foo",                                  │
+            │   parentID: e3f34557-843a-17cc-eefc-5287c1748c09 │
+            │ )                                                │
+            ├──────────────────────────────────────────────────┤
+            │ Child(                                           │
+            │   id: d3d40da9-333a-336f-ed13-df6610efe414,      │
+            │   title: "bar",                                  │
+            │   parentID: c7124241-65eb-5fe6-6ff9-f0c635774c58 │
+            │ )                                                │
+            ├──────────────────────────────────────────────────┤
+            │ Child(                                           │
+            │   id: f7343f46-fccf-a95e-5bd4-df2700e0e2c2,      │
+            │   title: "baz",                                  │
+            │   parentID: a68a6896-42fb-a9b3-faa6-7a3eade7a3a6 │
+            │ )                                                │
+            └──────────────────────────────────────────────────┘
+            """
+        }
+        await snapshot(as: .rows(in: database)) {
+            Tag.select(\.title)
+        } matches: {
+            """
+            ┌────────────┐
+            │ "personal" │
+            │ "business" │
+            └────────────┘
+            """
+        }
+    }
+
+    @Test func `rejects a non-integer primary key`() async throws {
+        try await database.write { db in
+            try #sql(
+                """
+                CREATE TABLE "phoneNumbers" (
+                  "number" TEXT NOT NULL PRIMARY KEY
+                )
+                """
+            )
+            .execute(db)
+            try #sql(
+                """
+                INSERT INTO "phoneNumbers"
+                VALUES
+                ('212-555-1234')
+                """
+            )
+            .execute(db)
+        }
+
+        let error = await #expect(throws: (any Swift.Error).self) {
+            try await migrate(tables: Phone.self)
+        }
+        #expect(error.map(describe) == "Invalid primary key. The table must have either no primary key or a single integer primary key to migrate.")
+        await snapshot(as: .rows(in: database)) {
+            objects
+        } matches: {
+            #"""
+            ┌─────────┬────────────────┬────────────────┬──────────────────────────────────────────────────────────────────────────────┐
+            │ "table" │ "phoneNumbers" │ "phoneNumbers" │ "CREATE TABLE \"phoneNumbers\" (\n  \"number\" TEXT NOT NULL PRIMARY KEY\n)" │
+            └─────────┴────────────────┴────────────────┴──────────────────────────────────────────────────────────────────────────────┘
+            """#
+        }
+        await snapshot(as: .rows(in: database)) {
+            Phone.all
+        } matches: {
+            """
+            ┌──────────────────────────┐
+            │ Phone(                   │
+            │   number: "212-555-1234" │
+            │ )                        │
+            └──────────────────────────┘
+            """
+        }
+    }
+
+    @Test func `rejects a compound primary key`() async throws {
+        try await database.write { db in
+            try #sql(
+                """
+                CREATE TABLE "parents" (
+                  "id" INTEGER,
+                  "title" TEXT NOT NULL,
+
+                  PRIMARY KEY("id", "title")
+                ) STRICT
+                """
+            )
+            .execute(db)
+        }
+
+        let error = await #expect(throws: (any Swift.Error).self) {
+            try await migrate(tables: Parent.self)
+        }
+        #expect(error.map(describe) == "Invalid primary key. The table must have either no primary key or a single integer primary key to migrate.")
+    }
+
+    @Test func `adds a primary key with a custom name`() async throws {
+        try await database.write { db in
+            try #sql(
+                """
+                CREATE TABLE "users" (
+                  "name" TEXT NOT NULL
+                )
+                """
+            )
+            .execute(db)
+            try #sql(
+                """
+                INSERT INTO "users"
+                VALUES
+                ('blob'), ('blob jr'), ('blob sr')
+                """
+            )
+            .execute(db)
+        }
+
+        try await migrate(tables: User.self)
+
+        await snapshot(as: .rows(in: database)) {
+            objects
+        } matches: {
+            #"""
+            ┌─────────┬─────────┬─────────┬───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+            │ "table" │ "users" │ "users" │ "CREATE TABLE \"users\" (\n  \"identifier\" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT (\"uuid\"()),\n  \"name\" TEXT NOT NULL\n)" │
+            └─────────┴─────────┴─────────┴───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+            """#
+        }
+        await snapshot(as: .rows(in: database)) {
+            User.select(\.name)
+        } matches: {
+            """
+            ┌───────────┐
+            │ "blob"    │
+            │ "blob jr" │
+            │ "blob sr" │
+            └───────────┘
+            """
+        }
+    }
+
+    @Test func `recreates indices and triggers`() async throws {
+        try await database.write { db in
+            try #sql(
+                """
+                CREATE TABLE "parents" (
+                  "id" INTEGER PRIMARY KEY AUTOINCREMENT,
+                  "title" TEXT NOT NULL
+                ) STRICT
+                """
+            )
+            .execute(db)
+            try #sql(
+                """
+                CREATE INDEX "parents_name" ON "parents"("title")
+                """
+            )
+            .execute(db)
+            try #sql(
+                """
+                CREATE TRIGGER "parents_trigger" AFTER UPDATE ON "parents" BEGIN
+                  SELECT 1;
+                END
+                """
+            )
+            .execute(db)
+        }
+
+        try await migrate(tables: Parent.self)
+
+        await snapshot(as: .rows(in: database)) {
+            objects
+        } matches: {
+            #"""
+            ┌───────────┬───────────────────┬───────────┬─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+            │ "table"   │ "parents"         │ "parents" │ "CREATE TABLE \"parents\" (\n  \"id\" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT (\"uuid\"()),\n  \"title\" TEXT NOT NULL\n) STRICT" │
+            │ "index"   │ "parents_name"    │ "parents" │ "CREATE INDEX \"parents_name\" ON \"parents\"(\"title\")"                                                                                       │
+            │ "trigger" │ "parents_trigger" │ "parents" │ "CREATE TRIGGER \"parents_trigger\" AFTER UPDATE ON \"parents\" BEGIN\n  SELECT 1;\nEND"                                                        │
+            └───────────┴───────────────────┴───────────┴─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+            """#
+        }
+    }
+
+    @Test func `migrates lowercase unquoted schemas`() async throws {
+        try await database.write { db in
+            try #sql(
+                """
+                create table parents (
+                  id integer primary key autoincrement,
+                  title text not null
+                ) strict
+                """
+            )
+            .execute(db)
+            try #sql(
+                """
+                create table children (
+                  id integer primary key autoincrement,
+                  title text not null,
+                  parentID integer not null references parents(id) on delete cascade
+                ) strict
+                """
+            )
+            .execute(db)
+            try #sql(
+                """
+                create table tags (
+                  title text not null
+                ) strict
+                """
+            )
+            .execute(db)
+            try seed(db)
+        }
+
+        try await migrate()
+
+        await snapshot(as: .rows(in: database)) {
+            objects
+        } matches: {
+            #"""
+            ┌─────────┬────────────┬────────────┬──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+            │ "table" │ "children" │ "children" │ "CREATE TABLE \"children\" (\n  \"id\" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT (\"uuid\"()),\n  title text not null,\n  parentID TEXT not null references parents(id) on delete cascade\n) strict" │
+            │ "table" │ "parents"  │ "parents"  │ "CREATE TABLE \"parents\" (\n  \"id\" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT (\"uuid\"()),\n  title text not null\n) strict"                                                                      │
+            │ "table" │ "tags"     │ "tags"     │ "CREATE TABLE \"tags\" (\n  \"id\" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT (\"uuid\"()),\n  title text not null\n) strict"                                                                         │
+            └─────────┴────────────┴────────────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+            """#
+        }
+        await snapshot(as: .rows(in: database)) {
+            Parent.all
+        } matches: {
+            """
+            ┌─────────────────────────────────────────────┐
+            │ Parent(                                     │
+            │   id: e3f34557-843a-17cc-eefc-5287c1748c09, │
+            │   title: "foo"                              │
+            │ )                                           │
+            ├─────────────────────────────────────────────┤
+            │ Parent(                                     │
+            │   id: c7124241-65eb-5fe6-6ff9-f0c635774c58, │
+            │   title: "bar"                              │
+            │ )                                           │
+            ├─────────────────────────────────────────────┤
+            │ Parent(                                     │
+            │   id: a68a6896-42fb-a9b3-faa6-7a3eade7a3a6, │
+            │   title: "baz"                              │
+            │ )                                           │
+            └─────────────────────────────────────────────┘
+            """
+        }
+        await snapshot(as: .rows(in: database)) {
+            Child.all
+        } matches: {
+            """
+            ┌──────────────────────────────────────────────────┐
+            │ Child(                                           │
+            │   id: 1f25bedb-f6c8-ab65-b903-abd88666532f,      │
+            │   title: "foo",                                  │
+            │   parentID: e3f34557-843a-17cc-eefc-5287c1748c09 │
+            │ )                                                │
+            ├──────────────────────────────────────────────────┤
+            │ Child(                                           │
+            │   id: d3d40da9-333a-336f-ed13-df6610efe414,      │
+            │   title: "bar",                                  │
+            │   parentID: c7124241-65eb-5fe6-6ff9-f0c635774c58 │
+            │ )                                                │
+            ├──────────────────────────────────────────────────┤
+            │ Child(                                           │
+            │   id: f7343f46-fccf-a95e-5bd4-df2700e0e2c2,      │
+            │   title: "baz",                                  │
+            │   parentID: a68a6896-42fb-a9b3-faa6-7a3eade7a3a6 │
+            │ )                                                │
+            └──────────────────────────────────────────────────┘
+            """
+        }
+        await snapshot(as: .rows(in: database)) {
+            Tag.all
+        } matches: {
+            """
+            ┌─────────────────────────────────────────────┐
+            │ Tag(                                        │
+            │   id: 00000000-0000-0000-0000-000000000001, │
+            │   title: "personal"                         │
+            │ )                                           │
+            ├─────────────────────────────────────────────┤
+            │ Tag(                                        │
+            │   id: 00000000-0000-0000-0000-000000000002, │
+            │   title: "business"                         │
+            │ )                                           │
+            └─────────────────────────────────────────────┘
+            """
+        }
+    }
+
+    private func seed(_ db: borrowing SQLite.Connection) throws {
+        try #sql(
+            """
+            INSERT INTO "parents"
+            ("title")
+            VALUES
+            ('foo'), ('bar'), ('baz')
+            """
+        )
+        .execute(db)
+        try #sql(
+            """
+            INSERT INTO "children"
+            ("title", "parentID")
+            VALUES
+            ('foo', 1), ('bar', 2), ('baz', 3)
+            """
+        )
+        .execute(db)
+        try #sql(
+            """
+            INSERT INTO "tags"
+            ("title")
+            VALUES
+            ('personal'), ('business')
+            """
+        )
+        .execute(db)
+    }
+
+    private var objects: some SQL.Statement<(String, String, String, String?)> {
+        SQLite.Schema
+            .where { !$0.name.like("sqlite_%") }
+            .order(by: \.name)
+            .select { ($0.type, $0.name, $0.table, $0.sql) }
+    }
+
+    private func describe(_ error: any Swift.Error) -> String {
+        switch error {
+        case let failure as SQLite.Rekeying.Error: failure.description
+        case ISO.`9075`.Failure<SQLite.Rekeying.Error>.body(let failure): failure.description
+        case ISO.`9075`.Failure<any Swift.Error>.body(let failure): describe(failure)
+        default: String(describing: error)
+        }
+    }
+
+    private func migrate() async throws {
+        try await migrate(tables: Parent.self, Child.self, Tag.self)
+    }
+
+    private func migrate<each T: SQL.Keyed.Table>(
+        tables: repeat (each T).Type
+    ) async throws
+    where
+        repeat (each T).PrimaryKey: SQLite.Affinity.`Protocol`,
+        repeat (each T).Definition.Primary: SQL.Columns.Expression
+    {
+        try await database.write(transaction: .omitted) { db in
+            try #sql("PRAGMA foreign_keys = OFF").execute(db)
+            try db.transaction {
+                try SQLite.Rekeying.run(
+                    db,
+                    primaryKeys: repeat each tables,
+                    uuid: $uuid
+                )
+                return .commit
+            }
+            try #sql("PRAGMA foreign_keys = ON").execute(db)
+        }
+    }
+}
+
+final class Incrementing: Sendable {
+    private let count = Atomic<UInt64>(0)
+
+    func callAsFunction() -> IETF.RFC.`4122`.UUID {
+        let value = count.add(1, ordering: .sequentiallyConsistent).oldValue
+        func byte(_ shift: UInt64) -> UInt8 { UInt8(truncatingIfNeeded: value >> shift) }
+        return .init(bytes: (0, 0, 0, 0, 0, 0, 0, 0, byte(56), byte(48), byte(40), byte(32), byte(24), byte(16), byte(8), byte(0)))
+    }
+}

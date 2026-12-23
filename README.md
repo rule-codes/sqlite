@@ -13,6 +13,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.product(name: "SQLite", package: "sqlite")`
 - `.product(name: "SQLite File System Integration", package: "sqlite")`
 - `.product(name: "SQLite SwiftUI", package: "sqlite")`
+- `.product(name: "SQLite Rekeying", package: "sqlite")`
 - `.product(name: "SQLite CloudKit", package: "sqlite")`
 - `.product(name: "SQLite CloudKit UIKit", package: "sqlite")`
 - `.product(name: "SQLite CloudKit Test Support", package: "sqlite")`
@@ -26,6 +27,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `SQLite Dependency` (library)
 - `SQLite File System Integration` (library)
 - `SQLite SwiftUI` (library)
+- `SQLite Rekeying` (library)
 - `SQLite CloudKit` (library)
 - `SQLite CloudKit UIKit` (library)
 - `SQLite CloudKit Test Support` (library)

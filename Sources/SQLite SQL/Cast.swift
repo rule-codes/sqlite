@@ -1,4 +1,5 @@
 public import Byte
+public import IETF_RFC_4122
 import ISO_9075
 public import SQL
 
@@ -45,6 +46,10 @@ extension Bool: SQLite.Affinity.`Protocol` {
 }
 
 extension String: SQLite.Affinity.`Protocol` {
+    public static var affinity: SQLite.Affinity { .text }
+}
+
+extension IETF.RFC.`4122`.UUID: SQLite.Affinity.`Protocol` {
     public static var affinity: SQLite.Affinity { .text }
 }
 

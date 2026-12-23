@@ -4,6 +4,8 @@
         public import SQLite_SQL
         public import CloudKit
         import Byte
+        import Graph
+        import Index
         public import OSLog
         public import IETF_RFC_4122
         import Observation
@@ -375,10 +377,10 @@
                 }
                 let currentRecordTypes = try userDatabase.read { db in
                     let namesAndSchemas =
-                        try SQLiteSchema
+                        try SQLite.Schema
                         .where {
-                            $0.type.eq(#bind(.table))
-                                && $0.tableName.in(registry.all.map { $0.base.primary.name })
+                            $0.type.eq("table")
+                                && $0.table.in(registry.all.map { $0.base.primary.name })
                         }
                         .fetch.all(db)
                     var recordTypes: [RecordType] = []
@@ -780,8 +782,8 @@
                 }
                 try await metadatabase.write { db in
                     let tables =
-                        try SQLiteSchema
-                        .where { $0.type.eq(#bind(.table)) }
+                        try SQLite.Schema
+                        .where { $0.type.eq("table") }
                         .select(\.name)
                         .fetch.all(db)
                     for table in tables where !table.hasPrefix("sqlite_") {
@@ -2587,50 +2589,35 @@
             names: [String],
             foreignKeysByTableName: [String: [ForeignKey]]
         ) throws(SQLite.Sync.Engine.Error) -> [String: Int] {
-            let synchronized = Set(names)
-            var referenced: [String] = []
-            var referencedTablesByTable: [String: [String]] = [:]
+            var graph = Graph.Sequential<String, Graph.Adjacency.List<String>>.Builder()
+            var nodes: [String: Graph.Node<String>] = [:]
+            for name in names { nodes[name] = graph.placeholder() }
+            var referencing: [Graph.Node<String>] = []
+            var tables: [Graph.Node<String>: String] = [:]
             for name in names {
-                let dependencies = (foreignKeysByTableName[name] ?? [])
-                    .map(\.table)
-                    .sorted()
-                    .filter { synchronized.contains($0) }
-                guard !dependencies.isEmpty else { continue }
-                referenced.append(name)
-                referencedTablesByTable[name] = dependencies
+                guard let node = nodes[name] else { continue }
+                tables[node] = name
+                let referenced = (foreignKeysByTableName[name] ?? []).map(\.table).sorted().compactMap { nodes[$0] }
+                guard !referenced.isEmpty else { continue }
+                referencing.append(node)
+                graph.fill(node, with: .init(adjacent: referenced.reversed()))
             }
-
-            var visited = Set<String>()
-            var marked = Set<String>()
-            var result: [String: Int] = [:]
-            for table in referenced {
-                try visit(table: table)
-            }
-            return result
-
-            func visit(table: String) throws(SQLite.Sync.Engine.Error) {
-                guard !visited.contains(table)
-                else { return }
-                guard !marked.contains(table)
-                else {
-                    throw SQLite.Sync.Engine.Error.schema(
-                        SQLite.Sync.Engine.Schema.Error(
-                            reason: .cycleDetected,
-                            debugDescription: """
-                                Cycles are not currently permitted in schemas, e.g. a table that references itself.
-                                """
-                        )
+            let sorted = graph.build().traverse.topological(from: referencing, using: .list)
+            guard !sorted.hasCycles else {
+                throw SQLite.Sync.Engine.Error.schema(
+                    SQLite.Sync.Engine.Schema.Error(
+                        reason: .cycleDetected,
+                        debugDescription: """
+                            Cycles are not currently permitted in schemas, e.g. a table that references itself.
+                            """
                     )
-                }
-
-                marked.insert(table)
-                for dependency in referencedTablesByTable[table] ?? [] {
-                    try visit(table: dependency)
-                }
-                marked.remove(table)
-                visited.insert(table)
-                result[table] = result.count
+                )
             }
+            var order: [String: Int] = [:]
+            for (node, _) in sorted.reversed() {
+                if let table = tables[node] { order[table] = order.count }
+            }
+            return order
         }
 
         extension SQL.Updates<SQLite.Sync.Metadata> {
