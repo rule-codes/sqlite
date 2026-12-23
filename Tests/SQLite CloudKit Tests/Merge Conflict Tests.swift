@@ -883,12 +883,17 @@
                 switch arrival {
                 case .fetchThenSend:
                     await callback.notify()
-                    try await syncEngine.process(zoneChangesIn: .private)
+                    try await sendAll()
 
                 case .sendThenFetch:
-                    try await syncEngine.process(zoneChangesIn: .private)
-                    try await syncEngine.process(zoneChangesIn: .private)
+                    try await sendAll()
                     await callback.notify()
+                }
+            }
+
+            private func sendAll() async throws {
+                while !syncEngine.private.state.pendingRecordZoneChanges.isEmpty {
+                    try await syncEngine.process(zoneChangesIn: .private)
                 }
             }
 
