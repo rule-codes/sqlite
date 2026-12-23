@@ -43,6 +43,13 @@
             return !found.isEmpty
         }
 
+        private func exists(column: String, table: String, in connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Bool {
+            let found: [Bool] = try connection.fetchAll(
+                "SELECT 1 FROM pragma_table_info(\(.text(table))) WHERE name = \(.text(column))"
+            ) { _ throws(ISO.`9075`.Error) in true }
+            return !found.isEmpty
+        }
+
         func prepare(metadatabase connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) {
             var migrator = SQL.Migrator<SQLite.Database>()
             try migrator.migrate(in: connection)
@@ -202,7 +209,9 @@
                 .execute(db)
             }
             migrator.register("Keep Unsynced Records") { db throws(ISO.`9075`.Error) in
+                let table = "\(String.sqliteCloudKitSchemaName)_unsyncedRecordIDs"
                 for column in ["record", "assets"] {
+                    guard try !exists(column: column, table: table, in: db) else { continue }
                     try #sql(
                         """
                         ALTER TABLE "\(raw: .sqliteCloudKitSchemaName)_unsyncedRecordIDs" ADD COLUMN "\(raw: column)" BLOB
