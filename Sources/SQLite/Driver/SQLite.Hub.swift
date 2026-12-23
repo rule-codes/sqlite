@@ -7,6 +7,12 @@ extension SQLite {
     final class Hub: Sendable {
         // SAFETY: followers are published to from SQLite's synchronous commit hook on the writer's connection; no await inside.
         private let state = Mutex(State())
+
+        private let watched = Atomic<Bool>(false)
+
+        deinit {
+            for watcher in state.withLock({ $0.watchers }) { watcher.continuation.finish() }
+        }
     }
 }
 
@@ -25,6 +31,30 @@ extension SQLite.Hub {
 
     func remove(_ boundary: SQLite.Boundary) {
         state.withLock { state in state.boundaries.removeAll { $0 === boundary } }
+    }
+
+    var isWatched: Bool { watched.load(ordering: .acquiring) }
+
+    var followed: Set<String> {
+        state.withLock { state in Set(state.watchers.lazy.flatMap(\.tables).map(\.folded)) }
+    }
+
+    func add(_ watcher: SQLite.Commit.Watcher) {
+        state.withLock { state in
+            state.watchers.append(watcher)
+            watched.store(true, ordering: .releasing)
+        }
+    }
+
+    func remove(_ watcher: SQLite.Commit.Watcher) {
+        state.withLock { state in
+            state.watchers.removeAll { $0 === watcher }
+            watched.store(!state.watchers.isEmpty, ordering: .releasing)
+        }
+    }
+
+    func give(_ tally: SQLite.Commit.Tally, followed: Set<String>, written: SQLite.Region) {
+        for watcher in state.withLock({ $0.watchers }) { watcher.give(tally, followed: followed, written: written) }
     }
 
     func committed(on core: SQLite.Connection.Core) {

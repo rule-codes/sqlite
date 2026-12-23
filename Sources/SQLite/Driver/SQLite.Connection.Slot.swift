@@ -73,6 +73,7 @@ extension SQLite.Connection.Slot {
         if Task.isCancelled { throw .database(ISO.`9075`.Error(SQLite.Error.cancelled)) }
         return try core.withLock { (core: inout sending SQLite.Connection.Core?) throws(ISO.`9075`.Failure<Thrown>) -> Value in
             guard let live = core else { throw .database(ISO.`9075`.Error(SQLite.Error.closed)) }
+            live.track()
             do throws(SQLite.Error) {
                 try scope.begin(live)
             } catch {
@@ -129,6 +130,7 @@ extension SQLite.Connection.Slot {
         }
         try core.withLock { (destination: inout sending SQLite.Connection.Core?) throws(SQLite.Error) in
             guard let destination else { throw .closed }
+            let hub = destination.hub
             let address = unsafe UInt(bitPattern: destination.pointer)
             try source.core.withLock { (source: inout sending SQLite.Connection.Core?) throws(SQLite.Error) in
                 guard let source, let destination = unsafe OpaquePointer(bitPattern: address) else { throw .closed }
@@ -140,6 +142,7 @@ extension SQLite.Connection.Slot {
                 guard stepped == SQLITE_DONE else { throw SQLite.Error(code: stepped) }
                 guard finished == SQLITE_OK else { throw unsafe SQLite.Error(connection: destination) }
             }
+            hub?.give(SQLite.Commit.Tally(), followed: [], written: SQLite.Region(everything: true))
         }
     }
 }
