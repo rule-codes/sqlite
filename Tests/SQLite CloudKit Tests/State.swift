@@ -8,6 +8,7 @@
     @_spi(Testing) import SQLite_CloudKit_Test_Support
     import Synchronization
     import Test
+    package import Time
 
     private enum Printing {
         @TaskLocal static var timestamps = false
@@ -148,6 +149,16 @@
             case .private: ".private"
             case .shared: ".shared"
             @unknown default: "@unknown"
+            }
+        }
+    }
+
+    extension Time.Instant: StateDescribing {
+        package var stateDescription: String {
+            do throws(Time.Instant.Error) {
+                return "\(try Time.Instant.Offset<Time.Epoch.Unix, Time.Nanosecond>(self).value)"
+            } catch {
+                return "\(error)"
             }
         }
     }

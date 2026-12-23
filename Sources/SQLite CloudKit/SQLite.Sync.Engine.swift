@@ -12,6 +12,7 @@
         import SwiftData
         package import Synchronization
         import TabularData
+        import Time
         public import ISO_9075_Call_Level_Interface
         package import Path
 
@@ -1282,9 +1283,10 @@
 
                         let values = T(output: row)
                         do throws(Error) {
+                            let modified = Time.Instant.Offset<Time.Epoch.Unix, Time.Nanosecond>(metadata.userModificationTime)
                             try record.update(
                                 with: values,
-                                userModificationTime: metadata.userModificationTime,
+                                userModificationTime: try Error.lift { () throws(Time.Instant.Error) in try modified.value },
                                 files: files,
                                 unread: unread
                             )
@@ -2181,6 +2183,9 @@
                         if let stored = known??._modificationDate, fetched < stored { return }
                     }
 
+                    let modified = try Error.lift { () throws(Time.Instant.Error) in
+                        try Time.Instant.Offset<Time.Epoch.Unix, Time.Nanosecond>(serverRecord.userModificationTime)
+                    }
                     try SQLite.Sync.Engine.Error.lift {
                         try SQLite.Sync.Metadata.insert {
                             SQLite.Sync.Metadata(
@@ -2193,7 +2198,7 @@
                                 lastKnownServerRecord: serverRecord,
                                 _lastKnownServerRecordAllFields: serverRecord,
                                 share: nil,
-                                userModificationTime: serverRecord.userModificationTime
+                                userModificationTime: modified.instant
                             )
                         } existing: {
                             ($0.recordPrimaryKey, $0.recordType)
@@ -2215,7 +2220,8 @@
                         return
                     }
 
-                    serverRecord.userModificationTime = metadata.userModificationTime
+                    let kept = Time.Instant.Offset<Time.Epoch.Unix, Time.Nanosecond>(metadata.userModificationTime)
+                    serverRecord.userModificationTime = try Error.lift { () throws(Time.Instant.Error) in try kept.value }
 
                     func open<T>(_ table: some SQLite.Sync.Table<T>, _ db: borrowing SQLite.Connection) throws(Error) {
                         var columnNames: [String] = T.Definition.writable.map(\.name)

@@ -4,6 +4,7 @@
         public import SQL
         import SQL_Macros
         public import SQLite_SQL
+        public import Time
 
         extension SQLite.Sync {
             // UNFROZEN: a record of sync fields that is still being designed.
@@ -90,7 +91,8 @@
                 @Column("isShared", generated: .virtual)
                 fileprivate let _isShared: Bool
 
-                public let userModificationTime: Int64
+                @Column(as: Time.Instant.Offset<Time.Epoch.Unix, Time.Nanosecond>.self)
+                public let userModificationTime: Time.Instant
 
                 public var hasLastKnownServerRecord: Bool {
                     lastKnownServerRecord != nil
@@ -155,7 +157,7 @@
                 lastKnownServerRecord: CKRecord? = nil,
                 _lastKnownServerRecordAllFields: CKRecord? = nil,
                 share: CKShare? = nil,
-                userModificationTime: Int64
+                userModificationTime: Time.Instant
             ) {
                 self.id = ID(recordPrimaryKey: recordPrimaryKey, recordType: recordType)
                 self.recordName = "\(recordPrimaryKey):\(recordType)"
