@@ -2,6 +2,7 @@ import Byte
 import Foundation
 import ISO_9075_Call_Level_Interface
 import Path
+import SQL
 import SQLite
 import SQLite_SQL
 import SQLite_Test_Support
@@ -461,9 +462,9 @@ extension `Driver Tests`.Integration {
 extension `Driver Tests`.Integration {
     @Test func `rows that are kept beyond their decode call each keep their own values`() async throws {
         let database = try await items(in: SQLite.Database())
-        let rows = try await database.write { connection throws(ISO.`9075`.Error) -> [SQLite.Row] in
+        let rows = try await database.write { connection throws(ISO.`9075`.Error) -> [SQL.Row] in
             try connection.execute(script: "INSERT INTO item (name) VALUES ('a'); INSERT INTO item (name) VALUES ('b'); INSERT INTO item (name) VALUES ('c')")
-            return try SQLite.Row.fetchAll(connection, sql: "SELECT id, name FROM item ORDER BY id")
+            return try connection.fetchAll("SELECT id, name FROM item ORDER BY id") { row throws(ISO.`9075`.Error) in try SQL.Row(row) }
         }
         #expect(try rows.map { try $0.value(at: 0) } == [.int(1), .int(2), .int(3)])
         #expect(try rows.map { try $0.value(at: 1) } == [.text("a"), .text("b"), .text("c")])
@@ -536,7 +537,7 @@ extension `Driver Tests`.Integration {
         }
         let sizes = try await database.read { connection throws(ISO.`9075`.Error) in
             try connection.fetchAll("SELECT name FROM item") { _ throws(ISO.`9075`.Error) in
-                try connection.fetchAll("SELECT name FROM item") { row in SQLite.Row(row) }.count
+                try connection.fetchAll("SELECT name FROM item") { row throws(ISO.`9075`.Error) in try SQL.Row(row) }.count
             }
         }
         #expect(sizes == [2, 2])

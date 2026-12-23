@@ -111,12 +111,6 @@ extension SQLite.Connection {
     }
 }
 
-extension SQL.Fetching where Base: SQL::SQL.Statement & Copyable {
-    public func rows(_ connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> [SQLite.Row] {
-        try connection.fetchAll(base.query) { row in SQLite.Row(row) }
-    }
-}
-
 extension SQLite.Connection {
     public borrowing func seed(@SQL.Seeds.Builder _ build: () -> [SQL.Seed]) throws(ISO.`9075`.Error) {
         for insert in SQL.Seeds(build) {
