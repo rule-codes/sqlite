@@ -45,6 +45,8 @@ extension SQLite.Connection {
 
         private var committing = false
 
+        var ledger: Ledger?
+
         init(path: Path::Path, flags: Int32) throws(SQLite.Error) {
             guard sqlite3_libversion_number() >= Self.lowestVersion else {
                 throw SQLite.Error(
@@ -80,7 +82,7 @@ extension SQLite.Connection {
             )
             unsafe sqlite3_set_authorizer(
                 opened,
-                { context, action, first, second, _, _ in
+                { context, action, first, second, _, trigger in
                     guard let context = unsafe context else { return SQLITE_OK }
                     let core = unsafe Unmanaged<Core>.fromOpaque(context).takeUnretainedValue()
                     switch action {
@@ -89,8 +91,27 @@ extension SQLite.Connection {
 
                     case SQLITE_INSERT, SQLITE_UPDATE, SQLITE_DELETE:
                         if let first = unsafe first { core.pending.writes.tables.insert(unsafe String(cString: first)) }
+                        if core.ledger != nil, let first = unsafe first {
+                            core.pending.effect = core.pending.effect ?? Effect()
+                            core.pending.effect?.writes.insert(
+                                Effect.Write(
+                                    table: unsafe String(cString: first),
+                                    column: unsafe second.map { unsafe String(cString: $0) },
+                                    trigger: unsafe trigger.map { unsafe String(cString: $0) }
+                                )
+                            )
+                        }
 
-                    case SQLITE_SELECT, SQLITE_FUNCTION, SQLITE_TRANSACTION, SQLITE_SAVEPOINT, SQLITE_RECURSIVE:
+                    case SQLITE_SAVEPOINT:
+                        if core.ledger != nil, let first = unsafe first, let second = unsafe second {
+                            core.pending.effect = core.pending.effect ?? Effect()
+                            core.pending.effect?.savepoint = unsafe Effect.Savepoint(
+                                operation: String(cString: first),
+                                name: String(cString: second)
+                            )
+                        }
+
+                    case SQLITE_SELECT, SQLITE_FUNCTION, SQLITE_TRANSACTION, SQLITE_RECURSIVE:
                         break
 
                     case SQLITE_PRAGMA:
@@ -118,6 +139,7 @@ extension SQLite.Connection {
                     guard let context = unsafe context else { return }
                     let core = unsafe Unmanaged<Core>.fromOpaque(context).takeUnretainedValue()
                     core.committing = false
+                    core.ledger?.undo()
                     core.hub?.rolledBack()
                 },
                 unsafe Unmanaged.passUnretained(self).toOpaque()
@@ -132,6 +154,7 @@ extension SQLite.Connection {
             unsafe sqlite3_wal_hook(pointer, nil, nil)
             _ = unsafe sqlite3_commit_hook(pointer, nil, nil)
             _ = unsafe sqlite3_rollback_hook(pointer, nil, nil)
+            _ = unsafe sqlite3_update_hook(pointer, nil, nil)
             unsafe sqlite3_set_authorizer(pointer, nil, nil)
             unsafe sqlite3_close_v2(pointer)
         }
@@ -147,40 +170,125 @@ extension SQLite.Connection.Core {
 
     func run(script: String) throws(SQLite.Error) {
         shielded = true
-        defer {
-            shielded = false
-            footprint.formUnion(pending)
-            pending = SQLite.Footprint()
-        }
+        defer { shielded = false }
         if guarded { _ = unsafe sqlite3_exec(pointer, "PRAGMA query_only = 1", nil, nil, nil) }
         defer {
             if guarded { _ = unsafe sqlite3_exec(pointer, "PRAGMA query_only = 0", nil, nil, nil) }
         }
-        let code = unsafe sqlite3_exec(pointer, script, nil, nil, nil)
-        ended()
-        guard code == SQLITE_OK else {
-            throw failure(script)
-        }
+        try perform(script)
     }
 
     func control(_ script: String) throws(SQLite.Error) {
         shielded = true
+        let outer = footprint
         defer {
             shielded = false
-            pending = SQLite.Footprint()
+            footprint = outer
         }
-        let code = unsafe sqlite3_exec(pointer, script, nil, nil, nil)
+        try perform(script)
+    }
+
+    private func perform(_ script: String) throws(SQLite.Error) {
+        defer { pending = SQLite.Footprint() }
+        let code = script.withCString { start in
+            var rest: UnsafePointer<CChar>? = unsafe start
+            while let text = unsafe rest, unsafe text.pointee != 0 {
+                let code = unsafe perform(text, rest: &rest)
+                guard code == SQLITE_OK else { return code }
+            }
+            return SQLITE_OK
+        }
+        guard code == SQLITE_OK else { throw failure(script) }
+    }
+
+    @unsafe
+    private func perform(_ text: UnsafePointer<CChar>, rest: inout UnsafePointer<CChar>?) -> Int32 {
+        pending = SQLite.Footprint()
+        var opened: OpaquePointer?
+        var code = unsafe sqlite3_prepare_v2(pointer, text, -1, &opened, &rest)
+        guard code == SQLITE_OK, let statement = unsafe opened else { return code }
+        let source = ledger == nil ? nil : unsafe sqlite3_sql(statement).map { unsafe String(cString: $0) }
+        if let source { resolve(source) }
+        let prepared = pending
+        let readonly = unsafe sqlite3_stmt_readonly(statement) != 0
+        let mark = mark()
+        repeat { code = unsafe sqlite3_step(statement) } while code == SQLITE_ROW
+        code = unsafe sqlite3_finalize(statement)
+        if let source, pending.effect?.writes != prepared.effect?.writes { resolve(source) }
+        let compiled = pending
+        footprint.formUnion(compiled)
+        settle(mark, compiled, readonly: readonly, failed: code != SQLITE_OK)
         ended()
-        guard code == SQLITE_OK else {
-            throw failure(script)
-        }
+        return code
+    }
+
+    private func resolve(_ sql: String) {
+        guard ledger != nil, var effect = pending.effect else { return }
+        let compiled = pending
+        unsafe effect.resolve(sql, on: pointer)
+        pending = compiled
+        pending.effect = effect
+    }
+
+    private func forget() {
+        for unsafe statement in unsafe statements.values { unsafe sqlite3_finalize(statement.pointer) }
+        unsafe statements = [:]
     }
 
     private func ended() {
-        guard committing else { return }
+        guard committing else {
+            guard let followed = ledger?.followed, unsafe sqlite3_txn_state(pointer, nil) == SQLITE_TXN_NONE else { return }
+            if let tally = ledger?.take(), tally.everything {
+                hub?.give(tally, followed: followed, written: footprint.writes)
+            }
+            return
+        }
         committing = false
-        guard unsafe sqlite3_txn_state(pointer, nil) == SQLITE_TXN_NONE, let hub else { return }
+        guard let hub else { return }
+        if hub.isWatched, !isInsideTransaction {
+            hub.give(ledger?.take() ?? SQLite.Commit.Tally(), followed: ledger?.followed ?? [], written: footprint.writes)
+        }
+        guard unsafe sqlite3_txn_state(pointer, nil) == SQLITE_TXN_NONE else { return }
         hub.committed(on: self)
+    }
+
+    func track() {
+        guard let hub, hub.isWatched else {
+            guard ledger != nil else { return }
+            ledger = nil
+            _ = unsafe sqlite3_update_hook(pointer, nil, nil)
+            return
+        }
+        if ledger == nil {
+            forget()
+            _ = unsafe sqlite3_update_hook(
+                pointer,
+                { context, operation, database, table, id in
+                    guard let context = unsafe context, let database = unsafe database, let table = unsafe table else { return }
+                    let row: SQLite.Commit.Row =
+                        switch operation {
+                        case SQLITE_INSERT: .inserted
+                        case SQLITE_DELETE: .deleted
+                        default: .updated
+                        }
+                    unsafe Unmanaged<SQLite.Connection.Core>.fromOpaque(context).takeUnretainedValue()
+                        .ledger?.report(row, id, in: String(cString: table), of: String(cString: database))
+                },
+                unsafe Unmanaged.passUnretained(self).toOpaque()
+            )
+        }
+        ledger = Ledger(followed: hub.followed)
+    }
+
+    private func mark() -> Mark? {
+        guard ledger != nil else { return nil }
+        return ledger?.mark(changed: unsafe sqlite3_total_changes64(pointer))
+    }
+
+    private func settle(_ mark: Mark?, _ footprint: SQLite.Footprint, readonly: Bool, failed: Bool) {
+        guard let mark else { return }
+        let changed = unsafe sqlite3_total_changes64(pointer)
+        ledger?.settle(mark, footprint, changed: changed, readonly: readonly, failed: failed)
     }
 
     var consistent: Bool {
@@ -199,6 +307,7 @@ extension SQLite.Connection.Core {
         } catch {
             throw SQLite.Error(error)
         }
+        let mark = mark()
         defer {
             if unsafe prepared.cached {
                 unsafe sqlite3_reset(prepared.statement)
@@ -211,10 +320,12 @@ extension SQLite.Connection.Core {
             case SQLITE_ROW: continue
 
             case SQLITE_DONE:
+                unsafe settle(mark, prepared.footprint, readonly: true, failed: false)
                 ended()
                 return
 
             default:
+                unsafe settle(mark, prepared.footprint, readonly: true, failed: true)
                 ended()
                 throw failure(statement)
             }
@@ -358,11 +469,17 @@ extension SQLite.Connection.Core {
     ) throws(ISO.`9075`.Error) {
         if !publishing, Task.isCancelled { throw ISO.`9075`.Error(SQLite.Error.cancelled) }
         let sql = rendering.sql.isEmpty ? "SELECT 1 WHERE 0" : rendering.sql
-        let (statement, cached, compiled) = unsafe try prepare(sql)
+        var (statement, cached, compiled) = unsafe try prepare(sql)
         footprint.formUnion(compiled)
+        let readonly = unsafe sqlite3_stmt_readonly(statement) != 0
+        let mark = mark()
+        var failed = true
         defer { ended() }
+        defer { settle(mark, compiled, readonly: readonly, failed: failed) }
         defer {
             if !pending.isEmpty {
+                resolve(sql)
+                compiled.formUnion(pending)
                 footprint.formUnion(pending)
                 if cached { unsafe statements[sql]?.footprint.formUnion(pending) }
                 pending = SQLite.Footprint()
@@ -374,7 +491,7 @@ extension SQLite.Connection.Core {
                 unsafe sqlite3_finalize(statement)
             }
         }
-        if guarded, unsafe sqlite3_stmt_readonly(statement) == 0 {
+        if guarded, !readonly {
             throw ISO.`9075`.Error(
                 SQLite.Error(extendedCode: .readonly, message: "attempt to write a readonly database", statement: sql)
             )
@@ -398,9 +515,10 @@ extension SQLite.Connection.Core {
                 columns = names
                 try body(unsafe SQLite.Connection.Row(self, statement: statement, columns: names))
                 seen = true
-                if first, unsafe sqlite3_stmt_readonly(statement) != 0 { return }
+                if first, readonly { return }
 
             case SQLITE_DONE:
+                failed = false
                 return
 
             default:
@@ -452,6 +570,7 @@ extension SQLite.Connection.Core {
         guard let prepared = unsafe prepared else {
             return unsafe try prepare("SELECT 1 WHERE 0")
         }
+        resolve(sql)
         if unsafe statements[sql] == nil {
             unsafe statements[sql] = Kept(pointer: prepared, footprint: pending)
             return unsafe (prepared, true, pending)

@@ -7,5 +7,6 @@ extension SQLite.Hub {
         var number = 0
         var followers: [any SQLite.Follower] = []
         var boundaries: [SQLite.Boundary] = []
+        var watchers: [SQLite.Commit.Watcher] = []
     }
 }
