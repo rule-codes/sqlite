@@ -39,6 +39,8 @@ extension SQLite.Connection {
 
         private var tracer: (@Sendable (String) -> Void)?
 
+        private var raised: SQLite.Error?
+
         var observers: SQL.Observation.Observers?
 
         var hub: SQLite.Hub?
@@ -381,7 +383,16 @@ extension SQLite.Connection.Core {
         return true
     }
 
+    func raise(_ error: SQLite.Error) -> Int32 {
+        raised = error
+        return SQLITE_ERROR
+    }
+
     private func failure(_ statement: String) -> SQLite.Error {
+        if let raised {
+            self.raised = nil
+            return SQLite.Error(extendedCode: raised.extendedCode, message: raised.message, statement: statement)
+        }
         let error = unsafe SQLite.Error(connection: pointer, statement: statement)
         defer { abandoned = false }
         return abandoned && error.code == .busy ? .cancelled : error
@@ -535,6 +546,7 @@ extension SQLite.Connection.Core {
             return unsafe (kept.pointer, true, kept.footprint)
         }
         pending = SQLite.Footprint()
+        raised = nil
         defer { pending = SQLite.Footprint() }
         var prepared: OpaquePointer?
         var text = sql
@@ -559,7 +571,7 @@ extension SQLite.Connection.Core {
         }
         guard code == SQLITE_OK else {
             unsafe sqlite3_finalize(prepared)
-            throw unsafe ISO.`9075`.Error(SQLite.Error(connection: pointer, statement: sql))
+            throw ISO.`9075`.Error(failure(sql))
         }
         guard !rest else {
             unsafe sqlite3_finalize(prepared)
