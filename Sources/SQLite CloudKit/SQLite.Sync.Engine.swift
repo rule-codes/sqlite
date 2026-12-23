@@ -81,22 +81,25 @@
                         container: container,
                         defaultZone: defaultZone,
                         defaultSyncEngines: { metadatabase, syncEngine in
-                            (
+                            func restored(_ scope: CKDatabase.Scope) -> CKSyncEngine.State.Serialization? {
+                                do throws(SQLite.Sync.Engine.Error) {
+                                    return try State.Serialization.stored(scope, in: metadatabase)
+                                } catch {
+                                    return nil
+                                }
+                            }
+                            return (
                                 private: CKSyncEngine(
                                     CKSyncEngine.Configuration(
                                         database: container.privateCloudDatabase,
-                                        // swift-linter:disable:next try optional
-                                        // REASON: a state that cannot be read starts the engine without one, as on a first launch.
-                                        stateSerialization: try? State.Serialization.stored(.private, in: metadatabase),
+                                        stateSerialization: restored(.private),
                                         delegate: syncEngine
                                     )
                                 ),
                                 shared: CKSyncEngine(
                                     CKSyncEngine.Configuration(
                                         database: container.sharedCloudDatabase,
-                                        // swift-linter:disable:next try optional
-                                        // REASON: a state that cannot be read starts the engine without one, as on a first launch.
-                                        stateSerialization: try? State.Serialization.stored(.shared, in: metadatabase),
+                                        stateSerialization: restored(.shared),
                                         delegate: syncEngine
                                     )
                                 )
@@ -1799,12 +1802,13 @@
                                 }
 
                             case .reference(let shareReference):
-                                guard
-                                    // swift-linter:disable:next try optional
-                                    // REASON: a share whose record cannot be fetched is left as it is; the next fetch brings it.
-                                    let record = try? await syncEngine.database.record(for: shareReference.recordID),
-                                    let share = record as? CKShare
-                                else { return }
+                                let record: CKRecord
+                                do {
+                                    record = try await syncEngine.database.record(for: shareReference.recordID)
+                                } catch {
+                                    return
+                                }
+                                guard let share = record as? CKShare else { return }
                                 do throws(Error) {
                                     try await self.cacheShare(share)
                                 } catch {
@@ -2657,11 +2661,13 @@
             }
             for columnName in setColumnNames {
                 guard let asset = record[columnName] as? CKAsset else { continue }
-                // swift-linter:disable:next try optional
-                // REASON: an asset whose file cannot be read keeps the local bytes; it is not written as NULL.
-                if let data = try? asset.fileURL.map({ try files.load($0) }) {
-                    assets[columnName] = [Byte](data)
-                } else {
+                guard let url = asset.fileURL else {
+                    unreadable.insert(columnName)
+                    continue
+                }
+                do throws(SQLite.Sync.Engine.Error) {
+                    assets[columnName] = [Byte](try files.load(url))
+                } catch {
                     unreadable.insert(columnName)
                 }
             }

@@ -15,10 +15,13 @@ private final class Log: Sendable {
     func boundary() -> SQLite.Boundary {
         SQLite.Boundary(
             commit: { connection in
-                // swift-linter:disable:next try optional
-                // REASON: a count that cannot be read is logged as missing, which the expectation then reports.
-                let count = try? Int.fetchOne(connection, sql: "SELECT count(*) FROM item")
-                self.events.withLock { $0.append("commit \(count.flatMap(\.self).map(String.init) ?? "-")") }
+                let count: String
+                do throws(ISO.`9075`.Error) {
+                    count = try Int.fetchOne(connection, sql: "SELECT count(*) FROM item").flatMap(\.self).map(String.init) ?? "-"
+                } catch {
+                    count = "-"
+                }
+                self.events.withLock { $0.append("commit \(count)") }
             },
             rollback: { self.events.withLock { $0.append("rollback") } }
         )

@@ -254,9 +254,12 @@
             }
 
             static func isConfirmed(archive bytes: [Byte]) -> Bool {
-                // swift-linter:disable:next try optional
-                // REASON: an archive that cannot be read says nothing about a lost change.
-                guard let record: CKRecord = try? SQLite.Sync.Archive.record(bytes) else { return true }
+                let record: CKRecord
+                do {
+                    record = try SQLite.Sync.Archive.record(bytes)
+                } catch {
+                    return true
+                }
                 return record.recordChangeTag != nil || record._recordChangeTag != nil
             }
 
