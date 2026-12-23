@@ -37,6 +37,23 @@ private func concatenation(_ labels: some Swift.Sequence<String>) -> String {
     labels.joined(separator: ",")
 }
 
+private struct Unanswered: Swift.Error {}
+
+private enum Answer {
+    @DatabaseFunction
+    static var known: Int { 42 }
+
+    @DatabaseFunction
+    static var unknown: Int {
+        get throws(Unanswered) { throw Unanswered() }
+    }
+}
+
+private final class Counter {
+    @DatabaseFunction
+    var current: Int { 1 }
+}
+
 private func records() async throws(ISO.`9075`.Error) -> SQLite.Database {
     var configuration = SQLite.Configuration()
     configuration.prepare { connection throws(ISO.`9075`.Error) in
@@ -110,6 +127,24 @@ private func numbers(count: Int) async throws(ISO.`9075`.Error) -> SQLite.Databa
             try SQL.Select($exclaim("Blob")).fetch.one(connection)
         }
         #expect(text == "Blob!")
+    }
+
+    @Test func `a computed property is a function, and its error fails the statement`() async throws {
+        var configuration = SQLite.Configuration()
+        configuration.prepare { connection throws(ISO.`9075`.Error) in
+            connection.add(function: Answer.$known)
+            connection.add(function: Answer.$unknown)
+        }
+        let database = try SQLite.Database(configuration: configuration)
+        let known = try await database.read { connection throws(ISO.`9075`.Error) in
+            try SQL.Select(Answer.$known()).fetch.one(connection)
+        }
+        #expect(known == 42)
+        await #expect(throws: ISO.`9075`.Error.self) {
+            try await database.read { connection throws(ISO.`9075`.Error) in
+                _ = try SQL.Select(Answer.$unknown()).fetch.one(connection)
+            }
+        }
     }
 
     @Test func `an aggregate function folds every row`() async throws {

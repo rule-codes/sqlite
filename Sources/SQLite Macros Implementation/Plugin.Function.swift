@@ -250,8 +250,8 @@ extension Plugin.Function: PeerMacro {
                 \(raw: storage)
                 public func invoke(
                 _ decoder: inout some SQL::SQL.Query.Decoder
-                ) throws -> ISO.`9075`.Value {
-                \(raw: invocation)
+                ) throws(ISO.`9075`.Value.Failure) -> ISO.`9075`.Value {
+                \(raw: getter.throws || baseIsWeak ? invocation.failing : invocation)
                 }
                 public var fragment: ISO.`9075`.Fragment {
                 "\\(quote: self.name)()"
