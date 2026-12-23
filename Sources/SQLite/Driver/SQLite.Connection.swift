@@ -3,7 +3,7 @@ public import SQL
 public import SQLite_SQL
 
 extension SQLite {
-    @frozen public struct Connection: ISO.`9075`.Connection, ~Copyable, ~Escapable {
+    @frozen public struct Connection: ~Copyable, ~Escapable {
         let core: Core
 
         @_lifetime(borrow core)
@@ -13,7 +13,7 @@ extension SQLite {
     }
 }
 
-extension SQLite.Connection {
+extension SQLite.Connection: ISO.`9075`.Connection {
     public var dialect: SQLite { SQLite() }
 
     public func execute(_ statement: ISO.`9075`.Rendering) throws(ISO.`9075`.Error) -> Cardinal {
