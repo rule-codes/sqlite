@@ -260,6 +260,7 @@ let package = Package(
                 .product(name: "Dependency", package: "dependency"),
                 .product(name: "Tagged", package: "tagged", condition: .when(traits: ["Tagged"])),
                 .product(name: "Test Runner Inline Snapshot", package: "test-runner"),
+                .product(name: "Test Runner Apple Testing Bridge", package: "test-runner"),
             ],
             swiftSettings: [
                 .treatAllWarnings(as: .error)
@@ -280,7 +281,6 @@ let package = Package(
                 .product(name: "IETF RFC 4122", package: "ietf-rfc-4122"),
                 .product(name: "Snapshot", package: "snapshot"),
                 .product(name: "Test Runner Inline Snapshot", package: "test-runner"),
-                .product(name: "Test Runner Apple Testing Bridge", package: "test-runner"),
             ],
             swiftSettings: [
                 .treatAllWarnings(as: .error)
