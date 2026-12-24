@@ -78,7 +78,7 @@
 
             private func known() async throws -> CKRecord? {
                 try await syncEngine.metadatabase.read { db in
-                    try SQLite.Sync.Metadata.find(Reminder.recordID(for: 1)).fetch.one(db)?.lastKnownServerRecord
+                    try SQLite.Sync.Metadata.find(Reminder.recordID(for: 1)).fetch.one(db)?.server
                 }
             }
         }

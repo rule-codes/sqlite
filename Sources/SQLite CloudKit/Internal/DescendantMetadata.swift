@@ -55,8 +55,8 @@
                         )
                         SQLite.Sync.Metadata
                             .where {
-                                $0.recordPrimaryKey.eq(#sql("\(old.primaryKey)"))
-                                    && $0.recordType.eq(primary.name)
+                                $0.key.eq(#sql("\(old.primaryKey)"))
+                                    && $0.type.eq(primary.name)
                             }
                             .update { $0._isDeleted = true }
                     } when: { old, new in
@@ -172,8 +172,8 @@
                         )
                         SQLite.Sync.Metadata
                             .where {
-                                $0.recordPrimaryKey.eq(#sql("\(old.primaryKey)"))
-                                    && $0.recordType.eq(primary.name)
+                                $0.key.eq(#sql("\(old.primaryKey)"))
+                                    && $0.type.eq(primary.name)
                             }
                             .update { $0._isDeleted = true }
                     } when: { _ in
@@ -189,8 +189,8 @@
                     after: .delete { old in
                         SQLite.Sync.Metadata
                             .where {
-                                $0.recordPrimaryKey.eq(#sql("\(old.primaryKey)"))
-                                    && $0.recordType.eq(primary.name)
+                                $0.key.eq(#sql("\(old.primaryKey)"))
+                                    && $0.type.eq(primary.name)
                             }
                             .delete()
                     } when: { _ in
@@ -223,12 +223,12 @@
                 )
                 return insert {
                     (
-                        $0.recordPrimaryKey,
-                        $0.recordType,
-                        $0.zoneName,
-                        $0.ownerName,
-                        $0.parentRecordPrimaryKey,
-                        $0.parentRecordType
+                        $0.key,
+                        $0.type,
+                        $0.zone,
+                        $0.owner,
+                        $0.parent.key,
+                        $0.parent.type
                     )
                 } select: {
                     SQL.Select(
@@ -241,10 +241,10 @@
                     )
                 } onConflictDoUpdate: { metadata, excluded in
                     metadata._isDeleted = false
-                    metadata.zoneName = excluded.zoneName
-                    metadata.ownerName = excluded.ownerName
-                    metadata.parentRecordPrimaryKey = excluded.parentRecordPrimaryKey
-                    metadata.parentRecordType = excluded.parentRecordType
+                    metadata.zone = excluded.zone
+                    metadata.owner = excluded.owner
+                    metadata.parent.key = excluded.parent.key
+                    metadata.parent.type = excluded.parent.type
                     metadata.userModificationTime = excluded.userModificationTime
                 } where: { metadata, _ in
                     metadata._isDeleted && !SQLite.Sync.Engine.$isSynchronizing
@@ -264,14 +264,14 @@
                     privates: privates
                 )
                 return Self.where {
-                    $0.recordPrimaryKey.eq(#sql("\(new.primaryKey)"))
-                        && $0.recordType.eq(T.primary.name)
+                    $0.key.eq(#sql("\(new.primaryKey)"))
+                        && $0.type.eq(T.primary.name)
                 }
                 .update {
-                    $0.zoneName = zoneName ?? $0.zoneName
-                    $0.ownerName = ownerName ?? $0.ownerName
-                    $0.parentRecordPrimaryKey = parentRecordPrimaryKey
-                    $0.parentRecordType = parentRecordType
+                    $0.zone = zoneName ?? $0.zone
+                    $0.owner = ownerName ?? $0.owner
+                    $0.parent.key = parentRecordPrimaryKey
+                    $0.parent.type = parentRecordType
                     $0.userModificationTime = #sql("rulecodes_icloud_currentTime()")
                 }
             }
@@ -292,17 +292,17 @@
                     "\(String.sqliteCloudKitSchemaName)_after_insert_on_rulecodes_icloud_metadata",
                     existing: .ignored,
                     after: .insert { new in
-                        validate(recordName: new.recordName)
+                        validate(recordName: new.name)
                         SQLite.Sync.Change.saved(new)
                         #sql(
                             """
                             SELECT \(
                             syncEngine.$didUpdate(
-                              recordName: new.recordName,
-                              zoneName: new.zoneName,
-                              ownerName: new.ownerName,
-                              oldZoneName: new.zoneName,
-                              oldOwnerName: new.ownerName,
+                              recordName: new.name,
+                              zoneName: new.zone,
+                              ownerName: new.owner,
+                              oldZoneName: new.zone,
+                              oldOwnerName: new.owner,
                               descendantRecordNames: #bind(nil)
                             )
                             )
@@ -320,26 +320,26 @@
                     "\(String.sqliteCloudKitSchemaName)_after_zone_update_on_rulecodes_icloud_metadata",
                     existing: .ignored,
                     after: .update {
-                        ($0.zoneName, $0.ownerName)
+                        ($0.zone, $0.owner)
                     } forEachRow: { _, new in
                         let selfAndDescendantRecordNames = descendantRecordNames(
-                            recordName: new.recordName,
+                            recordName: new.name,
                             includeSelf: true
                         ) {
                             $0.select(\.recordName)
                         }
                         SQLite.Sync.Metadata
                             .where {
-                                $0.recordName.in(selfAndDescendantRecordNames)
+                                $0.name.in(selfAndDescendantRecordNames)
                             }
                             .update {
-                                $0.zoneName = new.zoneName
-                                $0.ownerName = new.ownerName
-                                $0.lastKnownServerRecord = #bind(nil)
+                                $0.zone = new.zone
+                                $0.owner = new.owner
+                                $0.server = #bind(nil)
                                 $0._lastKnownServerRecordAllFields = #bind(nil)
                             }
                     } when: { old, new in
-                        new.zoneName.neq(old.zoneName) || new.ownerName.neq(old.ownerName)
+                        new.zone.neq(old.zone) || new.owner.neq(old.owner)
                     }
                 )
             }
@@ -349,26 +349,26 @@
                     "\(String.sqliteCloudKitSchemaName)_after_update_on_rulecodes_icloud_metadata",
                     existing: .ignored,
                     after: .update { old, new in
-                        let zoneChanged = new.zoneName.neq(old.zoneName) || new.ownerName.neq(old.ownerName)
+                        let zoneChanged = new.zone.neq(old.zone) || new.owner.neq(old.owner)
                         let descendantRecordNamesJSON = descendantRecordNames(
-                            recordName: new.recordName,
+                            recordName: new.name,
                             includeSelf: false
                         ) {
                             $0.select { $0.recordName.json(group: .kept) }
                         }
 
-                        validate(recordName: new.recordName)
+                        validate(recordName: new.name)
                         SQLite.Sync.Change.moved(from: old, to: new)
                         SQLite.Sync.Change.saved(new)
                         #sql(
                             """
                             SELECT \(
                             syncEngine.$didUpdate(
-                              recordName: new.recordName,
-                              zoneName: new.zoneName,
-                              ownerName: new.ownerName,
-                              oldZoneName: old.zoneName,
-                              oldOwnerName: old.ownerName,
+                              recordName: new.name,
+                              zoneName: new.zone,
+                              ownerName: new.owner,
+                              oldZoneName: old.zone,
+                              oldOwnerName: old.owner,
                               descendantRecordNames: SQL.Case().when(zoneChanged, then: descendantRecordNamesJSON)
                             )
                             )
@@ -394,9 +394,9 @@
                             """
                             SELECT \(
                             syncEngine.$didDelete(
-                              recordName: new.recordName,
-                              record: new.lastKnownServerRecord
-                                ?? rootServerRecord(recordName: new.recordName),
+                              recordName: new.name,
+                              record: new.server
+                                ?? rootServerRecord(recordName: new.name),
                               share: new.share
                             )
                             )
@@ -439,17 +439,17 @@
                     )
                     let parentRecordType = #sql("\(bind: foreignKey.table)", as: String.self)
                     let parentMetadata = SQLite.Sync.Metadata.where {
-                        $0.recordPrimaryKey.eq(parentRecordPrimaryKey)
-                            && $0.recordType.eq(parentRecordType)
+                        $0.key.eq(parentRecordPrimaryKey)
+                            && $0.type.eq(parentRecordType)
                     }
                     return (
                         parentRecordPrimaryKey,
                         parentRecordType,
                         #sql(
-                            "coalesce(\(zoneNameOverride), \($currentZoneName()), (\(parentMetadata.select(\.zoneName))))"
+                            "coalesce(\(zoneNameOverride), \($currentZoneName()), (\(parentMetadata.select(\.zone))))"
                         ),
                         #sql(
-                            "coalesce(\(ownerNameOverride), \($currentOwnerName()), (\(parentMetadata.select(\.ownerName))))"
+                            "coalesce(\(ownerNameOverride), \($currentOwnerName()), (\(parentMetadata.select(\.owner))))"
                         )
                     )
                 }
@@ -489,17 +489,17 @@
             return SQL.With {
                 SQLite.Sync.Metadata
                     .where {
-                        $0.recordPrimaryKey.is(parentRecordPrimaryKey)
-                            && $0.recordType.is(parentRecordType)
+                        $0.key.is(parentRecordPrimaryKey)
+                            && $0.type.is(parentRecordType)
                     }
-                    .select { RootShare.Columns(parentRecordName: $0.parentRecordName, share: $0.share) }
+                    .select { RootShare.Columns(parentRecordName: $0.lineage, share: $0.share) }
                     .union(
                         .all,
                         SQLite.Sync.Metadata
                             .select {
-                                RootShare.Columns(parentRecordName: $0.parentRecordName, share: $0.share)
+                                RootShare.Columns(parentRecordName: $0.lineage, share: $0.share)
                             }
-                            .join(RootShare.all) { $0.recordName.is($1.parentRecordName) }
+                            .join(RootShare.all) { $0.name.is($1.parentRecordName) }
                     )
             } query: {
                 RootShare
@@ -524,20 +524,20 @@
         ) -> some SQL.Statement<T> {
             SQL.With {
                 SQLite.Sync.Metadata
-                    .where { $0.recordName.eq(recordName) }
+                    .where { $0.name.eq(recordName) }
                     .select {
-                        DescendantMetadata.Columns(recordName: $0.recordName, parentRecordName: #bind(nil))
+                        DescendantMetadata.Columns(recordName: $0.name, parentRecordName: #bind(nil))
                     }
                     .union(
                         .all,
                         SQLite.Sync.Metadata
                             .select {
                                 DescendantMetadata.Columns(
-                                    recordName: $0.recordName,
-                                    parentRecordName: $0.parentRecordName
+                                    recordName: $0.name,
+                                    parentRecordName: $0.lineage
                                 )
                             }
-                            .join(DescendantMetadata.all) { $0.parentRecordName.eq($1.recordName) }
+                            .join(DescendantMetadata.all) { $0.lineage.eq($1.recordName) }
                     )
             } query: {
                 select(
@@ -555,13 +555,13 @@
         ) -> some SQL.Query.Expression<SQLite.Sync.Archive.System<CKRecord>?> {
             SQL.With {
                 SQLite.Sync.Metadata
-                    .where { $0.recordName.eq(recordName) }
+                    .where { $0.name.eq(recordName) }
                     .select { AncestorMetadata.Columns($0) }
                     .union(
                         .all,
                         SQLite.Sync.Metadata
                             .select { AncestorMetadata.Columns($0) }
-                            .join(AncestorMetadata.all) { $0.recordName.is($1.parentRecordName) }
+                            .join(AncestorMetadata.all) { $0.name.is($1.parentRecordName) }
                     )
             } query: {
                 AncestorMetadata
@@ -575,19 +575,19 @@
             parentRecordType: some SQL.Query.Expression<String?>
         ) -> some SQL.Query.Expression<SQLite.Sync.Archive.System<CKRecord>?> {
             SQLite.Sync.Metadata
-                .select(\.lastKnownServerRecord)
+                .select(\.server)
                 .where {
-                    $0.recordPrimaryKey.is(parentRecordPrimaryKey)
-                        && $0.recordType.is(parentRecordType)
+                    $0.key.is(parentRecordPrimaryKey)
+                        && $0.type.is(parentRecordType)
                 }
         }
 
         extension AncestorMetadata.Selection {
             init(_ metadata: SQLite.Sync.Metadata.Definition) {
                 self.init(
-                    recordName: metadata.recordName,
-                    parentRecordName: metadata.parentRecordName,
-                    lastKnownServerRecord: metadata.lastKnownServerRecord
+                    recordName: metadata.name,
+                    parentRecordName: metadata.lineage,
+                    lastKnownServerRecord: metadata.server
                 )
             }
         }

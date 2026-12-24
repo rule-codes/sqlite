@@ -16,15 +16,11 @@
     }
 
     package protocol StateMirroring {
-        // swift-linter:disable:next compound identifier
-        // REASON: The member is a requirement of a test-local protocol whose name is read by the state snapshots.
-        var stateMirror: Mirror { get }
+        var mirror: Mirror { get }
     }
 
     package protocol StateDescribing {
-        // swift-linter:disable:next compound identifier
-        // REASON: The member is a requirement of a test-local protocol whose name is read by the state snapshots.
-        var stateDescription: String { get }
+        var drawing: String { get }
     }
 
     extension Snapshot.Strategy where Output == String {
@@ -76,10 +72,10 @@
         }
 
         static func render(_ value: Any, indent: String) -> String {
-            if let value = value as? any StateDescribing { return value.stateDescription }
+            if let value = value as? any StateDescribing { return value.drawing }
             if let string = value as? String { return String(reflecting: string) }
             if let data = value as? Data { return "Data(\(data.count) bytes)" }
-            let mirror = (value as? any StateMirroring)?.stateMirror ?? Mirror(reflecting: value)
+            let mirror = (value as? any StateMirroring)?.mirror ?? Mirror(reflecting: value)
             let inner = indent + "  "
             switch mirror.displayStyle {
             case .optional:
@@ -148,7 +144,7 @@
     }
 
     extension CKDatabase.Scope: StateDescribing {
-        public var stateDescription: String {
+        public var drawing: String {
             switch self {
             case .public: ".public"
             case .private: ".private"
@@ -159,7 +155,7 @@
     }
 
     extension Time.Instant: StateDescribing {
-        package var stateDescription: String {
+        package var drawing: String {
             do throws(Time.Instant.Error) {
                 return "\(try Time.Instant.Offset<Time.Epoch.Unix, Time.Nanosecond>(self).value)"
             } catch {
@@ -169,7 +165,7 @@
     }
 
     extension CKRecord: StateMirroring {
-        public var stateMirror: Mirror {
+        public var mirror: Mirror {
             let timeKey = CKRecord.modification.key
             let keys = encryptedValues.allKeys()
                 .filter { key in Printing.timestamps || !key.hasPrefix(timeKey) }
@@ -211,7 +207,7 @@
     }
 
     extension CKAsset: StateMirroring {
-        public var stateMirror: Mirror {
+        public var mirror: Mirror {
             Mirror(
                 self,
                 children: [
@@ -230,13 +226,13 @@
     }
 
     extension CKRecord.Reference: StateMirroring {
-        public var stateMirror: Mirror {
+        public var mirror: Mirror {
             Mirror(self, children: [("recordID", recordID as Any)], displayStyle: .struct)
         }
     }
 
     extension CKSyncEngine.RecordZoneChangeBatch: StateMirroring {
-        public var stateMirror: Mirror {
+        public var mirror: Mirror {
             Mirror(
                 self,
                 children: [
@@ -256,19 +252,19 @@
     }
 
     extension CKRecord.ID: StateDescribing {
-        public var stateDescription: String {
+        public var drawing: String {
             "CKRecord.ID(\(recordName)/\(zoneID.zoneName)/\(zoneID.ownerName))"
         }
     }
 
     extension CKRecordZone.ID: StateDescribing {
-        public var stateDescription: String {
+        public var drawing: String {
             "CKRecordZone.ID(\(zoneName)/\(ownerName))"
         }
     }
 
     extension SQLite.Sync.Engine.Mock.Engine.State: StateMirroring {
-        package var stateMirror: Mirror {
+        package var mirror: Mirror {
             Mirror(
                 self,
                 children: [
@@ -326,7 +322,7 @@
             let privateCloudDatabase: Database
             let sharedCloudDatabase: Database
 
-            var stateMirror: Mirror {
+            var mirror: Mirror {
                 Mirror(
                     self,
                     children: [
@@ -354,7 +350,7 @@
                 }
             }
 
-            var stateMirror: Mirror {
+            var mirror: Mirror {
                 Mirror(
                     self,
                     children: [
@@ -368,13 +364,13 @@
     }
 
     extension RecordType: StateMirroring {
-        package var stateMirror: Mirror {
+        package var mirror: Mirror {
             Mirror(
                 self,
                 children: [
-                    ("tableName", tableName as Any),
+                    ("name", name as Any),
                     ("schema", schema),
-                    ("tableInfo", tableInfo.sorted { $0.name < $1.name }),
+                    ("columns", columns.sorted { $0.name < $1.name }),
                 ],
                 displayStyle: .struct
             )

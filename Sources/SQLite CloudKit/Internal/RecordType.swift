@@ -6,24 +6,20 @@
 
         @Table("rulecodes_icloud_recordTypes")
         package struct RecordType: Hashable {
-            @Column(primaryKey: true)
-            // swift-linter:disable:next compound identifier
-            // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-            package let tableName: String
+            @Column("tableName", primaryKey: true)
+            package let name: String
             package let schema: String
-            @Column(as: SQLite.JSON.Representation<Set<TableInfo>>.self)
-            // swift-linter:disable:next compound identifier
-            // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-            package let tableInfo: Set<TableInfo>
+            @Column("tableInfo", as: SQLite.JSON.Representation<Set<TableInfo>>.self)
+            package let columns: Set<TableInfo>
 
             package static func == (lhs: Self, rhs: Self) -> Bool {
-                lhs.tableName == rhs.tableName && lhs.schema == rhs.schema && lhs.tableInfo == rhs.tableInfo
+                lhs.name == rhs.name && lhs.schema == rhs.schema && lhs.columns == rhs.columns
             }
 
             package func hash(into hasher: inout Hasher) {
-                hasher.combine(tableName)
+                hasher.combine(name)
                 hasher.combine(schema)
-                hasher.combine(tableInfo)
+                hasher.combine(columns)
             }
         }
     #endif

@@ -48,13 +48,13 @@
                     """
                     ┌────────────────────────────────────────────────────────────────────┐
                     │ Metadata(                                                          │
-                    │   id: ID(recordPrimaryKey: "1", recordType: "remindersLists"),     │
-                    │   zoneName: "zone",                                                │
-                    │   ownerName: "__defaultOwner__",                                   │
-                    │   recordName: "1:remindersLists",                                  │
-                    │   parentRecordID: nil,                                             │
-                    │   parentRecordName: nil,                                           │
-                    │   lastKnownServerRecord: CKRecord(                                 │
+                    │   id: ID(key: "1", type: "remindersLists"),                        │
+                    │   zone: "zone",                                                    │
+                    │   owner: "__defaultOwner__",                                       │
+                    │   name: "1:remindersLists",                                        │
+                    │   parent: nil,                                                     │
+                    │   lineage: nil,                                                    │
+                    │   server: CKRecord(                                                │
                     │     recordID: CKRecord.ID(1:remindersLists/zone/__defaultOwner__), │
                     │     recordType: "remindersLists",                                  │
                     │     parent: nil,                                                   │
@@ -125,13 +125,13 @@
                     """
                     ┌────────────────────────────────────────────────────────────────────┐
                     │ Metadata(                                                          │
-                    │   id: ID(recordPrimaryKey: "1", recordType: "remindersLists"),     │
-                    │   zoneName: "zone",                                                │
-                    │   ownerName: "__defaultOwner__",                                   │
-                    │   recordName: "1:remindersLists",                                  │
-                    │   parentRecordID: nil,                                             │
-                    │   parentRecordName: nil,                                           │
-                    │   lastKnownServerRecord: CKRecord(                                 │
+                    │   id: ID(key: "1", type: "remindersLists"),                        │
+                    │   zone: "zone",                                                    │
+                    │   owner: "__defaultOwner__",                                       │
+                    │   name: "1:remindersLists",                                        │
+                    │   parent: nil,                                                     │
+                    │   lineage: nil,                                                    │
+                    │   server: CKRecord(                                                │
                     │     recordID: CKRecord.ID(1:remindersLists/zone/__defaultOwner__), │
                     │     recordType: "remindersLists",                                  │
                     │     parent: nil,                                                   │

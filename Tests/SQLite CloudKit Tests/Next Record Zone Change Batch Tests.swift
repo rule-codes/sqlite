@@ -84,7 +84,7 @@
                 try await syncEngine.modifyRecords(scope: .private, saving: [record]).notify()
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.Sync.Metadata.select(\.recordName)
+                    SQLite.Sync.Metadata.select(\.name)
                 } matches: {
                     """
                     ┌────────────────────────┐
@@ -96,7 +96,7 @@
                 try await syncEngine.modifyRecords(scope: .private, deleting: [record.recordID]).notify()
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.Sync.Metadata.select(\.recordName)
+                    SQLite.Sync.Metadata.select(\.name)
                 } matches: {
                     """
                     (No results)

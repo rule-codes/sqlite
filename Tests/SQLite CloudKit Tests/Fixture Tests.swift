@@ -109,7 +109,7 @@
 
             func takeUnconfirmedChanges() async throws -> [String] {
                 try await userDatabase.write { db in
-                    let names = try SQLite.Sync.Change.all.order(by: { $0.recordName }).select { $0.recordName }.fetch.all(db)
+                    let names = try SQLite.Sync.Change.all.order(by: { $0.name }).select { $0.name }.fetch.all(db)
                     try SQLite.Sync.Change.delete().execute(db)
                     return names
                 }

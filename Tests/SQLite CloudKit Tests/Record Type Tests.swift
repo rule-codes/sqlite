@@ -25,9 +25,9 @@
                     #"""
                     [
                       [0]: RecordType(
-                        tableName: "remindersLists",
+                        name: "remindersLists",
                         schema: "CREATE TABLE \"remindersLists\" (\n  \"id\" INT PRIMARY KEY NOT NULL,\n  \"title\" TEXT NOT NULL ON CONFLICT REPLACE DEFAULT \'\'\n) STRICT",
-                        tableInfo: [
+                        columns: [
                           [0]: TableInfo(
                             defaultValue: nil,
                             isPrimaryKey: true,
@@ -45,9 +45,9 @@
                         ]
                       ),
                       [1]: RecordType(
-                        tableName: "remindersListAssets",
+                        name: "remindersListAssets",
                         schema: "CREATE TABLE \"remindersListAssets\" (\n  \"remindersListID\" INTEGER NOT NULL PRIMARY KEY\n    REFERENCES \"remindersLists\"(\"id\") ON DELETE CASCADE,\n  \"coverImage\" BLOB NOT NULL\n) STRICT",
-                        tableInfo: [
+                        columns: [
                           [0]: TableInfo(
                             defaultValue: nil,
                             isPrimaryKey: false,
@@ -65,9 +65,9 @@
                         ]
                       ),
                       [2]: RecordType(
-                        tableName: "remindersListPrivates",
+                        name: "remindersListPrivates",
                         schema: "CREATE TABLE \"remindersListPrivates\" (\n  \"remindersListID\" INTEGER PRIMARY KEY NOT NULL REFERENCES \"remindersLists\"(\"id\")\n    ON DELETE CASCADE,\n  \"position\" INTEGER NOT NULL ON CONFLICT REPLACE DEFAULT 0\n) STRICT",
-                        tableInfo: [
+                        columns: [
                           [0]: TableInfo(
                             defaultValue: "0",
                             isPrimaryKey: false,
@@ -85,9 +85,9 @@
                         ]
                       ),
                       [3]: RecordType(
-                        tableName: "reminders",
+                        name: "reminders",
                         schema: "CREATE TABLE \"reminders\" (\n  \"id\" INT PRIMARY KEY NOT NULL,\n  \"dueDate\" TEXT,\n  \"isCompleted\" INTEGER NOT NULL ON CONFLICT REPLACE DEFAULT 0,\n  \"priority\" INTEGER,\n  \"title\" TEXT NOT NULL ON CONFLICT REPLACE DEFAULT \'\',\n  \"remindersListID\" INTEGER NOT NULL,\n\n  FOREIGN KEY(\"remindersListID\") REFERENCES \"remindersLists\"(\"id\") ON DELETE CASCADE ON UPDATE CASCADE\n) STRICT",
-                        tableInfo: [
+                        columns: [
                           [0]: TableInfo(
                             defaultValue: nil,
                             isPrimaryKey: false,
@@ -133,9 +133,9 @@
                         ]
                       ),
                       [4]: RecordType(
-                        tableName: "tags",
+                        name: "tags",
                         schema: "CREATE TABLE \"tags\" (\n  \"title\" TEXT PRIMARY KEY NOT NULL COLLATE NOCASE\n) STRICT",
-                        tableInfo: [
+                        columns: [
                           [0]: TableInfo(
                             defaultValue: nil,
                             isPrimaryKey: true,
@@ -146,9 +146,9 @@
                         ]
                       ),
                       [5]: RecordType(
-                        tableName: "reminderTags",
+                        name: "reminderTags",
                         schema: "CREATE TABLE \"reminderTags\" (\n  \"id\" INT PRIMARY KEY NOT NULL,\n  \"reminderID\" INTEGER NOT NULL REFERENCES \"reminders\"(\"id\") ON DELETE CASCADE,\n  \"tagID\" TEXT NOT NULL REFERENCES \"tags\"(\"title\") ON DELETE CASCADE ON UPDATE CASCADE\n) STRICT",
-                        tableInfo: [
+                        columns: [
                           [0]: TableInfo(
                             defaultValue: nil,
                             isPrimaryKey: true,
@@ -173,9 +173,9 @@
                         ]
                       ),
                       [6]: RecordType(
-                        tableName: "parents",
+                        name: "parents",
                         schema: "CREATE TABLE \"parents\"(\n  \"id\" INT PRIMARY KEY NOT NULL\n) STRICT",
-                        tableInfo: [
+                        columns: [
                           [0]: TableInfo(
                             defaultValue: nil,
                             isPrimaryKey: true,
@@ -186,9 +186,9 @@
                         ]
                       ),
                       [7]: RecordType(
-                        tableName: "childWithOnDeleteSetNulls",
+                        name: "childWithOnDeleteSetNulls",
                         schema: "CREATE TABLE \"childWithOnDeleteSetNulls\"(\n  \"id\" INT PRIMARY KEY NOT NULL,\n  \"parentID\" INTEGER REFERENCES \"parents\"(\"id\") ON DELETE SET NULL ON UPDATE SET NULL\n) STRICT",
-                        tableInfo: [
+                        columns: [
                           [0]: TableInfo(
                             defaultValue: nil,
                             isPrimaryKey: true,
@@ -206,9 +206,9 @@
                         ]
                       ),
                       [8]: RecordType(
-                        tableName: "childWithOnDeleteSetDefaults",
+                        name: "childWithOnDeleteSetDefaults",
                         schema: "CREATE TABLE \"childWithOnDeleteSetDefaults\"(\n  \"id\" INT PRIMARY KEY NOT NULL,\n  \"parentID\" INTEGER NOT NULL DEFAULT 0\n    REFERENCES \"parents\"(\"id\") ON DELETE SET DEFAULT ON UPDATE SET DEFAULT\n) STRICT",
-                        tableInfo: [
+                        columns: [
                           [0]: TableInfo(
                             defaultValue: nil,
                             isPrimaryKey: true,
@@ -226,9 +226,9 @@
                         ]
                       ),
                       [9]: RecordType(
-                        tableName: "modelAs",
+                        name: "modelAs",
                         schema: "CREATE TABLE \"modelAs\" (\n  \"id\" INT PRIMARY KEY NOT NULL,\n  \"count\" INTEGER NOT NULL ON CONFLICT REPLACE DEFAULT 0,\n  \"isEven\" INTEGER GENERATED ALWAYS AS (\"count\" % 2 == 0) VIRTUAL\n)",
-                        tableInfo: [
+                        columns: [
                           [0]: TableInfo(
                             defaultValue: "0",
                             isPrimaryKey: false,
@@ -246,9 +246,9 @@
                         ]
                       ),
                       [10]: RecordType(
-                        tableName: "modelBs",
+                        name: "modelBs",
                         schema: "CREATE TABLE \"modelBs\" (\n  \"id\" INT PRIMARY KEY NOT NULL,\n  \"isOn\" INTEGER NOT NULL ON CONFLICT REPLACE DEFAULT 0,\n  \"modelAID\" INTEGER NOT NULL REFERENCES \"modelAs\"(\"id\") ON DELETE CASCADE\n)",
-                        tableInfo: [
+                        columns: [
                           [0]: TableInfo(
                             defaultValue: nil,
                             isPrimaryKey: true,
@@ -273,9 +273,9 @@
                         ]
                       ),
                       [11]: RecordType(
-                        tableName: "modelCs",
+                        name: "modelCs",
                         schema: "CREATE TABLE \"modelCs\" (\n  \"id\" INT PRIMARY KEY NOT NULL,\n  \"title\" TEXT NOT NULL ON CONFLICT REPLACE DEFAULT \'\',\n  \"modelBID\" INTEGER NOT NULL REFERENCES \"modelBs\"(\"id\") ON DELETE CASCADE\n)",
-                        tableInfo: [
+                        columns: [
                           [0]: TableInfo(
                             defaultValue: nil,
                             isPrimaryKey: true,
@@ -300,9 +300,9 @@
                         ]
                       ),
                       [12]: RecordType(
-                        tableName: "scopedModels",
+                        name: "scopedModels",
                         schema: "CREATE TABLE \"scopedModels\" (\n  \"id\" INT PRIMARY KEY NOT NULL,\n  \"title\" TEXT NOT NULL ON CONFLICT REPLACE DEFAULT \'\',\n  \"isDeleted\" INTEGER NOT NULL ON CONFLICT REPLACE DEFAULT 0\n) STRICT",
-                        tableInfo: [
+                        columns: [
                           [0]: TableInfo(
                             defaultValue: nil,
                             isPrimaryKey: true,
@@ -368,7 +368,7 @@
 
             @Test func `a migration updates only the migrated record type`() async throws {
                 let recordTypes = try await syncEngine.metadatabase.read { db in
-                    try RecordType.order(by: \.tableName).fetch.all(db)
+                    try RecordType.order(by: \.name).fetch.all(db)
                 }
                 syncEngine.stop()
                 try await syncEngine.uninstall()
@@ -385,10 +385,10 @@
                 try await syncEngine.process(databaseChangesIn: .private)
 
                 let recordTypesAfterMigration = try await syncEngine.metadatabase.read { db in
-                    try RecordType.order(by: \.tableName).fetch.all(db)
+                    try RecordType.order(by: \.name).fetch.all(db)
                 }
                 let remindersTableIndex = try #require(
-                    recordTypesAfterMigration.firstIndex { $0.tableName == Reminder.primary.name }
+                    recordTypesAfterMigration.firstIndex { $0.name == Reminder.primary.name }
                 )
                 #expect(
                     recordTypes[0..<remindersTableIndex] == recordTypesAfterMigration[0..<remindersTableIndex]
@@ -403,9 +403,9 @@
                 } matches: {
                     #"""
                     RecordType(
-                      tableName: "reminders",
+                      name: "reminders",
                       schema: "CREATE TABLE \"reminders\" (\n  \"id\" INT PRIMARY KEY NOT NULL,\n  \"dueDate\" TEXT,\n  \"isCompleted\" INTEGER NOT NULL ON CONFLICT REPLACE DEFAULT 0,\n  \"priority\" INTEGER,\n  \"title\" TEXT NOT NULL ON CONFLICT REPLACE DEFAULT \'\',\n  \"remindersListID\" INTEGER NOT NULL, \"newFeature\" INTEGER NOT NULL,\n\n  FOREIGN KEY(\"remindersListID\") REFERENCES \"remindersLists\"(\"id\") ON DELETE CASCADE ON UPDATE CASCADE\n) STRICT",
-                      tableInfo: [
+                      columns: [
                         [0]: TableInfo(
                           defaultValue: nil,
                           isPrimaryKey: false,
@@ -463,7 +463,7 @@
 
             @Test func `a table added by a migration syncs once it is passed to the sync engine`() async throws {
                 let recordTypes = try await syncEngine.metadatabase.read { db in
-                    try RecordType.order(by: \.tableName).fetch.all(db)
+                    try RecordType.order(by: \.name).fetch.all(db)
                 }
                 syncEngine.stop()
                 try await syncEngine.uninstall()
@@ -489,7 +489,7 @@
                         tables: syncEngine.registry
                     )
                     let recordTypesAfterMigration = try await syncEngine.metadatabase.read { db in
-                        try RecordType.order(by: \.tableName).fetch.all(db)
+                        try RecordType.order(by: \.name).fetch.all(db)
                     }
                     #expect(recordTypesAfterMigration == recordTypes)
                     relaunchedSyncEngine.stop()

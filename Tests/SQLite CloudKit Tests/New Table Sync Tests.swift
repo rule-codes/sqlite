@@ -67,7 +67,7 @@
                 }
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.Sync.Metadata.order(by: \.recordName).select(\.recordName)
+                    SQLite.Sync.Metadata.order(by: \.name).select(\.name)
                 } matches: {
                     """
                     ┌────────────────────┐

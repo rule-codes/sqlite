@@ -10,15 +10,12 @@
 
         @Table("rulecodes_icloud_unsyncedRecordIDs")
         package struct UnsyncedRecordID: Equatable, Sendable {
-            // swift-linter:disable:next compound identifier
-            // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-            package let recordName: String
-            // swift-linter:disable:next compound identifier
-            // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-            package let zoneName: String
-            // swift-linter:disable:next compound identifier
-            // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-            package let ownerName: String
+            @Column("recordName")
+            package let name: String
+            @Column("zoneName")
+            package let zone: String
+            @Column("ownerName")
+            package let owner: String
             @Column(as: SQLite.Sync.Archive.All<CKRecord>?.self)
             package let record: CKRecord?
             package let assets: [Byte]?
@@ -56,9 +53,9 @@
             }
 
             private init(recordID: CKRecord.ID, record: CKRecord?, assets: [Byte]?) {
-                recordName = recordID.recordName
-                zoneName = recordID.zoneID.zoneName
-                ownerName = recordID.zoneID.ownerName
+                name = recordID.recordName
+                zone = recordID.zoneID.zoneName
+                owner = recordID.zoneID.ownerName
                 self.record = record
                 self.assets = assets
             }
@@ -90,9 +87,9 @@
             }
             package static func find(_ recordID: CKRecord.ID) -> SQL.Where<UnsyncedRecordID> {
                 Self.where {
-                    $0.recordName.eq(recordID.recordName)
-                        && $0.zoneName.eq(recordID.zoneID.zoneName)
-                        && $0.ownerName.eq(recordID.zoneID.ownerName)
+                    $0.name.eq(recordID.recordName)
+                        && $0.zone.eq(recordID.zoneID.zoneName)
+                        && $0.owner.eq(recordID.zoneID.ownerName)
                 }
             }
             package static func find(
@@ -107,7 +104,7 @@
                 }
                 .joined(separator: ", ")
                 return Self.where {
-                    #sql("(\($0.recordName), \($0.zoneName), \($0.ownerName)) IN (\(condition))")
+                    #sql("(\($0.name), \($0.zone), \($0.owner)) IN (\(condition))")
                 }
             }
         }
@@ -115,12 +112,12 @@
         extension CKRecord.ID {
             convenience init(unsyncedRecordID: UnsyncedRecordID) {
                 self.init(
-                    recordName: unsyncedRecordID.recordName,
+                    recordName: unsyncedRecordID.name,
                     zoneID:
                         CKRecordZone
                         .ID(
-                            zoneName: unsyncedRecordID.zoneName,
-                            ownerName: unsyncedRecordID.ownerName
+                            zoneName: unsyncedRecordID.zone,
+                            ownerName: unsyncedRecordID.owner
                         )
                 )
             }

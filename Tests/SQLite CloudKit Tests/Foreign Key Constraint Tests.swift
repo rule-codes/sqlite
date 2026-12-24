@@ -167,9 +167,9 @@
                     """
                     ┌──────────────────────────────────────────────────────────────┐
                     │ UnsyncedRecordID(                                            │
-                    │   recordName: "1:modelCs",                                   │
-                    │   zoneName: "zone",                                          │
-                    │   ownerName: "__defaultOwner__",                             │
+                    │   name: "1:modelCs",                                         │
+                    │   zone: "zone",                                              │
+                    │   owner: "__defaultOwner__",                                 │
                     │   record: CKRecord(                                          │
                     │     recordID: CKRecord.ID(1:modelCs/zone/__defaultOwner__),  │
                     │     recordType: "modelCs",                                   │
@@ -400,7 +400,7 @@
                     )
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.Sync.Metadata.order(by: \.recordName).select { ($0.recordName, $0.parentRecordName) }
+                    SQLite.Sync.Metadata.order(by: \.name).select { ($0.name, $0.lineage) }
                 } matches: {
                     """
                     ┌────────────────────┬────────────────────┐
@@ -551,7 +551,7 @@
                 await modifications.notify()
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.Sync.Metadata.order(by: \.recordName).select { ($0.recordName, $0.parentRecordName) }
+                    SQLite.Sync.Metadata.order(by: \.name).select { ($0.name, $0.lineage) }
                 } matches: {
                     """
                     ┌────────────────────┬────────────────────┐
@@ -677,7 +677,7 @@
                 try await syncEngine.process(zoneChangesIn: .private)
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.Sync.Metadata.select { ($0.recordName, $0.parentRecordName) }
+                    SQLite.Sync.Metadata.select { ($0.name, $0.lineage) }
                 } matches: {
                     """
                     ┌────────────────────┬────────────────────┐
@@ -760,7 +760,7 @@
                 try await syncEngine.process(zoneChangesIn: .private)
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.Sync.Metadata.select { ($0.recordName, $0.parentRecordName) }
+                    SQLite.Sync.Metadata.select { ($0.name, $0.lineage) }
                 } matches: {
                     """
                     ┌────────────────────┬────────────────────┐

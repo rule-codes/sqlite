@@ -91,7 +91,7 @@
                     let lastKnownServerRecord =
                         try await metadatabase.read { db in
                             try SQLite.Sync.Metadata
-                                .where { $0.recordName.eq(recordName) }
+                                .where { $0.name.eq(recordName) }
                                 .select(\._lastKnownServerRecordAllFields)
                                 .fetch.one(db)
                                 .flatMap { $0 }
@@ -180,7 +180,7 @@
                 }
                 try await userDatabase.write { db in
                     try SQLite.Sync.Metadata
-                        .where { $0.recordName.eq(recordName) }
+                        .where { $0.name.eq(recordName) }
                         .update {
                             $0.setLastKnownServerRecord(savedRootRecord)
                             $0.share = #bind(savedShare)
@@ -195,7 +195,7 @@
             where T.Definition.PrimaryKey.QueryOutput: SQLite.Sync.Identifier {
                 let share = try await metadatabase.read { [recordName = record.recordName] db in
                     try SQLite.Sync.Metadata
-                        .where { $0.recordName.eq(recordName) }
+                        .where { $0.name.eq(recordName) }
                         .select(\.share)
                         .fetch.one(db)
                         .flatMap { $0 }

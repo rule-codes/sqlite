@@ -6,26 +6,22 @@
 
         @Table("rulecodes_icloud_unappliedDeletions")
         package struct UnappliedDeletion: Equatable {
-            // swift-linter:disable:next compound identifier
-            // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-            package let recordName: String
-            // swift-linter:disable:next compound identifier
-            // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-            package let zoneName: String
-            // swift-linter:disable:next compound identifier
-            // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-            package let ownerName: String
-            // swift-linter:disable:next compound identifier
-            // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-            package let recordType: String
+            @Column("recordName")
+            package let name: String
+            @Column("zoneName")
+            package let zone: String
+            @Column("ownerName")
+            package let owner: String
+            @Column("recordType")
+            package let type: String
         }
 
         extension UnappliedDeletion {
             package init(recordID: CKRecord.ID, recordType: String) {
-                recordName = recordID.recordName
-                zoneName = recordID.zoneID.zoneName
-                ownerName = recordID.zoneID.ownerName
-                self.recordType = recordType
+                name = recordID.recordName
+                zone = recordID.zoneID.zoneName
+                owner = recordID.zoneID.ownerName
+                type = recordType
             }
             package static func find(
                 all recordIDs: some Swift.Collection<CKRecord.ID>
@@ -35,13 +31,13 @@
                 }
                 .joined(separator: ", ")
                 return Self.where {
-                    #sql("(\($0.recordName), \($0.zoneName), \($0.ownerName)) IN (\(condition))")
+                    #sql("(\($0.name), \($0.zone), \($0.owner)) IN (\(condition))")
                 }
             }
             package var id: CKRecord.ID {
                 CKRecord.ID(
-                    recordName: recordName,
-                    zoneID: CKRecordZone.ID(zoneName: zoneName, ownerName: ownerName)
+                    recordName: name,
+                    zoneID: CKRecordZone.ID(zoneName: zone, ownerName: owner)
                 )
             }
         }

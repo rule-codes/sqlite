@@ -12,70 +12,44 @@
             public struct Metadata: Hashable, Identifiable, Sendable {
                 @Selection
                 @frozen public struct ID: Hashable, Sendable {
-                    // swift-linter:disable:next compound identifier
-                    // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-                    public let recordPrimaryKey: String
+                    @Column("recordPrimaryKey")
+                    public let key: String
 
-                    // swift-linter:disable:next compound identifier
-                    // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-                    public let recordType: String
+                    @Column("recordType")
+                    public let type: String
                 }
 
                 public let id: ID
 
-                // swift-linter:disable:next compound identifier
-                // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-                public var recordPrimaryKey: String { id.recordPrimaryKey }
+                public var key: String { id.key }
 
-                // swift-linter:disable:next compound identifier
-                // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-                public var recordType: String { id.recordType }
+                public var type: String { id.type }
 
-                // swift-linter:disable:next compound identifier
-                // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-                public let zoneName: String
+                @Column("zoneName")
+                public let zone: String
 
-                // swift-linter:disable:next compound identifier
-                // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-                public let ownerName: String
+                @Column("ownerName")
+                public let owner: String
 
-                @Column(generated: .virtual)
-                // swift-linter:disable:next compound identifier
-                // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-                public let recordName: String
+                @Column("recordName", generated: .virtual)
+                public let name: String
 
                 @Selection
                 @frozen public struct Parent: Hashable, Sendable {
-                    // swift-linter:disable:next compound identifier
-                    // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-                    public let parentRecordPrimaryKey: String
+                    @Column("parentRecordPrimaryKey")
+                    public let key: String
 
-                    // swift-linter:disable:next compound identifier
-                    // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-                    public let parentRecordType: String
+                    @Column("parentRecordType")
+                    public let type: String
                 }
 
-                // swift-linter:disable:next compound identifier
-                // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-                public let parentRecordID: Parent?
+                public let parent: Parent?
 
-                // swift-linter:disable:next compound identifier
-                // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-                public var parentRecordPrimaryKey: String? { parentRecordID?.parentRecordPrimaryKey }
+                @Column("parentRecordName", generated: .virtual)
+                public let lineage: String?
 
-                // swift-linter:disable:next compound identifier
-                // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-                public var parentRecordType: String? { parentRecordID?.parentRecordType }
-
-                @Column(generated: .virtual)
-                // swift-linter:disable:next compound identifier
-                // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-                public let parentRecordName: String?
-
-                @Column(as: SQLite.Sync.Archive.System<CKRecord>?.self)
-                // swift-linter:disable:next compound identifier
-                // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-                public let lastKnownServerRecord: CKRecord?
+                @Column("lastKnownServerRecord", as: SQLite.Sync.Archive.System<CKRecord>?.self)
+                public let server: CKRecord?
 
                 @Column(as: SQLite.Sync.Archive.All<CKRecord>?.self)
                 public let _lastKnownServerRecordAllFields: CKRecord?
@@ -95,7 +69,7 @@
                 public let userModificationTime: Time.Instant
 
                 public var hasLastKnownServerRecord: Bool {
-                    lastKnownServerRecord != nil
+                    server != nil
                 }
 
                 public var isShared: Bool {
@@ -105,34 +79,18 @@
         }
 
         extension SQLite.Sync.Metadata.Definition {
-            // swift-linter:disable:next compound identifier
-            // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-            public var recordPrimaryKey: SQL.Columns.Stored<SQLite.Sync.Metadata, String> {
-                id.recordPrimaryKey
+            public var key: SQL.Columns.Stored<SQLite.Sync.Metadata, String> {
+                id.key
             }
 
-            // swift-linter:disable:next compound identifier
-            // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-            public var recordType: SQL.Columns.Stored<SQLite.Sync.Metadata, String> {
-                id.recordType
-            }
-
-            // swift-linter:disable:next compound identifier
-            // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-            public var parentRecordPrimaryKey: SQL.Columns.Stored<SQLite.Sync.Metadata, String?> {
-                parentRecordID.parentRecordPrimaryKey
-            }
-
-            // swift-linter:disable:next compound identifier
-            // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-            public var parentRecordType: SQL.Columns.Stored<SQLite.Sync.Metadata, String?> {
-                parentRecordID.parentRecordType
+            public var type: SQL.Columns.Stored<SQLite.Sync.Metadata, String> {
+                id.type
             }
 
             public var hasLastKnownServerRecord: some SQL.Query.Expression<Bool> {
                 #sql(
                     """
-                    ((\(self._hasLastKnownServerRecord) = 1) AND (\(self.lastKnownServerRecord) OR 1))
+                    ((\(self._hasLastKnownServerRecord) = 1) AND (\(self.server) OR 1))
                     """
                 )
             }
@@ -159,21 +117,21 @@
                 share: CKShare? = nil,
                 userModificationTime: Time.Instant
             ) {
-                self.id = ID(recordPrimaryKey: recordPrimaryKey, recordType: recordType)
-                self.recordName = "\(recordPrimaryKey):\(recordType)"
-                self.zoneName = zoneName
-                self.ownerName = ownerName
+                self.id = ID(key: recordPrimaryKey, type: recordType)
+                self.name = "\(recordPrimaryKey):\(recordType)"
+                self.zone = zoneName
+                self.owner = ownerName
                 if let parentRecordPrimaryKey, let parentRecordType {
-                    self.parentRecordID = Parent(
-                        parentRecordPrimaryKey: parentRecordPrimaryKey,
-                        parentRecordType: parentRecordType
+                    self.parent = Parent(
+                        key: parentRecordPrimaryKey,
+                        type: parentRecordType
                     )
-                    self.parentRecordName = "\(parentRecordPrimaryKey):\(parentRecordType)"
+                    self.lineage = "\(parentRecordPrimaryKey):\(parentRecordType)"
                 } else {
-                    self.parentRecordID = nil
-                    self.parentRecordName = nil
+                    self.parent = nil
+                    self.lineage = nil
                 }
-                self.lastKnownServerRecord = lastKnownServerRecord
+                self.server = lastKnownServerRecord
                 self._lastKnownServerRecordAllFields = _lastKnownServerRecordAllFields
                 self.share = share
                 self._hasLastKnownServerRecord = lastKnownServerRecord != nil
@@ -184,9 +142,9 @@
 
             package static func find(_ recordID: CKRecord.ID) -> SQL.Where<Self> {
                 Self.where {
-                    $0.recordName.eq(recordID.recordName)
-                        && $0.zoneName.eq(recordID.zoneID.zoneName)
-                        && $0.ownerName.eq(recordID.zoneID.ownerName)
+                    $0.name.eq(recordID.recordName)
+                        && $0.zone.eq(recordID.zoneID.zoneName)
+                        && $0.owner.eq(recordID.zoneID.ownerName)
                 }
             }
 
@@ -196,7 +154,7 @@
                 }
                 .joined(separator: ", ")
                 return Self.where {
-                    #sql("(\($0.recordName), \($0.zoneName), \($0.ownerName)) IN (\(condition))")
+                    #sql("(\($0.name), \($0.zone), \($0.owner)) IN (\(condition))")
                 }
             }
         }
@@ -207,8 +165,8 @@
                 SQLite.Sync.Metadata.where {
                     #sql(
                         """
-                        \($0.recordPrimaryKey) = \(PrimaryKey(output: primaryKey)) \
-                        AND \($0.recordType) = \(bind: primary.name)
+                        \($0.key) = \(PrimaryKey(output: primaryKey)) \
+                        AND \($0.type) = \(bind: primary.name)
                         """
                     )
                 }
@@ -216,8 +174,8 @@
 
             public var syncMetadataID: SQLite.Sync.Metadata.ID {
                 SQLite.Sync.Metadata.ID(
-                    recordPrimaryKey: primaryKey.text,
-                    recordType: Self.primary.name
+                    key: primaryKey.text,
+                    type: Self.primary.name
                 )
             }
 
@@ -239,8 +197,8 @@
                     """
             )
             public func hasMetadata(in metadata: SQLite.Sync.Metadata.Definition) -> some SQL.Query.Expression<Bool> {
-                metadata.recordType.eq(QueryValue.primary.name)
-                    && #sql("\(primaryKey)").eq(metadata.recordPrimaryKey)
+                metadata.type.eq(QueryValue.primary.name)
+                    && #sql("\(primaryKey)").eq(metadata.key)
             }
 
             public var syncMetadataID: some SQL.Query.Expression<SQLite.Sync.Metadata.ID> {

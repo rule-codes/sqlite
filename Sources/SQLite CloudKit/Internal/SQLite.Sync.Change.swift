@@ -8,18 +8,14 @@
         extension SQLite.Sync {
             @Table("rulecodes_icloud_unconfirmedChanges")
             package struct Change: Equatable, Sendable {
-                // swift-linter:disable:next compound identifier
-                // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-                package let recordName: String
-                // swift-linter:disable:next compound identifier
-                // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-                package let zoneName: String
-                // swift-linter:disable:next compound identifier
-                // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-                package let ownerName: String
-                // swift-linter:disable:next compound identifier
-                // REASON: the name is a column of the stored sync metadata, which existing databases hold.
-                package let recordType: String
+                @Column("recordName")
+                package let name: String
+                @Column("zoneName")
+                package let zone: String
+                @Column("ownerName")
+                package let owner: String
+                @Column("recordType")
+                package let type: String
                 package let isDeletion: Bool
                 package let revision: Int64
             }
@@ -29,7 +25,7 @@
             var unconfirmed: some SQL.Query.Expression<Bool> {
                 SQLite.Sync.Change
                     .where {
-                        $0.recordName.eq(recordName) && $0.zoneName.eq(zoneName) && $0.ownerName.eq(ownerName)
+                        $0.name.eq(name) && $0.zone.eq(zone) && $0.owner.eq(owner)
                     }
                     .exists()
             }
@@ -38,24 +34,24 @@
         extension SQLite.Sync.Change {
             package var pending: CKSyncEngine.PendingRecordZoneChange {
                 let recordID = CKRecord.ID(
-                    recordName: recordName,
-                    zoneID: CKRecordZone.ID(zoneName: zoneName, ownerName: ownerName)
+                    recordName: name,
+                    zoneID: CKRecordZone.ID(zoneName: zone, ownerName: owner)
                 )
                 return isDeletion ? .deleteRecord(recordID) : .saveRecord(recordID)
             }
 
             package static func find(_ recordID: CKRecord.ID) -> SQL.Where<SQLite.Sync.Change> {
                 Self.where {
-                    $0.recordName.eq(recordID.recordName)
-                        && $0.zoneName.eq(recordID.zoneID.zoneName)
-                        && $0.ownerName.eq(recordID.zoneID.ownerName)
+                    $0.name.eq(recordID.recordName)
+                        && $0.zone.eq(recordID.zoneID.zoneName)
+                        && $0.owner.eq(recordID.zoneID.ownerName)
                 }
             }
 
             static func saved(_ metadata: SQL.Aliased<SQLite.Sync.Metadata, some Any>.Definition) -> some SQL.Statement<Never> {
                 record(
                     """
-                    SELECT \(metadata.recordName), \(metadata.zoneName), \(metadata.ownerName), \(metadata.recordType), 0, 1
+                    SELECT \(metadata.name), \(metadata.zone), \(metadata.owner), \(metadata.type), 0, 1
                     WHERE true
                     """
                 )
@@ -67,8 +63,8 @@
             ) -> some SQL.Statement<Never> {
                 record(
                     """
-                    SELECT \(old.recordName), \(old.zoneName), \(old.ownerName), \(old.recordType), 1, 1
-                    WHERE \(old.zoneName) <> \(new.zoneName) OR \(old.ownerName) <> \(new.ownerName)
+                    SELECT \(old.name), \(old.zone), \(old.owner), \(old.type), 1, 1
+                    WHERE \(old.zone) <> \(new.zone) OR \(old.owner) <> \(new.owner)
                     """
                 )
             }
@@ -76,7 +72,7 @@
             static func deleted(_ metadata: SQL.Aliased<SQLite.Sync.Metadata, some Any>.Definition) -> some SQL.Statement<Never> {
                 record(
                     """
-                    SELECT \(metadata.recordName), \(metadata.zoneName), \(metadata.ownerName), \(metadata.recordType), 1, 1
+                    SELECT \(metadata.name), \(metadata.zone), \(metadata.owner), \(metadata.type), 1, 1
                     WHERE true
                     """
                 )
@@ -85,7 +81,7 @@
             static func unshared(_ metadata: SQL.Aliased<SQLite.Sync.Metadata, some Any>.Definition) -> some SQL.Statement<Never> {
                 record(
                     """
-                    SELECT 'share-' || \(metadata.recordName), \(metadata.zoneName), \(metadata.ownerName), \(metadata.recordType), 1, 1
+                    SELECT 'share-' || \(metadata.name), \(metadata.zone), \(metadata.owner), \(metadata.type), 1, 1
                     WHERE \(metadata.share) IS NOT NULL
                     """
                 )

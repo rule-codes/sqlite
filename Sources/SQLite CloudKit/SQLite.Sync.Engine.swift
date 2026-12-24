@@ -393,9 +393,9 @@
                         ) throws(Error) -> RecordType {
                             try SQLite.Sync.Engine.Error.lift {
                                 try RecordType(
-                                    tableName: schema.name,
+                                    name: schema.name,
                                     schema: sql,
-                                    tableInfo: Set(
+                                    columns: Set(
                                         SQLite.Pragma.Table.Info<T>
                                             .select {
                                                 TableInfo.Columns(
@@ -417,7 +417,7 @@
                 }
                 let previousRecordTypeByTableName = Dictionary(
                     uniqueKeysWithValues: previousRecordTypes.map {
-                        ($0.tableName, $0)
+                        ($0.name, $0)
                     }
                 )
 
@@ -539,11 +539,11 @@
                 let tables = registry.all.map { $0.base.primary.name }
                 let changes = try await metadatabase.read { db in
                     try SQLite.Sync.Change
-                        .where { $0.recordType.in(tables) }
+                        .where { $0.type.in(tables) }
                         .fetch.all(db)
                 }
                 let engines = state.withLock { $0.engines }
-                for (isPrivate, changes) in Dictionary(grouping: changes, by: { $0.ownerName == CKCurrentUserDefaultName }) {
+                for (isPrivate, changes) in Dictionary(grouping: changes, by: { $0.owner == CKCurrentUserDefaultName }) {
                     let syncEngine = isPrivate ? engines.private : engines.shared
                     syncEngine?.state.add(pendingRecordZoneChanges: changes.map(\.pending))
                 }
@@ -579,7 +579,7 @@
                     try $_isSynchronizingChanges.withValue(false) {
                         try SQLite.Sync.Metadata
                             .where { !$0.hasLastKnownServerRecord }
-                            .update { $0.recordPrimaryKey = $0.recordPrimaryKey }
+                            .update { $0.key = $0.key }
                             .execute(db)
                     }
                 }
@@ -590,8 +590,8 @@
                 db: borrowing SQLite.Connection
             ) throws(Error) {
                 let held = SQLite.Sync.Metadata
-                    .where { $0.recordType.eq(T.primary.name) && $0.hasLastKnownServerRecord }
-                    .select(\.recordPrimaryKey)
+                    .where { $0.type.eq(T.primary.name) && $0.hasLastKnownServerRecord }
+                    .select(\.key)
                 try SQLite.Sync.Engine.Error.lift {
                     try #sql(
                         """
@@ -604,19 +604,19 @@
             }
 
             private func setUp(previous: [String: RecordType], current: [RecordType]) async throws(Error) {
-                let changed = current.filter { previous[$0.tableName]?.schema != $0.schema }
+                let changed = current.filter { previous[$0.name]?.schema != $0.schema }
                 if !changed.isEmpty {
                     try await userDatabase.write { db throws(Error) in
                         let begun = try Error.lift {
-                            try SQLite.Sync.Setup.where { $0.name.in(changed.map(\.tableName)) }.fetch.all(db)
+                            try SQLite.Sync.Setup.where { $0.name.in(changed.map(\.name)) }.fetch.all(db)
                         }
                         let begunByName = Dictionary(uniqueKeysWithValues: begun.map { ($0.name, $0) })
                         let setups = changed.map { recordType in
-                            let earlier = begunByName[recordType.tableName]
-                            let columns = recordType.tableInfo.subtracting(previous[recordType.tableName]?.tableInfo ?? [])
+                            let earlier = begunByName[recordType.name]
+                            let columns = recordType.columns.subtracting(previous[recordType.name]?.columns ?? [])
                             return SQLite.Sync.Setup(
-                                name: recordType.tableName,
-                                added: earlier?.added ?? (previous[recordType.tableName] == nil),
+                                name: recordType.name,
+                                added: earlier?.added ?? (previous[recordType.name] == nil),
                                 changed: (earlier?.changed ?? []).union(columns.map(\.name)),
                                 position: 0
                             )
@@ -644,7 +644,7 @@
                     let after = position
                     let page = try await metadatabase.read { db in
                         try SQLite.Sync.Metadata
-                            .where { $0.recordType.eq(setup.name) && $0.rowid.gt(after) }
+                            .where { $0.type.eq(setup.name) && $0.rowid.gt(after) }
                             .order { $0.rowid }
                             .limit(Self.setupPage)
                             .select { ($0.rowid, $0._lastKnownServerRecordAllFields) }
@@ -655,7 +655,7 @@
                     let assets = try await assets(of: page.compactMap(\.1), changed: setup.changed)
                     try await userDatabase.write { db throws(Error) in
                         var unapplied = SQLite.Sync.Metadata
-                            .where { $0.recordType.eq(setup.name) && $0.rowid.gt(after) && $0.rowid.lte(last) }
+                            .where { $0.type.eq(setup.name) && $0.rowid.gt(after) && $0.rowid.lte(last) }
                         if setup.added { unapplied = unapplied.where { !$0.unconfirmed } }
                         let records = try Error.lift { try unapplied.select(\._lastKnownServerRecordAllFields).fetch.all(db) }
                         for case .some(let record) in records {
@@ -909,7 +909,7 @@
                 do throws(Error) {
                     changes = try Error.lift {
                         try SQLite.Sync.Change
-                            .where { $0.recordName.in(#bind(names, as: SQLite.JSON.Representation<[String]>.self).json(each: .root).select(\.value)) }
+                            .where { $0.name.in(#bind(names, as: SQLite.JSON.Representation<[String]>.self).json(each: .root).select(\.value)) }
                             .fetch.all(db)
                     }
                 } catch {
@@ -921,7 +921,7 @@
                     let pending = change.pending
                     guard let id = pending.id, collected.contains(id) else { continue }
                     let opposite: CKSyncEngine.PendingRecordZoneChange = change.isDeletion ? .saveRecord(id) : .deleteRecord(id)
-                    if change.ownerName == CKCurrentUserDefaultName {
+                    if change.owner == CKCurrentUserDefaultName {
                         added.private.append(pending)
                         removed.private.append(opposite)
                     } else {
@@ -1202,24 +1202,24 @@
                             state.withLock { [missingTable, missingRecord, sentRecord] in
                                 if let missingTable {
                                     $0.events.append("⚠️ Missing table")
-                                    $0.recordTypes.append(metadata.recordType)
+                                    $0.recordTypes.append(metadata.type)
                                     $0.recordNames.append(missingTable.recordName)
                                 }
                                 if let missingRecord {
                                     $0.events.append("⚠️ Missing record")
-                                    $0.recordTypes.append(metadata.recordType)
+                                    $0.recordTypes.append(metadata.type)
                                     $0.recordNames.append(missingRecord.recordName)
                                 }
                                 if let sentRecord {
                                     $0.events.append("➡️ Sending")
-                                    $0.recordTypes.append(metadata.recordType)
+                                    $0.recordTypes.append(metadata.type)
                                     $0.recordNames.append(sentRecord.recordName)
                                 }
                             }
                         }
                     #endif
 
-                    guard let table = registry[metadata.recordType]
+                    guard let table = registry[metadata.type]
                     else {
                         syncEngine.state.remove(pendingRecordZoneChanges: [.saveRecord(recordID)])
                         missingTable = recordID
@@ -1234,7 +1234,7 @@
                                     try T
                                     .unscoped
                                     .where {
-                                        #sql("\($0.primaryKey) = \(bind: metadata.recordPrimaryKey)")
+                                        #sql("\($0.primaryKey) = \(bind: metadata.key)")
                                     }
                                     .fetch.one(db)
                             }
@@ -1263,11 +1263,11 @@
                         let record =
                             allFields
                             ?? CKRecord(
-                                recordType: metadata.recordType,
+                                recordType: metadata.type,
                                 recordID: recordID
                             )
-                        if let parentRecordName = metadata.parentRecordName,
-                            !registry.privates.contains(metadata.recordType)
+                        if let parentRecordName = metadata.lineage,
+                            !registry.privates.contains(metadata.type)
                         {
                             record.parent = CKRecord.Reference(
                                 recordID: CKRecord.ID(
@@ -1356,25 +1356,25 @@
                                     try SQL.With {
                                         SQLite.Sync.Metadata
                                             .find(all: deletedRecordIDs)
-                                            .where { $0.parentRecordName.is(nil) }
+                                            .where { $0.lineage.is(nil) }
                                             .select {
                                                 SQLite.Sync.Metadata.Rooted.Columns(
-                                                    parentRecordName: $0.parentRecordName,
-                                                    recordName: $0.recordName,
-                                                    lastKnownServerRecord: $0.lastKnownServerRecord,
-                                                    rootRecordName: $0.recordName,
-                                                    rootLastKnownServerRecord: $0.lastKnownServerRecord
+                                                    parentRecordName: $0.lineage,
+                                                    recordName: $0.name,
+                                                    lastKnownServerRecord: $0.server,
+                                                    rootRecordName: $0.name,
+                                                    rootLastKnownServerRecord: $0.server
                                                 )
                                             }
                                             .union(
                                                 .all,
                                                 SQLite.Sync.Metadata
-                                                    .join(SQLite.Sync.Metadata.Rooted.all) { $1.recordName.is($0.parentRecordName) }
+                                                    .join(SQLite.Sync.Metadata.Rooted.all) { $1.recordName.is($0.lineage) }
                                                     .select { metadata, tree in
                                                         SQLite.Sync.Metadata.Rooted.Columns(
-                                                            parentRecordName: metadata.parentRecordName,
-                                                            recordName: metadata.recordName,
-                                                            lastKnownServerRecord: metadata.lastKnownServerRecord,
+                                                            parentRecordName: metadata.lineage,
+                                                            recordName: metadata.name,
+                                                            lastKnownServerRecord: metadata.server,
                                                             rootRecordName: tree.rootRecordName,
                                                             rootLastKnownServerRecord: tree.rootLastKnownServerRecord
                                                         )
@@ -1510,7 +1510,7 @@
                 func deleteRecords(in zoneID: CKRecordZone.ID, db: borrowing SQLite.Connection) throws(Error) {
                     try SQLite.Sync.Engine.Error.lift {
                         try UnsyncedRecordID
-                            .where { $0.zoneName.eq(zoneID.zoneName) && $0.ownerName.eq(zoneID.ownerName) }
+                            .where { $0.zone.eq(zoneID.zoneName) && $0.owner.eq(zoneID.ownerName) }
                             .delete()
                             .execute(db)
                     }
@@ -1518,8 +1518,8 @@
                         grouping:
                             try SQLite.Sync.Engine.Error.lift {
                                 try SQLite.Sync.Metadata
-                                    .where { $0.zoneName.eq(zoneID.zoneName) && $0.ownerName.eq(zoneID.ownerName) }
-                                    .select { ($0.recordType, $0.recordPrimaryKey) }
+                                    .where { $0.zone.eq(zoneID.zoneName) && $0.owner.eq(zoneID.ownerName) }
+                                    .select { ($0.type, $0.key) }
                                     .fetch.all(db)
                             },
                         by: \.0
@@ -1549,7 +1549,7 @@
                         try SQLite.Sync.Engine.Error.lift {
                             try SQLite.Sync.Metadata
                                 .where(\.hasLastKnownServerRecord)
-                                .select(\.lastKnownServerRecord)
+                                .select(\.server)
                                 .fetch.all(db)
                                 .compactMap { $0?.recordID.zoneID == zoneID ? $0?.recordType : nil }
                         }
@@ -1589,7 +1589,7 @@
                     }
                     let delivered = Set(deletions.map(\.recordID))
                     deletions += kept.compactMap { deletion in
-                        delivered.contains(deletion.id) ? nil : (deletion.id, deletion.recordType)
+                        delivered.contains(deletion.id) ? nil : (deletion.id, deletion.type)
                     }
                 } catch {
                     surface(error)
@@ -1645,7 +1645,7 @@
                                         .where {
                                             #sql("\($0.primaryKey)").in(
                                                 SQLite.Sync.Metadata.find(all: recordIDs)
-                                                    .select(\.recordPrimaryKey)
+                                                    .select(\.key)
                                             )
                                         }
                                         .delete()
@@ -1929,7 +1929,7 @@
                                     case .setDefault:
                                         guard
                                             let recordType = try RecordType.find(T.primary.name).fetch.one(db),
-                                            let columnInfo = recordType.tableInfo.first(where: {
+                                            let columnInfo = recordType.columns.first(where: {
                                                 $0.name == foreignKey.from
                                             })
                                         else {
@@ -2113,7 +2113,7 @@
                             try SQLite.Sync.Change.all.fetch.all(db)
                         }
                         syncEngine.state.add(
-                            pendingRecordZoneChanges: changes.filter { names.contains($0.recordName) }
+                            pendingRecordZoneChanges: changes.filter { names.contains($0.name) }
                                 .map(\.pending)
                                 .filter { change in change.id.map { refused.contains($0) } ?? false }
                         )
@@ -2200,7 +2200,7 @@
                 let rootRecordIDs = try await metadatabase.read { db in
                     try SQLite.Sync.Metadata
                         .where(\.isShared)
-                        .select { ($0.share, $0.recordName, $0.zoneName, $0.ownerName) }
+                        .select { ($0.share, $0.name, $0.zone, $0.owner) }
                         .fetch.all(db)
                         .compactMap { share, recordName, zoneName, ownerName -> CKRecord.ID? in
                             guard let share, deleted.contains(share.recordID) else { return nil }
@@ -2255,7 +2255,7 @@
                     }
                     if !force, let fetched = serverRecord._modificationDate {
                         let known = try Error.lift {
-                            try SQLite.Sync.Metadata.find(serverRecord.recordID).select(\.lastKnownServerRecord).fetch.one(db)
+                            try SQLite.Sync.Metadata.find(serverRecord.recordID).select(\.server).fetch.one(db)
                         }
                         if let stored = known??._modificationDate, fetched < stored {
                             try Error.lift {
@@ -2288,13 +2288,13 @@
                                 userModificationTime: modified.instant
                             )
                         } existing: {
-                            ($0.recordPrimaryKey, $0.recordType)
+                            ($0.key, $0.type)
                         } doUpdate: {
                             if registry[serverRecord.recordType] == nil {
                                 $0.setLastKnownServerRecord(serverRecord)
                             } else {
-                                $0.zoneName = serverRecord.recordID.zoneID.zoneName
-                                $0.ownerName = serverRecord.recordID.zoneID.ownerName
+                                $0.zone = serverRecord.recordID.zoneID.zoneName
+                                $0.owner = serverRecord.recordID.zoneID.ownerName
                             }
                         }
                         .execute(db)
@@ -2318,7 +2318,7 @@
                         if !force,
                             allFields != nil || !fieldTimes.isEmpty,
                             let row = try Error.lift({
-                                try T.unscoped.find(#sql("\(bind: metadata.recordPrimaryKey)")).fetch.one(db)
+                                try T.unscoped.find(#sql("\(bind: metadata.key)")).fetch.one(db)
                             })
                         {
                             do throws(Error) {
@@ -2404,7 +2404,7 @@
                             .find(record.recordID)
                             .update { $0.setLastKnownServerRecord(record) }
 
-                        if let lastKnownDate = metadata?.lastKnownServerRecord?._modificationDate {
+                        if let lastKnownDate = metadata?.server?._modificationDate {
                             if let recordDate = record._modificationDate, lastKnownDate <= recordDate {
                                 try update.execute(db)
                             }
@@ -2721,9 +2721,9 @@
 
         extension SQL.Updates<SQLite.Sync.Metadata> {
             mutating func setLastKnownServerRecord(_ lastKnownServerRecord: CKRecord?) {
-                self.zoneName = lastKnownServerRecord?.recordID.zoneID.zoneName ?? self.zoneName
-                self.ownerName = lastKnownServerRecord?.recordID.zoneID.ownerName ?? self.ownerName
-                self.lastKnownServerRecord = #bind(lastKnownServerRecord)
+                self.zone = lastKnownServerRecord?.recordID.zoneID.zoneName ?? self.zone
+                self.owner = lastKnownServerRecord?.recordID.zoneID.ownerName ?? self.owner
+                self.server = #bind(lastKnownServerRecord)
                 self._lastKnownServerRecordAllFields = #bind(lastKnownServerRecord)
                 if let lastKnownServerRecord {
                     self.userModificationTime = #sql(

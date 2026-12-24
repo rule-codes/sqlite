@@ -127,13 +127,13 @@
                     """
                     ┌────────────────────────────────────────────────────────────────────┐
                     │ Metadata(                                                          │
-                    │   id: ID(recordPrimaryKey: "1", recordType: "remindersLists"),     │
-                    │   zoneName: "zone",                                                │
-                    │   ownerName: "__defaultOwner__",                                   │
-                    │   recordName: "1:remindersLists",                                  │
-                    │   parentRecordID: nil,                                             │
-                    │   parentRecordName: nil,                                           │
-                    │   lastKnownServerRecord: CKRecord(                                 │
+                    │   id: ID(key: "1", type: "remindersLists"),                        │
+                    │   zone: "zone",                                                    │
+                    │   owner: "__defaultOwner__",                                       │
+                    │   name: "1:remindersLists",                                        │
+                    │   parent: nil,                                                     │
+                    │   lineage: nil,                                                    │
+                    │   server: CKRecord(                                                │
                     │     recordID: CKRecord.ID(1:remindersLists/zone/__defaultOwner__), │
                     │     recordType: "remindersLists",                                  │
                     │     parent: nil,                                                   │
@@ -404,13 +404,13 @@
                     """
                     ┌────────────────────────────────────────────────────────────────────┐
                     │ Metadata(                                                          │
-                    │   id: ID(recordPrimaryKey: "1", recordType: "remindersLists"),     │
-                    │   zoneName: "zone",                                                │
-                    │   ownerName: "__defaultOwner__",                                   │
-                    │   recordName: "1:remindersLists",                                  │
-                    │   parentRecordID: nil,                                             │
-                    │   parentRecordName: nil,                                           │
-                    │   lastKnownServerRecord: CKRecord(                                 │
+                    │   id: ID(key: "1", type: "remindersLists"),                        │
+                    │   zone: "zone",                                                    │
+                    │   owner: "__defaultOwner__",                                       │
+                    │   name: "1:remindersLists",                                        │
+                    │   parent: nil,                                                     │
+                    │   lineage: nil,                                                    │
+                    │   server: CKRecord(                                                │
                     │     recordID: CKRecord.ID(1:remindersLists/zone/__defaultOwner__), │
                     │     recordType: "remindersLists",                                  │
                     │     parent: nil,                                                   │
@@ -503,13 +503,13 @@
                     """
                     ┌────────────────────────────────────────────────────────────────────┐
                     │ Metadata(                                                          │
-                    │   id: ID(recordPrimaryKey: "1", recordType: "remindersLists"),     │
-                    │   zoneName: "zone",                                                │
-                    │   ownerName: "__defaultOwner__",                                   │
-                    │   recordName: "1:remindersLists",                                  │
-                    │   parentRecordID: nil,                                             │
-                    │   parentRecordName: nil,                                           │
-                    │   lastKnownServerRecord: CKRecord(                                 │
+                    │   id: ID(key: "1", type: "remindersLists"),                        │
+                    │   zone: "zone",                                                    │
+                    │   owner: "__defaultOwner__",                                       │
+                    │   name: "1:remindersLists",                                        │
+                    │   parent: nil,                                                     │
+                    │   lineage: nil,                                                    │
+                    │   server: CKRecord(                                                │
                     │     recordID: CKRecord.ID(1:remindersLists/zone/__defaultOwner__), │
                     │     recordType: "remindersLists",                                  │
                     │     parent: nil,                                                   │
@@ -548,13 +548,13 @@
                     """
                     ┌────────────────────────────────────────────────────────────────────┐
                     │ Metadata(                                                          │
-                    │   id: ID(recordPrimaryKey: "1", recordType: "remindersLists"),     │
-                    │   zoneName: "zone",                                                │
-                    │   ownerName: "__defaultOwner__",                                   │
-                    │   recordName: "1:remindersLists",                                  │
-                    │   parentRecordID: nil,                                             │
-                    │   parentRecordName: nil,                                           │
-                    │   lastKnownServerRecord: CKRecord(                                 │
+                    │   id: ID(key: "1", type: "remindersLists"),                        │
+                    │   zone: "zone",                                                    │
+                    │   owner: "__defaultOwner__",                                       │
+                    │   name: "1:remindersLists",                                        │
+                    │   parent: nil,                                                     │
+                    │   lineage: nil,                                                    │
+                    │   server: CKRecord(                                                │
                     │     recordID: CKRecord.ID(1:remindersLists/zone/__defaultOwner__), │
                     │     recordType: "remindersLists",                                  │
                     │     parent: nil,                                                   │
@@ -840,11 +840,11 @@
                 )
                 func changes() async throws(SQLite.Sync.Engine.Error) -> [SQLite.Sync.Change] {
                     try await relaunchedSyncEngine.metadatabase.read { db in
-                        try SQLite.Sync.Change.order(by: \.recordName).fetch.all(db)
+                        try SQLite.Sync.Change.order(by: \.name).fetch.all(db)
                     }
                 }
                 let registered = try await relaunchedSyncEngine.metadatabase.read { db in
-                    try RecordType.where { $0.tableName.eq("images") }.fetch.count(db)
+                    try RecordType.where { $0.name.eq("images") }.fetch.count(db)
                 }
                 #expect(registered == 1)
                 #expect(try await changes().isEmpty)
@@ -861,7 +861,7 @@
                     )
                 }
                 let queued = try await changes()
-                #expect(queued.map(\.recordName) == ["2:images"])
+                #expect(queued.map(\.name) == ["2:images"])
                 #expect(queued.map(\.revision) == [2])
 
                 relaunchedSyncEngine.stop()
@@ -911,7 +911,7 @@
                     try #expect(Image.find(1).select(\.caption).fetch.one(db) == "Edited here again")
                 }
                 let queued = try await relaunchedSyncEngine.metadatabase.read { db in
-                    try SQLite.Sync.Change.select(\.recordName).fetch.all(db)
+                    try SQLite.Sync.Change.select(\.name).fetch.all(db)
                 }
                 #expect(queued == ["1:images"])
             }

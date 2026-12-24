@@ -36,7 +36,7 @@
                 do {
                     let lastKnownServerRecords = try await syncEngine.metadatabase.read { db in
                         try SQLite.Sync.Metadata
-                            .order(by: \.recordName)
+                            .order(by: \.name)
                             .select(\._lastKnownServerRecordAllFields)
                             .fetch.all(db)
                     }
@@ -81,7 +81,7 @@
                     do {
                         let lastKnownServerRecords = try await syncEngine.metadatabase.read { db in
                             try SQLite.Sync.Metadata
-                                .order(by: \.recordName)
+                                .order(by: \.name)
                                 .select(\._lastKnownServerRecordAllFields)
                                 .fetch.all(db)
                         }
@@ -165,7 +165,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.Sync.Metadata.order(by: \.recordName).select { ($0.recordName, $0.parentRecordName) }
+                    SQLite.Sync.Metadata.order(by: \.name).select { ($0.name, $0.lineage) }
                 } matches: {
                     """
                     ┌────────────────────┬────────────────────┐
@@ -252,7 +252,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.Sync.Metadata.order(by: \.recordName).select(\.recordName)
+                    SQLite.Sync.Metadata.order(by: \.name).select(\.name)
                 } matches: {
                     """
                     ┌────────────────────┐
@@ -535,7 +535,7 @@
                 try await syncEngine.process(zoneChangesIn: .private)
 
                 await snapshot(as: .rows(writing: userDatabase.database, drawing: State.draw)) {
-                    SQLite.Sync.Metadata.select(\.recordName)
+                    SQLite.Sync.Metadata.select(\.name)
                 } matches: {
                     """
                     ┌────────────────────┐
@@ -633,13 +633,13 @@
                     """
                     ┌────────────────────────────────────────────────────────────┐
                     │ Metadata(                                                  │
-                    │   id: ID(recordPrimaryKey: "tag", recordType: "tags"),     │
-                    │   zoneName: "zone",                                        │
-                    │   ownerName: "__defaultOwner__",                           │
-                    │   recordName: "tag:tags",                                  │
-                    │   parentRecordID: nil,                                     │
-                    │   parentRecordName: nil,                                   │
-                    │   lastKnownServerRecord: CKRecord(                         │
+                    │   id: ID(key: "tag", type: "tags"),                        │
+                    │   zone: "zone",                                            │
+                    │   owner: "__defaultOwner__",                               │
+                    │   name: "tag:tags",                                        │
+                    │   parent: nil,                                             │
+                    │   lineage: nil,                                            │
+                    │   server: CKRecord(                                        │
                     │     recordID: CKRecord.ID(tag:tags/zone/__defaultOwner__), │
                     │     recordType: "tags",                                    │
                     │     parent: nil,                                           │
@@ -720,13 +720,13 @@
                     """
                     ┌────────────────────────────────────────────────────────────┐
                     │ Metadata(                                                  │
-                    │   id: ID(recordPrimaryKey: "tag", recordType: "tags"),     │
-                    │   zoneName: "zone",                                        │
-                    │   ownerName: "__defaultOwner__",                           │
-                    │   recordName: "tag:tags",                                  │
-                    │   parentRecordID: nil,                                     │
-                    │   parentRecordName: nil,                                   │
-                    │   lastKnownServerRecord: CKRecord(                         │
+                    │   id: ID(key: "tag", type: "tags"),                        │
+                    │   zone: "zone",                                            │
+                    │   owner: "__defaultOwner__",                               │
+                    │   name: "tag:tags",                                        │
+                    │   parent: nil,                                             │
+                    │   lineage: nil,                                            │
+                    │   server: CKRecord(                                        │
                     │     recordID: CKRecord.ID(tag:tags/zone/__defaultOwner__), │
                     │     recordType: "tags",                                    │
                     │     parent: nil,                                           │
@@ -795,13 +795,13 @@
                     """
                     ┌────────────────────────────────────────────────────────────────┐
                     │ Metadata(                                                      │
-                    │   id: ID(recordPrimaryKey: "weekend", recordType: "tags"),     │
-                    │   zoneName: "zone",                                            │
-                    │   ownerName: "__defaultOwner__",                               │
-                    │   recordName: "weekend:tags",                                  │
-                    │   parentRecordID: nil,                                         │
-                    │   parentRecordName: nil,                                       │
-                    │   lastKnownServerRecord: CKRecord(                             │
+                    │   id: ID(key: "weekend", type: "tags"),                        │
+                    │   zone: "zone",                                                │
+                    │   owner: "__defaultOwner__",                                   │
+                    │   name: "weekend:tags",                                        │
+                    │   parent: nil,                                                 │
+                    │   lineage: nil,                                                │
+                    │   server: CKRecord(                                            │
                     │     recordID: CKRecord.ID(weekend:tags/zone/__defaultOwner__), │
                     │     recordType: "tags",                                        │
                     │     parent: nil,                                               │

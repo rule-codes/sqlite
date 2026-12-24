@@ -144,9 +144,9 @@
                 }
                 try #sql(#"UPDATE "rulecodes_icloud_metadata" SET "_isDeleted" = 1 WHERE "recordPrimaryKey" = 'deleted'"#).execute(db)
                 try prepare(metadatabase: db)
-                return try SQLite.Sync.Change.all.order(by: \.recordName).fetch.all(db)
+                return try SQLite.Sync.Change.all.order(by: \.name).fetch.all(db)
             }
-            #expect(changes.map(\.recordName) == ["deleted:reminders", "new:reminders", "sent:reminders"])
+            #expect(changes.map(\.name) == ["deleted:reminders", "new:reminders", "sent:reminders"])
             #expect(changes.map(\.isDeletion) == [true, false, false])
         }
 

@@ -55,7 +55,7 @@
                     """
                 }
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.Sync.Metadata.select { ($0.recordName, $0.parentRecordName) }
+                    SQLite.Sync.Metadata.select { ($0.name, $0.lineage) }
                 } matches: {
                     """
                     ┌────────────────────┬────────────────────┐
@@ -178,7 +178,7 @@
                 }
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.Sync.Metadata.order(by: \.recordName).select { ($0.recordName, $0.parentRecordName) }
+                    SQLite.Sync.Metadata.order(by: \.name).select { ($0.name, $0.lineage) }
                 } matches: {
                     """
                     ┌────────────────────┬────────────────────┐
@@ -210,309 +210,309 @@
                 try await syncEngine.process(zoneChangesIn: .private)
 
                 await snapshot(as: .rows(in: syncEngine.metadatabase.database, drawing: State.draw)) {
-                    SQLite.Sync.Metadata.order(by: \.recordName)
+                    SQLite.Sync.Metadata.order(by: \.name)
                 } matches: {
                     """
-                    ┌────────────────────────────────────────────────────────────────────────────────────────────┐
-                    │ Metadata(                                                                                  │
-                    │   id: ID(recordPrimaryKey: "1", recordType: "reminderTags"),                               │
-                    │   zoneName: "zone",                                                                        │
-                    │   ownerName: "__defaultOwner__",                                                           │
-                    │   recordName: "1:reminderTags",                                                            │
-                    │   parentRecordID: nil,                                                                     │
-                    │   parentRecordName: nil,                                                                   │
-                    │   lastKnownServerRecord: CKRecord(                                                         │
-                    │     recordID: CKRecord.ID(1:reminderTags/zone/__defaultOwner__),                           │
-                    │     recordType: "reminderTags",                                                            │
-                    │     parent: nil,                                                                           │
-                    │     share: nil                                                                             │
-                    │   ),                                                                                       │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                               │
-                    │     recordID: CKRecord.ID(1:reminderTags/zone/__defaultOwner__),                           │
-                    │     recordType: "reminderTags",                                                            │
-                    │     parent: nil,                                                                           │
-                    │     share: nil,                                                                            │
-                    │     id: 1,                                                                                 │
-                    │     reminderID: 1,                                                                         │
-                    │     tagID: "weekend"                                                                       │
-                    │   ),                                                                                       │
-                    │   share: nil,                                                                              │
-                    │   _isDeleted: false,                                                                       │
-                    │   _hasLastKnownServerRecord: true,                                                         │
-                    │   _isShared: false,                                                                        │
-                    │   userModificationTime: 0                                                                  │
-                    │ )                                                                                          │
-                    ├────────────────────────────────────────────────────────────────────────────────────────────┤
-                    │ Metadata(                                                                                  │
-                    │   id: ID(recordPrimaryKey: "1", recordType: "reminders"),                                  │
-                    │   zoneName: "zone",                                                                        │
-                    │   ownerName: "__defaultOwner__",                                                           │
-                    │   recordName: "1:reminders",                                                               │
-                    │   parentRecordID: Parent(parentRecordPrimaryKey: "1", parentRecordType: "remindersLists"), │
-                    │   parentRecordName: "1:remindersLists",                                                    │
-                    │   lastKnownServerRecord: CKRecord(                                                         │
-                    │     recordID: CKRecord.ID(1:reminders/zone/__defaultOwner__),                              │
-                    │     recordType: "reminders",                                                               │
-                    │     parent: CKReference(                                                                   │
-                    │       recordID: CKRecord.ID(1:remindersLists/zone/__defaultOwner__)                        │
-                    │     ),                                                                                     │
-                    │     share: nil                                                                             │
-                    │   ),                                                                                       │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                               │
-                    │     recordID: CKRecord.ID(1:reminders/zone/__defaultOwner__),                              │
-                    │     recordType: "reminders",                                                               │
-                    │     parent: CKReference(                                                                   │
-                    │       recordID: CKRecord.ID(1:remindersLists/zone/__defaultOwner__)                        │
-                    │     ),                                                                                     │
-                    │     share: nil,                                                                            │
-                    │     id: 1,                                                                                 │
-                    │     isCompleted: 0,                                                                        │
-                    │     remindersListID: 1,                                                                    │
-                    │     title: "Groceries"                                                                     │
-                    │   ),                                                                                       │
-                    │   share: nil,                                                                              │
-                    │   _isDeleted: false,                                                                       │
-                    │   _hasLastKnownServerRecord: true,                                                         │
-                    │   _isShared: false,                                                                        │
-                    │   userModificationTime: 0                                                                  │
-                    │ )                                                                                          │
-                    ├────────────────────────────────────────────────────────────────────────────────────────────┤
-                    │ Metadata(                                                                                  │
-                    │   id: ID(recordPrimaryKey: "1", recordType: "remindersLists"),                             │
-                    │   zoneName: "zone",                                                                        │
-                    │   ownerName: "__defaultOwner__",                                                           │
-                    │   recordName: "1:remindersLists",                                                          │
-                    │   parentRecordID: nil,                                                                     │
-                    │   parentRecordName: nil,                                                                   │
-                    │   lastKnownServerRecord: CKRecord(                                                         │
-                    │     recordID: CKRecord.ID(1:remindersLists/zone/__defaultOwner__),                         │
-                    │     recordType: "remindersLists",                                                          │
-                    │     parent: nil,                                                                           │
-                    │     share: nil                                                                             │
-                    │   ),                                                                                       │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                               │
-                    │     recordID: CKRecord.ID(1:remindersLists/zone/__defaultOwner__),                         │
-                    │     recordType: "remindersLists",                                                          │
-                    │     parent: nil,                                                                           │
-                    │     share: nil,                                                                            │
-                    │     id: 1,                                                                                 │
-                    │     title: "Personal"                                                                      │
-                    │   ),                                                                                       │
-                    │   share: nil,                                                                              │
-                    │   _isDeleted: false,                                                                       │
-                    │   _hasLastKnownServerRecord: true,                                                         │
-                    │   _isShared: false,                                                                        │
-                    │   userModificationTime: 0                                                                  │
-                    │ )                                                                                          │
-                    ├────────────────────────────────────────────────────────────────────────────────────────────┤
-                    │ Metadata(                                                                                  │
-                    │   id: ID(recordPrimaryKey: "2", recordType: "reminderTags"),                               │
-                    │   zoneName: "zone",                                                                        │
-                    │   ownerName: "__defaultOwner__",                                                           │
-                    │   recordName: "2:reminderTags",                                                            │
-                    │   parentRecordID: nil,                                                                     │
-                    │   parentRecordName: nil,                                                                   │
-                    │   lastKnownServerRecord: CKRecord(                                                         │
-                    │     recordID: CKRecord.ID(2:reminderTags/zone/__defaultOwner__),                           │
-                    │     recordType: "reminderTags",                                                            │
-                    │     parent: nil,                                                                           │
-                    │     share: nil                                                                             │
-                    │   ),                                                                                       │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                               │
-                    │     recordID: CKRecord.ID(2:reminderTags/zone/__defaultOwner__),                           │
-                    │     recordType: "reminderTags",                                                            │
-                    │     parent: nil,                                                                           │
-                    │     share: nil,                                                                            │
-                    │     id: 2,                                                                                 │
-                    │     reminderID: 2,                                                                         │
-                    │     tagID: "weekend"                                                                       │
-                    │   ),                                                                                       │
-                    │   share: nil,                                                                              │
-                    │   _isDeleted: false,                                                                       │
-                    │   _hasLastKnownServerRecord: true,                                                         │
-                    │   _isShared: false,                                                                        │
-                    │   userModificationTime: 0                                                                  │
-                    │ )                                                                                          │
-                    ├────────────────────────────────────────────────────────────────────────────────────────────┤
-                    │ Metadata(                                                                                  │
-                    │   id: ID(recordPrimaryKey: "2", recordType: "reminders"),                                  │
-                    │   zoneName: "zone",                                                                        │
-                    │   ownerName: "__defaultOwner__",                                                           │
-                    │   recordName: "2:reminders",                                                               │
-                    │   parentRecordID: Parent(parentRecordPrimaryKey: "1", parentRecordType: "remindersLists"), │
-                    │   parentRecordName: "1:remindersLists",                                                    │
-                    │   lastKnownServerRecord: CKRecord(                                                         │
-                    │     recordID: CKRecord.ID(2:reminders/zone/__defaultOwner__),                              │
-                    │     recordType: "reminders",                                                               │
-                    │     parent: CKReference(                                                                   │
-                    │       recordID: CKRecord.ID(1:remindersLists/zone/__defaultOwner__)                        │
-                    │     ),                                                                                     │
-                    │     share: nil                                                                             │
-                    │   ),                                                                                       │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                               │
-                    │     recordID: CKRecord.ID(2:reminders/zone/__defaultOwner__),                              │
-                    │     recordType: "reminders",                                                               │
-                    │     parent: CKReference(                                                                   │
-                    │       recordID: CKRecord.ID(1:remindersLists/zone/__defaultOwner__)                        │
-                    │     ),                                                                                     │
-                    │     share: nil,                                                                            │
-                    │     id: 2,                                                                                 │
-                    │     isCompleted: 0,                                                                        │
-                    │     remindersListID: 1,                                                                    │
-                    │     title: "Take a walk"                                                                   │
-                    │   ),                                                                                       │
-                    │   share: nil,                                                                              │
-                    │   _isDeleted: false,                                                                       │
-                    │   _hasLastKnownServerRecord: true,                                                         │
-                    │   _isShared: false,                                                                        │
-                    │   userModificationTime: 0                                                                  │
-                    │ )                                                                                          │
-                    ├────────────────────────────────────────────────────────────────────────────────────────────┤
-                    │ Metadata(                                                                                  │
-                    │   id: ID(recordPrimaryKey: "2", recordType: "remindersLists"),                             │
-                    │   zoneName: "zone",                                                                        │
-                    │   ownerName: "__defaultOwner__",                                                           │
-                    │   recordName: "2:remindersLists",                                                          │
-                    │   parentRecordID: nil,                                                                     │
-                    │   parentRecordName: nil,                                                                   │
-                    │   lastKnownServerRecord: CKRecord(                                                         │
-                    │     recordID: CKRecord.ID(2:remindersLists/zone/__defaultOwner__),                         │
-                    │     recordType: "remindersLists",                                                          │
-                    │     parent: nil,                                                                           │
-                    │     share: nil                                                                             │
-                    │   ),                                                                                       │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                               │
-                    │     recordID: CKRecord.ID(2:remindersLists/zone/__defaultOwner__),                         │
-                    │     recordType: "remindersLists",                                                          │
-                    │     parent: nil,                                                                           │
-                    │     share: nil,                                                                            │
-                    │     id: 2,                                                                                 │
-                    │     title: "Business"                                                                      │
-                    │   ),                                                                                       │
-                    │   share: nil,                                                                              │
-                    │   _isDeleted: false,                                                                       │
-                    │   _hasLastKnownServerRecord: true,                                                         │
-                    │   _isShared: false,                                                                        │
-                    │   userModificationTime: 0                                                                  │
-                    │ )                                                                                          │
-                    ├────────────────────────────────────────────────────────────────────────────────────────────┤
-                    │ Metadata(                                                                                  │
-                    │   id: ID(recordPrimaryKey: "3", recordType: "reminderTags"),                               │
-                    │   zoneName: "zone",                                                                        │
-                    │   ownerName: "__defaultOwner__",                                                           │
-                    │   recordName: "3:reminderTags",                                                            │
-                    │   parentRecordID: nil,                                                                     │
-                    │   parentRecordName: nil,                                                                   │
-                    │   lastKnownServerRecord: CKRecord(                                                         │
-                    │     recordID: CKRecord.ID(3:reminderTags/zone/__defaultOwner__),                           │
-                    │     recordType: "reminderTags",                                                            │
-                    │     parent: nil,                                                                           │
-                    │     share: nil                                                                             │
-                    │   ),                                                                                       │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                               │
-                    │     recordID: CKRecord.ID(3:reminderTags/zone/__defaultOwner__),                           │
-                    │     recordType: "reminderTags",                                                            │
-                    │     parent: nil,                                                                           │
-                    │     share: nil,                                                                            │
-                    │     id: 3,                                                                                 │
-                    │     reminderID: 3,                                                                         │
-                    │     tagID: "optional"                                                                      │
-                    │   ),                                                                                       │
-                    │   share: nil,                                                                              │
-                    │   _isDeleted: false,                                                                       │
-                    │   _hasLastKnownServerRecord: true,                                                         │
-                    │   _isShared: false,                                                                        │
-                    │   userModificationTime: 0                                                                  │
-                    │ )                                                                                          │
-                    ├────────────────────────────────────────────────────────────────────────────────────────────┤
-                    │ Metadata(                                                                                  │
-                    │   id: ID(recordPrimaryKey: "3", recordType: "reminders"),                                  │
-                    │   zoneName: "zone",                                                                        │
-                    │   ownerName: "__defaultOwner__",                                                           │
-                    │   recordName: "3:reminders",                                                               │
-                    │   parentRecordID: Parent(parentRecordPrimaryKey: "2", parentRecordType: "remindersLists"), │
-                    │   parentRecordName: "2:remindersLists",                                                    │
-                    │   lastKnownServerRecord: CKRecord(                                                         │
-                    │     recordID: CKRecord.ID(3:reminders/zone/__defaultOwner__),                              │
-                    │     recordType: "reminders",                                                               │
-                    │     parent: CKReference(                                                                   │
-                    │       recordID: CKRecord.ID(2:remindersLists/zone/__defaultOwner__)                        │
-                    │     ),                                                                                     │
-                    │     share: nil                                                                             │
-                    │   ),                                                                                       │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                               │
-                    │     recordID: CKRecord.ID(3:reminders/zone/__defaultOwner__),                              │
-                    │     recordType: "reminders",                                                               │
-                    │     parent: CKReference(                                                                   │
-                    │       recordID: CKRecord.ID(2:remindersLists/zone/__defaultOwner__)                        │
-                    │     ),                                                                                     │
-                    │     share: nil,                                                                            │
-                    │     id: 3,                                                                                 │
-                    │     isCompleted: 0,                                                                        │
-                    │     remindersListID: 2,                                                                    │
-                    │     title: "Call accountant"                                                               │
-                    │   ),                                                                                       │
-                    │   share: nil,                                                                              │
-                    │   _isDeleted: false,                                                                       │
-                    │   _hasLastKnownServerRecord: true,                                                         │
-                    │   _isShared: false,                                                                        │
-                    │   userModificationTime: 0                                                                  │
-                    │ )                                                                                          │
-                    ├────────────────────────────────────────────────────────────────────────────────────────────┤
-                    │ Metadata(                                                                                  │
-                    │   id: ID(recordPrimaryKey: "optional", recordType: "tags"),                                │
-                    │   zoneName: "zone",                                                                        │
-                    │   ownerName: "__defaultOwner__",                                                           │
-                    │   recordName: "optional:tags",                                                             │
-                    │   parentRecordID: nil,                                                                     │
-                    │   parentRecordName: nil,                                                                   │
-                    │   lastKnownServerRecord: CKRecord(                                                         │
-                    │     recordID: CKRecord.ID(optional:tags/zone/__defaultOwner__),                            │
-                    │     recordType: "tags",                                                                    │
-                    │     parent: nil,                                                                           │
-                    │     share: nil                                                                             │
-                    │   ),                                                                                       │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                               │
-                    │     recordID: CKRecord.ID(optional:tags/zone/__defaultOwner__),                            │
-                    │     recordType: "tags",                                                                    │
-                    │     parent: nil,                                                                           │
-                    │     share: nil,                                                                            │
-                    │     title: "optional"                                                                      │
-                    │   ),                                                                                       │
-                    │   share: nil,                                                                              │
-                    │   _isDeleted: false,                                                                       │
-                    │   _hasLastKnownServerRecord: true,                                                         │
-                    │   _isShared: false,                                                                        │
-                    │   userModificationTime: 0                                                                  │
-                    │ )                                                                                          │
-                    ├────────────────────────────────────────────────────────────────────────────────────────────┤
-                    │ Metadata(                                                                                  │
-                    │   id: ID(recordPrimaryKey: "weekend", recordType: "tags"),                                 │
-                    │   zoneName: "zone",                                                                        │
-                    │   ownerName: "__defaultOwner__",                                                           │
-                    │   recordName: "weekend:tags",                                                              │
-                    │   parentRecordID: nil,                                                                     │
-                    │   parentRecordName: nil,                                                                   │
-                    │   lastKnownServerRecord: CKRecord(                                                         │
-                    │     recordID: CKRecord.ID(weekend:tags/zone/__defaultOwner__),                             │
-                    │     recordType: "tags",                                                                    │
-                    │     parent: nil,                                                                           │
-                    │     share: nil                                                                             │
-                    │   ),                                                                                       │
-                    │   _lastKnownServerRecordAllFields: CKRecord(                                               │
-                    │     recordID: CKRecord.ID(weekend:tags/zone/__defaultOwner__),                             │
-                    │     recordType: "tags",                                                                    │
-                    │     parent: nil,                                                                           │
-                    │     share: nil,                                                                            │
-                    │     title: "weekend"                                                                       │
-                    │   ),                                                                                       │
-                    │   share: nil,                                                                              │
-                    │   _isDeleted: false,                                                                       │
-                    │   _hasLastKnownServerRecord: true,                                                         │
-                    │   _isShared: false,                                                                        │
-                    │   userModificationTime: 0                                                                  │
-                    │ )                                                                                          │
-                    └────────────────────────────────────────────────────────────────────────────────────────────┘
+                    ┌─────────────────────────────────────────────────────────────────────┐
+                    │ Metadata(                                                           │
+                    │   id: ID(key: "1", type: "reminderTags"),                           │
+                    │   zone: "zone",                                                     │
+                    │   owner: "__defaultOwner__",                                        │
+                    │   name: "1:reminderTags",                                           │
+                    │   parent: nil,                                                      │
+                    │   lineage: nil,                                                     │
+                    │   server: CKRecord(                                                 │
+                    │     recordID: CKRecord.ID(1:reminderTags/zone/__defaultOwner__),    │
+                    │     recordType: "reminderTags",                                     │
+                    │     parent: nil,                                                    │
+                    │     share: nil                                                      │
+                    │   ),                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                        │
+                    │     recordID: CKRecord.ID(1:reminderTags/zone/__defaultOwner__),    │
+                    │     recordType: "reminderTags",                                     │
+                    │     parent: nil,                                                    │
+                    │     share: nil,                                                     │
+                    │     id: 1,                                                          │
+                    │     reminderID: 1,                                                  │
+                    │     tagID: "weekend"                                                │
+                    │   ),                                                                │
+                    │   share: nil,                                                       │
+                    │   _isDeleted: false,                                                │
+                    │   _hasLastKnownServerRecord: true,                                  │
+                    │   _isShared: false,                                                 │
+                    │   userModificationTime: 0                                           │
+                    │ )                                                                   │
+                    ├─────────────────────────────────────────────────────────────────────┤
+                    │ Metadata(                                                           │
+                    │   id: ID(key: "1", type: "reminders"),                              │
+                    │   zone: "zone",                                                     │
+                    │   owner: "__defaultOwner__",                                        │
+                    │   name: "1:reminders",                                              │
+                    │   parent: Parent(key: "1", type: "remindersLists"),                 │
+                    │   lineage: "1:remindersLists",                                      │
+                    │   server: CKRecord(                                                 │
+                    │     recordID: CKRecord.ID(1:reminders/zone/__defaultOwner__),       │
+                    │     recordType: "reminders",                                        │
+                    │     parent: CKReference(                                            │
+                    │       recordID: CKRecord.ID(1:remindersLists/zone/__defaultOwner__) │
+                    │     ),                                                              │
+                    │     share: nil                                                      │
+                    │   ),                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                        │
+                    │     recordID: CKRecord.ID(1:reminders/zone/__defaultOwner__),       │
+                    │     recordType: "reminders",                                        │
+                    │     parent: CKReference(                                            │
+                    │       recordID: CKRecord.ID(1:remindersLists/zone/__defaultOwner__) │
+                    │     ),                                                              │
+                    │     share: nil,                                                     │
+                    │     id: 1,                                                          │
+                    │     isCompleted: 0,                                                 │
+                    │     remindersListID: 1,                                             │
+                    │     title: "Groceries"                                              │
+                    │   ),                                                                │
+                    │   share: nil,                                                       │
+                    │   _isDeleted: false,                                                │
+                    │   _hasLastKnownServerRecord: true,                                  │
+                    │   _isShared: false,                                                 │
+                    │   userModificationTime: 0                                           │
+                    │ )                                                                   │
+                    ├─────────────────────────────────────────────────────────────────────┤
+                    │ Metadata(                                                           │
+                    │   id: ID(key: "1", type: "remindersLists"),                         │
+                    │   zone: "zone",                                                     │
+                    │   owner: "__defaultOwner__",                                        │
+                    │   name: "1:remindersLists",                                         │
+                    │   parent: nil,                                                      │
+                    │   lineage: nil,                                                     │
+                    │   server: CKRecord(                                                 │
+                    │     recordID: CKRecord.ID(1:remindersLists/zone/__defaultOwner__),  │
+                    │     recordType: "remindersLists",                                   │
+                    │     parent: nil,                                                    │
+                    │     share: nil                                                      │
+                    │   ),                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                        │
+                    │     recordID: CKRecord.ID(1:remindersLists/zone/__defaultOwner__),  │
+                    │     recordType: "remindersLists",                                   │
+                    │     parent: nil,                                                    │
+                    │     share: nil,                                                     │
+                    │     id: 1,                                                          │
+                    │     title: "Personal"                                               │
+                    │   ),                                                                │
+                    │   share: nil,                                                       │
+                    │   _isDeleted: false,                                                │
+                    │   _hasLastKnownServerRecord: true,                                  │
+                    │   _isShared: false,                                                 │
+                    │   userModificationTime: 0                                           │
+                    │ )                                                                   │
+                    ├─────────────────────────────────────────────────────────────────────┤
+                    │ Metadata(                                                           │
+                    │   id: ID(key: "2", type: "reminderTags"),                           │
+                    │   zone: "zone",                                                     │
+                    │   owner: "__defaultOwner__",                                        │
+                    │   name: "2:reminderTags",                                           │
+                    │   parent: nil,                                                      │
+                    │   lineage: nil,                                                     │
+                    │   server: CKRecord(                                                 │
+                    │     recordID: CKRecord.ID(2:reminderTags/zone/__defaultOwner__),    │
+                    │     recordType: "reminderTags",                                     │
+                    │     parent: nil,                                                    │
+                    │     share: nil                                                      │
+                    │   ),                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                        │
+                    │     recordID: CKRecord.ID(2:reminderTags/zone/__defaultOwner__),    │
+                    │     recordType: "reminderTags",                                     │
+                    │     parent: nil,                                                    │
+                    │     share: nil,                                                     │
+                    │     id: 2,                                                          │
+                    │     reminderID: 2,                                                  │
+                    │     tagID: "weekend"                                                │
+                    │   ),                                                                │
+                    │   share: nil,                                                       │
+                    │   _isDeleted: false,                                                │
+                    │   _hasLastKnownServerRecord: true,                                  │
+                    │   _isShared: false,                                                 │
+                    │   userModificationTime: 0                                           │
+                    │ )                                                                   │
+                    ├─────────────────────────────────────────────────────────────────────┤
+                    │ Metadata(                                                           │
+                    │   id: ID(key: "2", type: "reminders"),                              │
+                    │   zone: "zone",                                                     │
+                    │   owner: "__defaultOwner__",                                        │
+                    │   name: "2:reminders",                                              │
+                    │   parent: Parent(key: "1", type: "remindersLists"),                 │
+                    │   lineage: "1:remindersLists",                                      │
+                    │   server: CKRecord(                                                 │
+                    │     recordID: CKRecord.ID(2:reminders/zone/__defaultOwner__),       │
+                    │     recordType: "reminders",                                        │
+                    │     parent: CKReference(                                            │
+                    │       recordID: CKRecord.ID(1:remindersLists/zone/__defaultOwner__) │
+                    │     ),                                                              │
+                    │     share: nil                                                      │
+                    │   ),                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                        │
+                    │     recordID: CKRecord.ID(2:reminders/zone/__defaultOwner__),       │
+                    │     recordType: "reminders",                                        │
+                    │     parent: CKReference(                                            │
+                    │       recordID: CKRecord.ID(1:remindersLists/zone/__defaultOwner__) │
+                    │     ),                                                              │
+                    │     share: nil,                                                     │
+                    │     id: 2,                                                          │
+                    │     isCompleted: 0,                                                 │
+                    │     remindersListID: 1,                                             │
+                    │     title: "Take a walk"                                            │
+                    │   ),                                                                │
+                    │   share: nil,                                                       │
+                    │   _isDeleted: false,                                                │
+                    │   _hasLastKnownServerRecord: true,                                  │
+                    │   _isShared: false,                                                 │
+                    │   userModificationTime: 0                                           │
+                    │ )                                                                   │
+                    ├─────────────────────────────────────────────────────────────────────┤
+                    │ Metadata(                                                           │
+                    │   id: ID(key: "2", type: "remindersLists"),                         │
+                    │   zone: "zone",                                                     │
+                    │   owner: "__defaultOwner__",                                        │
+                    │   name: "2:remindersLists",                                         │
+                    │   parent: nil,                                                      │
+                    │   lineage: nil,                                                     │
+                    │   server: CKRecord(                                                 │
+                    │     recordID: CKRecord.ID(2:remindersLists/zone/__defaultOwner__),  │
+                    │     recordType: "remindersLists",                                   │
+                    │     parent: nil,                                                    │
+                    │     share: nil                                                      │
+                    │   ),                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                        │
+                    │     recordID: CKRecord.ID(2:remindersLists/zone/__defaultOwner__),  │
+                    │     recordType: "remindersLists",                                   │
+                    │     parent: nil,                                                    │
+                    │     share: nil,                                                     │
+                    │     id: 2,                                                          │
+                    │     title: "Business"                                               │
+                    │   ),                                                                │
+                    │   share: nil,                                                       │
+                    │   _isDeleted: false,                                                │
+                    │   _hasLastKnownServerRecord: true,                                  │
+                    │   _isShared: false,                                                 │
+                    │   userModificationTime: 0                                           │
+                    │ )                                                                   │
+                    ├─────────────────────────────────────────────────────────────────────┤
+                    │ Metadata(                                                           │
+                    │   id: ID(key: "3", type: "reminderTags"),                           │
+                    │   zone: "zone",                                                     │
+                    │   owner: "__defaultOwner__",                                        │
+                    │   name: "3:reminderTags",                                           │
+                    │   parent: nil,                                                      │
+                    │   lineage: nil,                                                     │
+                    │   server: CKRecord(                                                 │
+                    │     recordID: CKRecord.ID(3:reminderTags/zone/__defaultOwner__),    │
+                    │     recordType: "reminderTags",                                     │
+                    │     parent: nil,                                                    │
+                    │     share: nil                                                      │
+                    │   ),                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                        │
+                    │     recordID: CKRecord.ID(3:reminderTags/zone/__defaultOwner__),    │
+                    │     recordType: "reminderTags",                                     │
+                    │     parent: nil,                                                    │
+                    │     share: nil,                                                     │
+                    │     id: 3,                                                          │
+                    │     reminderID: 3,                                                  │
+                    │     tagID: "optional"                                               │
+                    │   ),                                                                │
+                    │   share: nil,                                                       │
+                    │   _isDeleted: false,                                                │
+                    │   _hasLastKnownServerRecord: true,                                  │
+                    │   _isShared: false,                                                 │
+                    │   userModificationTime: 0                                           │
+                    │ )                                                                   │
+                    ├─────────────────────────────────────────────────────────────────────┤
+                    │ Metadata(                                                           │
+                    │   id: ID(key: "3", type: "reminders"),                              │
+                    │   zone: "zone",                                                     │
+                    │   owner: "__defaultOwner__",                                        │
+                    │   name: "3:reminders",                                              │
+                    │   parent: Parent(key: "2", type: "remindersLists"),                 │
+                    │   lineage: "2:remindersLists",                                      │
+                    │   server: CKRecord(                                                 │
+                    │     recordID: CKRecord.ID(3:reminders/zone/__defaultOwner__),       │
+                    │     recordType: "reminders",                                        │
+                    │     parent: CKReference(                                            │
+                    │       recordID: CKRecord.ID(2:remindersLists/zone/__defaultOwner__) │
+                    │     ),                                                              │
+                    │     share: nil                                                      │
+                    │   ),                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                        │
+                    │     recordID: CKRecord.ID(3:reminders/zone/__defaultOwner__),       │
+                    │     recordType: "reminders",                                        │
+                    │     parent: CKReference(                                            │
+                    │       recordID: CKRecord.ID(2:remindersLists/zone/__defaultOwner__) │
+                    │     ),                                                              │
+                    │     share: nil,                                                     │
+                    │     id: 3,                                                          │
+                    │     isCompleted: 0,                                                 │
+                    │     remindersListID: 2,                                             │
+                    │     title: "Call accountant"                                        │
+                    │   ),                                                                │
+                    │   share: nil,                                                       │
+                    │   _isDeleted: false,                                                │
+                    │   _hasLastKnownServerRecord: true,                                  │
+                    │   _isShared: false,                                                 │
+                    │   userModificationTime: 0                                           │
+                    │ )                                                                   │
+                    ├─────────────────────────────────────────────────────────────────────┤
+                    │ Metadata(                                                           │
+                    │   id: ID(key: "optional", type: "tags"),                            │
+                    │   zone: "zone",                                                     │
+                    │   owner: "__defaultOwner__",                                        │
+                    │   name: "optional:tags",                                            │
+                    │   parent: nil,                                                      │
+                    │   lineage: nil,                                                     │
+                    │   server: CKRecord(                                                 │
+                    │     recordID: CKRecord.ID(optional:tags/zone/__defaultOwner__),     │
+                    │     recordType: "tags",                                             │
+                    │     parent: nil,                                                    │
+                    │     share: nil                                                      │
+                    │   ),                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                        │
+                    │     recordID: CKRecord.ID(optional:tags/zone/__defaultOwner__),     │
+                    │     recordType: "tags",                                             │
+                    │     parent: nil,                                                    │
+                    │     share: nil,                                                     │
+                    │     title: "optional"                                               │
+                    │   ),                                                                │
+                    │   share: nil,                                                       │
+                    │   _isDeleted: false,                                                │
+                    │   _hasLastKnownServerRecord: true,                                  │
+                    │   _isShared: false,                                                 │
+                    │   userModificationTime: 0                                           │
+                    │ )                                                                   │
+                    ├─────────────────────────────────────────────────────────────────────┤
+                    │ Metadata(                                                           │
+                    │   id: ID(key: "weekend", type: "tags"),                             │
+                    │   zone: "zone",                                                     │
+                    │   owner: "__defaultOwner__",                                        │
+                    │   name: "weekend:tags",                                             │
+                    │   parent: nil,                                                      │
+                    │   lineage: nil,                                                     │
+                    │   server: CKRecord(                                                 │
+                    │     recordID: CKRecord.ID(weekend:tags/zone/__defaultOwner__),      │
+                    │     recordType: "tags",                                             │
+                    │     parent: nil,                                                    │
+                    │     share: nil                                                      │
+                    │   ),                                                                │
+                    │   _lastKnownServerRecordAllFields: CKRecord(                        │
+                    │     recordID: CKRecord.ID(weekend:tags/zone/__defaultOwner__),      │
+                    │     recordType: "tags",                                             │
+                    │     parent: nil,                                                    │
+                    │     share: nil,                                                     │
+                    │     title: "weekend"                                                │
+                    │   ),                                                                │
+                    │   share: nil,                                                       │
+                    │   _isDeleted: false,                                                │
+                    │   _hasLastKnownServerRecord: true,                                  │
+                    │   _isShared: false,                                                 │
+                    │   userModificationTime: 0                                           │
+                    │ )                                                                   │
+                    └─────────────────────────────────────────────────────────────────────┘
                     """
                 }
             }
@@ -534,13 +534,13 @@
                     """
                     ┌─────────────────────┬────────────────────────────────────────────────────────────────────┐
                     │ Checklist(          │ Metadata(                                                          │
-                    │   id: 1,            │   id: ID(recordPrimaryKey: "1", recordType: "remindersLists"),     │
-                    │   title: "Personal" │   zoneName: "zone",                                                │
-                    │ )                   │   ownerName: "__defaultOwner__",                                   │
-                    │                     │   recordName: "1:remindersLists",                                  │
-                    │                     │   parentRecordID: nil,                                             │
-                    │                     │   parentRecordName: nil,                                           │
-                    │                     │   lastKnownServerRecord: CKRecord(                                 │
+                    │   id: 1,            │   id: ID(key: "1", type: "remindersLists"),                        │
+                    │   title: "Personal" │   zone: "zone",                                                    │
+                    │ )                   │   owner: "__defaultOwner__",                                       │
+                    │                     │   name: "1:remindersLists",                                        │
+                    │                     │   parent: nil,                                                     │
+                    │                     │   lineage: nil,                                                    │
+                    │                     │   server: CKRecord(                                                │
                     │                     │     recordID: CKRecord.ID(1:remindersLists/zone/__defaultOwner__), │
                     │                     │     recordType: "remindersLists",                                  │
                     │                     │     parent: nil,                                                   │
@@ -562,13 +562,13 @@
                     │                     │ )                                                                  │
                     ├─────────────────────┼────────────────────────────────────────────────────────────────────┤
                     │ Checklist(          │ Metadata(                                                          │
-                    │   id: 2,            │   id: ID(recordPrimaryKey: "2", recordType: "remindersLists"),     │
-                    │   title: "Work"     │   zoneName: "zone",                                                │
-                    │ )                   │   ownerName: "__defaultOwner__",                                   │
-                    │                     │   recordName: "2:remindersLists",                                  │
-                    │                     │   parentRecordID: nil,                                             │
-                    │                     │   parentRecordName: nil,                                           │
-                    │                     │   lastKnownServerRecord: CKRecord(                                 │
+                    │   id: 2,            │   id: ID(key: "2", type: "remindersLists"),                        │
+                    │   title: "Work"     │   zone: "zone",                                                    │
+                    │ )                   │   owner: "__defaultOwner__",                                       │
+                    │                     │   name: "2:remindersLists",                                        │
+                    │                     │   parent: nil,                                                     │
+                    │                     │   lineage: nil,                                                    │
+                    │                     │   server: CKRecord(                                                │
                     │                     │     recordID: CKRecord.ID(2:remindersLists/zone/__defaultOwner__), │
                     │                     │     recordType: "remindersLists",                                  │
                     │                     │     parent: nil,                                                   │
@@ -613,7 +613,7 @@
                     SQLite.Sync.Metadata
                         .select {
                             RecordNameAndIsShared.Columns(
-                                recordName: $0.recordName,
+                                recordName: $0.name,
                                 isShared: $0.share.isNot(nil)
                             )
                         },
@@ -639,7 +639,7 @@
                     SQLite.Sync.Metadata
                         .select {
                             RecordNameAndIsShared.Columns(
-                                recordName: $0.recordName,
+                                recordName: $0.name,
                                 isShared: $0.isShared
                             )
                         },

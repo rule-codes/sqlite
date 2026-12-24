@@ -55,13 +55,13 @@
                     """
                     ┌─────────────────────┬────────────────────────────────────────────────────────────────────┐
                     │ Checklist(          │ Metadata(                                                          │
-                    │   id: 1,            │   id: ID(recordPrimaryKey: "1", recordType: "remindersLists"),     │
-                    │   title: "Personal" │   zoneName: "zone",                                                │
-                    │ )                   │   ownerName: "__defaultOwner__",                                   │
-                    │                     │   recordName: "1:remindersLists",                                  │
-                    │                     │   parentRecordID: nil,                                             │
-                    │                     │   parentRecordName: nil,                                           │
-                    │                     │   lastKnownServerRecord: CKRecord(                                 │
+                    │   id: 1,            │   id: ID(key: "1", type: "remindersLists"),                        │
+                    │   title: "Personal" │   zone: "zone",                                                    │
+                    │ )                   │   owner: "__defaultOwner__",                                       │
+                    │                     │   name: "1:remindersLists",                                        │
+                    │                     │   parent: nil,                                                     │
+                    │                     │   lineage: nil,                                                    │
+                    │                     │   server: CKRecord(                                                │
                     │                     │     recordID: CKRecord.ID(1:remindersLists/zone/__defaultOwner__), │
                     │                     │     recordType: "remindersLists",                                  │
                     │                     │     parent: nil,                                                   │
