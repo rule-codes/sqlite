@@ -1,10 +1,10 @@
-public import ISO_9075
+public import ISO_9075_2
 public import SQL
 
 @frozen public struct _JSONReplaceExpression<QueryValue: SQL.Query.Representable>: _JSONMutationExpression {
-    let function: ISO.`9075`.Fragment
-    let base: ISO.`9075`.Fragment
-    let arguments: [ISO.`9075`.Fragment]
+    let function: ISO.`9075`.`2`.Fragment
+    let base: ISO.`9075`.`2`.Fragment
+    let arguments: [ISO.`9075`.`2`.Fragment]
 }
 
 extension _JSONReplaceExpression where QueryValue: _JSONRepresentable {

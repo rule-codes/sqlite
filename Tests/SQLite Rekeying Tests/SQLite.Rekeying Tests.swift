@@ -1,5 +1,5 @@
-import IETF_RFC_4122
-import ISO_9075_Call_Level_Interface
+import IETF_RFC_9562
+import ISO_9075_3
 import SQL
 import SQL_Macros
 import SQL_Test
@@ -15,16 +15,16 @@ import Testing
 
 @Suite struct `SQLite.Rekeying Tests` {
     @Table("parents") struct Parent: Identifiable {
-        let id: IETF.RFC.`4122`.UUID
+        let id: IETF.RFC.`9562`.UUID
         var title = ""
     }
     @Table("children") struct Child {
-        let id: IETF.RFC.`4122`.UUID
+        let id: IETF.RFC.`9562`.UUID
         var title = ""
         var parentID: Parent.ID
     }
     @Table("tags") struct Tag {
-        let id: IETF.RFC.`4122`.UUID
+        let id: IETF.RFC.`9562`.UUID
         var title = ""
     }
     @Table("phoneNumbers") struct Phone {
@@ -33,7 +33,7 @@ import Testing
     }
     @Table("users") struct User {
         @Column(primaryKey: true)
-        let identifier: IETF.RFC.`4122`.UUID
+        let identifier: IETF.RFC.`9562`.UUID
         var name = ""
     }
     let database: SQLite.Database
@@ -48,12 +48,12 @@ import Testing
     }
 
     @DatabaseFunction
-    func uuid() -> IETF.RFC.`4122`.UUID {
+    func uuid() -> IETF.RFC.`9562`.UUID {
         incrementingUUID()
     }
 
     @DatabaseFunction
-    func customUUID() -> IETF.RFC.`4122`.UUID {
+    func customUUID() -> IETF.RFC.`9562`.UUID {
         incrementingUUID()
     }
 
@@ -291,7 +291,7 @@ import Testing
 
     @Table("users") struct Unique {
         @Column(primaryKey: true)
-        let unique: IETF.RFC.`4122`.UUID
+        let unique: IETF.RFC.`9562`.UUID
         var title = ""
     }
     @Test func `migrates a primary key named unique`() async throws {
@@ -969,8 +969,8 @@ import Testing
     private func describe(_ error: any Swift.Error) -> String {
         switch error {
         case let failure as SQLite.Rekeying.Error: failure.description
-        case ISO.`9075`.Failure<SQLite.Rekeying.Error>.body(let failure): failure.description
-        case ISO.`9075`.Failure<any Swift.Error>.body(let failure): describe(failure)
+        case ISO.`9075`.`3`.Failure<SQLite.Rekeying.Error>.body(let failure): failure.description
+        case ISO.`9075`.`3`.Failure<any Swift.Error>.body(let failure): describe(failure)
         default: String(describing: error)
         }
     }
@@ -1004,7 +1004,7 @@ import Testing
 final class Incrementing: Sendable {
     private let count = Atomic<UInt64>(0)
 
-    func callAsFunction() -> IETF.RFC.`4122`.UUID {
+    func callAsFunction() -> IETF.RFC.`9562`.UUID {
         let value = count.add(1, ordering: .sequentiallyConsistent).oldValue
         func byte(_ shift: UInt64) -> UInt8 { UInt8(truncatingIfNeeded: value >> shift) }
         return .init(bytes: (0, 0, 0, 0, 0, 0, 0, 0, byte(56), byte(48), byte(40), byte(32), byte(24), byte(16), byte(8), byte(0)))

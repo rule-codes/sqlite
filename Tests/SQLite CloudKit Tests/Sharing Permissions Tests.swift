@@ -1,7 +1,7 @@
 #if CloudKit && canImport(CloudKit)
     import Cardinal
     import CloudKit
-    import ISO_9075_Call_Level_Interface
+    import ISO_9075_3
     import SQL
     import SQLite
     import SQLite_SQL
@@ -50,13 +50,13 @@
                     )
 
                 try await self.userDatabase.userWrite { db in
-                    var error: ISO.`9075`.Error?
+                    var error: ISO.`9075`.`3`.Error?
                     do {
                         try db.seed {
                             Reminder(id: 1, title: "Get milk", remindersListID: 1)
                         }
                     } catch let thrown {
-                        error = thrown as? ISO.`9075`.Error
+                        error = thrown as? ISO.`9075`.`3`.Error
                     }
                     #expect(error != nil)
                     #expect(error.map { SQLite.Error($0) }?.message == SQLite.Sync.Engine.Abort.permission)
@@ -153,11 +153,11 @@
                     )
 
                 try await self.userDatabase.userWrite { db in
-                    var error: ISO.`9075`.Error?
+                    var error: ISO.`9075`.`3`.Error?
                     do {
                         try Reminder.find(1).delete().execute(db)
                     } catch let thrown {
-                        error = thrown as? ISO.`9075`.Error
+                        error = thrown as? ISO.`9075`.`3`.Error
                     }
                     #expect(error != nil)
                     #expect(error.map { SQLite.Error($0) }?.message == SQLite.Sync.Engine.Abort.permission)
@@ -265,11 +265,11 @@
                     )
 
                 try await self.userDatabase.userWrite { db in
-                    var error: ISO.`9075`.Error?
+                    var error: ISO.`9075`.`3`.Error?
                     do {
                         try Reminder.update { $0.isCompleted = true }.execute(db)
                     } catch let thrown {
-                        error = thrown as? ISO.`9075`.Error
+                        error = thrown as? ISO.`9075`.`3`.Error
                     }
                     #expect(error != nil)
                     #expect(error.map { SQLite.Error($0) }?.message == SQLite.Sync.Engine.Abort.permission)

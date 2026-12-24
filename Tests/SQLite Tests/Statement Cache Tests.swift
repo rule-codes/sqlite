@@ -1,5 +1,5 @@
 import Cardinal
-import ISO_9075_Call_Level_Interface
+import ISO_9075_3
 import SQL
 import SQL_Macros
 import SQLite
@@ -17,7 +17,7 @@ private struct Record: Equatable {
 
     init() async throws {
         queue = try SQLite.Database()
-        try await queue.write { connection throws(ISO.`9075`.Error) in
+        try await queue.write { connection throws(ISO.`9075`.`3`.Error) in
             try #sql(
                 #"CREATE TABLE "record" ("id" INTEGER PRIMARY KEY, "value" TEXT NOT NULL)"#
             )
@@ -29,7 +29,7 @@ private struct Record: Equatable {
     }
 
     @Test func `rebinds a reused statement`() async throws {
-        try await queue.read { connection throws(ISO.`9075`.Error) in
+        try await queue.read { connection throws(ISO.`9075`.`3`.Error) in
             for id in 1...10 {
                 let record = try Record.where { $0.id.eq(id) }.fetch.one(connection)
                 #expect(record?.id == id)
@@ -39,7 +39,7 @@ private struct Record: Equatable {
     }
 
     @Test func `reuses a cached execute`() async throws {
-        try await queue.write { connection throws(ISO.`9075`.Error) in
+        try await queue.write { connection throws(ISO.`9075`.`3`.Error) in
             for id in 11...20 {
                 try Record.insert { Record(id: id, value: "value \(id)") }.execute(connection)
             }
@@ -49,7 +49,7 @@ private struct Record: Equatable {
     }
 
     @Test func `survives a schema change between uses`() async throws {
-        try await queue.write { connection throws(ISO.`9075`.Error) in
+        try await queue.write { connection throws(ISO.`9075`.`3`.Error) in
             let before = try Record.all.fetch.count(connection)
             #expect(before == 10)
             try #sql(#"ALTER TABLE "record" ADD COLUMN "extra" TEXT"#).execute(connection)

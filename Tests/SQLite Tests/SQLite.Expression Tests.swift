@@ -1,5 +1,5 @@
-import IETF_RFC_4122
-import ISO_9075_Call_Level_Interface
+import IETF_RFC_9562
+import ISO_9075_3
 import SQL
 import SQL_Macros
 import SQLite
@@ -17,9 +17,9 @@ private struct Flag: Codable {
 }
 
 @Suite struct `SQLite.Expression Tests` {
-    private func answer(_ fragment: ISO.`9075`.Fragment) async throws -> String? {
+    private func answer(_ fragment: ISO.`9075`.`2`.Fragment) async throws -> String? {
         let database = try SQLite.Database()
-        return try await database.read { connection throws(ISO.`9075`.Error) in
+        return try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             try #sql("SELECT CAST(\(fragment) AS TEXT)", as: String?.self).fetch.one(connection).flatMap(\.self)
         }
     }
@@ -72,14 +72,14 @@ private struct Flag: Codable {
 
     @Test func `values of many rows are joined or added up`() async throws {
         let database = try SQLite.Database()
-        try await database.write { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             try #sql(#"CREATE TABLE "word" ("value" TEXT, "count" INTEGER)"#).execute(connection)
             try #sql(#"INSERT INTO "word" VALUES ('b', 1), ('a', 2), ('a', 2)"#).execute(connection)
         }
         let value: SQL.Expression<String> = SQL.Expression(#""value""#)
         let count: SQL.Expression<Int> = SQL.Expression(#""count""#)
         let separator: SQL.Expression<String> = SQL.Expression("'-'")
-        let queries: [(ISO.`9075`.Fragment, String)] = [
+        let queries: [(ISO.`9075`.`2`.Fragment, String)] = [
             (value.joined(separator: separator, filter: value.eq("a")).fragment, "a-a"),
             (value.joined(order: value).fragment, "a,a,b"),
             (value.joined(separator: separator, order: value).fragment, "a-a-b"),
@@ -90,7 +90,7 @@ private struct Flag: Codable {
             (count.total(duplicates: .removed).fragment, "3.0"),
         ]
         for (aggregate, expected) in queries {
-            let answer = try await database.read { connection throws(ISO.`9075`.Error) in
+            let answer = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
                 try #sql("SELECT CAST(\(aggregate) AS TEXT) FROM \"word\"", as: String.self).fetch.one(connection)
             }
             #expect(answer == expected)
@@ -99,7 +99,7 @@ private struct Flag: Codable {
 
     @Test func `a change count follows a write`() async throws {
         let database = try SQLite.Database()
-        let changes = try await database.write { connection throws(ISO.`9075`.Error) in
+        let changes = try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             try #sql(#"CREATE TABLE "word" ("value" TEXT)"#).execute(connection)
             try #sql(#"INSERT INTO "word" VALUES ('a'), ('b')"#).execute(connection)
             return (try SQLite.Changes.last.fetch.one(connection), try SQLite.Changes.total.fetch.one(connection))
@@ -110,10 +110,10 @@ private struct Flag: Codable {
 
     @Test func `the schema table says what exists`() async throws {
         let database = try SQLite.Database()
-        try await database.write { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             try #sql(#"CREATE TABLE "word" ("value" TEXT)"#).execute(connection)
         }
-        let answers = try await database.read { connection throws(ISO.`9075`.Error) in
+        let answers = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             (
                 try SQLite.Schema.contains("table", named: "word").fetch.one(connection),
                 try SQLite.Schema.contains("index", named: "word").fetch.one(connection),
@@ -127,19 +127,19 @@ private struct Flag: Codable {
 
     @Test func `a plan says how a statement reads`() async throws {
         let database = try SQLite.Database()
-        try await database.write { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             try #sql(#"CREATE TABLE "word" ("value" TEXT)"#).execute(connection)
         }
-        let steps = try await database.read { connection throws(ISO.`9075`.Error) in
+        let steps = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             try SQLite.Plan.of(#sql(#"SELECT * FROM "word""#, as: Void.self)).fetch.all(connection)
         }
         #expect(steps.map(\.detail) == ["SCAN word"])
     }
 
     @Test func `a UUID is stored as bytes or as upper case text`() async throws {
-        let uuid = try IETF.RFC.`4122`.UUID("a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11")
+        let uuid = try IETF.RFC.`9562`.UUID("a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11")
         let database = try SQLite.Database()
-        let answers = try await database.read { connection throws(ISO.`9075`.Error) in
+        let answers = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             (
                 try #sql("SELECT \(SQLite.Identifier.Bytes(output: uuid))", as: SQLite.Identifier.Bytes.self).fetch.one(connection),
                 try #sql("SELECT \(SQLite.Identifier.Uppercased(output: uuid))", as: SQLite.Identifier.Uppercased.self).fetch.one(connection),
@@ -150,12 +150,12 @@ private struct Flag: Codable {
         #expect(answers.1?.output == uuid)
         #expect(answers.2 == "blob")
         await #expect(throws: (any Swift.Error).self) {
-            try await database.read { connection throws(ISO.`9075`.Error) in
+            try await database.read { connection throws(ISO.`9075`.`3`.Error) in
                 try #sql("SELECT x'00'", as: SQLite.Identifier.Bytes.self).fetch.one(connection)
             }
         }
         await #expect(throws: (any Swift.Error).self) {
-            try await database.read { connection throws(ISO.`9075`.Error) in
+            try await database.read { connection throws(ISO.`9075`.`3`.Error) in
                 try #sql("SELECT 'none'", as: SQLite.Identifier.Uppercased.self).fetch.one(connection)
             }
         }
@@ -164,7 +164,7 @@ private struct Flag: Codable {
     @Test func `an instant is stored as a Unix second or a Julian day`() async throws {
         let instant = Time.Instant(secondsSinceUnixEpoch: 86_400)
         let database = try SQLite.Database()
-        let answers = try await database.read { connection throws(ISO.`9075`.Error) in
+        let answers = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             (
                 try #sql("SELECT \(SQLite.Instant.Unix(output: instant))", as: SQLite.Instant.Unix.self).fetch.one(connection),
                 try #sql("SELECT \(SQLite.Instant.Julian(output: instant))", as: SQLite.Instant.Julian.self).fetch.one(connection)
@@ -176,7 +176,7 @@ private struct Flag: Codable {
 
     @Test func `a JSON object writes its booleans as true and false`() async throws {
         let database = try SQLite.Database()
-        let answer = try await database.write { connection throws(ISO.`9075`.Error) in
+        let answer = try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             try #sql(#"CREATE TABLE "flag" ("on" INTEGER NOT NULL)"#).execute(connection)
             try #sql(#"INSERT INTO "flag" VALUES (1)"#).execute(connection)
             return try #sql("SELECT json(\(Flag.columns.json.fragment)) FROM \(Flag.self)", as: String.self).fetch.one(connection)

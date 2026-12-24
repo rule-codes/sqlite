@@ -1,5 +1,5 @@
 #if CloudKit
-    import IETF_RFC_4122
+    import IETF_RFC_9562
     import SQLite_CloudKit
     import SQLite_SQL
     import Testing
@@ -18,7 +18,7 @@
         }
 
         @Test func `a UUID is spelled in lower case`() throws {
-            let id = try IETF.RFC.`4122`.UUID("DEADBEEF-0000-4000-8000-000000000001")
+            let id = try IETF.RFC.`9562`.UUID("DEADBEEF-0000-4000-8000-000000000001")
             #expect(id.text == "deadbeef-0000-4000-8000-000000000001")
         }
 

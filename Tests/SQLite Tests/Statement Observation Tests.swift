@@ -1,5 +1,5 @@
 import Cardinal
-import ISO_9075_Call_Level_Interface
+import ISO_9075_3
 import SQL
 import SQLite
 import SQLite_SQL
@@ -29,11 +29,11 @@ extension `Observer Tests`.Integration {
         configuration.observer = { seen.add($0) }
         let database = try SQLite.Database(configuration: configuration)
         defer { database.close() }
-        try await database.write { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             try connection.execute(sql: "CREATE TABLE entry (id INTEGER PRIMARY KEY, owner INTEGER)")
             for owner in 0..<3 { try connection.execute(sql: "INSERT INTO entry (owner) VALUES (?)", arguments: owner) }
         }
-        let found = try await database.read { connection throws(ISO.`9075`.Error) in
+        let found = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             try Int.fetchAll(connection, sql: "SELECT id FROM entry WHERE owner = 1")
         }
         #expect(found.count == 1)
@@ -47,18 +47,18 @@ extension `Observer Tests`.Integration {
         configuration.observer = { seen.add($0) }
         let database = try SQLite.Database(configuration: configuration)
         defer { database.close() }
-        try await database.write { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             try connection.execute(sql: "CREATE TABLE entry (id INTEGER PRIMARY KEY, owner INTEGER)")
             try connection.execute(sql: "CREATE INDEX entry_owner ON entry (owner)")
             for _ in 0..<5 { try connection.execute(sql: "INSERT INTO entry (owner) VALUES (1)") }
         }
         let read = { () async throws in
-            _ = try await database.read { connection throws(ISO.`9075`.Error) in
+            _ = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
                 try Int.fetchAll(connection, sql: "SELECT id FROM entry WHERE owner = 1 ORDER BY id")
             }
         }
         try await read()
-        try await database.write { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             for _ in 0..<200 { try connection.execute(sql: "INSERT INTO entry (owner) VALUES (2)") }
         }
         try await read()

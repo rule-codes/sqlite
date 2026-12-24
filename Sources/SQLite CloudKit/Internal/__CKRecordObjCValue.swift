@@ -7,7 +7,7 @@
         import Time_Foundation_Integration
 
         extension __CKRecordObjCValue {
-            var fragment: ISO.`9075`.Fragment {
+            var fragment: ISO.`9075`.`2`.Fragment {
                 switch self {
                 case let value as Int64: return value.fragment
                 case let value as Double: return value.fragment
@@ -26,8 +26,8 @@
                 }
             }
 
-            private func invalid(_ reason: String) -> ISO.`9075`.Fragment {
-                "\(ISO.`9075`.Value.invalid(ISO.`9075`.Value.Failure(reason)))"
+            private func invalid(_ reason: String) -> ISO.`9075`.`2`.Fragment {
+                "\(ISO.`9075`.`2`.Value.invalid(ISO.`9075`.`2`.Value.Failure(reason)))"
             }
         }
     #endif

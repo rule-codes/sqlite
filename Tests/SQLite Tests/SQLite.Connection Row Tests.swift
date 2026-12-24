@@ -1,4 +1,4 @@
-import ISO_9075_Call_Level_Interface
+import ISO_9075_3
 import SQL
 import SQL_Macros
 import SQLite
@@ -17,13 +17,13 @@ private final class Tally {
 }
 
 @Suite(.timeLimit(.minutes(1))) struct `SQLite.Connection Row Tests` {
-    private static let overflowing = ISO.`9075`.Fragment(
+    private static let overflowing = ISO.`9075`.`2`.Fragment(
         stringLiteral: #"SELECT CASE WHEN "id" < 3 THEN "id" ELSE abs(-9223372036854775808) END FROM "reading" ORDER BY "id""#
     )
 
-    private static func database() async throws(ISO.`9075`.Error) -> SQLite.Database {
+    private static func database() async throws(ISO.`9075`.`3`.Error) -> SQLite.Database {
         let database = try Scratch.database()
-        try await database.write { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             try connection.execute(script: #"CREATE TABLE "reading" ("id" INTEGER PRIMARY KEY)"#)
             try connection.execute(script: #"INSERT INTO "reading" VALUES (1), (2), (3)"#)
         }
@@ -33,8 +33,8 @@ private final class Tally {
     @Test func `each decoded row is visited in order`() async throws {
         let database = try await Self.database()
         let seen = try await database.read { connection in
-            var seen: [ISO.`9075`.Value] = []
-            try connection.fetchEach(#"SELECT "id" FROM "reading" ORDER BY "id""#) { row throws(ISO.`9075`.Error) in
+            var seen: [ISO.`9075`.`2`.Value] = []
+            try connection.fetchEach(#"SELECT "id" FROM "reading" ORDER BY "id""#) { row throws(ISO.`9075`.`3`.Error) in
                 try row.value(at: 0)
             } body: { value in
                 seen.append(value)
@@ -50,7 +50,7 @@ private final class Tally {
         let counts = try await database.read { connection in
             let tally = Tally()
             for _ in 0..<2 {
-                try connection.fetchEach(Self.overflowing) { row throws(ISO.`9075`.Error) in
+                try connection.fetchEach(Self.overflowing) { row throws(ISO.`9075`.`3`.Error) in
                     tally.decoded += 1
                     return try row.value(at: 0)
                 } body: { _ in
@@ -62,7 +62,7 @@ private final class Tally {
         #expect(counts == 2)
         await #expect(throws: (any Swift.Error).self) {
             try await database.read { connection in
-                try connection.fetchEach(Self.overflowing) { row throws(ISO.`9075`.Error) in
+                try connection.fetchEach(Self.overflowing) { row throws(ISO.`9075`.`3`.Error) in
                     try row.value(at: 0)
                 } body: { _ in
                     .proceed
@@ -74,8 +74,8 @@ private final class Tally {
     @Test func `the body's own error reaches the caller with its type, and the next read works`() async throws {
         let database = try await Self.database()
         let count = try await database.read { connection in
-            do throws(ISO.`9075`.Failure<Enough>) {
-                try connection.fetchEach(#"SELECT "id" FROM "reading""#) { row throws(ISO.`9075`.Error) in
+            do throws(ISO.`9075`.`3`.Failure<Enough>) {
+                try connection.fetchEach(#"SELECT "id" FROM "reading""#) { row throws(ISO.`9075`.`3`.Error) in
                     try row.value(at: 0)
                 } body: { _ throws(Enough) in
                     throw Enough()
@@ -111,8 +111,8 @@ private final class Tally {
         let task = Task {
             try await database.read { connection in
                 var seen = 0
-                do throws(ISO.`9075`.Failure<Never>) {
-                    try connection.fetchEach(#"SELECT "id" FROM "reading""#) { row throws(ISO.`9075`.Error) in
+                do throws(ISO.`9075`.`3`.Failure<Never>) {
+                    try connection.fetchEach(#"SELECT "id" FROM "reading""#) { row throws(ISO.`9075`.`3`.Error) in
                         try row.value(at: 0)
                     } body: { _ in
                         seen += 1
@@ -131,10 +131,10 @@ private final class Tally {
     @Test func `a write in the same connection is refused while rows are read, and allowed after`() async throws {
         let database = try await Self.database()
         let count = try await database.write { connection in
-            try connection.fetchEach(#"SELECT "id" FROM "reading""#) { row throws(ISO.`9075`.Error) in
+            try connection.fetchEach(#"SELECT "id" FROM "reading""#) { row throws(ISO.`9075`.`3`.Error) in
                 try row.value(at: 0)
             } body: { _ in
-                #expect(throws: ISO.`9075`.Error.self) { try connection.execute(#"DELETE FROM "reading""#) }
+                #expect(throws: ISO.`9075`.`3`.Error.self) { try connection.execute(#"DELETE FROM "reading""#) }
                 return .stop
             }
             _ = try connection.execute(#"INSERT INTO "reading" VALUES (4)"#)
@@ -146,12 +146,12 @@ private final class Tally {
     @Test func `a write that returns rows is finished when its read stops early`() async throws {
         let database = try await Self.database()
         let count = try await database.write { connection in
-            try connection.fetchEach(#"UPDATE "reading" SET "id" = "id" + 10 RETURNING "id""#) { row throws(ISO.`9075`.Error) in
+            try connection.fetchEach(#"UPDATE "reading" SET "id" = "id" + 10 RETURNING "id""#) { row throws(ISO.`9075`.`3`.Error) in
                 try row.value(at: 0)
             } body: { _ in
                 .stop
             }
-            return try connection.fetchAll(#"SELECT count(*) FROM "reading" WHERE "id" > 10"#) { row throws(ISO.`9075`.Error) in
+            return try connection.fetchAll(#"SELECT count(*) FROM "reading" WHERE "id" > 10"#) { row throws(ISO.`9075`.`3`.Error) in
                 try row.value(at: 0)
             }
         }

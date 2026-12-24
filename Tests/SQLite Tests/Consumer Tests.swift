@@ -1,6 +1,6 @@
 #if Observation
     import Cardinal
-    import ISO_9075_Call_Level_Interface
+    import ISO_9075_3
     import SQL
     import SQL_Macros
     import SQL_Migrations
@@ -24,7 +24,7 @@
     extension Item {
         static var migrator: SQL.Migrator<SQLite.Database> {
             var migrator = SQL.Migrator<SQLite.Database>()
-            migrator.register("Create items") { connection throws(ISO.`9075`.Error) in
+            migrator.register("Create items") { connection throws(ISO.`9075`.`3`.Error) in
                 _ = try connection.execute(
                     """
                     CREATE TABLE "items" (
@@ -38,12 +38,12 @@
             return migrator
         }
 
-        static func database() async throws(ISO.`9075`.Error) -> SQLite.Database {
+        static func database() async throws(ISO.`9075`.`3`.Error) -> SQLite.Database {
             let database: SQLite.Database
             do throws(SQLite.Error) {
                 database = try SQLite.Database()
             } catch {
-                throw ISO.`9075`.Error(error)
+                throw ISO.`9075`.`3`.Error(error)
             }
             do throws(SQL.Migrator<SQLite.Database>.Error) {
                 try await migrator.migrate(database)
@@ -53,7 +53,7 @@
                 case .duplicate(let name), .missing(let name): throw .execution("migration \(name): \(error)")
                 }
             }
-            try await database.write { (connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in
+            try await database.write { (connection: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) in
                 try connection.seed {
                     Item(id: "a", title: "Groceries")
                     Item(id: "b", title: "Taxes", isDone: true)
@@ -85,8 +85,8 @@
 
         @Test func `a typed write throws the call-level interface's diagnostic, its state and its result code`() async throws {
             let database = try await Item.database()
-            do throws(ISO.`9075`.Error) {
-                try await database.write { connection throws(ISO.`9075`.Error) in
+            do throws(ISO.`9075`.`3`.Error) {
+                try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                     try Item.insert { Item(id: "a", title: "Duplicate") }.execute(connection)
                 }
                 Issue.record("A duplicate primary key was inserted")

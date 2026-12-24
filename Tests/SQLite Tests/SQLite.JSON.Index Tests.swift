@@ -1,4 +1,4 @@
-import ISO_9075_Call_Level_Interface
+import ISO_9075_3
 import SQL
 import SQL_Macros
 import SQLite
@@ -21,7 +21,7 @@ extension SQLite.JSON.Index.Test.Integration {
         let database = try SQLite.Database()
         let names = #sql(#"'["a","b","c"]'"#, as: SQLite.JSON.Representation<[String]>.self)
         let extracted = #sql("SELECT \(names.json(extract: path))", as: String.self)
-        return try await database.read { connection throws(ISO.`9075`.Error) in
+        return try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             try extracted.fetch.one(connection)
         }
     }

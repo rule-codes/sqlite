@@ -1,4 +1,4 @@
-public import ISO_9075
+public import ISO_9075_2
 public import SQL
 
 extension SQLite.JSONB {
@@ -16,11 +16,11 @@ extension SQLite.JSONB.Representation: Hashable where QueryOutput: Hashable {}
 extension SQLite.JSONB.Representation: Sendable where QueryOutput: Sendable {}
 
 extension SQLite.JSONB.Representation: SQL.Query.Bindable {
-    public var parameter: ISO.`9075`.Value {
+    public var parameter: ISO.`9075`.`2`.Value {
         SQLite.JSON.Representation(output: output).parameter
     }
 
-    public var fragment: ISO.`9075`.Fragment {
+    public var fragment: ISO.`9075`.`2`.Fragment {
         "jsonb(\(parameter))"
     }
 }
@@ -36,7 +36,7 @@ extension SQLite.JSONB.Representation: SQLite.Affinity.`Protocol` {
 }
 
 extension SQLite.JSONB.Representation {
-    public static func fragment(decoding fragment: ISO.`9075`.Fragment) -> ISO.`9075`.Fragment {
+    public static func fragment(decoding fragment: ISO.`9075`.`2`.Fragment) -> ISO.`9075`.`2`.Fragment {
         "json(\(fragment))"
     }
 }

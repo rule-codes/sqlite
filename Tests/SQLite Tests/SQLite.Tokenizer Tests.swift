@@ -1,4 +1,4 @@
-import ISO_9075_Call_Level_Interface
+import ISO_9075_3
 import SQL
 import SQL_Macros
 import SQLite
@@ -134,7 +134,7 @@ private struct Note: SQLite.FTS5 {
 @Suite struct `SQLite.Tokenizer Tests` {
     private static var configuration: SQLite.Configuration {
         var configuration = SQLite.Configuration()
-        configuration.prepare { connection throws(ISO.`9075`.Error) in
+        configuration.prepare { connection throws(ISO.`9075`.`3`.Error) in
             try connection.add(tokenizer: Words.self)
             try connection.add(tokenizer: Characters.self)
             try connection.add(tokenizer: Telling.self)
@@ -146,7 +146,7 @@ private struct Note: SQLite.FTS5 {
 
     private static func database(_ tokenize: String, _ bodies: [String]) async throws -> SQLite.Database {
         let database = try SQLite.Database(configuration: configuration)
-        try await database.write { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             try connection.execute(script: #"CREATE VIRTUAL TABLE "note" USING fts5("body", tokenize = "\#(tokenize)")"#)
             for body in bodies {
                 try Note.insert { Note(body: body) }.execute(connection)
@@ -156,7 +156,7 @@ private struct Note: SQLite.FTS5 {
     }
 
     private static func highlights(_ database: SQLite.Database, _ pattern: String) async throws -> [String] {
-        try await database.read { connection throws(ISO.`9075`.Error) in
+        try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             try Note.where { $0.match(pattern) }.select { $0.body.highlight("[", "]") }.fetch.all(connection)
         }
     }
@@ -211,7 +211,7 @@ private struct Note: SQLite.FTS5 {
         var configuration = Self.configuration
         configuration.readers = 2
         let database = try SQLite.Database(path: Scratch.path(), configuration: configuration)
-        try await database.write { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             try connection.execute(script: #"CREATE VIRTUAL TABLE "note" USING fts5("body", tokenize = "words")"#)
             try Note.insert { Note(body: "Grüße aus Köln") }.execute(connection)
         }
@@ -225,7 +225,7 @@ private struct Note: SQLite.FTS5 {
     func `a table that names a tokenizer no one registered is refused`() async throws {
         let database = try SQLite.Database()
         let failure = await Self.failure {
-            try await database.write { connection throws(ISO.`9075`.Error) in
+            try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                 try connection.execute(script: #"CREATE VIRTUAL TABLE "note" USING fts5("body", tokenize = "words")"#)
             }
         }
@@ -290,12 +290,12 @@ private struct Note: SQLite.FTS5 {
     func `a connection still works after a tokenizer failed`() async throws {
         let database = try await Self.database("telling", [])
         let failure = await Self.failure {
-            try await database.write { connection throws(ISO.`9075`.Error) in
+            try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                 try Note.insert { Note(body: "why") }.execute(connection)
             }
         }
         #expect(failure.contains("asked for document"))
-        try await database.write { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             try Note.insert { Note(body: "Öl") }.execute(connection)
         }
         #expect(try await Self.highlights(database, "Öl") == ["[Öl]"])

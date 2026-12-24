@@ -1,27 +1,27 @@
 import Byte
-public import IETF_RFC_4122
-public import ISO_9075
+public import IETF_RFC_9562
+public import ISO_9075_2
 public import SQL
 
 extension SQLite.Identifier {
     @frozen public struct Bytes: SQL.Query.Representable, Sendable {
-        public var output: IETF.RFC.`4122`.UUID
+        public var output: IETF.RFC.`9562`.UUID
 
-        public init(output: IETF.RFC.`4122`.UUID) {
+        public init(output: IETF.RFC.`9562`.UUID) {
             self.output = output
         }
     }
 }
 
 extension SQLite.Identifier.Bytes: SQL.Query.Bindable {
-    public var parameter: ISO.`9075`.Value { .blob(output.byteArray.map(Byte.init(bitPattern:))) }
+    public var parameter: ISO.`9075`.`2`.Value { .blob(output.byteArray.map(Byte.init(bitPattern:))) }
 }
 
 extension SQLite.Identifier.Bytes: SQL.Query.Decodable {
     public init(decoder: inout some SQL.Query.Decoder & ~Escapable) throws(SQL.Query.Decoding.Error) {
         let bytes = try [Byte](decoder: &decoder)
         do {
-            self.init(output: try IETF.RFC.`4122`.UUID(bytes.map(\.bitPattern)))
+            self.init(output: try IETF.RFC.`9562`.UUID(bytes.map(\.bitPattern)))
         } catch {
             throw .dataCorrupted("\(bytes.count) bytes as a UUID")
         }
@@ -33,7 +33,7 @@ extension SQLite.Identifier.Bytes: SQLite.Affinity.`Protocol` {
 }
 
 extension SQLite.Identifier.Bytes {
-    public static func _queryFragment(jsonEncoding fragment: ISO.`9075`.Fragment) -> ISO.`9075`.Fragment {
+    public static func _queryFragment(jsonEncoding fragment: ISO.`9075`.`2`.Fragment) -> ISO.`9075`.`2`.Fragment {
         """
         CASE WHEN \(fragment) IS NULL THEN NULL ELSE lower(printf('%s-%s-%s-%s-%s', \
         substr(hex(\(fragment)), 1, 8), \

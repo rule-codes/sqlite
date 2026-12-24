@@ -1,5 +1,5 @@
-import ISO_9075
+import ISO_9075_2
 
 protocol Modified {
-    var timeValueArguments: [ISO.`9075`.Fragment] { get }
+    var timeValueArguments: [ISO.`9075`.`2`.Fragment] { get }
 }

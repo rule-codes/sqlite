@@ -1,5 +1,5 @@
-internal import ISO_9075
-internal import ISO_9075_Call_Level_Interface
+internal import ISO_9075_2
+internal import ISO_9075_3
 internal import SQL
 internal import SQLite_SQL
 
@@ -31,7 +31,7 @@ extension SQLite.Rebuild.Engine {
         for plan in plans {
             for saved in plan.saved {
                 do throws(SQLite.Rebuild.Error) {
-                    try run(db, ISO.`9075`.Fragment(saved.statement))
+                    try run(db, ISO.`9075`.`2`.Fragment(saved.statement))
                 } catch {
                     throw .unfit(saved.object, name: saved.name, reason: error.description)
                 }
@@ -109,7 +109,7 @@ extension SQLite.Rebuild.Engine {
 
     static func create(_ db: borrowing SQLite.Connection, _ plan: SQLite.Rebuild.Plan) throws(SQLite.Rebuild.Error) -> SQLite.Rebuild.Shape {
         let rebuild = plan.rebuild
-        var statement: ISO.`9075`.Fragment = "CREATE TABLE main.\(quote: plan.temporary)"
+        var statement: ISO.`9075`.`2`.Fragment = "CREATE TABLE main.\(quote: plan.temporary)"
         if case .sql(let first)? = rebuild.definition.segments.first, first.first?.isWhitespace != true { statement += " " }
         statement += rebuild.definition
         try run(db, statement)
@@ -154,7 +154,7 @@ extension SQLite.Rebuild.Engine {
         guard !removed.isEmpty else { return }
         let rebuilt = Set(plans.map(\.table.folded))
         var refusal: SQLite.Rebuild.Error?
-        do throws(ISO.`9075`.Failure<SQLite.Rebuild.Error>) {
+        do throws(ISO.`9075`.`3`.Failure<SQLite.Rebuild.Error>) {
             try db.savepoint { () throws(SQLite.Rebuild.Error) -> SQLite.Connection.Completion in
                 for (index, column) in removed.enumerated() {
                     try run(db, "ALTER TABLE main.\(quote: column.table) RENAME COLUMN \(quote: column.column) TO \(quote: "rebuild_removed_\(index)_")")
@@ -190,17 +190,17 @@ extension SQLite.Rebuild.Engine {
 
     static func move(_ db: borrowing SQLite.Connection, _ plan: SQLite.Rebuild.Plan, to shape: SQLite.Rebuild.Shape) throws(SQLite.Rebuild.Error) {
         let filling = Dictionary(plan.rebuild.filling.map { ($0.key.folded, $0.value) }) { first, _ in first }
-        var columns: [ISO.`9075`.Fragment] = []
-        var values: [ISO.`9075`.Fragment] = []
+        var columns: [ISO.`9075`.`2`.Fragment] = []
+        var values: [ISO.`9075`.`2`.Fragment] = []
         for column in shape.columns where !column.generated {
             if let value = filling[column.name.folded] {
                 values.append(value)
             } else if let old = plan.old.column(column.name) {
-                values.append(ISO.`9075`.Fragment(quote: old.name))
+                values.append(ISO.`9075`.`2`.Fragment(quote: old.name))
             } else {
                 continue
             }
-            columns.append(ISO.`9075`.Fragment(quote: column.name))
+            columns.append(ISO.`9075`.`2`.Fragment(quote: column.name))
         }
 
         if !plan.old.withoutRowID {
@@ -210,21 +210,21 @@ extension SQLite.Rebuild.Engine {
                 }
             } else {
                 guard let old = plan.old.rowID, let new = shape.rowID else { throw .rowIDs(plan.table) }
-                if let alias = shape.alias, let value = filling[alias.folded] ?? plan.old.column(alias).map({ ISO.`9075`.Fragment(quote: $0.name) }) {
+                if let alias = shape.alias, let value = filling[alias.folded] ?? plan.old.column(alias).map({ ISO.`9075`.`2`.Fragment(quote: $0.name) }) {
                     let changed = try number(
                         db,
                         "SELECT count(*) FROM main.\(quote: plan.table) WHERE (\(value)) IS NOT \(quote: old)"
                     )
                     guard changed == 0 else { throw .rowIDs(plan.table) }
                 } else {
-                    columns.append(ISO.`9075`.Fragment(quote: new))
-                    values.append(ISO.`9075`.Fragment(quote: old))
+                    columns.append(ISO.`9075`.`2`.Fragment(quote: new))
+                    values.append(ISO.`9075`.`2`.Fragment(quote: old))
                 }
             }
         }
 
         let before = try number(db, "SELECT count(*) FROM main.\(quote: plan.table)")
-        var insert: ISO.`9075`.Fragment = """
+        var insert: ISO.`9075`.`2`.Fragment = """
             INSERT INTO main.\(quote: plan.temporary) (\(columns.joined(separator: ", "))) \
             SELECT \(values.joined(separator: ", ")) FROM main.\(quote: plan.table)
             """
@@ -237,7 +237,7 @@ extension SQLite.Rebuild.Engine {
         try run(db, "ALTER TABLE main.\(quote: plan.temporary) RENAME TO \(quote: plan.table)")
 
         guard let counter = plan.counter else { return }
-        let value = ISO.`9075`.Fragment(String(counter))
+        let value = ISO.`9075`.`2`.Fragment(String(counter))
         try run(db, "UPDATE main.sqlite_sequence SET \"seq\" = max(\"seq\", \(value)) WHERE \"name\" = \(text: plan.table)")
         try run(
             db,
@@ -250,7 +250,7 @@ extension SQLite.Rebuild.Engine {
 }
 
 extension SQLite.Rebuild.Engine {
-    static func dangling(_ db: borrowing SQLite.Connection) throws(SQLite.Rebuild.Error) -> Set<[ISO.`9075`.Value]> {
+    static func dangling(_ db: borrowing SQLite.Connection) throws(SQLite.Rebuild.Error) -> Set<[ISO.`9075`.`2`.Value]> {
         Set(try rows(db, "SELECT \"table\", \"rowid\", \"parent\", \"fkid\" FROM pragma_foreign_key_check", width: 4))
     }
 
@@ -278,15 +278,15 @@ extension SQLite.Rebuild.Engine {
     }
 
     static func refusal(_ db: borrowing SQLite.Connection, of probe: SQLite.Rebuild.Probe) throws(SQLite.Rebuild.Error) -> String? {
-        let name = ISO.`9075`.Fragment(quote: probe.name)
-        let statement: ISO.`9075`.Fragment
+        let name = ISO.`9075`.`2`.Fragment(quote: probe.name)
+        let statement: ISO.`9075`.`2`.Fragment
         switch probe.operation {
         case .select: statement = "EXPLAIN SELECT * FROM \(name)"
         case .insert: statement = "EXPLAIN INSERT INTO \(name) DEFAULT VALUES"
         case .delete: statement = "EXPLAIN DELETE FROM \(name)"
 
         case .update:
-            let columns: [ISO.`9075`.Fragment]
+            let columns: [ISO.`9075`.`2`.Fragment]
             do throws(SQLite.Rebuild.Error) {
                 columns = try rows(db, "SELECT \"name\" FROM pragma_table_xinfo(\(text: probe.name)) WHERE \"hidden\" = 0", width: 1)
                     .compactMap { row in
@@ -298,7 +298,7 @@ extension SQLite.Rebuild.Engine {
             }
             statement = "EXPLAIN UPDATE \(name) SET \(columns.joined(separator: ", "))"
         }
-        do throws(ISO.`9075`.Error) {
+        do throws(ISO.`9075`.`3`.Error) {
             _ = try db.fetchAll(statement) { _ in () }
             return nil
         } catch {
@@ -318,7 +318,7 @@ extension SQLite.Rebuild.Engine {
         for row in triggers {
             guard case .text(let schema) = row[0], case .text(let name) = row[1] else { continue }
             var cause = false
-            do throws(ISO.`9075`.Failure<SQLite.Rebuild.Error>) {
+            do throws(ISO.`9075`.`3`.Failure<SQLite.Rebuild.Error>) {
                 try db.savepoint { () throws(SQLite.Rebuild.Error) -> SQLite.Connection.Completion in
                     try run(db, "DROP TRIGGER \(raw: schema).\(quote: name)")
                     cause = try refusal(db, of: probe) == nil
@@ -337,8 +337,8 @@ extension SQLite.Rebuild.Engine {
 }
 
 extension SQLite.Rebuild.Engine {
-    static func run(_ db: borrowing SQLite.Connection, _ statement: ISO.`9075`.Fragment) throws(SQLite.Rebuild.Error) {
-        do throws(ISO.`9075`.Error) {
+    static func run(_ db: borrowing SQLite.Connection, _ statement: ISO.`9075`.`2`.Fragment) throws(SQLite.Rebuild.Error) {
+        do throws(ISO.`9075`.`3`.Error) {
             _ = try db.execute(statement)
         } catch {
             throw .database(SQLite.Error(error))
@@ -347,12 +347,12 @@ extension SQLite.Rebuild.Engine {
 
     static func rows(
         _ db: borrowing SQLite.Connection,
-        _ statement: ISO.`9075`.Fragment,
+        _ statement: ISO.`9075`.`2`.Fragment,
         width: Int
-    ) throws(SQLite.Rebuild.Error) -> [[ISO.`9075`.Value]] {
-        do throws(ISO.`9075`.Error) {
-            return try db.fetchAll(statement) { row throws(ISO.`9075`.Error) -> [ISO.`9075`.Value] in
-                var values: [ISO.`9075`.Value] = []
+    ) throws(SQLite.Rebuild.Error) -> [[ISO.`9075`.`2`.Value]] {
+        do throws(ISO.`9075`.`3`.Error) {
+            return try db.fetchAll(statement) { row throws(ISO.`9075`.`3`.Error) -> [ISO.`9075`.`2`.Value] in
+                var values: [ISO.`9075`.`2`.Value] = []
                 values.reserveCapacity(width)
                 for index in 0..<width { values.append(try row.value(at: Ordinal(UInt(index)))) }
                 return values
@@ -362,7 +362,7 @@ extension SQLite.Rebuild.Engine {
         }
     }
 
-    static func number(_ db: borrowing SQLite.Connection, _ statement: ISO.`9075`.Fragment) throws(SQLite.Rebuild.Error) -> Int64 {
+    static func number(_ db: borrowing SQLite.Connection, _ statement: ISO.`9075`.`2`.Fragment) throws(SQLite.Rebuild.Error) -> Int64 {
         guard case .int(let number)? = try rows(db, statement, width: 1).first?[0] else { return 0 }
         return number
     }

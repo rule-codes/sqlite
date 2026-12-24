@@ -1,5 +1,5 @@
 #if Observation
-    import ISO_9075_Call_Level_Interface
+    import ISO_9075_3
     import SQL
     import SQL_Macros
     import SQLite
@@ -12,7 +12,7 @@
             let database = try await chores()
             @SQLite.Observed.One(Chore.where { $0.id.eq(9) }.select(\.title), database: database) var title: String?
             #expect(title == nil)
-            try await database.write { connection throws(ISO.`9075`.Error) in
+            try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                 try #sql(#"INSERT INTO "chore" VALUES (9, 'Late', NULL)"#).execute(connection)
             }
             #expect(title == "Late")
@@ -27,7 +27,7 @@
         @Test func `an optional fetch returns to nil when its row is deleted`() async throws {
             let database = try await chores()
             @SQLite.Observed.One(Chore.where { $0.id.eq(1) }.select(\.title), database: database) var title: String?
-            try await database.write { connection throws(ISO.`9075`.Error) in
+            try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                 try #sql(#"DELETE FROM "chore" WHERE "id" = 1"#).execute(connection)
             }
             #expect(title == nil)
@@ -44,7 +44,7 @@
             @SQLite.Observed.One(Chore.where { $0.id.eq(1) }.select(\.title), database: database) var first: String?
             @SQLite.Observed.One(Chore.where { $0.id.eq(1) }.select(\.title), database: database) var second: String?
             $first.cancel()
-            try await database.write { connection throws(ISO.`9075`.Error) in
+            try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                 try #sql(#"UPDATE "chore" SET "title" = 'Oat milk' WHERE "id" = 1"#).execute(connection)
             }
             #expect(first == "Milk")

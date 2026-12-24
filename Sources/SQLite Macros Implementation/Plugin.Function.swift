@@ -15,7 +15,7 @@ extension String {
         do {
         \(self)
         } catch {
-        throw ISO.`9075`.Value.Failure(error)
+        throw ISO.`9075`.`2`.Value.Failure(error)
         }
         """
     }
@@ -250,10 +250,10 @@ extension Plugin.Function: PeerMacro {
                 \(raw: storage)
                 public func invoke(
                 _ decoder: inout some SQL::SQL.Query.Decoder
-                ) throws(ISO.`9075`.Value.Failure) -> ISO.`9075`.Value {
+                ) throws(ISO.`9075`.`2`.Value.Failure) -> ISO.`9075`.`2`.Value {
                 \(raw: getter.throws || baseIsWeak ? invocation.failing : invocation)
                 }
-                public var fragment: ISO.`9075`.Fragment {
+                public var fragment: ISO.`9075`.`2`.Fragment {
                 "\\(quote: self.name)()"
                 }
                 }
@@ -625,7 +625,7 @@ extension Plugin.Function: PeerMacro {
                 #"""
                 guard let base else {
                 return .invalid(
-                ISO.`9075`.Value.Failure(
+                ISO.`9075`.`2`.Value.Failure(
                 SQLite_SQL::_DatabaseFunctionDeallocated(
                 """
                 Failed to invoke '\#(declaration.name.trimmed)'; '\#(baseType)' was deallocated
@@ -714,7 +714,7 @@ extension Plugin.Function: PeerMacro {
                 """
                 public func step(
                 _ decoder: inout some SQL::SQL.Query.Decoder
-                ) throws(ISO.`9075`.Value.Failure) -> \(raw: rowType) {
+                ) throws(ISO.`9075`.`2`.Value.Failure) -> \(raw: rowType) {
                 \(raw: decodings.isEmpty ? stepReturnClause : ((decodings + decodingUnwrappings).map { "\($0)\n" }.joined() + stepReturnClause).failing)
                 }
                 """
@@ -741,13 +741,13 @@ extension Plugin.Function: PeerMacro {
                     do {
                     \(invocationBody)
                     } catch {
-                    return .invalid(ISO.`9075`.Value.Failure(error))
+                    return .invalid(ISO.`9075`.`2`.Value.Failure(error))
                     }
                     """
             }
             methods.append(
                 """
-                public func invoke(\(parameter)) throws(ISO.`9075`.Value.Failure) -> ISO.`9075`.Value {
+                public func invoke(\(parameter)) throws(ISO.`9075`.`2`.Value.Failure) -> ISO.`9075`.`2`.Value {
                 \(raw: baseGuard)\(raw: invocationBody)
                 }
                 """
@@ -798,7 +798,7 @@ extension Plugin.Function: PeerMacro {
                     do {
                     \(invocationBody)
                     } catch {
-                    return .invalid(ISO.`9075`.Value.Failure(error))
+                    return .invalid(ISO.`9075`.`2`.Value.Failure(error))
                     }
                     """
             }
@@ -807,7 +807,7 @@ extension Plugin.Function: PeerMacro {
                 """
                 public func invoke(
                 _ decoder: inout some SQL::SQL.Query.Decoder
-                ) throws(ISO.`9075`.Value.Failure) -> ISO.`9075`.Value {
+                ) throws(ISO.`9075`.`2`.Value.Failure) -> ISO.`9075`.`2`.Value {
                 \(raw: decodings.isEmpty ? baseGuard + invocationBody : ((decodings + decodingUnwrappings).map { "\($0)\n" }.joined() + baseGuard + invocationBody).failing)
                 }
                 """

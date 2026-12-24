@@ -1,4 +1,4 @@
-import ISO_9075
+import ISO_9075_2
 import SQL
 import SQL_Macros
 import SQLite
@@ -22,7 +22,7 @@ private struct Item {
     }
 
     @Test func `spells an identity as INTEGER, so the primary key is the row id the engine assigns`() throws {
-        let fragment: ISO.`9075`.Fragment = "CREATE TABLE \(quote: "rows") (\(quote: "number") \(ISO.`9075`.Keyword.identity) PRIMARY KEY)"
+        let fragment: ISO.`9075`.`2`.Fragment = "CREATE TABLE \(quote: "rows") (\(quote: "number") \(ISO.`9075`.`2`.Keyword.identity) PRIMARY KEY)"
         #expect(try SQLite().render(fragment).sql == #"CREATE TABLE "rows" ("number" INTEGER PRIMARY KEY)"#)
     }
 }

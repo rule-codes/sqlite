@@ -1,6 +1,6 @@
 public import Byte
-public import IETF_RFC_4122
-import ISO_9075
+public import IETF_RFC_9562
+import ISO_9075_2
 public import SQL
 
 extension SQL.Query.Expression where QueryValue: SQL.Query.Bindable {
@@ -49,7 +49,7 @@ extension String: SQLite.Affinity.`Protocol` {
     public static var affinity: SQLite.Affinity { .text }
 }
 
-extension IETF.RFC.`4122`.UUID: SQLite.Affinity.`Protocol` {
+extension IETF.RFC.`9562`.UUID: SQLite.Affinity.`Protocol` {
     public static var affinity: SQLite.Affinity { .text }
 }
 
@@ -66,7 +66,7 @@ private struct Cast<QueryValue: SQLite.Affinity.`Protocol`, Base: SQL.Query.Expr
 }
 
 extension Cast {
-    var fragment: ISO.`9075`.Fragment {
+    var fragment: ISO.`9075`.`2`.Fragment {
         "CAST(\(base.fragment) AS \(QueryValue.affinity.rawValue))"
     }
 }

@@ -1,4 +1,4 @@
-import ISO_9075_Call_Level_Interface
+import ISO_9075_3
 import SQL
 import SQL_Macros
 import SQL_Migrations
@@ -10,7 +10,7 @@ import Testing
 @Suite(.timeLimit(.minutes(5))) struct `Rebuild Tests` {
     private static func migrator(rebuild: String) -> SQL.Migrator<SQLite.Database> {
         var migrator = SQL.Migrator<SQLite.Database>()
-        migrator.register("Create lists and items") { connection throws(ISO.`9075`.Error) in
+        migrator.register("Create lists and items") { connection throws(ISO.`9075`.`3`.Error) in
             _ = try connection.execute(#"CREATE TABLE "lists" ("id" INTEGER PRIMARY KEY, "title" TEXT NOT NULL)"#)
             _ = try connection.execute(
                 #"CREATE TABLE "items" ("id" INTEGER PRIMARY KEY, "list" INTEGER NOT NULL REFERENCES "lists" ("id") ON DELETE CASCADE)"#
@@ -18,9 +18,9 @@ import Testing
             _ = try connection.execute(#"INSERT INTO "lists" VALUES (1, 'Groceries')"#)
             _ = try connection.execute(#"INSERT INTO "items" VALUES (1, 1), (2, 1)"#)
         }
-        migrator.register("Rebuild lists") { connection throws(ISO.`9075`.Error) in
+        migrator.register("Rebuild lists") { connection throws(ISO.`9075`.`3`.Error) in
             _ = try connection.execute(#"CREATE TABLE "lists_new" ("id" INTEGER PRIMARY KEY, "title" TEXT NOT NULL, "rank" INTEGER)"#)
-            _ = try connection.execute(ISO.`9075`.Fragment(rebuild))
+            _ = try connection.execute(ISO.`9075`.`2`.Fragment(rebuild))
             _ = try connection.execute(#"DROP TABLE "lists""#)
             _ = try connection.execute(#"ALTER TABLE "lists_new" RENAME TO "lists""#)
         }

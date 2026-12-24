@@ -3,7 +3,7 @@
         package import Byte
         package import CloudKit
         import SQL
-        import IETF_RFC_4122
+        import IETF_RFC_9562
         import Time
         import Time_Foundation_Integration
         package import SQLite_SQL
@@ -111,7 +111,7 @@
                 for column in row.writableBindings {
                     if case .null = column.binding, unread.contains(column.name) { continue }
                     let time = fieldTimes[column.name] ?? userModificationTime
-                    func open(_ column: (name: String, binding: ISO.`9075`.Value)) throws(SQLite.Sync.Engine.Error) {
+                    func open(_ column: (name: String, binding: ISO.`9075`.`2`.Value)) throws(SQLite.Sync.Engine.Error) {
                         switch column.binding {
                         case .blob(let value):
                             try set(
@@ -150,7 +150,7 @@
                             set(String(value).lowercased(), forKey: column.name, at: time)
 
                         case .array:
-                            throw .binding(ISO.`9075`.Value.Failure("SQLite has no array values"))
+                            throw .binding(ISO.`9075`.`2`.Value.Failure("SQLite has no array values"))
 
                         case .invalid(let failure):
                             throw .binding(failure)
@@ -185,7 +185,7 @@
                     self.userModificationTime = other.userModificationTime
                 }
                 for column in row.writableBindings {
-                    func open(_ column: (name: String, binding: ISO.`9075`.Value)) {
+                    func open(_ column: (name: String, binding: ISO.`9075`.`2`.Value)) {
                         let key = column.name
                         let serverTime = encryptedValues[at: key]
                         let localTime = fieldTimes[key] ?? userModificationTime
@@ -235,7 +235,7 @@
                                 return other.encryptedValues[key] != String(value).lowercased()
 
                             case .array:
-                                failures[key] = .binding(ISO.`9075`.Value.Failure("SQLite has no array values"))
+                                failures[key] = .binding(ISO.`9075`.`2`.Value.Failure("SQLite has no array values"))
                                 return false
 
                             case .invalid(let failure):

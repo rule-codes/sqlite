@@ -5,7 +5,7 @@
         import SQLite
         import SQLite_SQL
         import Foundation
-        import ISO_9075_Call_Level_Interface
+        import ISO_9075_3
         import Path
         import SQL_Migrations
         import os
@@ -36,21 +36,21 @@
 
         private let previousSchemaName = "swiftsqlite_icloud"
 
-        private func exists(table: String, in connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Bool {
+        private func exists(table: String, in connection: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) -> Bool {
             let found: [Bool] = try connection.fetchAll(
                 "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = \(.text(table))"
-            ) { _ throws(ISO.`9075`.Error) in true }
+            ) { _ throws(ISO.`9075`.`3`.Error) in true }
             return !found.isEmpty
         }
 
-        private func exists(column: String, table: String, in connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Bool {
+        private func exists(column: String, table: String, in connection: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) -> Bool {
             let found: [Bool] = try connection.fetchAll(
                 "SELECT 1 FROM pragma_table_info(\(.text(table))) WHERE name = \(.text(column))"
-            ) { _ throws(ISO.`9075`.Error) in true }
+            ) { _ throws(ISO.`9075`.`3`.Error) in true }
             return !found.isEmpty
         }
 
-        func prepare(metadatabase connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) {
+        func prepare(metadatabase connection: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) {
             var migrator = SQL.Migrator<SQLite.Database>()
             try migrator.migrate(in: connection)
             let applied = try migrator.applied(in: connection)
@@ -58,7 +58,7 @@
             let previous = try exists(table: "\(previousSchemaName)_metadata", in: connection)
             if applied.isEmpty, ours || previous, try exists(table: legacyBookkeeping, in: connection) {
                 let names = try connection.fetchAll("SELECT \(quote: "identifier") FROM \(quote: legacyBookkeeping)") {
-                    row throws(ISO.`9075`.Error) -> String in
+                    row throws(ISO.`9075`.`3`.Error) -> String in
                     guard case .text(let name) = try row.value(at: 0) else { throw .decoding("a migration name") }
                     return name
                 }
@@ -66,7 +66,7 @@
                     try migrator.record(name, in: connection)
                 }
             }
-            migrator.register("Create Metadata Tables") { db throws(ISO.`9075`.Error) in
+            migrator.register("Create Metadata Tables") { db throws(ISO.`9075`.`3`.Error) in
                 try createMetadataTable(db)
                 try #sql(
                     """
@@ -107,7 +107,7 @@
                 )
                 .execute(db)
             }
-            migrator.register("Rename Metadata Tables") { db throws(ISO.`9075`.Error) in
+            migrator.register("Rename Metadata Tables") { db throws(ISO.`9075`.`3`.Error) in
                 let previous = previousSchemaName
                 guard try exists(table: "\(previous)_metadata", in: db) else { return }
                 for suffix in ["recordTypes", "stateSerialization", "unsyncedRecordIDs", "pendingRecordZoneChanges"] {
@@ -136,7 +136,7 @@
                 .execute(db)
                 try #sql(#"DROP TABLE "\#(raw: previous)_metadata""#).execute(db)
             }
-            migrator.register("Record Unconfirmed Changes") { db throws(ISO.`9075`.Error) in
+            migrator.register("Record Unconfirmed Changes") { db throws(ISO.`9075`.`3`.Error) in
                 try #sql(#"DROP TABLE IF EXISTS "\#(raw: .sqliteCloudKitSchemaName)_pendingRecordZoneChanges""#).execute(db)
                 try #sql(
                     """
@@ -154,7 +154,7 @@
                 .execute(db)
                 try recordUnconfirmedChanges(db)
             }
-            migrator.register("Record Table Setups") { db throws(ISO.`9075`.Error) in
+            migrator.register("Record Table Setups") { db throws(ISO.`9075`.`3`.Error) in
                 try #sql(
                     """
                     CREATE TABLE IF NOT EXISTS "\(raw: .sqliteCloudKitSchemaName)_setups" (
@@ -167,7 +167,7 @@
                 )
                 .execute(db)
             }
-            migrator.register("Keep Fetched Deletions") { db throws(ISO.`9075`.Error) in
+            migrator.register("Keep Fetched Deletions") { db throws(ISO.`9075`.`3`.Error) in
                 try #sql(
                     """
                     CREATE TABLE IF NOT EXISTS "\(raw: .sqliteCloudKitSchemaName)_unappliedDeletions" (
@@ -181,7 +181,7 @@
                 )
                 .execute(db)
             }
-            migrator.register("Keep Unread Assets") { db throws(ISO.`9075`.Error) in
+            migrator.register("Keep Unread Assets") { db throws(ISO.`9075`.`3`.Error) in
                 try #sql(
                     """
                     CREATE TABLE IF NOT EXISTS "\(raw: .sqliteCloudKitSchemaName)_unreadAssets" (
@@ -195,7 +195,7 @@
                 )
                 .execute(db)
             }
-            migrator.register("Keep Field Times") { db throws(ISO.`9075`.Error) in
+            migrator.register("Keep Field Times") { db throws(ISO.`9075`.`3`.Error) in
                 try #sql(
                     """
                     CREATE TABLE IF NOT EXISTS "\(raw: .sqliteCloudKitSchemaName)_fieldTimes" (
@@ -208,7 +208,7 @@
                 )
                 .execute(db)
             }
-            migrator.register("Keep Unsynced Records") { db throws(ISO.`9075`.Error) in
+            migrator.register("Keep Unsynced Records") { db throws(ISO.`9075`.`3`.Error) in
                 let table = "\(String.sqliteCloudKitSchemaName)_unsyncedRecordIDs"
                 for column in ["record", "assets"] {
                     guard try !exists(column: column, table: table, in: db) else { continue }
@@ -223,7 +223,7 @@
             try migrator.migrate(in: connection)
         }
 
-        private func recordUnconfirmedChanges(_ db: borrowing SQLite.Connection) throws(ISO.`9075`.Error) {
+        private func recordUnconfirmedChanges(_ db: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) {
             let metadata = "\(String.sqliteCloudKitSchemaName)_metadata"
             let changes = "\(String.sqliteCloudKitSchemaName)_unconfirmedChanges"
             try #sql(
@@ -243,7 +243,7 @@
                     WHERE "rowid" > \(.int(after)) AND "lastKnownServerRecord" IS NOT NULL AND NOT "_isDeleted"
                     ORDER BY "rowid" LIMIT 500
                     """
-                ) { row throws(ISO.`9075`.Error) -> (id: Int64, isConfirmed: Bool) in
+                ) { row throws(ISO.`9075`.`3`.Error) -> (id: Int64, isConfirmed: Bool) in
                     guard case .int(let id) = try row.value(at: 0), case .blob(let bytes) = try row.value(at: 1)
                     else { throw .decoding("a server record") }
                     return (id, CKRecord.isConfirmed(archive: bytes))
@@ -262,7 +262,7 @@
             }
         }
 
-        private func createMetadataTable(_ db: borrowing SQLite.Connection) throws(ISO.`9075`.Error) {
+        private func createMetadataTable(_ db: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) {
             try #sql(
                 """
                 CREATE TABLE "\(raw: .sqliteCloudKitSchemaName)_metadata" (

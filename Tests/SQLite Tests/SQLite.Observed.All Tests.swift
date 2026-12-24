@@ -1,5 +1,5 @@
 #if Observation
-    import ISO_9075_Call_Level_Interface
+    import ISO_9075_3
     import SQL
     import SQL_Macros
     import SQLite
@@ -16,7 +16,7 @@
     @Suite(.timeLimit(.minutes(1))) struct `SQLite.Observed.All Tests` {
         private static func database() async throws -> SQLite.Database {
             let database = try SQLite.Database()
-            try await database.write { connection throws(ISO.`9075`.Error) in
+            try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                 try connection.execute(script: #"CREATE TABLE "word" ("id" INTEGER PRIMARY KEY, "text" TEXT NOT NULL)"#)
                 try connection.execute(script: #"INSERT INTO "word" VALUES (1, 'a'), (2, 'b'), (3, 'b')"#)
             }

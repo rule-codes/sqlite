@@ -21,7 +21,7 @@
         }
 
         extension SQLite.Sync.Scope {
-            public var parameter: ISO.`9075`.Value {
+            public var parameter: ISO.`9075`.`2`.Value {
                 .int(Int64(output))
             }
 

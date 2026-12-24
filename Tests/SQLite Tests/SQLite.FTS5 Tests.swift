@@ -1,4 +1,4 @@
-import ISO_9075_Call_Level_Interface
+import ISO_9075_3
 import SQL
 import SQL_Macros
 import SQLite
@@ -14,7 +14,7 @@ private struct Story: SQLite.FTS5 {
 @Suite struct `SQLite.FTS5 Tests` {
     private static func database() async throws -> SQLite.Database {
         let database = try SQLite.Database()
-        try await database.write { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             try #sql(#"CREATE VIRTUAL TABLE "story" USING fts5("title", "body")"#).execute(connection)
             try #sql(#"INSERT INTO "story" VALUES ('Sea', 'a long walk by the sea'), ('Hill', 'the sea is far from the hill')"#)
                 .execute(connection)
@@ -24,7 +24,7 @@ private struct Story: SQLite.FTS5 {
 
     @Test func `a match finds rows by any column or by one`() async throws {
         let database = try await Self.database()
-        let answers = try await database.read { connection throws(ISO.`9075`.Error) in
+        let answers = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             (
                 try Story.where { $0.match("sea") }.select(\.title).fetch.all(connection),
                 try Story.where { $0.title.match("hill") }.select(\.title).fetch.all(connection)
@@ -36,7 +36,7 @@ private struct Story: SQLite.FTS5 {
 
     @Test func `a match is ranked, weighed by column`() async throws {
         let database = try await Self.database()
-        let answers = try await database.read { connection throws(ISO.`9075`.Error) in
+        let answers = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             (
                 try Story.where { $0.match("sea") }.order { $0.bm25() }.select(\.title).fetch.all(connection),
                 try Story.where { $0.match("sea") }.order { $0.bm25([\.title: 10]) }.select(\.title).fetch.all(connection),
@@ -50,7 +50,7 @@ private struct Story: SQLite.FTS5 {
 
     @Test func `a match is highlighted and cut to a snippet`() async throws {
         let database = try await Self.database()
-        let answers = try await database.read { connection throws(ISO.`9075`.Error) in
+        let answers = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             (
                 try Story.where { $0.match("walk") }.select { $0.body.highlight("[", "]") }.fetch.all(connection),
                 try Story.where { $0.match("walk") }.select { $0.body.snippet("[", "]", "…", 2) }.fetch.all(connection)

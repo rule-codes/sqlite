@@ -1,4 +1,4 @@
-import ISO_9075
+import ISO_9075_2
 public import SQL
 
 extension SQLite {
@@ -9,9 +9,9 @@ extension SQL.Definition where QueryValue: SQLite.FTS5 {
     public func bm25(
         _ rankings: KeyValuePairs<PartialKeyPath<QueryValue>, Double> = [:]
     ) -> some SQL.Query.Expression<Double> {
-        var queryFragments: [ISO.`9075`.Fragment] = ["\(quote: QueryValue.primary.name)"]
+        var queryFragments: [ISO.`9075`.`2`.Fragment] = ["\(quote: QueryValue.primary.name)"]
         if !rankings.isEmpty {
-            var columnNameToRanking: ISO.`9075`.Fragment = """
+            var columnNameToRanking: ISO.`9075`.`2`.Fragment = """
                 CASE "name"
                 """
             for (keyPath, ranking) in rankings {
@@ -78,7 +78,7 @@ where
     }
 
     public func match(_ pattern: some StringProtocol) -> some SQL.Query.Expression<Bool> {
-        Root.columns.match("\(name):\(ISO.`9075`.Identifier("\(pattern)").delimited)")
+        Root.columns.match("\(name):\(ISO.`9075`.`2`.Identifier("\(pattern)").delimited)")
     }
 
     public func snippet(

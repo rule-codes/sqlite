@@ -1,5 +1,5 @@
-import IETF_RFC_4122
-import ISO_9075_Call_Level_Interface
+import IETF_RFC_9562
+import ISO_9075_3
 import SQL
 import SQL_Macros
 import SQLite
@@ -33,14 +33,14 @@ private func seconds(_ instant: Time.Instant) -> Int {
 }
 
 @DatabaseFunction
-private func identifier(_ uuid: IETF.RFC.`4122`.UUID) -> String {
+private func identifier(_ uuid: IETF.RFC.`9562`.UUID) -> String {
     String(uuid).uppercased()
 }
 
 @Suite(.timeLimit(.minutes(1))) struct `SQLite.Function.Argument Tests` {
-    private func answer(_ sql: ISO.`9075`.Fragment) async throws -> String? {
+    private func answer(_ sql: ISO.`9075`.`2`.Fragment) async throws -> String? {
         var configuration = SQLite.Configuration()
-        configuration.prepare { connection throws(ISO.`9075`.Error) in
+        configuration.prepare { connection throws(ISO.`9075`.`3`.Error) in
             connection.add(function: $negated)
             connection.add(function: $halved)
             connection.add(function: $reversed)
@@ -49,7 +49,7 @@ private func identifier(_ uuid: IETF.RFC.`4122`.UUID) -> String {
             connection.add(function: $identifier)
         }
         let database = try Scratch.database(configuration: configuration)
-        return try await database.read { connection throws(ISO.`9075`.Error) in
+        return try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             try #sql("SELECT CAST(\(sql) AS TEXT)", as: String?.self).fetch.one(connection).flatMap(\.self)
         }
     }
@@ -70,7 +70,7 @@ private func identifier(_ uuid: IETF.RFC.`4122`.UUID) -> String {
     }
 
     @Test func `an argument of another storage class or an unreadable one fails the call`() async throws {
-        for sql: ISO.`9075`.Fragment in [
+        for sql: ISO.`9075`.`2`.Fragment in [
             #""negated"('yes')"#,
             #""successor"(-1)"#,
             #""seconds"('no date')"#,
@@ -93,7 +93,7 @@ private struct Document: SQLite.Function.Scalar {
     let argumentCount: Int? = 0
     let isDeterministic = true
 
-    func invoke(_: inout some SQL.Query.Decoder) throws(ISO.`9075`.Value.Failure) -> ISO.`9075`.Value {
+    func invoke(_: inout some SQL.Query.Decoder) throws(ISO.`9075`.`2`.Value.Failure) -> ISO.`9075`.`2`.Value {
         .json(#"{"a":1}"#.utf8.map(Byte.init(bitPattern:)))
     }
 }
@@ -101,22 +101,22 @@ private struct Document: SQLite.Function.Scalar {
 @Suite(.timeLimit(.minutes(1))) struct `SQLite.Function.Result Tests` {
     @Test func `a function gives an empty blob as a blob and a document as its text`() async throws {
         var configuration = SQLite.Configuration()
-        configuration.prepare { connection throws(ISO.`9075`.Error) in
+        configuration.prepare { connection throws(ISO.`9075`.`3`.Error) in
             connection.add(function: $nothing)
             connection.add(function: Document())
         }
         let database = try Scratch.database(configuration: configuration)
-        try await database.read { connection throws(ISO.`9075`.Error) in
+        try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             #expect(try #sql(#"SELECT typeof("nothing"()) || length("nothing"())"#, as: String.self).fetch.one(connection) == "blob0")
             #expect(try #sql(#"SELECT "document"()"#, as: String.self).fetch.one(connection) == #"{"a":1}"#)
         }
     }
 
     @Test func `a bound document is read as JSON`() async throws {
-        let value = ISO.`9075`.Value.json(#"{"a":1}"#.utf8.map(Byte.init(bitPattern:)))
+        let value = ISO.`9075`.`2`.Value.json(#"{"a":1}"#.utf8.map(Byte.init(bitPattern:)))
         let database = try Scratch.database()
-        try await database.read { connection throws(ISO.`9075`.Error) in
-            #expect(try #sql("SELECT json_extract(\(ISO.`9075`.Fragment("\(value)")), '$.a')", as: Int.self).fetch.one(connection) == 1)
+        try await database.read { connection throws(ISO.`9075`.`3`.Error) in
+            #expect(try #sql("SELECT json_extract(\(ISO.`9075`.`2`.Fragment("\(value)")), '$.a')", as: Int.self).fetch.one(connection) == 1)
         }
     }
 }

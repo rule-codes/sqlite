@@ -1,11 +1,11 @@
-public import ISO_9075
+public import ISO_9075_2
 public import SQL
 public import Time
 
 extension SQLite.Temporary.Trigger {
     @frozen public struct Operation: Sendable, SQL.Query.Expression {
         private let kind: Kind
-        private let when: ISO.`9075`.Fragment?
+        private let when: ISO.`9075`.`2`.Fragment?
 
         private init(
             kind: @autoclosure () -> Kind,
@@ -28,7 +28,7 @@ extension SQLite.Temporary.Trigger.Operation {
 
     public static func insert(
         @SQL.Query.Builder<_StatementClause>
-        forEachRow perform: (_ new: New) -> [ISO.`9075`.Fragment],
+        forEachRow perform: (_ new: New) -> [ISO.`9075`.`2`.Fragment],
         when condition: ((_ new: New) -> any SQL.Query.Expression<Bool>)? = nil
     ) -> Self {
         Self(
@@ -78,7 +78,7 @@ extension SQLite.Temporary.Trigger.Operation {
 
     public static func update(
         @SQL.Query.Builder<_StatementClause>
-        forEachRow perform: (_ old: Old, _ new: New) -> [ISO.`9075`.Fragment],
+        forEachRow perform: (_ old: Old, _ new: New) -> [ISO.`9075`.`2`.Fragment],
         when condition: ((_ old: Old, _ new: New) -> any SQL.Query.Expression<Bool>)? = nil
     ) -> Self {
         update(
@@ -91,7 +91,7 @@ extension SQLite.Temporary.Trigger.Operation {
     public static func update<each Column: _TableColumnExpression>(
         of columns: (On.Definition) -> (repeat each Column),
         @SQL.Query.Builder<_StatementClause>
-        forEachRow perform: (_ old: Old, _ new: New) -> [ISO.`9075`.Fragment],
+        forEachRow perform: (_ old: Old, _ new: New) -> [ISO.`9075`.`2`.Fragment],
         when condition: ((_ old: Old, _ new: New) -> any SQL.Query.Expression<Bool>)? = nil
     ) -> Self {
         Self(
@@ -199,7 +199,7 @@ extension SQLite.Temporary.Trigger.Operation {
 
     public static func delete(
         @SQL.Query.Builder<_StatementClause>
-        forEachRow perform: (_ old: Old) -> [ISO.`9075`.Fragment],
+        forEachRow perform: (_ old: Old) -> [ISO.`9075`.`2`.Fragment],
         when condition: ((_ old: Old) -> any SQL.Query.Expression<Bool>)? = nil
     ) -> Self {
         Self(
@@ -208,9 +208,9 @@ extension SQLite.Temporary.Trigger.Operation {
         )
     }
 
-    public var fragment: ISO.`9075`.Fragment {
-        var query: ISO.`9075`.Fragment = ""
-        let statements: [ISO.`9075`.Fragment]
+    public var fragment: ISO.`9075`.`2`.Fragment {
+        var query: ISO.`9075`.`2`.Fragment = ""
+        let statements: [ISO.`9075`.`2`.Fragment]
         switch kind {
         case .insert(let begin):
             query.append("INSERT")
@@ -222,7 +222,7 @@ extension SQLite.Temporary.Trigger.Operation {
                 query.append(" OF ")
                 for (position, columnName) in columnNames.enumerated() {
                     if position > 0 { query.append(", ") }
-                    query.append(ISO.`9075`.Fragment(quote: columnName))
+                    query.append(ISO.`9075`.`2`.Fragment(quote: columnName))
                 }
             }
             statements = begin

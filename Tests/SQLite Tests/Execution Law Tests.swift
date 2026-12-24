@@ -1,4 +1,4 @@
-import ISO_9075_Call_Level_Interface
+import ISO_9075_3
 import SQL
 import SQL_Macros
 import SQL_Migrations
@@ -48,25 +48,25 @@ extension SQLite.Database.Test.Integration {
 
     @Test func `a migrator installs on SQLite twice as once`() async throws {
         var migrator = SQL.Migrator<SQLite.Database>()
-        migrator.register("notes") { connection throws(ISO.`9075`.Error) in
+        migrator.register("notes") { connection throws(ISO.`9075`.`3`.Error) in
             _ = try connection.execute(#"CREATE TABLE "notes" ("id" INTEGER PRIMARY KEY)"#)
         }
-        migrator.register("titles") { connection throws(ISO.`9075`.Error) in
+        migrator.register("titles") { connection throws(ISO.`9075`.`3`.Error) in
             _ = try connection.execute(#"ALTER TABLE "notes" ADD COLUMN "title" TEXT"#)
         }
-        let violations = try await Laws.violations(installing: migrator, on: SQLite.Database()) { database throws(ISO.`9075`.Error) in try await database.schema() }
+        let violations = try await Laws.violations(installing: migrator, on: SQLite.Database()) { database throws(ISO.`9075`.`3`.Error) in try await database.schema() }
         #expect(violations == [])
     }
 
     @Test func `the laws find a migrator that forgets what it installed`() async throws {
         var migrator = SQL.Migrator<SQLite.Database>()
-        migrator.register("notes") { connection throws(ISO.`9075`.Error) in
+        migrator.register("notes") { connection throws(ISO.`9075`.`3`.Error) in
             _ = try connection.execute(#"CREATE TABLE "notes" ("id" INTEGER PRIMARY KEY)"#)
         }
-        migrator.register("forget") { connection throws(ISO.`9075`.Error) in
+        migrator.register("forget") { connection throws(ISO.`9075`.`3`.Error) in
             _ = try connection.execute(#"DELETE FROM "_sql_migrations""#)
         }
-        let violations = try await Laws.violations(installing: migrator, on: SQLite.Database()) { database throws(ISO.`9075`.Error) in try await database.schema() }
+        let violations = try await Laws.violations(installing: migrator, on: SQLite.Database()) { database throws(ISO.`9075`.`3`.Error) in try await database.schema() }
         #expect(violations.map(\.law) == ["a migrator installs twice", "an installed migrator has no migration pending"])
     }
 
@@ -83,35 +83,35 @@ extension SQLite.Database.Test.Integration {
     }
 }
 
-struct Committing: ISO.`9075`.Database {
+struct Committing: ISO.`9075`.`3`.Database {
     let base: SQLite.Database
 
     @_disfavoredOverload
     nonisolated(nonsending) func read<Value, Thrown: Swift.Error>(
         _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
-    ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
+    ) async throws(ISO.`9075`.`3`.Failure<Thrown>) -> sending Value {
         try await base.read(body)
     }
 
     @_disfavoredOverload
     nonisolated(nonsending) func write<Value, Thrown: Swift.Error>(
         _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
-    ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
+    ) async throws(ISO.`9075`.`3`.Failure<Thrown>) -> sending Value {
         try await base.write(transaction: .omitted, body)
     }
 
     @_disfavoredOverload
     nonisolated(nonsending) func withRollback<Value, Thrown: Swift.Error>(
         _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
-    ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
+    ) async throws(ISO.`9075`.`3`.Failure<Thrown>) -> sending Value {
         try await base.withRollback(body)
     }
 }
 
-struct Dropping: ISO.`9075`.Database {
+struct Dropping: ISO.`9075`.`3`.Database {
     let base: SQLite.Database
 
-    struct Connection: ISO.`9075`.Connection, ~Copyable, ~Escapable {
+    struct Connection: ISO.`9075`.`3`.Connection, ~Copyable, ~Escapable {
         let core: SQLite.Connection.Core
 
         @_lifetime(borrow base)
@@ -121,14 +121,14 @@ struct Dropping: ISO.`9075`.Database {
 
         var dialect: SQLite { SQLite() }
 
-        func execute(_ statement: ISO.`9075`.Rendering) throws(ISO.`9075`.Error) -> Cardinal {
+        func execute(_ statement: ISO.`9075`.`2`.Rendering) throws(ISO.`9075`.`3`.Error) -> Cardinal {
             try SQLite.Connection(core).execute(statement)
         }
 
         func fetchAll<Value>(
-            _ statement: ISO.`9075`.Rendering,
-            decode: (SQLite.Connection.Row) throws(ISO.`9075`.Error) -> Value
-        ) throws(ISO.`9075`.Error) -> [Value] {
+            _ statement: ISO.`9075`.`2`.Rendering,
+            decode: (SQLite.Connection.Row) throws(ISO.`9075`.`3`.Error) -> Value
+        ) throws(ISO.`9075`.`3`.Error) -> [Value] {
             Array(try SQLite.Connection(core).fetchAll(statement, decode: decode).dropLast())
         }
     }
@@ -136,21 +136,21 @@ struct Dropping: ISO.`9075`.Database {
     @_disfavoredOverload
     nonisolated(nonsending) func read<Value, Thrown: Swift.Error>(
         _ body: sending (borrowing Connection) throws(Thrown) -> sending Value
-    ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
+    ) async throws(ISO.`9075`.`3`.Failure<Thrown>) -> sending Value {
         try await base.read { (connection: borrowing SQLite.Connection) throws(Thrown) in try body(Connection(connection)) }
     }
 
     @_disfavoredOverload
     nonisolated(nonsending) func write<Value, Thrown: Swift.Error>(
         _ body: sending (borrowing Connection) throws(Thrown) -> sending Value
-    ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
+    ) async throws(ISO.`9075`.`3`.Failure<Thrown>) -> sending Value {
         try await base.write { (connection: borrowing SQLite.Connection) throws(Thrown) in try body(Connection(connection)) }
     }
 
     @_disfavoredOverload
     nonisolated(nonsending) func withRollback<Value, Thrown: Swift.Error>(
         _ body: sending (borrowing Connection) throws(Thrown) -> sending Value
-    ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
+    ) async throws(ISO.`9075`.`3`.Failure<Thrown>) -> sending Value {
         try await base.withRollback { (connection: borrowing SQLite.Connection) throws(Thrown) in try body(Connection(connection)) }
     }
 }

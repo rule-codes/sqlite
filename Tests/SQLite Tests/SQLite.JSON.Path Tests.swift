@@ -1,4 +1,4 @@
-import ISO_9075_Call_Level_Interface
+import ISO_9075_3
 import SQL
 import SQL_Macros
 import SQLite
@@ -49,9 +49,9 @@ enum Cards {
     static var json: SQL.Expression<SQLite.JSON.Representation<Card>> { SQL.Expression("\(bind: text)") }
     static var jsonb: SQL.Expression<SQLite.JSONB.Representation<Card>> { SQL.Expression("jsonb(\(bind: text))") }
 
-    static func answer(_ fragment: ISO.`9075`.Fragment) async throws -> String? {
+    static func answer(_ fragment: ISO.`9075`.`2`.Fragment) async throws -> String? {
         let database = try SQLite.Database()
-        return try await database.read { connection throws(ISO.`9075`.Error) in
+        return try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             try #sql("SELECT \(fragment)", as: String?.self).fetch.one(connection).flatMap(\.self)
         }
     }
@@ -200,7 +200,7 @@ enum Cards {
         #expect(try await Cards.answer("CAST(\(room.json(count: \.shelf.books).fragment) AS TEXT)") == "1")
         #expect(try await Cards.answer("CAST(\(empty.json(count: \.shelf.books).fragment) AS TEXT)") == nil)
         for (count, expected) in zip(counts, [2, 2, 1]) {
-            let answer = try await database.read { connection throws(ISO.`9075`.Error) in
+            let answer = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
                 try #sql("SELECT \(count)", as: Int.self).fetch.one(connection)
             }
             #expect(answer == expected)
@@ -237,7 +237,7 @@ enum Cards {
 
     @Test func `a member of a stored binary document is read in a selection as text`() async throws {
         let database = try SQLite.Database()
-        let answers = try await database.write { connection throws(ISO.`9075`.Error) in
+        let answers = try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             try #sql(#"CREATE TABLE "meta" ("author" TEXT, "stars" INTEGER)"#).execute(connection)
             try #sql(#"INSERT INTO "meta" VALUES ('k', 2)"#).execute(connection)
             let document: SQL.Expression<SQLite.JSONB.Representation<Card>> = SQL.Expression("jsonb(\(bind: Cards.text))")

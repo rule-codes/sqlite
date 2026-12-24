@@ -1,5 +1,5 @@
-import IETF_RFC_4122
-import ISO_9075
+import IETF_RFC_9562
+import ISO_9075_2
 import SQL
 import SQL_Macros
 import SQLite
@@ -14,7 +14,7 @@ extension SQL.Keyed.Table where Self: Copyable, Definition.Primary: SQL.Columns.
         salt: String
     ) throws(SQLite.Rekeying.Error) -> SQLite.Rebuild {
         guard PrimaryKey.affinity.rawValue == SQLite.Affinity.text.rawValue else { throw .invalidPrimaryKey }
-        let schema = try SQLite.Rekeying.Error.lift { () throws(ISO.`9075`.Error) in
+        let schema = try SQLite.Rekeying.Error.lift { () throws(ISO.`9075`.`3`.Error) in
             try SQLite.Schema
                 .select(\.sql)
                 .where { $0.type.eq("table") && $0.table.eq(primary.name) }
@@ -27,11 +27,11 @@ extension SQL.Keyed.Table where Self: Copyable, Definition.Primary: SQL.Columns.
             throw .tableNotFound(primary.name)
         }
 
-        let tableInfo = try SQLite.Rekeying.Error.lift { () throws(ISO.`9075`.Error) in try SQLite.Pragma.Table.Info<Self>.all.fetch.all(db) }
+        let tableInfo = try SQLite.Rekeying.Error.lift { () throws(ISO.`9075`.`3`.Error) in try SQLite.Pragma.Table.Info<Self>.all.fetch.all(db) }
         let primaryKeys = tableInfo.filter(\.isPrimaryKey)
         guard primaryKeys.isEmpty || primaryKeys.count == 1 && primaryKeys[0].isInt else { throw .invalidPrimaryKey }
 
-        let foreignKeys = try SQLite.Rekeying.Error.lift { () throws(ISO.`9075`.Error) in
+        let foreignKeys = try SQLite.Rekeying.Error.lift { () throws(ISO.`9075`.`3`.Error) in
             try SQLite.Pragma.Foreign.Key.List<Self>.all.fetch.all(db)
         }
         guard foreignKeys.allSatisfy({ migratedTableNames.contains($0.table) })
@@ -48,14 +48,14 @@ extension SQL.Keyed.Table where Self: Copyable, Definition.Primary: SQL.Columns.
         )
 
         var newColumns: [String] = []
-        var convertedColumns: [ISO.`9075`.Fragment] = []
+        var convertedColumns: [ISO.`9075`.`2`.Fragment] = []
         if primaryKeys.first == nil {
             convertedColumns.append("NULL")
             newColumns.append(columns.primaryKey.name)
         }
         newColumns.append(contentsOf: tableInfo.map(\.name))
         convertedColumns.append(
-            contentsOf: tableInfo.map { tableInfo -> ISO.`9075`.Fragment in
+            contentsOf: tableInfo.map { tableInfo -> ISO.`9075`.`2`.Fragment in
                 if tableInfo.name == primaryKey.name, tableInfo.isInt {
                     $backfillUUID(id: #sql("\(quote: tableInfo.name)"), table: primary.name, salt: salt)
                         .fragment
@@ -69,14 +69,14 @@ extension SQL.Keyed.Table where Self: Copyable, Definition.Primary: SQL.Columns.
                     )
                     .fragment
                 } else {
-                    ISO.`9075`.Fragment(quote: tableInfo.name)
+                    ISO.`9075`.`2`.Fragment(quote: tableInfo.name)
                 }
             }
         )
 
         return SQLite.Rebuild(
             primary.name,
-            as: ISO.`9075`.Fragment(definition),
+            as: ISO.`9075`.`2`.Fragment(definition),
             filling: Dictionary(uniqueKeysWithValues: zip(newColumns, convertedColumns))
         )
     }

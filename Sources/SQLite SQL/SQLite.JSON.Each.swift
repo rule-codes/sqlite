@@ -1,4 +1,4 @@
-import ISO_9075
+import ISO_9075_2
 public import SQL
 
 extension SQL.Query.Expression where QueryValue: _AnyJSONRepresentable & _JSONArrayRepresentation {
@@ -250,7 +250,7 @@ extension SQLite.JSON.Each {
 
     public static var _columnWidth: Cardinal { 2 }
 
-    static func select(from tableReference: ISO.`9075`.Fragment) -> SQL.SelectOf<Self> {
+    static func select(from tableReference: ISO.`9075`.`2`.Fragment) -> SQL.SelectOf<Self> {
         var select = all.select()
         select.tableReference = tableReference
         return select
@@ -275,7 +275,7 @@ extension SQLite.JSON.Each: Equatable where Key.QueryOutput: Equatable, Value.Qu
 extension SQL.Query.Expression {
     fileprivate func jsonEachFragment<Root, Context, Member>(
         _ path: KeyPath<SQLite.JSON.Path<_JSONPathRoot, Root>, SQLite.JSON.Path<Context, Member>>
-    ) -> ISO.`9075`.Fragment {
+    ) -> ISO.`9075`.`2`.Fragment {
         """
         json_each(\
         \(argumentFragment), \

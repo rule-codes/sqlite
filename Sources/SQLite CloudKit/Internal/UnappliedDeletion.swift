@@ -30,7 +30,7 @@
             package static func find(
                 all recordIDs: some Swift.Collection<CKRecord.ID>
             ) -> SQL.Where<UnappliedDeletion> {
-                let condition: ISO.`9075`.Fragment = recordIDs.map {
+                let condition: ISO.`9075`.`2`.Fragment = recordIDs.map {
                     "(\(bind: $0.recordName), \(bind: $0.zoneID.zoneName), \(bind: $0.zoneID.ownerName))"
                 }
                 .joined(separator: ", ")

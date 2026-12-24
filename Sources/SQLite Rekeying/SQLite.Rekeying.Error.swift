@@ -1,5 +1,5 @@
-import ISO_9075
-import ISO_9075_Call_Level_Interface
+import ISO_9075_2
+import ISO_9075_3
 public import SQLite
 public import SQLite_SQL
 
@@ -48,8 +48,8 @@ extension SQLite.Rekeying.Error: CustomStringConvertible {
 }
 
 extension SQLite.Rekeying.Error {
-    static func lift<T>(_ body: () throws(ISO.`9075`.Error) -> T) throws(Self) -> T {
-        do throws(ISO.`9075`.Error) {
+    static func lift<T>(_ body: () throws(ISO.`9075`.`3`.Error) -> T) throws(Self) -> T {
+        do throws(ISO.`9075`.`3`.Error) {
             return try body()
         } catch {
             throw .database(SQLite.Error(error))

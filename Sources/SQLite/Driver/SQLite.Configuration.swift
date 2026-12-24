@@ -1,5 +1,5 @@
 public import Cardinal
-public import ISO_9075_Call_Level_Interface
+public import ISO_9075_3
 public import SQL
 public import SQLite_SQL
 
@@ -26,7 +26,7 @@ extension SQLite {
 
         var observers: SQL.Observation.Observers?
 
-        var preparations: [@Sendable (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Void] = []
+        var preparations: [@Sendable (borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) -> Void] = []
 
         public init() {}
     }
@@ -34,7 +34,7 @@ extension SQLite {
 
 extension SQLite.Configuration {
     public mutating func prepare(
-        _ body: @escaping @Sendable (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Void
+        _ body: @escaping @Sendable (borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) -> Void
     ) {
         preparations.append(body)
     }

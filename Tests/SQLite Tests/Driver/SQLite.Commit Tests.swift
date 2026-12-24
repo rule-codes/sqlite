@@ -1,4 +1,4 @@
-import ISO_9075_Call_Level_Interface
+import ISO_9075_3
 import Path
 import SQLite
 import SQLite_SQL
@@ -54,21 +54,21 @@ import Testing
         ("ALTER TABLE plain ADD COLUMN more TEXT", "plain"),
     ]
 
-    static func database(file: Bool) async throws(ISO.`9075`.Error) -> SQLite.Database {
+    static func database(file: Bool) async throws(ISO.`9075`.`3`.Error) -> SQLite.Database {
         let database = try Scratch.database(file: file)
         try await write(database, schema)
         return database
     }
 
-    static func write(_ database: SQLite.Database, _ script: String) async throws(ISO.`9075`.Error) {
-        try await database.write(transaction: .opened) { connection throws(ISO.`9075`.Error) in try connection.execute(script: script) }
+    static func write(_ database: SQLite.Database, _ script: String) async throws(ISO.`9075`.`3`.Error) {
+        try await database.write(transaction: .opened) { connection throws(ISO.`9075`.`3`.Error) in try connection.execute(script: script) }
     }
 
     static func changes(
         to asked: [String] = tables,
         file: Bool,
-        _ body: (SQLite.Database) async throws(ISO.`9075`.Error) -> Void
-    ) async throws(ISO.`9075`.Error) -> [Changes] {
+        _ body: (SQLite.Database) async throws(ISO.`9075`.`3`.Error) -> Void
+    ) async throws(ISO.`9075`.`3`.Error) -> [Changes] {
         let database = try await database(file: file)
         defer { database.close() }
         let changes = database.changes(to: asked + ["ending"])
@@ -82,15 +82,15 @@ import Testing
         return given
     }
 
-    static func changes(to asked: [String] = tables, file: Bool, _ script: String) async throws(ISO.`9075`.Error) -> [Changes] {
-        try await changes(to: asked, file: file) { database throws(ISO.`9075`.Error) in try await write(database, script) }
+    static func changes(to asked: [String] = tables, file: Bool, _ script: String) async throws(ISO.`9075`.`3`.Error) -> [Changes] {
+        try await changes(to: asked, file: file) { database throws(ISO.`9075`.`3`.Error) in try await write(database, script) }
     }
 
     @Test(arguments: [false, true])
     func `each commit gives the rows it inserted, updated and deleted`(file: Bool) async throws {
-        let given = try await Self.changes(file: file) { database throws(ISO.`9075`.Error) in
+        let given = try await Self.changes(file: file) { database throws(ISO.`9075`.`3`.Error) in
             try await Self.write(database, "INSERT INTO item VALUES (7, 'x'), (8, 'y')")
-            try await database.write(transaction: .opened) { connection throws(ISO.`9075`.Error) in
+            try await database.write(transaction: .opened) { connection throws(ISO.`9075`.`3`.Error) in
                 try connection.execute(sql: "UPDATE item SET name = ? WHERE id = 7", arguments: "z")
                 try connection.execute(sql: "DELETE FROM plain WHERE name = ?", arguments: "b")
             }
@@ -101,13 +101,13 @@ import Testing
 
     @Test(arguments: [false, true])
     func `rows changed by a trigger, a foreign key, an upsert and a copy are given`(file: Bool) async throws {
-        let given = try await Self.changes(file: file) { database throws(ISO.`9075`.Error) in
+        let given = try await Self.changes(file: file) { database throws(ISO.`9075`.`3`.Error) in
             try await Self.write(database, "INSERT INTO source VALUES (5, 'z')")
             try await Self.write(database, "DELETE FROM item WHERE id = 1")
             try await Self.write(database, "INSERT INTO item VALUES (2, 'q') ON CONFLICT (id) DO UPDATE SET name = excluded.name")
             try await Self.write(database, "INSERT INTO log SELECT id + 10, name FROM item")
             try await Self.write(database, "UPDATE item SET name = replace(name, 'q', 'r') WHERE id = 2")
-            _ = try await database.write(transaction: .opened) { connection throws(ISO.`9075`.Error) in
+            _ = try await database.write(transaction: .opened) { connection throws(ISO.`9075`.`3`.Error) in
                 try Int.fetchAll(connection, sql: "INSERT INTO item (name) VALUES ('s'), ('t') RETURNING id")
             }
         }
@@ -144,7 +144,7 @@ import Testing
     @Test(arguments: [false, true])
     func `nothing is given for a transaction that was rolled back`(file: Bool) async throws {
         struct Refusal: Swift.Error {}
-        let given = try await Self.changes(file: file) { database throws(ISO.`9075`.Error) in
+        let given = try await Self.changes(file: file) { database throws(ISO.`9075`.`3`.Error) in
             do {
                 try await database.write(transaction: .opened) { connection in
                     try connection.execute(sql: "INSERT INTO item VALUES (7, 'x')")
@@ -153,7 +153,7 @@ import Testing
                 }
             } catch {}
             do {
-                try await database.withRollback { connection throws(ISO.`9075`.Error) in
+                try await database.withRollback { connection throws(ISO.`9075`.`3`.Error) in
                     try connection.execute(sql: "INSERT INTO item VALUES (7, 'x')")
                 }
             } catch {}
@@ -164,7 +164,7 @@ import Testing
 
     @Test(arguments: [false, true])
     func `nothing is given for a savepoint that was rolled back`(file: Bool) async throws {
-        let given = try await Self.changes(file: file) { database throws(ISO.`9075`.Error) in
+        let given = try await Self.changes(file: file) { database throws(ISO.`9075`.`3`.Error) in
             do throws(any Swift.Error) {
                 try await database.write(transaction: .opened) { connection in
                     try connection.execute(sql: "INSERT INTO item VALUES (7, 'x')")
@@ -197,14 +197,14 @@ import Testing
 
     @Test(arguments: [false, true])
     func `a statement that failed gives no row, and the rest of its transaction does`(file: Bool) async throws {
-        let given = try await Self.changes(file: file) { database throws(ISO.`9075`.Error) in
-            try await database.write(transaction: .opened) { connection throws(ISO.`9075`.Error) in
-                do throws(ISO.`9075`.Error) {
+        let given = try await Self.changes(file: file) { database throws(ISO.`9075`.`3`.Error) in
+            try await database.write(transaction: .opened) { connection throws(ISO.`9075`.`3`.Error) in
+                do throws(ISO.`9075`.`3`.Error) {
                     try connection.execute(sql: "INSERT INTO item VALUES (7, 'x'), (8, 'x'), (1, 'x')")
                     Issue.record("a second row with one key was taken")
                 } catch {}
                 try connection.execute(sql: "INSERT INTO item VALUES (9, 'x')")
-                do throws(ISO.`9075`.Error) {
+                do throws(ISO.`9075`.`3`.Error) {
                     try connection.execute(sql: "INSERT OR FAIL INTO item VALUES (10, 'x'), (1, 'x')")
                     Issue.record("a second row with one key was taken")
                 } catch {}
@@ -216,9 +216,9 @@ import Testing
 
     @Test(arguments: [false, true])
     func `a write that holds its own transactions gives each commit apart`(file: Bool) async throws {
-        let given = try await Self.changes(file: file) { database throws(ISO.`9075`.Error) in
-            do throws(ISO.`9075`.Error) {
-                try await database.write(transaction: .omitted) { connection throws(ISO.`9075`.Error) in
+        let given = try await Self.changes(file: file) { database throws(ISO.`9075`.`3`.Error) in
+            do throws(ISO.`9075`.`3`.Error) {
+                try await database.write(transaction: .omitted) { connection throws(ISO.`9075`.`3`.Error) in
                     try connection.execute(
                         script: """
                             BEGIN; INSERT INTO item VALUES (7, 'x'); COMMIT;
@@ -251,9 +251,9 @@ import Testing
     func `a vacuum and a restored backup are changes of the whole table`(file: Bool) async throws {
         let source = try await Self.database(file: false)
         defer { source.close() }
-        let given = try await Self.changes(to: ["plain"], file: file) { database throws(ISO.`9075`.Error) in
-            try await database.write(transaction: .omitted) { connection throws(ISO.`9075`.Error) in try connection.execute(sql: "VACUUM") }
-            do throws(SQLite.Error) { try await source.backup(to: database) } catch { throw ISO.`9075`.Error(error) }
+        let given = try await Self.changes(to: ["plain"], file: file) { database throws(ISO.`9075`.`3`.Error) in
+            try await database.write(transaction: .omitted) { connection throws(ISO.`9075`.`3`.Error) in try connection.execute(sql: "VACUUM") }
+            do throws(SQLite.Error) { try await source.backup(to: database) } catch { throw ISO.`9075`.`3`.Error(error) }
         }
         let expected: [Changes] = [["plain": .whole], ["plain": .whole]]
         #expect(given == expected)
@@ -261,8 +261,8 @@ import Testing
 
     @Test func `a table of an attached database is given as a change of the whole table`() async throws {
         let attached = try Scratch.path("attached.sqlite")
-        let given = try await Self.changes(to: ["entry"], file: true) { database throws(ISO.`9075`.Error) in
-            try await database.write(transaction: .omitted) { connection throws(ISO.`9075`.Error) in
+        let given = try await Self.changes(to: ["entry"], file: true) { database throws(ISO.`9075`.`3`.Error) in
+            try await database.write(transaction: .omitted) { connection throws(ISO.`9075`.`3`.Error) in
                 try connection.execute(script: "ATTACH DATABASE '\(attached.string)' AS other; CREATE TABLE other.entry (id INTEGER PRIMARY KEY)")
             }
             try await Self.write(database, "INSERT INTO other.entry VALUES (1)")
@@ -273,7 +273,7 @@ import Testing
 
     @Test(arguments: [false, true])
     func `only the tables asked for are given, under the name they were asked by`(file: Bool) async throws {
-        let given = try await Self.changes(to: ["ITEM"], file: file) { database throws(ISO.`9075`.Error) in
+        let given = try await Self.changes(to: ["ITEM"], file: file) { database throws(ISO.`9075`.`3`.Error) in
             try await Self.write(database, "INSERT INTO plain VALUES ('x'); DELETE FROM mark")
             try await Self.write(database, "INSERT INTO item VALUES (7, 'x')")
         }
@@ -287,7 +287,7 @@ import Testing
     func `rows asked for while a transaction is open are given with its commit as a change of the whole table`(file: Bool) async throws {
         let database = try await Self.database(file: file)
         defer { database.close() }
-        let changes = try await database.write(transaction: .opened) { connection throws(ISO.`9075`.Error) in
+        let changes = try await database.write(transaction: .opened) { connection throws(ISO.`9075`.`3`.Error) in
             try connection.execute(sql: "INSERT INTO item VALUES (7, 'x')")
             return database.changes(to: ["item"])
         }
@@ -322,9 +322,9 @@ import Testing
         let database = try Scratch.database(file: file, configuration: configuration)
         defer { database.close() }
         try await Self.write(database, "CREATE TABLE item (id INTEGER PRIMARY KEY, name TEXT)")
-        func traced(_ sql: String) async throws(ISO.`9075`.Error) -> [String] {
+        func traced(_ sql: String) async throws(ISO.`9075`.`3`.Error) -> [String] {
             ran.withLock { $0 = [] }
-            try await database.write(transaction: .opened) { connection throws(ISO.`9075`.Error) in try connection.execute(sql: sql) }
+            try await database.write(transaction: .opened) { connection throws(ISO.`9075`.`3`.Error) in try connection.execute(sql: sql) }
             return ran.withLock { $0 }
         }
         let alone = ["BEGIN IMMEDIATE TRANSACTION", "INSERT INTO item (name) VALUES ('a')", "COMMIT TRANSACTION"]

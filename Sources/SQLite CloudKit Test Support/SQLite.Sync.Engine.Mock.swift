@@ -4,7 +4,7 @@
         public import SQLite_CloudKit
         import OSLog
         public import SQL
-        import IETF_RFC_4122
+        import IETF_RFC_9562
         public import SQLite
         public import SQLite_SQL
         import Synchronization
@@ -16,7 +16,7 @@
                 package let files = SQLite.Sync.Memory()
 
                 public init(identifier: String? = nil) {
-                    let identifier = identifier ?? "iCloud.codes.rule.SQLite.Mock.\(IETF.RFC.`4122`.UUID.random())"
+                    let identifier = identifier ?? "iCloud.codes.rule.SQLite.Mock.\(IETF.RFC.`9562`.UUID.random())"
                     container = SQLite.Sync.Engine.Mock.Container(containerIdentifier: identifier, files: files)
                 }
             }

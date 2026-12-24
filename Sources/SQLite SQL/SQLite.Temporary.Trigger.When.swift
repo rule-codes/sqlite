@@ -1,4 +1,4 @@
-import ISO_9075
+import ISO_9075_2
 
 extension SQLite.Temporary.Trigger {
     @usableFromInline
@@ -10,7 +10,7 @@ extension SQLite.Temporary.Trigger {
 }
 
 extension SQLite.Temporary.Trigger.When {
-    var fragment: ISO.`9075`.Fragment {
+    var fragment: ISO.`9075`.`2`.Fragment {
         switch self {
         case .before: "BEFORE"
         case .after: "AFTER"

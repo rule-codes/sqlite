@@ -1,4 +1,4 @@
-import ISO_9075
+import ISO_9075_2
 import SQL
 public import SQLite_SQL
 internal import SQLite_Shims
@@ -19,7 +19,7 @@ extension SQLite.Connection.Core {
             function.textEncoding,
             definition,
             { context, argumentCount, arguments in
-                unsafe WindowDatabaseFunctionContext.row(context) { function throws(ISO.`9075`.Value.Failure) in
+                unsafe WindowDatabaseFunctionContext.row(context) { function throws(ISO.`9075`.`2`.Value.Failure) in
                     unsafe function.decoder.reset(argumentCount: argumentCount, arguments: arguments)
                     try function.state.add(&function.decoder)
                 }
@@ -42,7 +42,7 @@ extension SQLite.Connection.Core {
                 unsafe function.result(context)
             },
             { context, argumentCount, arguments in
-                unsafe WindowDatabaseFunctionContext.row(context) { function throws(ISO.`9075`.Value.Failure) in
+                unsafe WindowDatabaseFunctionContext.row(context) { function throws(ISO.`9075`.`2`.Value.Failure) in
                     unsafe function.decoder.reset(argumentCount: argumentCount, arguments: arguments)
                     try function.state.remove(&function.decoder)
                 }
@@ -92,13 +92,13 @@ extension WindowDatabaseFunctionContext {
 
     static func row(
         _ context: OpaquePointer?,
-        _ body: (WindowDatabaseFunctionContext) throws(ISO.`9075`.Value.Failure) -> Void
+        _ body: (WindowDatabaseFunctionContext) throws(ISO.`9075`.`2`.Value.Failure) -> Void
     ) {
         guard let function = unsafe current(context) else {
             unsafe sqlite3_result_error_nomem(context)
             return
         }
-        do throws(ISO.`9075`.Value.Failure) {
+        do throws(ISO.`9075`.`2`.Value.Failure) {
             try body(function)
         } catch {
             function.hasFailed = true
@@ -108,19 +108,19 @@ extension WindowDatabaseFunctionContext {
 
     func result(_ context: OpaquePointer?) {
         guard !hasFailed else { return }
-        do throws(ISO.`9075`.Value.Failure) {
+        do throws(ISO.`9075`.`2`.Value.Failure) {
             unsafe try state.value().result(db: context)
         } catch {
             hasFailed = true
-            unsafe ISO.`9075`.Value.invalid(error).result(db: context)
+            unsafe ISO.`9075`.`2`.Value.invalid(error).result(db: context)
         }
     }
 }
 
 private protocol WindowDatabaseFunctionStateProtocol: AnyObject {
-    func add(_ decoder: inout SQLite.Connection.Arguments) throws(ISO.`9075`.Value.Failure)
-    func remove(_ decoder: inout SQLite.Connection.Arguments) throws(ISO.`9075`.Value.Failure)
-    func value() throws(ISO.`9075`.Value.Failure) -> ISO.`9075`.Value
+    func add(_ decoder: inout SQLite.Connection.Arguments) throws(ISO.`9075`.`2`.Value.Failure)
+    func remove(_ decoder: inout SQLite.Connection.Arguments) throws(ISO.`9075`.`2`.Value.Failure)
+    func value() throws(ISO.`9075`.`2`.Value.Failure) -> ISO.`9075`.`2`.Value
 }
 
 private final class WindowDatabaseFunctionState<
@@ -136,15 +136,15 @@ private final class WindowDatabaseFunctionState<
 
 extension WindowDatabaseFunctionState {
 
-    func add(_ decoder: inout SQLite.Connection.Arguments) throws(ISO.`9075`.Value.Failure) {
+    func add(_ decoder: inout SQLite.Connection.Arguments) throws(ISO.`9075`.`2`.Value.Failure) {
         try body.add(body.step(&decoder), to: &state)
     }
 
-    func remove(_ decoder: inout SQLite.Connection.Arguments) throws(ISO.`9075`.Value.Failure) {
+    func remove(_ decoder: inout SQLite.Connection.Arguments) throws(ISO.`9075`.`2`.Value.Failure) {
         try body.remove(body.step(&decoder), from: &state)
     }
 
-    func value() throws(ISO.`9075`.Value.Failure) -> ISO.`9075`.Value {
+    func value() throws(ISO.`9075`.`2`.Value.Failure) -> ISO.`9075`.`2`.Value {
         try body.value(of: state)
     }
 }

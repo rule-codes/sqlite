@@ -1,4 +1,4 @@
-public import ISO_9075
+public import ISO_9075_2
 public import SQL
 
 extension SQLite.Function {
@@ -26,7 +26,7 @@ extension SQLite.Function.Windowed {
 
     public var initial: ArraySlice<Base.Element> { [] }
 
-    public func step(_ decoder: inout some SQL.Query.Decoder) throws(ISO.`9075`.Value.Failure) -> Base.Element {
+    public func step(_ decoder: inout some SQL.Query.Decoder) throws(ISO.`9075`.`2`.Value.Failure) -> Base.Element {
         try base.step(&decoder)
     }
 
@@ -38,7 +38,7 @@ extension SQLite.Function.Windowed {
         state.removeFirst()
     }
 
-    public func value(of state: ArraySlice<Base.Element>) throws(ISO.`9075`.Value.Failure) -> ISO.`9075`.Value {
+    public func value(of state: ArraySlice<Base.Element>) throws(ISO.`9075`.`2`.Value.Failure) -> ISO.`9075`.`2`.Value {
         try base.invoke(state)
     }
 }

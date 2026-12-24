@@ -91,7 +91,7 @@
                 )
             }
 
-            private static func record(_ rows: ISO.`9075`.Fragment) -> some SQL.Statement<Never> {
+            private static func record(_ rows: ISO.`9075`.`2`.Fragment) -> some SQL.Statement<Never> {
                 #sql(
                     """
                     INSERT INTO "rulecodes_icloud_unconfirmedChanges"

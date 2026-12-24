@@ -1,4 +1,4 @@
-public import ISO_9075
+public import ISO_9075_2
 public import SQL
 
 extension SQL.Query.Expression where QueryValue: _AnyJSONRepresentable {
@@ -618,9 +618,9 @@ extension SQL.Query.Expression {
     }
 
     private func _jsonExtract<Root, Context, Member: SQL.Query.Representable>(
-        _ function: ISO.`9075`.Fragment,
+        _ function: ISO.`9075`.`2`.Fragment,
         _ path: KeyPath<SQLite.JSON.Path<_JSONPathRoot, Root>, SQLite.JSON.Path<Context, Member>>
-    ) -> ISO.`9075`.Fragment {
+    ) -> ISO.`9075`.`2`.Fragment {
         Member._queryFragment(
             jsonDecoding: """
                 \(function)(\
@@ -661,12 +661,12 @@ extension SQL.Query.Expression {
 }
 
 private struct JSONFunctionExpression<QueryValue>: SQL.Query.Expression {
-    let base: ISO.`9075`.Fragment
-    let selected: ISO.`9075`.Fragment
+    let base: ISO.`9075`.`2`.Fragment
+    let selected: ISO.`9075`.`2`.Fragment
 }
 
 extension JSONFunctionExpression {
-    var fragment: ISO.`9075`.Fragment {
+    var fragment: ISO.`9075`.`2`.Fragment {
         _isSelecting ? selected : base
     }
 }

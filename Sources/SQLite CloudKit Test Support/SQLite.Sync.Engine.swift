@@ -1,7 +1,7 @@
 #if CloudKit
     #if canImport(CloudKit)
         public import CloudKit
-        public import IETF_RFC_4122
+        public import IETF_RFC_9562
         public import OSLog
         public import SQL
         public import SQLite
@@ -22,7 +22,7 @@
                 logger: Logger = Logger(subsystem: "codes.rule.SQLite", category: "CloudKit"),
                 files: some SQLite.Sync.Files = SQLite.Sync.Disk(),
                 now: @escaping @Sendable () -> Date = Date.init,
-                uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = IETF.RFC.`4122`.UUID.random,
+                uuid: @escaping @Sendable () -> IETF.RFC.`9562`.UUID = IETF.RFC.`9562`.UUID.random,
                 clock: some Clock<Duration> = ContinuousClock(),
                 context: Context
             ) async throws(Error)

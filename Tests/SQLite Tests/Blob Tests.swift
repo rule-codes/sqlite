@@ -1,5 +1,5 @@
 import Byte
-import ISO_9075_Call_Level_Interface
+import ISO_9075_3
 import SQL
 import SQL_Macros
 import SQLite
@@ -16,7 +16,7 @@ private struct Attachment {
 
     init() async throws {
         database = try SQLite.Database()
-        try await database.write { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             try #sql(#"CREATE TABLE "attachment" ("payload" BLOB NOT NULL)"#).execute(connection)
         }
     }
@@ -29,10 +29,10 @@ private struct Attachment {
 
     @Test func `a multi-megabyte blob comes back as it was written`() async throws {
         let payload = (0..<(16 << 20)).map { Byte(bitPattern: UInt8(truncatingIfNeeded: $0 &* 31 &+ 7)) }
-        try await database.write { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             try Attachment.insert { Attachment(payload: payload) }.execute(connection)
         }
-        let fetched = try await database.read { connection throws(ISO.`9075`.Error) in
+        let fetched = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             try Attachment.all.select(\.payload).fetch.all(connection)
         }
         #expect(fetched == [payload])

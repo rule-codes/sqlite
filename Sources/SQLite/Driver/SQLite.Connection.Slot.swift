@@ -1,4 +1,4 @@
-internal import ISO_9075_Call_Level_Interface
+internal import ISO_9075_3
 internal import Path
 internal import SQLite_SQL
 internal import SQLite_Shims
@@ -52,7 +52,7 @@ extension SQLite.Connection {
             try core.control("PRAGMA case_sensitive_like = ON")
             core.enforced = configuration.foreignKeysEnabled
             for preparation in configuration.preparations {
-                do throws(ISO.`9075`.Error) {
+                do throws(ISO.`9075`.`3`.Error) {
                     try preparation(SQLite.Connection(core))
                 } catch {
                     throw SQLite.Error(error)
@@ -69,15 +69,15 @@ extension SQLite.Connection.Slot {
         _ scope: Scope,
         publishing receipt: SQLite.Hub.Receipt? = nil,
         _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
-    ) throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
-        if Task.isCancelled { throw .database(ISO.`9075`.Error(SQLite.Error.cancelled)) }
-        return try core.withLock { (core: inout sending SQLite.Connection.Core?) throws(ISO.`9075`.Failure<Thrown>) -> Value in
-            guard let live = core else { throw .database(ISO.`9075`.Error(SQLite.Error.closed)) }
+    ) throws(ISO.`9075`.`3`.Failure<Thrown>) -> sending Value {
+        if Task.isCancelled { throw .database(ISO.`9075`.`3`.Error(SQLite.Error.cancelled)) }
+        return try core.withLock { (core: inout sending SQLite.Connection.Core?) throws(ISO.`9075`.`3`.Failure<Thrown>) -> Value in
+            guard let live = core else { throw .database(ISO.`9075`.`3`.Error(SQLite.Error.closed)) }
             live.track()
             do throws(SQLite.Error) {
                 try scope.begin(live)
             } catch {
-                throw .database(ISO.`9075`.Error(error))
+                throw .database(ISO.`9075`.`3`.Error(error))
             }
             live.footprint = SQLite.Footprint()
             let value: Value
@@ -91,7 +91,7 @@ extension SQLite.Connection.Slot {
                 try scope.end(live)
             } catch {
                 scope.abandon(live)
-                throw .database(ISO.`9075`.Error(error))
+                throw .database(ISO.`9075`.`3`.Error(error))
             }
             if let receipt, !live.isInsideTransaction { receipt.hub.publish(on: live, into: receipt) }
             if let limit {

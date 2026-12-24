@@ -1,9 +1,9 @@
-public import ISO_9075
+public import ISO_9075_2
 public import SQL
 
 extension SQLite.JSONB.Each {
     @frozen public struct Selection: SQL.Selection {
-        public let all: [ISO.`9075`.Fragment]
+        public let all: [ISO.`9075`.`2`.Fragment]
     }
 }
 

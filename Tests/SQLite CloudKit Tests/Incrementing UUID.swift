@@ -1,19 +1,19 @@
 #if CloudKit && canImport(CloudKit)
     import CloudKit
-    import IETF_RFC_4122
+    import IETF_RFC_9562
     import Synchronization
 
     final class Incrementing: Sendable {
         private let count = Atomic<UInt64>(0)
 
-        func callAsFunction() -> IETF.RFC.`4122`.UUID {
-            IETF.RFC.`4122`.UUID(
+        func callAsFunction() -> IETF.RFC.`9562`.UUID {
+            IETF.RFC.`9562`.UUID(
                 count.add(1, ordering: .sequentiallyConsistent).oldValue
             )
         }
     }
 
-    extension IETF.RFC.`4122`.UUID {
+    extension IETF.RFC.`9562`.UUID {
         init(_ value: UInt64) {
             self.init(
                 bytes: (

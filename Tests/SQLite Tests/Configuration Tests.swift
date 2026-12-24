@@ -1,13 +1,13 @@
 import Cardinal
 import Foundation
-import ISO_9075_Call_Level_Interface
+import ISO_9075_3
 import Path
 import SQLite
 import SQLite_SQL
 import SQLite_Test_Support
 import Testing
 
-private func size(_ path: Path::Path) throws(ISO.`9075`.Error) -> Int {
+private func size(_ path: Path::Path) throws(ISO.`9075`.`3`.Error) -> Int {
     do {
         return try FileManager.default.attributesOfItem(atPath: path.string)[.size] as? Int ?? 0
     } catch {
@@ -15,9 +15,9 @@ private func size(_ path: Path::Path) throws(ISO.`9075`.Error) -> Int {
     }
 }
 
-private func fill(_ database: SQLite.Database) async throws(ISO.`9075`.Error) {
+private func fill(_ database: SQLite.Database) async throws(ISO.`9075`.`3`.Error) {
     let body = String(repeating: "y", count: 2_048)
-    try await database.write { connection throws(ISO.`9075`.Error) in
+    try await database.write { connection throws(ISO.`9075`.`3`.Error) in
         try connection.execute(sql: "CREATE TABLE entry (id INTEGER PRIMARY KEY, body TEXT)")
         for _ in 0..<100 { try connection.execute(sql: "INSERT INTO entry (body) VALUES (?)", arguments: body) }
     }
@@ -34,10 +34,10 @@ extension `Configuration Tests`.Integration {
         configuration.mapping = 1_048_576
         let database = try SQLite.Database(path: Scratch.path(), configuration: configuration)
         defer { database.close() }
-        let writer = try await database.write { connection throws(ISO.`9075`.Error) in
+        let writer = try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             [try Int.fetchOne(connection, sql: "PRAGMA cache_size"), try Int.fetchOne(connection, sql: "PRAGMA mmap_size")]
         }
-        let reader = try await database.read { connection throws(ISO.`9075`.Error) in
+        let reader = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             [try Int.fetchOne(connection, sql: "PRAGMA cache_size"), try Int.fetchOne(connection, sql: "PRAGMA mmap_size")]
         }
         let direct = try synchronous(database)
@@ -47,7 +47,7 @@ extension `Configuration Tests`.Integration {
     }
 
     private func synchronous(_ database: SQLite.Database) throws -> [Int?] {
-        try database.read { connection throws(ISO.`9075`.Error) in
+        try database.read { connection throws(ISO.`9075`.`3`.Error) in
             [try Int.fetchOne(connection, sql: "PRAGMA cache_size"), try Int.fetchOne(connection, sql: "PRAGMA mmap_size")]
         }
     }
@@ -56,7 +56,7 @@ extension `Configuration Tests`.Integration {
         var configuration = SQLite.Configuration()
         configuration.cache = .kibibytes(512)
         for database in [try SQLite.Database(configuration: configuration), try SQLite.Database(path: Scratch.path(), configuration: configuration)] {
-            let cache = try await database.read { connection throws(ISO.`9075`.Error) in
+            let cache = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
                 try Int.fetchOne(connection, sql: "PRAGMA cache_size")
             }
             #expect(cache == -512)
@@ -69,7 +69,7 @@ extension `Configuration Tests`.Integration {
             var configuration = SQLite.Configuration()
             configuration.checkpoint = .automatic(pages: pages)
             let database = try SQLite.Database(path: Scratch.path(), configuration: configuration)
-            let set = try await database.write { connection throws(ISO.`9075`.Error) in
+            let set = try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                 try Int.fetchOne(connection, sql: "PRAGMA wal_autocheckpoint")
             }
             #expect(set == pages)
@@ -105,11 +105,11 @@ extension `Configuration Tests`.Integration {
         let (path, attached) = (try Scratch.path(), try Scratch.path("attached.sqlite"))
         let database = try SQLite.Database(path: path, configuration: configuration)
         defer { database.close() }
-        try await database.write(transaction: .omitted) { connection throws(ISO.`9075`.Error) in
+        try await database.write(transaction: .omitted) { connection throws(ISO.`9075`.`3`.Error) in
             try connection.execute(script: "ATTACH DATABASE '\(attached.string)' AS other; PRAGMA other.journal_mode = WAL")
         }
         let body = String(repeating: "y", count: 2_048)
-        try await database.write { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             try connection.execute(sql: "CREATE TABLE other.entry (id INTEGER PRIMARY KEY, body TEXT)")
             for _ in 0..<100 { try connection.execute(sql: "INSERT INTO other.entry (body) VALUES (?)", arguments: body) }
         }
@@ -140,7 +140,7 @@ extension `Configuration Tests`.Integration {
         made.close()
         configuration.readonly = true
         let readonly = try SQLite.Database(path: path, configuration: configuration)
-        let count = try await readonly.read { connection throws(ISO.`9075`.Error) in
+        let count = try await readonly.read { connection throws(ISO.`9075`.`3`.Error) in
             try Int.fetchOne(connection, sql: "SELECT COUNT(*) FROM entry")
         }
         #expect(count == 100)

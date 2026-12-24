@@ -1,5 +1,5 @@
-public import ISO_9075_Call_Level_Interface
-public import ISO_9075_Information_Schema
+public import ISO_9075_11
+public import ISO_9075_3
 public import Path
 public import SQL
 public import SQLite_SQL
@@ -7,7 +7,7 @@ internal import SQLite_Shims
 
 extension SQLite {
     // UNFROZEN: its workers and connection slots are still being designed.
-    public struct Database: ISO.`9075`.Database, Sendable {
+    public struct Database: ISO.`9075`.`3`.Database, Sendable {
         let writer: SQLite.Worker
 
         let readers: SQLite.Readers?
@@ -85,7 +85,7 @@ extension SQLite {
                     )
                 } catch {}
                 do {
-                    try holder?.run(.read) { (connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in
+                    try holder?.run(.read) { (connection: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) in
                         _ = try connection.fetchAll("SELECT 1 FROM sqlite_master LIMIT 1") { _ in () }
                     }
                 } catch {}
@@ -134,14 +134,14 @@ extension SQLite.Database {
     @_disfavoredOverload
     nonisolated(nonsending) public func read<Value, Thrown: Swift.Error>(
         _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
-    ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
+    ) async throws(ISO.`9075`.`3`.Failure<Thrown>) -> sending Value {
         try await reading(body)
     }
 
     nonisolated(nonsending) public func read<Value>(
-        _ body: sending (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> sending Value
-    ) async throws(ISO.`9075`.Error) -> sending Value {
-        do throws(ISO.`9075`.Failure<ISO.`9075`.Error>) {
+        _ body: sending (borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) -> sending Value
+    ) async throws(ISO.`9075`.`3`.Error) -> sending Value {
+        do throws(ISO.`9075`.`3`.Failure<ISO.`9075`.`3`.Error>) {
             return try await reading(body)
         } catch {
             throw error.error
@@ -150,13 +150,13 @@ extension SQLite.Database {
 
     nonisolated(nonsending) func reading<Value, Thrown: Swift.Error>(
         _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
-    ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
+    ) async throws(ISO.`9075`.`3`.Failure<Thrown>) -> sending Value {
         guard let readers else { return try await writer.run(.guardedRead, body) }
         let lease: SQLite.Readers.Lease
         do throws(SQLite.Error) {
             lease = try readers.lease()
         } catch {
-            throw .database(ISO.`9075`.Error(error))
+            throw .database(ISO.`9075`.`3`.Error(error))
         }
         defer { readers.release(lease) }
         return try await lease.worker.run(.read, body)
@@ -165,14 +165,14 @@ extension SQLite.Database {
     @_disfavoredOverload
     nonisolated(nonsending) public func write<Value, Thrown: Swift.Error>(
         _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
-    ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
+    ) async throws(ISO.`9075`.`3`.Failure<Thrown>) -> sending Value {
         try await publishing(.write, body)
     }
 
     @_disfavoredOverload
     nonisolated(nonsending) public func withRollback<Value, Thrown: Swift.Error>(
         _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
-    ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
+    ) async throws(ISO.`9075`.`3`.Failure<Thrown>) -> sending Value {
         try await writer.run(.rollback, body)
     }
 }
@@ -181,7 +181,7 @@ extension SQLite.Database {
     nonisolated(nonsending) func publishing<Value, Thrown: Swift.Error>(
         _ scope: SQLite.Connection.Slot.Scope,
         _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
-    ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
+    ) async throws(ISO.`9075`.`3`.Failure<Thrown>) -> sending Value {
         let receipt = SQLite.Hub.Receipt(hub: hub)
         let value = try await writer.run(scope, publishing: receipt, body)
         await hub.settle(receipt)
@@ -192,17 +192,17 @@ extension SQLite.Database {
 extension SQLite.Database {
     @_disfavoredOverload
     nonisolated(nonsending) public func write<Value, Thrown: Swift.Error>(
-        transaction: ISO.`9075`.Transaction,
+        transaction: ISO.`9075`.`3`.Transaction,
         _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
-    ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
+    ) async throws(ISO.`9075`.`3`.Failure<Thrown>) -> sending Value {
         try await publishing(transaction.scope, body)
     }
 
     nonisolated(nonsending) public func write<Value>(
-        transaction: ISO.`9075`.Transaction,
-        _ body: sending (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> sending Value
-    ) async throws(ISO.`9075`.Error) -> sending Value {
-        do throws(ISO.`9075`.Failure<ISO.`9075`.Error>) {
+        transaction: ISO.`9075`.`3`.Transaction,
+        _ body: sending (borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) -> sending Value
+    ) async throws(ISO.`9075`.`3`.Error) -> sending Value {
+        do throws(ISO.`9075`.`3`.Failure<ISO.`9075`.`3`.Error>) {
             return try await publishing(transaction.scope, body)
         } catch {
             throw error.error
@@ -212,14 +212,14 @@ extension SQLite.Database {
     @_disfavoredOverload
     public func read<Value, Thrown: Swift.Error>(
         _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
-    ) throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
+    ) throws(ISO.`9075`.`3`.Failure<Thrown>) -> sending Value {
         try direct.run(readers == nil ? .guardedRead : .read, body)
     }
 
     public func read<Value>(
-        _ body: sending (borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> sending Value
-    ) throws(ISO.`9075`.Error) -> sending Value {
-        do throws(ISO.`9075`.Failure<ISO.`9075`.Error>) {
+        _ body: sending (borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) -> sending Value
+    ) throws(ISO.`9075`.`3`.Error) -> sending Value {
+        do throws(ISO.`9075`.`3`.Failure<ISO.`9075`.`3`.Error>) {
             return try direct.run(readers == nil ? .guardedRead : .read, body)
         } catch {
             throw error.error
@@ -228,13 +228,13 @@ extension SQLite.Database {
 
     nonisolated(nonsending) public func alter<Value, Thrown: Swift.Error>(
         _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
-    ) async throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
+    ) async throws(ISO.`9075`.`3`.Failure<Thrown>) -> sending Value {
         try await publishing(.schema, body)
     }
 
     package func write<Value, Thrown: Swift.Error>(
         onCaller body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
-    ) throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
+    ) throws(ISO.`9075`.`3`.Failure<Thrown>) -> sending Value {
         try writer.slot.run(.write, body)
     }
 
@@ -250,7 +250,7 @@ extension SQLite.Database {
         let statement = "VACUUM INTO '" + path.string.replacing("'", with: "''") + "'"
         let lease = try readers?.lease()
         defer { if let lease { readers?.release(lease) } }
-        do throws(ISO.`9075`.Failure<SQLite.Error>) {
+        do throws(ISO.`9075`.`3`.Failure<SQLite.Error>) {
             try await (lease?.worker ?? writer).run(.bare) { (connection: borrowing SQLite.Connection) throws(SQLite.Error) in
                 try connection.core.control(statement)
             }
@@ -278,8 +278,8 @@ extension SQLite.Database {
 }
 
 extension SQLite.Database {
-    public func schema() async throws(ISO.`9075`.Error) -> ISO.`9075`.Schema {
-        let rows = try await read { (connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> [(table: String, column: ISO.`9075`.Schema.Column)] in
+    public func schema() async throws(ISO.`9075`.`3`.Error) -> ISO.`9075`.`11`.Schema {
+        let rows = try await read { (connection: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) -> [(table: String, column: ISO.`9075`.`11`.Schema.Column)] in
             try connection.fetchAll(
                 #"""
                 SELECT m."name", p."name", p."type", p."notnull", p."pk"
@@ -287,15 +287,15 @@ extension SQLite.Database {
                 WHERE m."type" = 'table' AND m."name" NOT LIKE 'sqlite\_%' ESCAPE '\'
                 ORDER BY m."name", p."cid"
                 """#
-            ) { row throws(ISO.`9075`.Error) -> (table: String, column: ISO.`9075`.Schema.Column) in
+            ) { row throws(ISO.`9075`.`3`.Error) -> (table: String, column: ISO.`9075`.`11`.Schema.Column) in
                 guard case .text(let table) = try row.value(at: 0), case .text(let name) = try row.value(at: 1),
                     case .int(let notNull) = try row.value(at: 3), case .int(let key) = try row.value(at: 4)
                 else { throw .decoding("a table_info row") }
                 let declared = if case .text(let text) = try row.value(at: 2) { text } else { "" }
-                return (table: table, column: ISO.`9075`.Schema.Column(name: name, kind: ISO.`9075`.Value.Kind(declared: declared), nullable: notNull == 0 && key == 0))
+                return (table: table, column: ISO.`9075`.`11`.Schema.Column(name: name, kind: ISO.`9075`.`2`.Value.Kind(declared: declared), nullable: notNull == 0 && key == 0))
             }
         }
-        return ISO.`9075`.Schema(columns: rows)
+        return ISO.`9075`.`11`.Schema(columns: rows)
     }
 }
 

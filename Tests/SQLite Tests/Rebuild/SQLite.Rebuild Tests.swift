@@ -1,4 +1,4 @@
-import ISO_9075_Call_Level_Interface
+import ISO_9075_3
 import Path
 import SQL
 import SQL_Macros
@@ -29,15 +29,15 @@ import Testing
     private static func seeded(at path: Path::Path? = nil, _ more: [String] = []) async throws -> SQLite.Database {
         let database = try SQLite.Database(path: path)
         let statements = schema + more
-        try await database.write { connection throws(ISO.`9075`.Error) in
-            for statement in statements { _ = try connection.execute(ISO.`9075`.Fragment(statement)) }
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in
+            for statement in statements { _ = try connection.execute(ISO.`9075`.`2`.Fragment(statement)) }
         }
         return database
     }
 
     private static func texts(_ query: String, in database: SQLite.Database) async throws -> [String] {
-        try await database.read { connection throws(ISO.`9075`.Error) in
-            try connection.fetchAll(ISO.`9075`.Fragment(query)) { row throws(ISO.`9075`.Error) in
+        try await database.read { connection throws(ISO.`9075`.`3`.Error) in
+            try connection.fetchAll(ISO.`9075`.`2`.Fragment(query)) { row throws(ISO.`9075`.`3`.Error) in
                 guard case .text(let text) = try row.value(at: 0) else { throw .decoding("a text") }
                 return text
             }
@@ -63,7 +63,7 @@ import Testing
         let database = try await seeded(more)
         let before = try await state(of: database)
         var refusal: SQLite.Rebuild.Error?
-        do throws(ISO.`9075`.Failure<SQLite.Rebuild.Error>) {
+        do throws(ISO.`9075`.`3`.Failure<SQLite.Rebuild.Error>) {
             try await database.alter { connection throws(SQLite.Rebuild.Error) in try connection.rebuild([rebuild]) }
         } catch {
             guard case .body(let error) = error else { throw error }
@@ -79,8 +79,8 @@ import Testing
 
         let rows = try await Self.texts(#"SELECT "id" || ' ' || typeof("size") || "size" FROM "lists" ORDER BY "id""#, in: database)
         #expect(rows == ["1 integer3", "7 integer4"])
-        await #expect(throws: ISO.`9075`.Error.self) {
-            try await database.write { connection throws(ISO.`9075`.Error) in
+        await #expect(throws: ISO.`9075`.`3`.Error.self) {
+            try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                 _ = try connection.execute(#"INSERT INTO "lists" ("title", "size") VALUES ('None', 0)"#)
             }
         }
@@ -108,7 +108,7 @@ import Testing
 
     @Test func `indices, triggers, temporary triggers and views are there afterwards`() async throws {
         let database = try await Self.seeded()
-        try await database.write { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             _ = try connection.execute(
                 #"CREATE TEMP TRIGGER "seen" AFTER UPDATE OF "title" ON "lists" BEGIN INSERT INTO "log" VALUES (new."title"); END"#
             )
@@ -117,7 +117,7 @@ import Testing
 
         let names = try await Self.texts(#"SELECT "name" FROM sqlite_master WHERE "type" IN ('index', 'trigger', 'view') ORDER BY "name""#, in: database)
         #expect(names == ["lists_added", "lists_title", "titles"])
-        try await database.write { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             _ = try connection.execute(#"UPDATE "lists" SET "title" = 'Food' WHERE "id" = 1"#)
         }
         #expect(try await Self.texts(#"SELECT "title" FROM "log" ORDER BY "rowid" DESC LIMIT 1"#, in: database) == ["Food"])
@@ -168,7 +168,7 @@ import Testing
     @Test func `row ids and the counter of AUTOINCREMENT are kept`() async throws {
         let database = try await Self.seeded()
         try await Self.rebuild(Self.resized, in: database)
-        try await database.write { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             _ = try connection.execute(#"INSERT INTO "lists" ("title") VALUES ('New')"#)
         }
 
@@ -222,14 +222,14 @@ import Testing
 
     @Test func `a migration rebuilds with foreign keys enforced as the configuration says`() async throws {
         var migrator = SQL.Migrator<SQLite.Database>()
-        migrator.register("Create") { connection throws(ISO.`9075`.Error) in
-            for statement in Self.schema { _ = try connection.execute(ISO.`9075`.Fragment(statement)) }
+        migrator.register("Create") { connection throws(ISO.`9075`.`3`.Error) in
+            for statement in Self.schema { _ = try connection.execute(ISO.`9075`.`2`.Fragment(statement)) }
         }
-        migrator.register("Resize") { connection throws(ISO.`9075`.Error) in
+        migrator.register("Resize") { connection throws(ISO.`9075`.`3`.Error) in
             do throws(SQLite.Rebuild.Error) {
                 try connection.rebuild([Self.resized])
             } catch {
-                throw ISO.`9075`.Error(error)
+                throw ISO.`9075`.`3`.Error(error)
             }
         }
         for enforced in [true, false] {
@@ -246,7 +246,7 @@ import Testing
     @Test func `a rebuild with foreign keys enforced is refused`() async throws {
         let database = try await Self.seeded()
         var refusal: SQLite.Rebuild.Error?
-        do throws(ISO.`9075`.Failure<SQLite.Rebuild.Error>) {
+        do throws(ISO.`9075`.`3`.Failure<SQLite.Rebuild.Error>) {
             try await database.write { connection throws(SQLite.Rebuild.Error) in try connection.rebuild([Self.resized]) }
         } catch {
             guard case .body(let error) = error else { throw error }

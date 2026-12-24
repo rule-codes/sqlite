@@ -1,6 +1,6 @@
 #if Observation
     public import SQLite_SQL
-    internal import ISO_9075_Call_Level_Interface
+    internal import ISO_9075_3
     import Synchronization
 
     extension SQLite.Observed {
@@ -18,7 +18,7 @@
 
     extension SQLite.Observed.Subscription {
         public var task: Void {
-            get async throws(ISO.`9075`.Error) {
+            get async throws(ISO.`9075`.`3`.Error) {
                 let onCancel = onCancel
                 let task = Task {
                     let (never, waiting) = AsyncStream<Never>.makeStream()
@@ -35,7 +35,7 @@
                 } onCancel: {
                     task.cancel()
                 }
-                throw ISO.`9075`.Error(SQLite.Error.cancelled)
+                throw ISO.`9075`.`3`.Error(SQLite.Error.cancelled)
             }
         }
 

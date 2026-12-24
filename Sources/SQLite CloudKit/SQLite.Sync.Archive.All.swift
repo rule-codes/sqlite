@@ -20,7 +20,7 @@
                 self.init(output: try SQLite.Sync.Archive.record([Byte](decoder: &decoder)))
             }
 
-            public var parameter: ISO.`9075`.Value {
+            public var parameter: ISO.`9075`.`2`.Value {
                 SQLite.Sync.Archive.bytes(of: output) { output.encode(with: $0) }
             }
         }

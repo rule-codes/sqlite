@@ -1,4 +1,4 @@
-import ISO_9075_Call_Level_Interface
+import ISO_9075_3
 import Order
 import SQL
 import SQL_Macros
@@ -16,9 +16,9 @@ private func reversed(_ lhs: String, _ rhs: String) -> Order.Comparison {
     Order.Comparison(rhs, lhs)
 }
 
-private func items(_ titles: [String] = []) async throws(ISO.`9075`.Error) -> SQLite.Database {
+private func items(_ titles: [String] = []) async throws(ISO.`9075`.`3`.Error) -> SQLite.Database {
     let database = try Scratch.database()
-    try await database.write { connection throws(ISO.`9075`.Error) in
+    try await database.write { connection throws(ISO.`9075`.`3`.Error) in
         try #sql(#"CREATE TABLE "item" ("title" TEXT NOT NULL)"#).execute(connection)
         for title in titles {
             try Item.insert { Item(title: title) }.execute(connection)
@@ -30,15 +30,15 @@ private func items(_ titles: [String] = []) async throws(ISO.`9075`.Error) -> SQ
 @Suite(.timeLimit(.minutes(5))) struct `Collation Tests` {
     @Test func `orders rows until it is removed`() async throws {
         let database = try await items(["a", "c", "b"])
-        try await database.write { connection throws(ISO.`9075`.Error) in connection.add(collation: $reversed) }
-        let titles = try await database.read { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in connection.add(collation: $reversed) }
+        let titles = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             try Item.order { $0.title.collate($reversed) }.fetch.all(connection).map(\.title)
         }
         #expect(titles == ["c", "b", "a"])
 
-        try await database.write { connection throws(ISO.`9075`.Error) in connection.remove(collation: $reversed) }
-        await #expect(throws: ISO.`9075`.Error.self) {
-            try await database.read { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in connection.remove(collation: $reversed) }
+        await #expect(throws: ISO.`9075`.`3`.Error.self) {
+            try await database.read { connection throws(ISO.`9075`.`3`.Error) in
                 _ = try Item.order { $0.title.collate($reversed) }.fetch.all(connection)
             }
         }
@@ -47,8 +47,8 @@ private func items(_ titles: [String] = []) async throws(ISO.`9075`.Error) -> SQ
     @Test func `the canonical collation orders like Swift strings`() async throws {
         let titles = ["cafe\u{0301}z", "CAFE", "caf\u{00E9}", "caff", "cafe"]
         let database = try await items(titles)
-        try await database.write { connection throws(ISO.`9075`.Error) in connection.add(collation: .canonical) }
-        let ordered = try await database.read { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in connection.add(collation: .canonical) }
+        let ordered = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             try Item.order { $0.title.collate(.canonical) }.fetch.all(connection).map(\.title)
         }
         #expect(ordered == titles.sorted())
@@ -56,8 +56,8 @@ private func items(_ titles: [String] = []) async throws(ISO.`9075`.Error) -> SQ
 
     @Test func `the canonical collation equates canonically equivalent strings`() async throws {
         let database = try await items(["caf\u{00E9}", "cafe\u{0301}", "cafe"])
-        try await database.write { connection throws(ISO.`9075`.Error) in connection.add(collation: .canonical) }
-        let matches = try await database.read { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in connection.add(collation: .canonical) }
+        let matches = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             try Item.where { $0.title.collate(.canonical).eq("caf\u{00E9}") }.fetch.all(connection)
         }
         #expect(matches.count == 2)

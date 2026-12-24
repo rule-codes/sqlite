@@ -127,7 +127,7 @@
                 new: SQL::SQL.Aliased<Self, Name>.Definition,
                 onlyChanged: Bool
             ) -> some SQL::SQL.Statement {
-                var query: ISO.`9075`.Fragment = """
+                var query: ISO.`9075`.`2`.Fragment = """
                     INSERT INTO "\(raw: .sqliteCloudKitSchemaName)_fieldTimes" ("record", "key", "time")
                     SELECT \(new.primaryKey) || \(text: ":\(primary.name)"), "column1", \
                     "rulecodes_icloud_currentTime"()

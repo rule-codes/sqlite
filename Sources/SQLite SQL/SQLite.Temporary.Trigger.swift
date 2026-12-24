@@ -1,4 +1,4 @@
-public import ISO_9075
+public import ISO_9075_2
 public import SQL
 import Time
 
@@ -20,7 +20,7 @@ extension SQLite.Temporary.Trigger {
     public typealias QueryValue = ()
 
     public func drop(missing: SQLite.Handling = .rejected) -> some SQL.Statement<()> {
-        var query: ISO.`9075`.Fragment = "DROP TRIGGER"
+        var query: ISO.`9075`.`2`.Fragment = "DROP TRIGGER"
         if missing == .ignored {
             query.append(" IF EXISTS")
         }
@@ -28,8 +28,8 @@ extension SQLite.Temporary.Trigger {
         return SQL.Expression(query)
     }
 
-    public var query: ISO.`9075`.Fragment {
-        var query: ISO.`9075`.Fragment = "CREATE TEMPORARY TRIGGER"
+    public var query: ISO.`9075`.`2`.Fragment {
+        var query: ISO.`9075`.`2`.Fragment = "CREATE TEMPORARY TRIGGER"
         if existing == .ignored {
             query.append(" IF NOT EXISTS")
         }
@@ -38,7 +38,7 @@ extension SQLite.Temporary.Trigger {
         return query.compiled(statementType: "CREATE TEMPORARY TRIGGER")
     }
 
-    private var triggerName: ISO.`9075`.Fragment {
+    private var triggerName: ISO.`9075`.`2`.Fragment {
         "\(quote: name ?? "\(operation.description)_on_\(On.primary.name)@\(fileID):\(line):\(column)")"
     }
 }

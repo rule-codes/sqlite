@@ -1,7 +1,7 @@
 #if CloudKit && canImport(CloudKit)
     import CloudKit
     import Foundation
-    import ISO_9075_Call_Level_Interface
+    import ISO_9075_3
     import Path
     import SQL
     import SQL_Macros
@@ -102,7 +102,7 @@
             @Test func `a metadatabase attached for another container is a schema error`() async throws {
                 let failure = await #expect(throws: SQLite.Sync.Engine.Error.self) {
                     var configuration = SQLite.Configuration()
-                    configuration.prepare { (db: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in
+                    configuration.prepare { (db: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) in
                         try db.attach(metadatabaseOf: "iCloud.org.swiftinstitute")
                     }
                     let path = "/tmp/\(ProcessInfo.processInfo.globallyUniqueString).sqlite"

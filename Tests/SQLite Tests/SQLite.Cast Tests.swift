@@ -1,5 +1,5 @@
 import Byte
-import ISO_9075_Call_Level_Interface
+import ISO_9075_3
 import SQL
 import SQL_Macros
 import SQLite
@@ -19,9 +19,9 @@ private enum Color: String, SQLite.Affinity.`Protocol` {
         try await kind(of: expression.fragment)
     }
 
-    private func kind(of fragment: ISO.`9075`.Fragment) async throws -> String? {
+    private func kind(of fragment: ISO.`9075`.`2`.Fragment) async throws -> String? {
         let database = try SQLite.Database()
-        return try await database.read { connection throws(ISO.`9075`.Error) in
+        return try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             try #sql("SELECT typeof(\(fragment))", as: String.self).fetch.one(connection)
         }
     }

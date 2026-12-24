@@ -1,4 +1,4 @@
-import ISO_9075_Call_Level_Interface
+import ISO_9075_3
 import SQL
 import SQL_Macros
 import SQLite
@@ -27,7 +27,7 @@ private struct Member {
 
     private static func database() async throws -> SQLite.Database {
         let database = try SQLite.Database()
-        try await database.write { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             try #sql(#"CREATE TABLE "account" ("id" INTEGER PRIMARY KEY, "name" TEXT NOT NULL UNIQUE DEFAULT 'new')"#)
                 .execute(connection)
             try #sql(#"INSERT INTO "account" VALUES (1, 'ada'), (2, 'bo')"#).execute(connection)
@@ -37,11 +37,11 @@ private struct Member {
 
     private static func outcome(of statement: sending some SQL.Statement<()>) async throws -> Outcome {
         let database = try await database()
-        return try await database.write(transaction: .omitted) { connection throws(ISO.`9075`.Error) in
+        return try await database.write(transaction: .omitted) { connection throws(ISO.`9075`.`3`.Error) in
             try connection.execute(script: "BEGIN")
             try Account.insert { Account(id: 3, name: "cy") }.execute(connection)
             var refused = false
-            do throws(ISO.`9075`.Error) {
+            do throws(ISO.`9075`.`3`.Error) {
                 try statement.execute(connection)
             } catch {
                 refused = true
@@ -105,7 +105,7 @@ private struct Member {
 
     @Test func `an insert of default values takes the clause`() async throws {
         let database = try await Self.database()
-        let (kept, replaced) = try await database.write { connection throws(ISO.`9075`.Error) in
+        let (kept, replaced) = try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             try Account.insert().execute(connection)
             try Account.insert().or(.ignore).execute(connection)
             let kept = try Account.all.order(by: \.id).select(\.id).fetch.all(connection)
@@ -133,7 +133,7 @@ private struct Member {
 
     private static func members() async throws -> SQLite.Database {
         let database = try SQLite.Database()
-        try await database.write { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             try #sql(#"CREATE TABLE "member" ("id" INTEGER PRIMARY KEY, "name" TEXT NOT NULL, "email" TEXT NOT NULL UNIQUE)"#)
                 .execute(connection)
             try #sql(#"INSERT INTO "member" VALUES (1, 'ada', 'a@x'), (2, 'bo', 'b@x')"#).execute(connection)
@@ -156,7 +156,7 @@ private struct Member {
     @Test func `ON CONFLICT answers for its own constraint and the clause for the others`() async throws {
         for (conflict, expected) in [(SQLite.Conflict.ignore, ["1 al", "2 bo"]), (.replace, ["1 al", "3 cy"])] {
             let database = try await Self.members()
-            let rows = try await database.write { connection throws(ISO.`9075`.Error) in
+            let rows = try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                 try Self.upsert(or: conflict).execute(connection)
                 return try Member.all.order(by: \.id).fetch.all(connection).map { "\($0.id) \($0.name)" }
             }
@@ -167,7 +167,7 @@ private struct Member {
     @Test func `the update of DO UPDATE aborts whatever the clause says`() async throws {
         let database = try await Self.members()
         await #expect(throws: (any Swift.Error).self) {
-            try await database.write { connection throws(ISO.`9075`.Error) in
+            try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                 try Member.insert {
                     Member(id: 1, name: "al", email: "a@x")
                 } existing: {

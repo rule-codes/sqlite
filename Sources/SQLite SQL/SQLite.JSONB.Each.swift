@@ -1,4 +1,4 @@
-import ISO_9075
+import ISO_9075_2
 public import SQL
 
 extension SQLite.JSONB {
@@ -20,7 +20,7 @@ extension SQLite.JSONB.Each {
 
     public static var _columnWidth: Cardinal { 2 }
 
-    static func select(from tableReference: ISO.`9075`.Fragment) -> SQL.SelectOf<Self> {
+    static func select(from tableReference: ISO.`9075`.`2`.Fragment) -> SQL.SelectOf<Self> {
         var select = all.select()
         select.tableReference = "\(tableReference) AS \(quote: primary.name)"
         return select

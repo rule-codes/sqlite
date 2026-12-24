@@ -1,5 +1,5 @@
-import IETF_RFC_4122
-import ISO_9075_Call_Level_Interface
+import IETF_RFC_9562
+import ISO_9075_3
 import SQL
 import SQL_Macros
 import SQLite
@@ -14,7 +14,7 @@ private struct Moment {
     @Column(as: SQLite.Instant.Julian.self)
     var julian: Time.Instant
     @Column(as: SQLite.Identifier.Bytes.self)
-    var bytes: IETF.RFC.`4122`.UUID
+    var bytes: IETF.RFC.`9562`.UUID
 }
 
 private struct Written: Codable, Equatable {
@@ -24,9 +24,9 @@ private struct Written: Codable, Equatable {
 }
 
 @Suite struct `SQLite.Instant Tests` {
-    private func answer(_ fragment: ISO.`9075`.Fragment) async throws -> String? {
+    private func answer(_ fragment: ISO.`9075`.`2`.Fragment) async throws -> String? {
         let database = try SQLite.Database()
-        return try await database.read { connection throws(ISO.`9075`.Error) in
+        return try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             try #sql("SELECT CAST(\(fragment) AS TEXT)", as: String?.self).fetch.one(connection).flatMap(\.self)
         }
     }
@@ -42,7 +42,7 @@ private struct Written: Codable, Equatable {
 
     @Test func `dates and identifiers are read back from the JSON of their row`() async throws {
         let database = try SQLite.Database()
-        let answer = try await database.write { connection throws(ISO.`9075`.Error) in
+        let answer = try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             try #sql(#"CREATE TABLE "moment" ("unix" INTEGER, "julian" REAL, "bytes" BLOB)"#).execute(connection)
             try #sql(#"INSERT INTO "moment" VALUES (86400, 2440588.5, x'a0eebc999c0b4ef8bb6d6bb9bd380a11')"#)
                 .execute(connection)
@@ -71,7 +71,7 @@ private struct Written: Codable, Equatable {
 
     @Test func `the data version is read`() async throws {
         let database = try SQLite.Database()
-        let version = try await database.read { connection throws(ISO.`9075`.Error) in
+        let version = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             try SQLite.Pragma.Version.Data.get.fetch.one(connection)
         }
         #expect(version != nil)

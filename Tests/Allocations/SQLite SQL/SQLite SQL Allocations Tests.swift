@@ -2,8 +2,8 @@
     import Benchmark
     import Byte
     import Cardinal
-    import IETF_RFC_4122
-    import ISO_9075
+    import IETF_RFC_9562
+    import ISO_9075_2
     import Order
     import Ordinal
     import SQL

@@ -1,4 +1,4 @@
-import ISO_9075_Call_Level_Interface
+import ISO_9075_3
 import SQL
 import SQL_Macros
 import SQLite
@@ -69,7 +69,7 @@ extension `Pragma Tests`.Integration {
     @Test func `scalar pragmas round trip typed values`() async throws {
         let database = try SQLite.Database()
 
-        try await database.write(transaction: .omitted) { connection throws(ISO.`9075`.Error) in
+        try await database.write(transaction: .omitted) { connection throws(ISO.`9075`.`3`.Error) in
             try SQLite.Pragma.Foreign.Key.Enforcement.set(.enabled).execute(connection)
             let foreignKeys = try SQLite.Pragma.Foreign.Key.Enforcement.get.fetch.one(connection)
             #expect(foreignKeys == true)
@@ -92,7 +92,7 @@ extension `Pragma Tests`.Integration {
     @Test func `checks report an intact database`() async throws {
         let database = try SQLite.Database()
 
-        let (quick, integrity) = try await database.read { connection throws(ISO.`9075`.Error) in
+        let (quick, integrity) = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             (
                 try SQLite.Pragma.Check.Quick.get.fetch.all(connection),
                 try SQLite.Pragma.Check.Integrity.get.fetch.all(connection)

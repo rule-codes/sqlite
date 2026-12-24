@@ -1,4 +1,4 @@
-import ISO_9075
+import ISO_9075_2
 public import SQL
 import Time
 
@@ -24,7 +24,7 @@ extension SQL.Query.Expression where QueryValue: _SQLiteDateRepresentation {
     public var weekday: some SQL.Query.Expression<Int> { component("%w") }
 
     public func day(of period: SQLite.Period) -> some SQL.Query.Expression<Int> {
-        let format: ISO.`9075`.Fragment =
+        let format: ISO.`9075`.`2`.Fragment =
             switch period {
             case .month: "%d"
             case .year: "%j"
@@ -32,12 +32,12 @@ extension SQL.Query.Expression where QueryValue: _SQLiteDateRepresentation {
         return component(format) as SQL.Expression<Int>
     }
 
-    var timeValueArguments: [ISO.`9075`.Fragment] {
+    var timeValueArguments: [ISO.`9075`.`2`.Fragment] {
         (self as? any Modified)?.timeValueArguments
             ?? [fragment] + QueryValue._timeValueModifiers
     }
     private func component<T: Numeric & SQLite.Affinity.`Protocol`>(
-        _ format: ISO.`9075`.Fragment
+        _ format: ISO.`9075`.`2`.Fragment
     ) -> SQL.Expression<T> {
         SQL.Expression(
             """

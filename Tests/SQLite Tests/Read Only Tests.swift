@@ -1,5 +1,5 @@
 import Foundation
-import ISO_9075_Call_Level_Interface
+import ISO_9075_3
 import Path
 import SQLite
 import SQLite_SQL
@@ -17,7 +17,7 @@ import Testing
         let path = folder.appending(path: "store.sqlite").path(percentEncoded: false)
         do {
             let database = try SQLite.Database(path: try Path::Path(validating: path))
-            try await database.write { connection throws(ISO.`9075`.Error) in
+            try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                 try connection.execute(sql: "CREATE TABLE item (id INTEGER PRIMARY KEY)")
                 try connection.execute(sql: "INSERT INTO item (id) VALUES (1)")
             }
@@ -35,13 +35,13 @@ import Testing
     }
 
     static func count(_ database: SQLite.Database) async throws -> Int? {
-        try await database.read { connection throws(ISO.`9075`.Error) in
+        try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             try Int.fetchOne(connection, sql: "SELECT count(*) FROM item")
         }
     }
 
-    static func insert(_ id: Int, into database: SQLite.Database) async throws(ISO.`9075`.Error) {
-        try await database.write { connection throws(ISO.`9075`.Error) in
+    static func insert(_ id: Int, into database: SQLite.Database) async throws(ISO.`9075`.`3`.Error) {
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             try connection.execute(sql: "INSERT INTO item (id) VALUES (\(id))")
         }
     }
@@ -59,7 +59,7 @@ extension `Readonly Tests`.Integration {
     @Test func `a read-only database refuses a write`() async throws {
         let path = try await `Readonly Tests`.restoredStore(in: `Readonly Tests`.folder())
         let database = try SQLite.Database(path: try Path::Path(validating: path), configuration: `Readonly Tests`.readonly)
-        await #expect(throws: ISO.`9075`.Error.self) {
+        await #expect(throws: ISO.`9075`.`3`.Error.self) {
             try await `Readonly Tests`.insert(2, into: database)
         }
         #expect(try await `Readonly Tests`.count(database) == 1)
@@ -68,12 +68,12 @@ extension `Readonly Tests`.Integration {
     @Test func `a read-only database still refuses a write after a read`() async throws {
         let path = try await `Readonly Tests`.restoredStore(in: `Readonly Tests`.folder())
         let database = try SQLite.Database(path: try Path::Path(validating: path), configuration: `Readonly Tests`.readonly)
-        let first = await #expect(throws: ISO.`9075`.Error.self) {
+        let first = await #expect(throws: ISO.`9075`.`3`.Error.self) {
             try await `Readonly Tests`.insert(2, into: database)
         }
         #expect(first.flatMap(SQLite.Error.Code.init).map(SQLite.Error.Code.init(primary:)) == .readonly)
         #expect(try await `Readonly Tests`.count(database) == 1)
-        let second = await #expect(throws: ISO.`9075`.Error.self) {
+        let second = await #expect(throws: ISO.`9075`.`3`.Error.self) {
             try await `Readonly Tests`.insert(3, into: database)
         }
         #expect(second.flatMap(SQLite.Error.Code.init).map(SQLite.Error.Code.init(primary:)) == .readonly)
@@ -83,13 +83,13 @@ extension `Readonly Tests`.Integration {
     @Test func `a store with its shm file still opens read-only`() async throws {
         let path = try `Readonly Tests`.folder().appending(path: "live.sqlite").path(percentEncoded: false)
         let writer = try SQLite.Database(path: try Path::Path(validating: path))
-        try await writer.write { connection throws(ISO.`9075`.Error) in
+        try await writer.write { connection throws(ISO.`9075`.`3`.Error) in
             try connection.execute(sql: "CREATE TABLE item (id INTEGER PRIMARY KEY)")
         }
         #expect(FileManager.default.fileExists(atPath: path + "-shm"))
         let database = try SQLite.Database(path: try Path::Path(validating: path), configuration: `Readonly Tests`.readonly)
         #expect(try await `Readonly Tests`.count(database) == 0)
-        await #expect(throws: ISO.`9075`.Error.self) {
+        await #expect(throws: ISO.`9075`.`3`.Error.self) {
             try await `Readonly Tests`.insert(2, into: database)
         }
     }

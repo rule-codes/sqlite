@@ -1,9 +1,9 @@
-public import ISO_9075
+public import ISO_9075_2
 public import SQL
 
 extension SQLite.Function {
     public protocol Scalar<Input, Output>: SQLite.Function.`Protocol` {
-        func invoke(_ decoder: inout some SQL.Query.Decoder) throws(ISO.`9075`.Value.Failure) -> ISO.`9075`.Value
+        func invoke(_ decoder: inout some SQL.Query.Decoder) throws(ISO.`9075`.`2`.Value.Failure) -> ISO.`9075`.`2`.Value
     }
 }
 
@@ -15,7 +15,7 @@ extension SQLite.Function.Scalar {
     where Input == (repeat (each T).QueryValue) {
         $_isSelecting.withValue(false) {
             SQL.Expression<Output>(
-                "\(quote: name)(\([ISO.`9075`.Fragment](repeat each input).joined(separator: ", ")))"
+                "\(quote: name)(\([ISO.`9075`.`2`.Fragment](repeat each input).joined(separator: ", ")))"
             )
         }
     }

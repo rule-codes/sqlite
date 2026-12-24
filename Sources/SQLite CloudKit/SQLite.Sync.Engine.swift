@@ -7,7 +7,7 @@
         import Graph
         import Index
         public import OSLog
-        public import IETF_RFC_4122
+        public import IETF_RFC_9562
         import Observation
         public import SQL
         import SQL_Macros
@@ -15,7 +15,7 @@
         package import Synchronization
         import TabularData
         import Time
-        public import ISO_9075_Call_Level_Interface
+        public import ISO_9075_3
         package import Path
 
         extension SQLite.Sync {
@@ -36,7 +36,7 @@
                 public let context: Context
                 let files: any SQLite.Sync.Files
                 let now: @Sendable () -> Date
-                let uuid: @Sendable () -> IETF.RFC.`4122`.UUID
+                let uuid: @Sendable () -> IETF.RFC.`9562`.UUID
                 let clock: any Clock<Duration>
                 private let observationRegistrar = ObservationRegistrar()
                 // SAFETY: SQLite triggers call didUpdate and didDelete synchronously on the writer's connection, and isRunning, lastError, stop() and the deinit are synchronous; no await inside.
@@ -56,7 +56,7 @@
                     logger: Logger = Logger(subsystem: "codes.rule.SQLite", category: "CloudKit"),
                     files: some SQLite.Sync.Files = SQLite.Sync.Disk(),
                     now: @escaping @Sendable () -> Date = Date.init,
-                    uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = IETF.RFC.`4122`.UUID.random,
+                    uuid: @escaping @Sendable () -> IETF.RFC.`9562`.UUID = IETF.RFC.`9562`.UUID.random,
                     clock: some Clock<Duration> = ContinuousClock()
                 ) async throws(Error)
                 where
@@ -137,7 +137,7 @@
                     tables registry: SQLite.Sync.Registry,
                     files: some SQLite.Sync.Files = SQLite.Sync.Disk(),
                     now: @escaping @Sendable () -> Date = Date.init,
-                    uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = IETF.RFC.`4122`.UUID.random,
+                    uuid: @escaping @Sendable () -> IETF.RFC.`9562`.UUID = IETF.RFC.`9562`.UUID.random,
                     clock: some Clock<Duration> = ContinuousClock(),
                     context: Context = .live
                 ) async throws(Error) {
@@ -734,7 +734,7 @@
                     else { return }
                     record = full
                 }
-                let query: ISO.`9075`.Fragment
+                let query: ISO.`9075`.`2`.Fragment
                 do throws(Error) {
                     query = try updateQuery(
                         for: table,
@@ -747,8 +747,8 @@
                 }
                 guard !query.isEmpty
                 else { return }
-                let saved: Result<Void, ISO.`9075`.Error> = $_currentZoneID.withValue(record.recordID.zoneID) {
-                    do throws(ISO.`9075`.Error) {
+                let saved: Result<Void, ISO.`9075`.`3`.Error> = $_currentZoneID.withValue(record.recordID.zoneID) {
+                    do throws(ISO.`9075`.`3`.Error) {
                         try #sql(query).execute(db)
                         return .success(())
                     } catch {
@@ -2346,8 +2346,8 @@
                             }
                         }
 
-                        let saved: Result<Void, ISO.`9075`.Error> = $_currentZoneID.withValue(serverRecord.recordID.zoneID) {
-                            do throws(ISO.`9075`.Error) {
+                        let saved: Result<Void, ISO.`9075`.`3`.Error> = $_currentZoneID.withValue(serverRecord.recordID.zoneID) {
+                            do throws(ISO.`9075`.`3`.Error) {
                                 let written = upsert(
                                     table,
                                     record: serverRecord,
@@ -2389,7 +2389,7 @@
             private static func fieldTimes(
                 _ recordID: CKRecord.ID,
                 db: borrowing SQLite.Connection
-            ) throws(ISO.`9075`.Error) -> [String: Int64] {
+            ) throws(ISO.`9075`.`3`.Error) -> [String: Int64] {
                 Dictionary(
                     uniqueKeysWithValues: try FieldTime.find(recordID).fetch.all(db).map { ($0.key, $0.time) }
                 )
@@ -2422,7 +2422,7 @@
                 record: CKRecord,
                 columnNames: some Swift.Collection<String>,
                 changedColumnNames: some Swift.Collection<String>
-            ) throws(Error) -> ISO.`9075`.Fragment {
+            ) throws(Error) -> ISO.`9075`.`2`.Fragment {
                 let nonPrimaryKeyChangedColumns =
                     changedColumnNames
                     .filter {
@@ -2433,7 +2433,7 @@
                 else {
                     return ""
                 }
-                var query: ISO.`9075`.Fragment = "INSERT INTO \(T.self) ("
+                var query: ISO.`9075`.`2`.Fragment = "INSERT INTO \(T.self) ("
                 query.append(columnNames.map { "\(quote: $0)" }.joined(separator: ", "))
                 query.append(") VALUES (")
                 for (index, columnName) in columnNames.enumerated() {
@@ -2575,7 +2575,7 @@
             public borrowing func attach(
                 metadatabaseOf containerIdentifier: String? = nil,
                 context: SQLite.Sync.Engine.Context = .live
-            ) throws(ISO.`9075`.Error) {
+            ) throws(ISO.`9075`.`3`.Error) {
                 let containerIdentifier =
                     containerIdentifier
                     ?? ModelConfiguration(groupContainer: .automatic).cloudKitContainerIdentifier
@@ -2598,7 +2598,7 @@
                     .path(percentEncoded: false)
                     try SQLite.Connection.create(at: Path::Path(validating: path))
                 } catch let error as SQLite.Error {
-                    throw ISO.`9075`.Error(error)
+                    throw ISO.`9075`.`3`.Error(error)
                 } catch {
                     throw .connection("\(error)")
                 }
@@ -2740,7 +2740,7 @@
             record: CKRecord,
             columnNames: some Swift.Collection<String>,
             files: some SQLite.Sync.Files
-        ) -> (query: ISO.`9075`.Fragment, unread: Set<String>) {
+        ) -> (query: ISO.`9075`.`2`.Fragment, unread: Set<String>) {
             var assets: [String: [Byte]] = [:]
             var unreadable: Set<String> = []
             let setColumnNames = T.Definition.writable.map(\.name)
@@ -2765,7 +2765,7 @@
             let unread = unreadable.filter { columnNames.contains($0) }
             let columnNames = columnNames.filter { setColumnNames.contains($0) && !unreadable.contains($0) }
             let hasNonPrimaryKeyColumns = columnNames.contains { $0 != T.primaryKey.name }
-            var query: ISO.`9075`.Fragment = "INSERT INTO \(T.self) ("
+            var query: ISO.`9075`.`2`.Fragment = "INSERT INTO \(T.self) ("
             query.append(setColumnNames.map { "\(quote: $0)" }.joined(separator: ", "))
             query.append(") VALUES (")
             query.append(

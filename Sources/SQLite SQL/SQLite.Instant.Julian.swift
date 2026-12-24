@@ -1,4 +1,4 @@
-public import ISO_9075
+public import ISO_9075_2
 public import SQL
 public import Time
 
@@ -13,17 +13,17 @@ extension SQLite.Instant {
 }
 
 extension SQLite.Instant.Julian {
-    public static func _queryFragment(jsonEncoding fragment: ISO.`9075`.Fragment) -> ISO.`9075`.Fragment {
+    public static func _queryFragment(jsonEncoding fragment: ISO.`9075`.`2`.Fragment) -> ISO.`9075`.`2`.Fragment {
         subsecDateTime([fragment, "'julianday'"])
     }
 
-    public static func _queryFragment(jsonDecoding fragment: ISO.`9075`.Fragment) -> ISO.`9075`.Fragment {
+    public static func _queryFragment(jsonDecoding fragment: ISO.`9075`.`2`.Fragment) -> ISO.`9075`.`2`.Fragment {
         "julianday(\(fragment))"
     }
 }
 
 extension SQLite.Instant.Julian: SQL.Query.Bindable {
-    public var parameter: ISO.`9075`.Value {
+    public var parameter: ISO.`9075`.`2`.Value {
         .double(
             2_440_587.5
                 + (Double(output.seconds) + Double(output.nanoseconds) / 1_000_000_000)

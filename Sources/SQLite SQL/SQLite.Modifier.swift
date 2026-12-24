@@ -1,4 +1,4 @@
-public import ISO_9075
+public import ISO_9075_2
 import SQL
 import Time
 
@@ -6,10 +6,10 @@ extension SQLite {
     @dynamicMemberLookup
     @frozen public struct Modifier: Sendable {
         @usableFromInline
-        internal var fragments: [ISO.`9075`.Fragment]
+        internal var fragments: [ISO.`9075`.`2`.Fragment]
 
         @usableFromInline
-        internal init(fragments: [ISO.`9075`.Fragment] = []) {
+        internal init(fragments: [ISO.`9075`.`2`.Fragment] = []) {
             self.fragments = fragments
         }
     }
@@ -80,7 +80,7 @@ extension SQLite.Modifier {
         Self(fragments: fragments + Self.self[keyPath: keyPath].fragments)
     }
 
-    private func appending(_ fragment: ISO.`9075`.Fragment) -> Self {
+    private func appending(_ fragment: ISO.`9075`.`2`.Fragment) -> Self {
         Self(fragments: fragments + [fragment])
     }
 }

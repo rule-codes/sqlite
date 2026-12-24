@@ -1,4 +1,4 @@
-public import ISO_9075
+public import ISO_9075_2
 public import SQL
 
 extension SQLite.Temporary {
@@ -14,7 +14,7 @@ extension SQLite.Temporary.View {
     public typealias From = Never
 
     public func drop(missing: SQLite.Handling = .rejected) -> some SQL.Statement<()> {
-        var query: ISO.`9075`.Fragment = "DROP VIEW"
+        var query: ISO.`9075`.`2`.Fragment = "DROP VIEW"
         if missing == .ignored {
             query.append(" IF EXISTS")
         }
@@ -26,8 +26,8 @@ extension SQLite.Temporary.View {
         return SQL.Expression(query)
     }
 
-    public var query: ISO.`9075`.Fragment {
-        var query: ISO.`9075`.Fragment = "CREATE TEMPORARY VIEW"
+    public var query: ISO.`9075`.`2`.Fragment {
+        var query: ISO.`9075`.`2`.Fragment = "CREATE TEMPORARY VIEW"
         if existing == .ignored {
             query.append(" IF NOT EXISTS")
         }
@@ -36,7 +36,7 @@ extension SQLite.Temporary.View {
             query.append("\(quote: schema).")
         }
         query.append(View.primary.fragment)
-        let columnNames: [ISO.`9075`.Fragment] = View.Definition.all
+        let columnNames: [ISO.`9075`.`2`.Fragment] = View.Definition.all
             .map { "\(quote: $0.name)" }
         query.append("\(.newline)(\(columnNames.joined(separator: ", ")))")
         query.append("\(.newline)AS")

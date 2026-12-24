@@ -1,5 +1,5 @@
 internal import Byte
-public import ISO_9075
+public import ISO_9075_2
 internal import JSON
 internal import JSON_Standard_Library_Integration
 public import SQL
@@ -19,12 +19,12 @@ extension SQLite.JSON.Representation: Hashable where QueryOutput: Hashable {}
 extension SQLite.JSON.Representation: Sendable where QueryOutput: Sendable {}
 
 extension SQLite.JSON.Representation: SQL.Query.Bindable {
-    public var parameter: ISO.`9075`.Value {
+    public var parameter: ISO.`9075`.`2`.Value {
         do throws(Swift.EncodingError) {
             let bytes = try JSON::JSON.encode(output, options: Self.options)
             return .text(String(decoding: bytes.map(\.bitPattern), as: UTF8.self))
         } catch {
-            return .invalid(ISO.`9075`.Value.Failure(error))
+            return .invalid(ISO.`9075`.`2`.Value.Failure(error))
         }
     }
 }
@@ -41,7 +41,7 @@ extension SQLite.JSON.Representation: SQL.Query.Decodable {
 }
 
 extension SQLite.JSON.Representation {
-    public static func _queryFragment(jsonEncoding fragment: ISO.`9075`.Fragment) -> ISO.`9075`.Fragment {
+    public static func _queryFragment(jsonEncoding fragment: ISO.`9075`.`2`.Fragment) -> ISO.`9075`.`2`.Fragment {
         "json(\(fragment))"
     }
 

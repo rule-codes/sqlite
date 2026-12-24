@@ -1,4 +1,4 @@
-import ISO_9075_Call_Level_Interface
+import ISO_9075_3
 import SQL
 import SQL_Macros
 import SQLite
@@ -53,7 +53,7 @@ struct Keyed: Codable, Equatable {
 @Suite struct `SQLite.JSON.Representation Tests` {
     private static func database() async throws -> SQLite.Database {
         let database = try SQLite.Database()
-        try await database.write { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             try #sql(#"CREATE TABLE "parcel" ("id" INTEGER PRIMARY KEY, "sent_to" TEXT NOT NULL)"#).execute(connection)
             try #sql(#"INSERT INTO "parcel" VALUES (1, 'b'), (2, 'a')"#).execute(connection)
             try #sql(#"CREATE TABLE "envelope" ("id" INTEGER PRIMARY KEY, "sent_to" TEXT NOT NULL)"#).execute(connection)
@@ -68,7 +68,7 @@ struct Keyed: Codable, Equatable {
 
     @Test func `a row and a group of rows are read from their own JSON`() async throws {
         let database = try await Self.database()
-        let (one, many, extended) = try await database.read { connection throws(ISO.`9075`.Error) in
+        let (one, many, extended) = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             (
                 try Parcel.select { $0.json }.fetch.all(connection),
                 try Parcel.select { $0.json(group: .kept) }.fetch.all(connection),
@@ -82,7 +82,7 @@ struct Keyed: Codable, Equatable {
 
     @Test func `the columns of a group are read from their own JSON`() async throws {
         let database = try await Self.database()
-        let destinations = try await database.read { connection throws(ISO.`9075`.Error) in
+        let destinations = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             try #sql(
                 #"SELECT json_object('street_name', "street_name", 'post_code', "post_code") FROM "depot""#,
                 as: SQLite.JSON.Representation<Destination>.self
@@ -93,7 +93,7 @@ struct Keyed: Codable, Equatable {
 
     @Test func `an enum table is read from its own JSON`() async throws {
         let database = try await Self.database()
-        let (one, many) = try await database.read { connection throws(ISO.`9075`.Error) in
+        let (one, many) = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             (
                 try Contact.select { $0.json }.fetch.all(connection),
                 try Contact.select { $0.json(group: .kept) }.fetch.all(connection)
@@ -105,7 +105,7 @@ struct Keyed: Codable, Equatable {
 
     @Test func `coding keys of its own are kept`() async throws {
         let database = try await Self.database()
-        let rows = try await database.read { connection throws(ISO.`9075`.Error) in
+        let rows = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             try #sql(#"SELECT json_object('id', "id", 'sent_to', "sent_to") FROM "parcel""#, as: SQLite.JSON.Representation<Keyed>.self)
                 .fetch.all(connection)
         }
@@ -114,7 +114,7 @@ struct Keyed: Codable, Equatable {
 
     @Test func `a draft is read from the JSON of its columns`() async throws {
         let database = try await Self.database()
-        let drafts = try await database.read { connection throws(ISO.`9075`.Error) in
+        let drafts = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             try #sql(
                 #"SELECT json_object('id', "id", 'sent_to', "sent_to") FROM "envelope""#,
                 as: SQLite.JSON.Representation<Envelope.Draft>.self
@@ -127,7 +127,7 @@ struct Keyed: Codable, Equatable {
         let database = try await Self.database()
         let contact = SQLite.JSON.Representation(output: Contact.mail(address: "m"))
         let parcel = SQLite.JSON.Representation(output: Parcel(id: 1, recipient: "b"))
-        let (contacts, parcels) = try await database.read { connection throws(ISO.`9075`.Error) in
+        let (contacts, parcels) = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             (
                 try #sql("SELECT \(contact)", as: String.self).fetch.all(connection),
                 try #sql("SELECT \(parcel)", as: String.self).fetch.all(connection)
@@ -135,7 +135,7 @@ struct Keyed: Codable, Equatable {
         }
         #expect(contacts == [#"{"mail_address":"m"}"#])
         #expect(parcels == [#"{"id":1,"sent_to":"b"}"#])
-        let read = try await database.read { connection throws(ISO.`9075`.Error) in
+        let read = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             try #sql("SELECT \(contact)", as: SQLite.JSON.Representation<Contact>.self).fetch.all(connection)
         }
         #expect(read == [.mail(address: "m")])

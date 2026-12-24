@@ -1,4 +1,4 @@
-import ISO_9075_Call_Level_Interface
+import ISO_9075_3
 import SQL
 import SQL_Macros
 import SQLite
@@ -9,9 +9,9 @@ import Time
 @Suite struct `SQLite.Modifier Tests` {
     private static let date = "%Y-%m-%d %H:%M:%f"
 
-    private static func answers(_ fragments: [ISO.`9075`.Fragment]) async throws -> [String] {
+    private static func answers(_ fragments: [ISO.`9075`.`2`.Fragment]) async throws -> [String] {
         let database = try SQLite.Database()
-        return try await database.read { connection throws(ISO.`9075`.Error) in
+        return try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             var answers: [String] = []
             for fragment in fragments {
                 let row = try #sql("SELECT \(fragment)", as: String?.self).fetch.one(connection)
@@ -93,7 +93,7 @@ import Time
     @Test func `a date gives each of its components`() async throws {
         let database = try SQLite.Database()
         let date = SQL.Expression<Time.Instant>("'2024-02-29 10:20:30.500'")
-        let row = try await database.read { connection throws(ISO.`9075`.Error) in
+        let row = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             try #sql(
                 """
                 SELECT \(date.year.fragment), \(date.month.fragment), \(date.day.fragment), \(date.hour.fragment), \
@@ -108,7 +108,7 @@ import Time
         #expect([components.0, components.1, components.2] == [2024, 2, 29])
         #expect([components.3, components.4, components.5] == [10, 20, 30])
         #expect([components.6, components.7, components.8] == [4, 29, 60])
-        let fraction = try await database.read { connection throws(ISO.`9075`.Error) in
+        let fraction = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             try #sql("SELECT \(date.fractionalSecond.fragment)", as: Double.self).fetch.one(connection)
         }
         #expect(fraction == 30.5)
@@ -123,7 +123,7 @@ import Time
         ])
         #expect(answers == ["2023-11-15 22:13:20.000", "2023-02-26 00:00:00.000"])
         let database = try SQLite.Database()
-        let moved = try await database.read { connection throws(ISO.`9075`.Error) in
+        let moved = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             try #sql("SELECT \(unix(.hours(1)).fragment), \(julian(.hours(12)).fragment)", as: (Int, Double).self).fetch.one(connection)
         }
         #expect(moved?.0 == 1_700_003_600)

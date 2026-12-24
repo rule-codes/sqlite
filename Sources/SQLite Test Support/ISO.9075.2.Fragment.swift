@@ -1,18 +1,18 @@
-package import ISO_9075
-import ISO_9075_Call_Level_Interface
+package import ISO_9075_2
+import ISO_9075_3
 package import SQL
 
-extension ISO.`9075`.Fragment {
+extension ISO.`9075`.`2`.Fragment {
     package init<each Argument: SQL.Query.Bindable>(text sql: String, binding arguments: repeat each Argument) {
         self.init(text: sql, arguments: Self.values(repeat each arguments))
     }
 
     package static func values<each Argument: SQL.Query.Bindable>(
         _ arguments: repeat each Argument
-    ) -> [ISO.`9075`.Value] {
+    ) -> [ISO.`9075`.`2`.Value] {
         var count = 0
         for _ in repeat each arguments { count += 1 }
-        var values: [ISO.`9075`.Value] = []
+        var values: [ISO.`9075`.`2`.Value] = []
         values.reserveCapacity(count)
         for argument in repeat each arguments {
             values.append(argument.parameter)
@@ -20,7 +20,7 @@ extension ISO.`9075`.Fragment {
         return values
     }
 
-    package init(text sql: String, arguments: [ISO.`9075`.Value]) {
+    package init(text sql: String, arguments: [ISO.`9075`.`2`.Value]) {
         var segments: [Segment] = []
         segments.reserveCapacity(2 * arguments.count + 1)
         var buffer = ""

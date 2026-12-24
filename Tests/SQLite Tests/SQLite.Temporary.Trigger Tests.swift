@@ -1,4 +1,4 @@
-import ISO_9075_Call_Level_Interface
+import ISO_9075_3
 import SQL
 import SQL_Macros
 import SQLite
@@ -22,7 +22,7 @@ struct Audit: Equatable {
 @Suite struct `SQLite.Temporary.Trigger Tests` {
     private static func database(_ trigger: SQLite.Temporary.Trigger<Errand>) async throws -> SQLite.Database {
         let database = try SQLite.Database()
-        try await database.write { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             try #sql(
                 #"CREATE TABLE "errand" ("id" INTEGER PRIMARY KEY, "title" TEXT NOT NULL, "touched" INTEGER NOT NULL DEFAULT 0, "changed" TEXT)"#
             )
@@ -34,21 +34,21 @@ struct Audit: Equatable {
         return database
     }
 
-    private static func row(_ database: SQLite.Database, _ sql: ISO.`9075`.Fragment) async throws -> String? {
-        try await database.read { connection throws(ISO.`9075`.Error) in
+    private static func row(_ database: SQLite.Database, _ sql: ISO.`9075`.`2`.Fragment) async throws -> String? {
+        try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             try #sql("\(sql)", as: String?.self).fetch.one(connection).flatMap(\.self)
         }
     }
 
     private static func run(_ database: SQLite.Database, _ sql: String) async throws {
-        try await database.write { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             try #sql("\(raw: sql)").execute(connection)
         }
     }
 
-    private static let touched: ISO.`9075`.Fragment = #"SELECT CAST("touched" AS TEXT) FROM "errand" WHERE "id" = (SELECT max("id") FROM "errand")"#
-    private static let stamped: ISO.`9075`.Fragment = #"SELECT "changed" FROM "errand" WHERE "id" = (SELECT max("id") FROM "errand")"#
-    private static let events: ISO.`9075`.Fragment = #"SELECT group_concat("event", ',') FROM "audit""#
+    private static let touched: ISO.`9075`.`2`.Fragment = #"SELECT CAST("touched" AS TEXT) FROM "errand" WHERE "id" = (SELECT max("id") FROM "errand")"#
+    private static let stamped: ISO.`9075`.`2`.Fragment = #"SELECT "changed" FROM "errand" WHERE "id" = (SELECT max("id") FROM "errand")"#
+    private static let events: ISO.`9075`.`2`.Fragment = #"SELECT group_concat("event", ',') FROM "audit""#
     private static let insert = #"INSERT INTO "errand" ("id", "title") VALUES (2, 'b')"#
     private static let update = #"UPDATE "errand" SET "title" = 'c' WHERE "id" = 1"#
 
@@ -165,7 +165,7 @@ struct Audit: Equatable {
             after: .delete(forEachRow: { old in #sql("INSERT INTO \"audit\" VALUES (\(old.title))", as: Void.self) })
         )
         let database = try await Self.database(trigger)
-        try await database.write { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             try trigger.execute(connection)
             try trigger.drop().execute(connection)
             try trigger.drop(missing: .ignored).execute(connection)

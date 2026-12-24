@@ -1,4 +1,4 @@
-import ISO_9075
+import ISO_9075_2
 public import SQL
 
 extension SQL.Definition where QueryValue: Codable {
@@ -99,8 +99,8 @@ extension SQL.Definition where QueryValue: SQL::_OptionalProtocol & Codable {
 
     fileprivate func _jsonGroupArray<Wrapped: Codable>(
         quantifier: SQL.Quantifier,
-        order: ISO.`9075`.Fragment?,
-        filter: ISO.`9075`.Fragment?
+        order: ISO.`9075`.`2`.Fragment?,
+        filter: ISO.`9075`.`2`.Fragment?
     ) -> SQL.Query.Aggregate<SQLite.JSON.Representation<[Wrapped]>>
     where QueryValue == Wrapped? {
         SQL.Query.Aggregate(
@@ -151,8 +151,8 @@ extension SQL.Definition where QueryValue: SQL::_OptionalProtocol & Codable {
 
     fileprivate func _jsonbGroupArray<Wrapped: Codable>(
         quantifier: SQL.Quantifier,
-        order: ISO.`9075`.Fragment?,
-        filter: ISO.`9075`.Fragment?
+        order: ISO.`9075`.`2`.Fragment?,
+        filter: ISO.`9075`.`2`.Fragment?
     ) -> SQL.Query.Aggregate<SQLite.JSONB.Representation<[Wrapped]>>
     where QueryValue == Wrapped? {
         SQL.Query.Aggregate(
@@ -170,9 +170,9 @@ extension SQL.Definition where QueryValue: Codable {
         SQL.Query.Function("json_object", SQL.Expression(_jsonObjectArguments))
     }
 
-    fileprivate var _jsonObjectArguments: ISO.`9075`.Fragment {
+    fileprivate var _jsonObjectArguments: ISO.`9075`.`2`.Fragment {
         $_isSelecting.withValue(false) {
-            var arguments: ISO.`9075`.Fragment = ""
+            var arguments: ISO.`9075`.`2`.Fragment = ""
             for (position, column) in Self.all.enumerated() {
                 if position > 0 { arguments.append(", ") }
                 arguments.append("\(text: column.name), \(column.jsonEncoding(column.fragment))")

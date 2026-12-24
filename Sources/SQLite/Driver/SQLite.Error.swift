@@ -1,4 +1,4 @@
-public import ISO_9075_Call_Level_Interface
+public import ISO_9075_3
 public import SQLite_SQL
 internal import SQLite_Shims
 
@@ -31,7 +31,7 @@ extension SQLite.Error {
 }
 
 extension SQLite.Error {
-    package init(_ error: ISO.`9075`.Error) {
+    package init(_ error: ISO.`9075`.`3`.Error) {
         switch error {
         case .decoding, .binding: self.init(extendedCode: .mismatch, message: "\(error)")
         case .connection, .execution, .transaction: self.init(extendedCode: .error, message: "\(error)")
@@ -42,11 +42,11 @@ extension SQLite.Error {
     }
 }
 
-extension ISO.`9075`.Error {
+extension ISO.`9075`.`3`.Error {
     public init(_ error: SQLite.Error) {
         self = .diagnostic(
-            ISO.`9075`.Diagnostic(
-                state: ISO.`9075`.Diagnostic.State(error.code),
+            ISO.`9075`.`3`.Diagnostic(
+                state: ISO.`9075`.`3`.Diagnostic.State(error.code),
                 native: error.extendedCode.rawValue,
                 message: error.message ?? error.description
             )
@@ -54,7 +54,7 @@ extension ISO.`9075`.Error {
     }
 }
 
-extension ISO.`9075`.Diagnostic.State {
+extension ISO.`9075`.`3`.Diagnostic.State {
     public init(_ code: SQLite.Error.Code) {
         self =
             switch code {

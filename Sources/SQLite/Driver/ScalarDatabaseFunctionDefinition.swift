@@ -1,6 +1,6 @@
 internal import Byte
-internal import IETF_RFC_4122
-import ISO_9075
+internal import IETF_RFC_9562
+import ISO_9075_2
 import SQL
 public import SQLite_SQL
 internal import SQLite_Shims
@@ -32,10 +32,10 @@ extension SQLite.Connection.Core {
                     .fromOpaque(sqlite3_user_data(context))
                     .takeUnretainedValue()
                 unsafe definition.decoder.reset(argumentCount: argumentCount, arguments: arguments)
-                do throws(ISO.`9075`.Value.Failure) {
+                do throws(ISO.`9075`.`2`.Value.Failure) {
                     unsafe try definition.invoke().result(db: context)
                 } catch {
-                    unsafe ISO.`9075`.Value.invalid(error).result(db: context)
+                    unsafe ISO.`9075`.`2`.Value.invalid(error).result(db: context)
                 }
             },
             nil,
@@ -63,7 +63,7 @@ extension SQLite.Connection.Core {
                 }
                 let function = unsafe unmanagedFunction.takeUnretainedValue()
                 unsafe function.decoder.reset(argumentCount: argumentCount, arguments: arguments)
-                do throws(ISO.`9075`.Value.Failure) {
+                do throws(ISO.`9075`.`2`.Value.Failure) {
                     try function.iterator.step(&function.decoder)
                 } catch {
                     unsafe sqlite3_result_error(context, error.description, -1)
@@ -120,7 +120,7 @@ private final class ScalarDatabaseFunctionDefinition {
 }
 
 extension ScalarDatabaseFunctionDefinition {
-    func invoke() throws(ISO.`9075`.Value.Failure) -> ISO.`9075`.Value {
+    func invoke() throws(ISO.`9075`.`2`.Value.Failure) -> ISO.`9075`.`2`.Value {
         try function.invoke(&decoder)
     }
 }
@@ -145,8 +145,8 @@ private protocol AggregateDatabaseFunctionIteratorProtocol<Body> {
     associatedtype Body: SQLite_SQL::SQLite.Function.Aggregate
 
     var body: Body { get }
-    func step(_ decoder: inout some SQL.Query.Decoder) throws(ISO.`9075`.Value.Failure)
-    var result: ISO.`9075`.Value { get }
+    func step(_ decoder: inout some SQL.Query.Decoder) throws(ISO.`9075`.`2`.Value.Failure)
+    var result: ISO.`9075`.`2`.Value { get }
 }
 
 private final class AggregateDatabaseFunctionIterator<
@@ -159,7 +159,7 @@ private final class AggregateDatabaseFunctionIterator<
     }
 }
 
-extension ISO.`9075`.Value {
+extension ISO.`9075`.`2`.Value {
     func result(db: OpaquePointer?) {
         switch self {
         case .null:
@@ -178,8 +178,8 @@ extension ISO.`9075`.Value {
             unsafe text.result(db: db)
 
         case .timestamp(let instant):
-            do throws(ISO.`9075`.Value.Failure) {
-                unsafe try ISO.`9075`.Literal.timestamp(instant).result(db: db)
+            do throws(ISO.`9075`.`2`.Value.Failure) {
+                unsafe try ISO.`9075`.`2`.Literal.timestamp(instant).result(db: db)
             } catch {
                 unsafe sqlite3_result_error(db, error.description, -1)
             }
@@ -243,19 +243,19 @@ extension AggregateDatabaseFunctionContext {
 }
 
 extension AggregateDatabaseFunctionIterator {
-    var result: ISO.`9075`.Value {
-        do throws(ISO.`9075`.Value.Failure) {
+    var result: ISO.`9075`.`2`.Value {
+        do throws(ISO.`9075`.`2`.Value.Failure) {
             return try invoke()
         } catch {
             return .invalid(error)
         }
     }
 
-    private func invoke() throws(ISO.`9075`.Value.Failure) -> ISO.`9075`.Value {
+    private func invoke() throws(ISO.`9075`.`2`.Value.Failure) -> ISO.`9075`.`2`.Value {
         try body.invoke(elements)
     }
 
-    func step(_ decoder: inout some SQL.Query.Decoder) throws(ISO.`9075`.Value.Failure) {
+    func step(_ decoder: inout some SQL.Query.Decoder) throws(ISO.`9075`.`2`.Value.Failure) {
         elements.append(try body.step(&decoder))
     }
 }

@@ -1,5 +1,5 @@
 import File_System
-import ISO_9075_Call_Level_Interface
+import ISO_9075_3
 import SQL
 import SQL_Migrations
 import SQLite
@@ -16,7 +16,7 @@ import Testing
 extension `SQLite.Application Tests` {
     static var migrator: SQL.Migrator<SQLite.Database> {
         var migrator = SQL.Migrator<SQLite.Database>()
-        migrator.register("Create notes") { connection throws(ISO.`9075`.Error) in
+        migrator.register("Create notes") { connection throws(ISO.`9075`.`3`.Error) in
             _ = try connection.execute(#"CREATE TABLE "notes" ("id" INTEGER PRIMARY KEY, "text" TEXT NOT NULL) STRICT"#)
         }
         return migrator
@@ -31,7 +31,7 @@ extension `SQLite.Application Tests` {
     }
 
     static func count(_ database: SQLite.Database) async throws -> Int {
-        try await database.read { (connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Int in
+        try await database.read { (connection: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) -> Int in
             try Int.fetchOne(connection, sql: #"SELECT COUNT(*) FROM "notes""#) ?? -1
         }
     }
@@ -119,7 +119,7 @@ extension `SQLite.Application Tests`.`Edge Case` {
         let scratch = try `SQLite.Application Tests`.scratch()
         defer { try? File.System.Delete.delete(at: scratch, contents: .deleted) }
         var migrator = `SQLite.Application Tests`.migrator
-        migrator.register("Create notes") { _ throws(ISO.`9075`.Error) in }
+        migrator.register("Create notes") { _ throws(ISO.`9075`.`3`.Error) in }
         let error = await #expect(throws: SQLite.Application.Error.self) {
             _ = try await SQLite.Database(
                 folder: scratch,

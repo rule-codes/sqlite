@@ -1,4 +1,4 @@
-import ISO_9075_Call_Level_Interface
+import ISO_9075_3
 import SQL
 import SQL_Macros
 import SQLite
@@ -16,9 +16,9 @@ private struct Stopped: Swift.Error, Equatable {}
 @Suite(.timeLimit(.minutes(1))) struct `SQLite.Connection Tests` {
     private static let table = #"CREATE TABLE "word" ("id" INTEGER PRIMARY KEY, "text" TEXT NOT NULL)"#
 
-    private static func database() async throws(ISO.`9075`.Error) -> SQLite.Database {
+    private static func database() async throws(ISO.`9075`.`3`.Error) -> SQLite.Database {
         let database = try Scratch.database()
-        try await database.write { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             try connection.execute(script: Self.table)
             try connection.execute(script: #"INSERT INTO "word" VALUES (1, 'a'), (2, 'b'), (3, 'b')"#)
         }
@@ -26,13 +26,13 @@ private struct Stopped: Swift.Error, Equatable {}
     }
 
     @Test func `an opening database reads, writes and rolls back bodies of any error`() async throws {
-        let opening = SQLite.Database.Opening { () async throws(ISO.`9075`.Error) -> SQLite.Database in
+        let opening = SQLite.Database.Opening { () async throws(ISO.`9075`.`3`.Error) -> SQLite.Database in
             try await Self.database()
         }
         await #expect {
             try await opening.read { (_: borrowing SQLite.Connection) throws -> Int in throw Stopped() }
         } throws: { error in
-            if case .body(let thrown)? = error as? ISO.`9075`.Failure<any Swift.Error> { thrown is Stopped } else { false }
+            if case .body(let thrown)? = error as? ISO.`9075`.`3`.Failure<any Swift.Error> { thrown is Stopped } else { false }
         }
         try await opening.withRollback { (connection: borrowing SQLite.Connection) throws in
             try connection.execute(script: #"DELETE FROM "word""#)
@@ -46,13 +46,13 @@ private struct Stopped: Swift.Error, Equatable {}
     @Test func `a find that finds nothing says so`() async throws {
         let database = try await Self.database()
         await #expect(throws: (any Swift.Error).self) {
-            try await database.read { connection throws(ISO.`9075`.Error) in try Word.find(connection, key: 9) }
+            try await database.read { connection throws(ISO.`9075`.`3`.Error) in try Word.find(connection, key: 9) }
         }
     }
 
     @Test func `rows are grouped into sections`() async throws {
         let database = try await Self.database()
-        let sections = try await database.read { connection throws(ISO.`9075`.Error) in
+        let sections = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             (
                 try Word.all.sections(connection, by: \.text).map(\.count),
                 try Word.all.sections(connection, by: { $0.text }).map(\.count),
@@ -83,7 +83,7 @@ extension `SQLite.Connection Tests` {
         var configuration = SQLite.Configuration()
         configuration.readonly = true
         let database = try SQLite.Database(path: path, configuration: configuration)
-        let count = try await database.read { (connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in
+        let count = try await database.read { (connection: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) in
             try #sql(#"SELECT count(*) FROM "sqlite_schema""#, as: Int.self).fetch.one(connection)
         }
         #expect(count == 0)
@@ -91,18 +91,18 @@ extension `SQLite.Connection Tests` {
 
     @Test func `a body of its own error type reads and is rolled back with that error type`() async throws {
         let database = try await Self.database()
-        #expect(throws: ISO.`9075`.Failure<Stopped>.self) {
+        #expect(throws: ISO.`9075`.`3`.Failure<Stopped>.self) {
             try database.read { (_: borrowing SQLite.Connection) throws(Stopped) -> Int in throw Stopped() }
         }
-        let opening = SQLite.Database.Opening { () async throws(ISO.`9075`.Error) -> SQLite.Database in database }
-        await #expect(throws: ISO.`9075`.Failure<Stopped>.self) {
+        let opening = SQLite.Database.Opening { () async throws(ISO.`9075`.`3`.Error) -> SQLite.Database in database }
+        await #expect(throws: ISO.`9075`.`3`.Failure<Stopped>.self) {
             try await opening.withRollback { (_: borrowing SQLite.Connection) throws(Stopped) -> Int in throw Stopped() }
         }
     }
 
     @Test func `a preparation that fails stops the database from opening`() {
         var configuration = SQLite.Configuration()
-        configuration.prepare { _ throws(ISO.`9075`.Error) in throw .execution("refused") }
+        configuration.prepare { _ throws(ISO.`9075`.`3`.Error) in throw .execution("refused") }
         let error = #expect(throws: SQLite.Error.self) { _ = try SQLite.Database(configuration: configuration) }
         #expect(error?.code == .error)
         #expect(error?.message?.contains("refused") == true)
@@ -124,10 +124,10 @@ extension `SQLite.Connection Tests` {
         var configuration = SQLite.Configuration()
         configuration.observer = { continuation.yield($0.statement) }
         let database = try SQLite.Database(path: Scratch.path(), configuration: configuration)
-        try await database.write { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             try connection.execute(script: #"CREATE TABLE "seen" ("id" INTEGER)"#)
         }
-        _ = try await database.read { connection throws(ISO.`9075`.Error) in
+        _ = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
             try #sql(#"SELECT count(*) FROM "seen""#, as: Int.self).fetch.one(connection)
         }
         continuation.finish()

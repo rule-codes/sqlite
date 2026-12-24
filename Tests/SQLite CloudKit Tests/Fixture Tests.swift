@@ -3,7 +3,7 @@
     import CloudKit
     import Foundation
     import OSLog
-    import IETF_RFC_4122
+    import IETF_RFC_9562
     import SQL
     import SQLite
     import SQLite_SQL
@@ -200,7 +200,7 @@
             startImmediately: Bool = true,
             files: SQLite.Sync.Memory = SQLite.Sync.Memory(),
             now: @escaping @Sendable () -> Date = { Date(timeIntervalSince1970: 0) },
-            uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = Incrementing().callAsFunction,
+            uuid: @escaping @Sendable () -> IETF.RFC.`9562`.UUID = Incrementing().callAsFunction,
             clock: Stepper = Stepper(),
             context: Context = .test
         ) async throws
@@ -236,7 +236,7 @@
             startImmediately: Bool = true,
             files: SQLite.Sync.Memory = SQLite.Sync.Memory(),
             now: @escaping @Sendable () -> Date = { Date(timeIntervalSince1970: 0) },
-            uuid: @escaping @Sendable () -> IETF.RFC.`4122`.UUID = Incrementing().callAsFunction,
+            uuid: @escaping @Sendable () -> IETF.RFC.`9562`.UUID = Incrementing().callAsFunction,
             clock: Stepper = Stepper(),
             context: Context = .test
         ) async throws {

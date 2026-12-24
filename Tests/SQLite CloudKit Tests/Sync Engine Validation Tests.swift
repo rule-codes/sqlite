@@ -2,7 +2,7 @@
     import CloudKit
     import Foundation
     import Path
-    import IETF_RFC_4122
+    import IETF_RFC_9562
     import SQL
     import SQL_Macros
     import SQLite
@@ -17,7 +17,7 @@
         @Suite(.timeLimit(.minutes(5))) struct Validation {
             @Table("invalid:table")
             struct Malformed {
-                let id: IETF.RFC.`4122`.UUID
+                let id: IETF.RFC.`9562`.UUID
             }
 
             @Table("childs") struct Child: Identifiable {

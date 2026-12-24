@@ -1,4 +1,4 @@
-internal import ISO_9075_Call_Level_Interface
+internal import ISO_9075_3
 internal import SQLite_SQL
 internal import Synchronization
 internal import Thread
@@ -32,7 +32,7 @@ extension SQLite.Worker {
         _ scope: SQLite.Connection.Slot.Scope,
         publishing receipt: SQLite.Hub.Receipt? = nil,
         _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
-    ) throws(ISO.`9075`.Failure<Thrown>) -> sending Value {
+    ) throws(ISO.`9075`.`3`.Failure<Thrown>) -> sending Value {
         defer {
             if let checkpointer, let threshold = slot.threshold, copying == nil {
                 let logged = slot.logged.load(ordering: .relaxed)

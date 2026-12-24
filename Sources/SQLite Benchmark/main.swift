@@ -1,5 +1,5 @@
 import Byte
-import ISO_9075_Call_Level_Interface
+import ISO_9075_3
 import Path
 import SQL
 import SQLite
@@ -49,7 +49,7 @@ func fastest<Failure: Swift.Error>(_ body: () async throws(Failure) -> Void) asy
     return best
 }
 
-func scratch() throws(ISO.`9075`.Error) -> Path::Path {
+func scratch() throws(ISO.`9075`.`3`.Error) -> Path::Path {
     do throws(File.Path.Temporary.Error) {
         return try File.Path.Temporary.unique(prefix: "sqlite-benchmark-", suffix: ".sqlite")
     } catch {
@@ -57,20 +57,20 @@ func scratch() throws(ISO.`9075`.Error) -> Path::Path {
     }
 }
 
-func opened(_ configuration: SQLite.Configuration = SQLite.Configuration()) throws(ISO.`9075`.Error) -> SQLite.Database {
+func opened(_ configuration: SQLite.Configuration = SQLite.Configuration()) throws(ISO.`9075`.`3`.Error) -> SQLite.Database {
     let path = try scratch()
     do throws(SQLite.Error) {
         return try SQLite.Database(path: path, configuration: configuration)
     } catch {
-        throw ISO.`9075`.Error(error)
+        throw ISO.`9075`.`3`.Error(error)
     }
 }
 
-func memory() throws(ISO.`9075`.Error) -> SQLite.Database {
+func memory() throws(ISO.`9075`.`3`.Error) -> SQLite.Database {
     do throws(SQLite.Error) {
         return try SQLite.Database()
     } catch {
-        throw ISO.`9075`.Error(error)
+        throw ISO.`9075`.`3`.Error(error)
     }
 }
 
@@ -78,9 +78,9 @@ final class Runs: Sendable {
     private let count = Atomic<Int>(0)
 }
 
-func followedReads(listeners count: Int, writes: Int) async throws(ISO.`9075`.Error) {
+func followedReads(listeners count: Int, writes: Int) async throws(ISO.`9075`.`3`.Error) {
     let database = try opened()
-    try await database.write { connection throws(ISO.`9075`.Error) in
+    try await database.write { connection throws(ISO.`9075`.`3`.Error) in
         try connection.execute(
             script: "CREATE TABLE followed (id INTEGER PRIMARY KEY, n INTEGER NOT NULL); CREATE TABLE other (id INTEGER PRIMARY KEY, n INTEGER NOT NULL)"
         )
@@ -97,11 +97,11 @@ func followedReads(listeners count: Int, writes: Int) async throws(ISO.`9075`.Er
         }
     }
     for table in ["other", "followed"] {
-        let insert: ISO.`9075`.Fragment = "INSERT INTO \(raw: table) (n) VALUES (\(7))"
+        let insert: ISO.`9075`.`2`.Fragment = "INSERT INTO \(raw: table) (n) VALUES (\(7))"
         let before = runs.value
-        let elapsed = try await fastest { () async throws(ISO.`9075`.Error) in
+        let elapsed = try await fastest { () async throws(ISO.`9075`.`3`.Error) in
             for _ in 0..<writes {
-                try await database.write { connection throws(ISO.`9075`.Error) in _ = try connection.execute(insert) }
+                try await database.write { connection throws(ISO.`9075`.`3`.Error) in _ = try connection.execute(insert) }
             }
         }
         report(
@@ -115,68 +115,68 @@ func followedReads(listeners count: Int, writes: Int) async throws(ISO.`9075`.Er
     database.close()
 }
 
-func smallReads(_ count: Int) async throws(ISO.`9075`.Error) {
+func smallReads(_ count: Int) async throws(ISO.`9075`.`3`.Error) {
     let database = try opened()
-    try await database.write { connection throws(ISO.`9075`.Error) in
+    try await database.write { connection throws(ISO.`9075`.`3`.Error) in
         try connection.execute(script: "CREATE TABLE item (id INTEGER PRIMARY KEY, n INTEGER NOT NULL); INSERT INTO item VALUES (1, 7)")
     }
-    var elapsed = try await fastest { () async throws(ISO.`9075`.Error) in
+    var elapsed = try await fastest { () async throws(ISO.`9075`.`3`.Error) in
         for _ in 0..<count {
-            _ = try await database.read { connection throws(ISO.`9075`.Error) in try one(connection) }
+            _ = try await database.read { connection throws(ISO.`9075`.`3`.Error) in try one(connection) }
         }
     }
     report("one-row read", "await read (a hop to the reader's thread)", operations: count, elapsed)
 
     try synchronousReads(count, in: database)
 
-    elapsed = try await fastest { () async throws(ISO.`9075`.Error) in
+    elapsed = try await fastest { () async throws(ISO.`9075`.`3`.Error) in
         for _ in 0..<count {
-            try await database.write { (_: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in }
+            try await database.write { (_: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) in }
         }
     }
     report("one-row read", "await write, empty body", operations: count, elapsed)
     database.close()
 }
 
-let selectOne: ISO.`9075`.Fragment = "SELECT n FROM item WHERE id = 1"
+let selectOne: ISO.`9075`.`2`.Fragment = "SELECT n FROM item WHERE id = 1"
 
-func one(_ connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) -> Int {
+func one(_ connection: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) -> Int {
     var total = 0
-    _ = try connection.fetchAll(selectOne) { row throws(ISO.`9075`.Error) in
+    _ = try connection.fetchAll(selectOne) { row throws(ISO.`9075`.`3`.Error) in
         if case .int(let n) = try row.value(at: 0) { total &+= Int(n) }
     }
     return total
 }
 
-func synchronousReads(_ count: Int, in database: SQLite.Database) throws(ISO.`9075`.Error) {
-    var elapsed = try fastest { () throws(ISO.`9075`.Error) in
+func synchronousReads(_ count: Int, in database: SQLite.Database) throws(ISO.`9075`.`3`.Error) {
+    var elapsed = try fastest { () throws(ISO.`9075`.`3`.Error) in
         for _ in 0..<count {
-            _ = try database.read { connection throws(ISO.`9075`.Error) in try one(connection) }
+            _ = try database.read { connection throws(ISO.`9075`.`3`.Error) in try one(connection) }
         }
     }
     report("one-row read", "synchronous read (the caller's thread)", operations: count, elapsed)
 
-    elapsed = try fastest { () throws(ISO.`9075`.Error) in
+    elapsed = try fastest { () throws(ISO.`9075`.`3`.Error) in
         for _ in 0..<count {
-            try database.read { (_: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in }
+            try database.read { (_: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) in }
         }
     }
     report("one-row read", "synchronous read, empty body (begin and commit only)", operations: count, elapsed)
 }
 
-func rows(_ count: Int) async throws(ISO.`9075`.Error) {
+func rows(_ count: Int) async throws(ISO.`9075`.`3`.Error) {
     let database = try opened()
-    try await database.write { connection throws(ISO.`9075`.Error) in
+    try await database.write { connection throws(ISO.`9075`.`3`.Error) in
         try connection.execute(
             script: "CREATE TABLE wide (id INTEGER PRIMARY KEY, a TEXT, b TEXT, c TEXT, d INTEGER, e REAL, f TEXT, g TEXT)"
         )
         for number in 0..<count {
-            let values: [ISO.`9075`.Value] = [
+            let values: [ISO.`9075`.`2`.Value] = [
                 .text("name \(number)"), .text("a longer piece of text for row \(number), as a title would be"),
                 .text("c\(number)"), .int(Int64(number)), .double(Double(number) / 3), .text("f\(number)"),
                 .text("g\(number)"),
             ]
-            let insert: ISO.`9075`.Fragment = """
+            let insert: ISO.`9075`.`2`.Fragment = """
                 INSERT INTO wide (a, b, c, d, e, f, g) \
                 VALUES (\(values[0]), \(values[1]), \(values[2]), \(values[3]), \(values[4]), \(values[5]), \(values[6]))
                 """
@@ -187,13 +187,13 @@ func rows(_ count: Int) async throws(ISO.`9075`.Error) {
     database.close()
 }
 
-func readRows(_ count: Int, in database: SQLite.Database) throws(ISO.`9075`.Error) {
-    let select: ISO.`9075`.Fragment = "SELECT id, a, b, c, d, e, f, g FROM wide"
+func readRows(_ count: Int, in database: SQLite.Database) throws(ISO.`9075`.`3`.Error) {
+    let select: ISO.`9075`.`2`.Fragment = "SELECT id, a, b, c, d, e, f, g FROM wide"
     for columns in [8, 1] {
         let start = clock.now
-        let total = try database.read { connection throws(ISO.`9075`.Error) -> Int in
+        let total = try database.read { connection throws(ISO.`9075`.`3`.Error) -> Int in
             var total = 0
-            _ = try connection.fetchAll(select) { row throws(ISO.`9075`.Error) in
+            _ = try connection.fetchAll(select) { row throws(ISO.`9075`.`3`.Error) in
                 for index in 0..<columns {
                     if case .text(let text) = try row.value(at: Ordinal(UInt(index))) { total &+= text.utf8.count }
                 }
@@ -203,14 +203,14 @@ func readRows(_ count: Int, in database: SQLite.Database) throws(ISO.`9075`.Erro
         report("\(count) rows of 8 columns", "\(columns) column\(columns == 1 ? "" : "s") read (\(total))", operations: count, clock.now - start)
     }
     let start = clock.now
-    let kept = try database.read { connection throws(ISO.`9075`.Error) -> Int in
-        try connection.fetchAll(select) { row throws(ISO.`9075`.Error) in try SQL.Row(row) }.count
+    let kept = try database.read { connection throws(ISO.`9075`.`3`.Error) -> Int in
+        try connection.fetchAll(select) { row throws(ISO.`9075`.`3`.Error) in try SQL.Row(row) }.count
     }
     report("\(count) rows of 8 columns", "every row kept (\(kept))", operations: count, clock.now - start)
     let spans = clock.now
-    let viewed = try database.read { connection throws(ISO.`9075`.Error) -> Int in
+    let viewed = try database.read { connection throws(ISO.`9075`.`3`.Error) -> Int in
         var total = 0
-        _ = try connection.fetchAll(select) { row throws(ISO.`9075`.Error) in
+        _ = try connection.fetchAll(select) { row throws(ISO.`9075`.`3`.Error) in
             for index: Ordinal in [1, 2, 3, 6, 7] {
                 total &+= try row.text(at: index)?.count ?? 0
             }
@@ -220,22 +220,22 @@ func readRows(_ count: Int, in database: SQLite.Database) throws(ISO.`9075`.Erro
     report("\(count) rows of 8 columns", "the text columns as spans (\(viewed))", operations: count, clock.now - spans)
 }
 
-func binds() async throws(ISO.`9075`.Error) {
+func binds() async throws(ISO.`9075`.`3`.Error) {
     let database = try opened()
-    try await database.write { connection throws(ISO.`9075`.Error) in
+    try await database.write { connection throws(ISO.`9075`.`3`.Error) in
         try connection.execute(script: "CREATE TABLE text (id INTEGER PRIMARY KEY, body TEXT); CREATE TABLE blob (id INTEGER PRIMARY KEY, body BLOB)")
     }
     let text = String(repeating: "x", count: 1_024)
     var start = clock.now
-    try await database.write { connection throws(ISO.`9075`.Error) in
-        for _ in 0..<20_000 { try SQL.Expression<()>("INSERT INTO text (body) VALUES (\(ISO.`9075`.Value.text(text)))" as ISO.`9075`.Fragment).execute(connection) }
+    try await database.write { connection throws(ISO.`9075`.`3`.Error) in
+        for _ in 0..<20_000 { try SQL.Expression<()>("INSERT INTO text (body) VALUES (\(ISO.`9075`.`2`.Value.text(text)))" as ISO.`9075`.`2`.Fragment).execute(connection) }
     }
     report("insert in one transaction", "1 KB of text", operations: 20_000, clock.now - start)
 
     let blob = [Byte](repeating: Byte(bitPattern: 7), count: 1 << 20)
     start = clock.now
-    try await database.write { connection throws(ISO.`9075`.Error) in
-        for _ in 0..<200 { try SQL.Expression<()>("INSERT INTO blob (body) VALUES (\(ISO.`9075`.Value.blob(blob)))" as ISO.`9075`.Fragment).execute(connection) }
+    try await database.write { connection throws(ISO.`9075`.`3`.Error) in
+        for _ in 0..<200 { try SQL.Expression<()>("INSERT INTO blob (body) VALUES (\(ISO.`9075`.`2`.Value.blob(blob)))" as ISO.`9075`.`2`.Fragment).execute(connection) }
     }
     report("insert in one transaction", "1 MB blob", operations: 200, clock.now - start)
     database.close()
@@ -247,14 +247,14 @@ func writeTail(
     pragmas: String? = nil,
     checkpoint: SQLite.Configuration.Checkpoint? = nil,
     bursts: Bool = false
-) async throws(ISO.`9075`.Error) {
+) async throws(ISO.`9075`.`3`.Error) {
     var configuration = SQLite.Configuration()
     configuration.checkpoint = checkpoint
     if let pragmas {
-        configuration.prepare { connection throws(ISO.`9075`.Error) in try connection.execute(script: pragmas) }
+        configuration.prepare { connection throws(ISO.`9075`.`3`.Error) in try connection.execute(script: pragmas) }
     }
     let database = try opened(configuration)
-    try await database.write { connection throws(ISO.`9075`.Error) in
+    try await database.write { connection throws(ISO.`9075`.`3`.Error) in
         try connection.execute(script: "CREATE TABLE entry (id INTEGER PRIMARY KEY, body TEXT)")
     }
     let body = String(repeating: "y", count: 2_048)
@@ -263,8 +263,8 @@ func writeTail(
     for index in 0..<count {
         if bursts, index % 50 == 49 { try await pause() }
         let start = clock.now
-        try await database.write { connection throws(ISO.`9075`.Error) in
-            try SQL.Expression<()>("INSERT INTO entry (body) VALUES (\(ISO.`9075`.Value.text(body)))" as ISO.`9075`.Fragment).execute(connection)
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in
+            try SQL.Expression<()>("INSERT INTO entry (body) VALUES (\(ISO.`9075`.`2`.Value.text(body)))" as ISO.`9075`.`2`.Fragment).execute(connection)
         }
         each.append(clock.now - start)
     }
@@ -277,14 +277,14 @@ func writeTail(
     let slow = each.filter { $0 > .milliseconds(1) }.count
     print("\(name) | writes over 1 ms | \(slow)")
     let start = clock.now
-    try await database.write(transaction: .omitted) { connection throws(ISO.`9075`.Error) in
+    try await database.write(transaction: .omitted) { connection throws(ISO.`9075`.`3`.Error) in
         try connection.execute(script: "PRAGMA wal_checkpoint(PASSIVE)")
     }
     report(name, "one checkpoint afterwards", operations: 1, clock.now - start)
     database.close()
 }
 
-func pause() async throws(ISO.`9075`.Error) {
+func pause() async throws(ISO.`9075`.`3`.Error) {
     do {
         try await clock.sleep(for: .milliseconds(2))
     } catch {
@@ -292,11 +292,11 @@ func pause() async throws(ISO.`9075`.Error) {
     }
 }
 
-func fetches(_ count: Int, in database: SQLite.Database, _ kind: String) throws(ISO.`9075`.Error) {
+func fetches(_ count: Int, in database: SQLite.Database, _ kind: String) throws(ISO.`9075`.`3`.Error) {
     for each in [0, 1, 2, 10, 100] {
-        let elapsed = try fastest { () throws(ISO.`9075`.Error) in
+        let elapsed = try fastest { () throws(ISO.`9075`.`3`.Error) in
             for _ in 0..<count {
-                _ = try database.read { connection throws(ISO.`9075`.Error) -> Int in
+                _ = try database.read { connection throws(ISO.`9075`.`3`.Error) -> Int in
                     var total = 0
                     for _ in 0..<each { total &+= try one(connection) }
                     return total
@@ -305,9 +305,9 @@ func fetches(_ count: Int, in database: SQLite.Database, _ kind: String) throws(
         }
         report("synchronous read, \(kind)", "\(each) fetches in the scope", operations: count, elapsed)
     }
-    let typed = try fastest { () throws(ISO.`9075`.Error) in
+    let typed = try fastest { () throws(ISO.`9075`.`3`.Error) in
         for _ in 0..<count {
-            _ = try database.read { connection throws(ISO.`9075`.Error) -> Int in
+            _ = try database.read { connection throws(ISO.`9075`.`3`.Error) -> Int in
                 var total = 0
                 for _ in 0..<100 { total &+= try SQL.Expression<Int>(selectOne).fetch.one(connection) ?? 0 }
                 return total
@@ -315,11 +315,11 @@ func fetches(_ count: Int, in database: SQLite.Database, _ kind: String) throws(
         }
     }
     report("synchronous read, \(kind)", "100 fetches decoded as Int", operations: count, typed)
-    let text = try fastest { () throws(ISO.`9075`.Error) in
+    let text = try fastest { () throws(ISO.`9075`.`3`.Error) in
         for _ in 0..<count {
-            _ = try database.read { connection throws(ISO.`9075`.Error) -> Int in
+            _ = try database.read { connection throws(ISO.`9075`.`3`.Error) -> Int in
                 var total = 0
-                for _ in 0..<100 { total &+= try SQL.Expression("SELECT n FROM item WHERE id = 1" as ISO.`9075`.Fragment, as: Int.self).fetch.one(connection) ?? 0 }
+                for _ in 0..<100 { total &+= try SQL.Expression("SELECT n FROM item WHERE id = 1" as ISO.`9075`.`2`.Fragment, as: Int.self).fetch.one(connection) ?? 0 }
                 return total
             }
         }
@@ -327,9 +327,9 @@ func fetches(_ count: Int, in database: SQLite.Database, _ kind: String) throws(
     report("synchronous read, \(kind)", "100 fetches from text, decoded as Int", operations: count, text)
 }
 
-func fetchCosts(_ count: Int) async throws(ISO.`9075`.Error) {
+func fetchCosts(_ count: Int) async throws(ISO.`9075`.`3`.Error) {
     for (kind, database) in [("file", try opened()), ("memory", try memory())] {
-        try await database.write { connection throws(ISO.`9075`.Error) in
+        try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             try connection.execute(script: "CREATE TABLE item (id INTEGER PRIMARY KEY, n INTEGER NOT NULL); INSERT INTO item VALUES (1, 7)")
         }
         try fetches(count, in: database, kind)
@@ -337,7 +337,7 @@ func fetchCosts(_ count: Int) async throws(ISO.`9075`.Error) {
     }
 }
 
-func hops(_ count: Int, in database: SQLite.Database, write: Bool, fetching: Bool = false) async throws(ISO.`9075`.Error) -> Stamps {
+func hops(_ count: Int, in database: SQLite.Database, write: Bool, fetching: Bool = false) async throws(ISO.`9075`.`3`.Error) -> Stamps {
     var best: Stamps?
     for _ in 0..<batches {
         var stamps = Stamps()
@@ -345,12 +345,12 @@ func hops(_ count: Int, in database: SQLite.Database, write: Bool, fetching: Boo
             let before = clock.now
             let inside: (ContinuousClock.Instant, ContinuousClock.Instant) =
                 if write {
-                    try await database.write { (_: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in
+                    try await database.write { (_: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) in
                         let start = clock.now
                         return (start, clock.now)
                     }
                 } else {
-                    try await database.read { (connection: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in
+                    try await database.read { (connection: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) in
                         let start = clock.now
                         if fetching { _ = try one(connection) }
                         return (start, clock.now)
@@ -363,11 +363,11 @@ func hops(_ count: Int, in database: SQLite.Database, write: Bool, fetching: Boo
     return best ?? Stamps()
 }
 
-@MainActor func hopsOnMain(_ count: Int, in database: SQLite.Database, write: Bool) async throws(ISO.`9075`.Error) -> Stamps {
+@MainActor func hopsOnMain(_ count: Int, in database: SQLite.Database, write: Bool) async throws(ISO.`9075`.`3`.Error) -> Stamps {
     try await hops(count, in: database, write: write)
 }
 
-@concurrent func hopsOnPool(_ count: Int, in database: SQLite.Database, write: Bool, fetching: Bool = false) async throws(ISO.`9075`.Error) -> Stamps {
+@concurrent func hopsOnPool(_ count: Int, in database: SQLite.Database, write: Bool, fetching: Bool = false) async throws(ISO.`9075`.`3`.Error) -> Stamps {
     try await hops(count, in: database, write: write, fetching: fetching)
 }
 
@@ -394,10 +394,10 @@ func roundsOfThreeMicroseconds() -> Int {
     }
 }
 
-func hopCosts(_ count: Int) async throws(ISO.`9075`.Error) {
+func hopCosts(_ count: Int) async throws(ISO.`9075`.`3`.Error) {
     await bareHops(count)
     let database = try opened()
-    try await database.write { connection throws(ISO.`9075`.Error) in
+    try await database.write { connection throws(ISO.`9075`.`3`.Error) in
         try connection.execute(script: "CREATE TABLE item (id INTEGER PRIMARY KEY, n INTEGER NOT NULL); INSERT INTO item VALUES (1, 7)")
     }
     let fetching = try await hopsOnPool(count, in: database, write: false, fetching: true)
@@ -416,16 +416,16 @@ func hopCosts(_ count: Int) async throws(ISO.`9075`.Error) {
             report(name, "from \(caller), the way out\(write ? " and the begin" : "")", operations: count, stamps.out)
             report(name, "from \(caller), commit and the way back", operations: count, stamps.back)
         }
-        let elapsed = try await fastest { () async throws(ISO.`9075`.Error) in
-            let failures = await withTaskGroup(of: ISO.`9075`.Error?.self) { group in
+        let elapsed = try await fastest { () async throws(ISO.`9075`.`3`.Error) in
+            let failures = await withTaskGroup(of: ISO.`9075`.`3`.Error?.self) { group in
                 for _ in 0..<8 {
-                    group.addTask { () async -> ISO.`9075`.Error? in
-                        do throws(ISO.`9075`.Error) {
+                    group.addTask { () async -> ISO.`9075`.`3`.Error? in
+                        do throws(ISO.`9075`.`3`.Error) {
                             for _ in 0..<(count / 8) {
                                 if write {
-                                    try await database.write { (_: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in }
+                                    try await database.write { (_: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) in }
                                 } else {
-                                    try await database.read { (_: borrowing SQLite.Connection) throws(ISO.`9075`.Error) in }
+                                    try await database.read { (_: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) in }
                                 }
                             }
                             return nil
@@ -434,7 +434,7 @@ func hopCosts(_ count: Int) async throws(ISO.`9075`.Error) {
                         }
                     }
                 }
-                return await group.reduce(into: [ISO.`9075`.Error]()) { failures, failure in
+                return await group.reduce(into: [ISO.`9075`.`3`.Error]()) { failures, failure in
                     if let failure { failures.append(failure) }
                 }
             }

@@ -1,4 +1,4 @@
-public import ISO_9075_Call_Level_Interface
+public import ISO_9075_3
 public import SQLite_SQL
 
 extension SQLite.Rebuild {
@@ -59,7 +59,7 @@ extension SQLite.Rebuild.Error: CustomStringConvertible {
     }
 }
 
-extension ISO.`9075`.Error {
+extension ISO.`9075`.`3`.Error {
     public init(_ error: SQLite.Rebuild.Error) {
         switch error {
         case .database(let error): self.init(error)

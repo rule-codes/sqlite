@@ -1,12 +1,12 @@
 import Byte
-public import ISO_9075
+public import ISO_9075_2
 import SQL
 
 extension SQLite {
     @frozen public struct Affinity: RawRepresentable, Sendable {
-        public let rawValue: ISO.`9075`.Fragment
+        public let rawValue: ISO.`9075`.`2`.Fragment
 
-        public init(rawValue: ISO.`9075`.Fragment) {
+        public init(rawValue: ISO.`9075`.`2`.Fragment) {
             self.rawValue = rawValue
         }
     }

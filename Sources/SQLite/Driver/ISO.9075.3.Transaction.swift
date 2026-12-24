@@ -1,7 +1,7 @@
-internal import ISO_9075_Call_Level_Interface
+internal import ISO_9075_3
 internal import SQLite_SQL
 
-extension ISO.`9075`.Transaction {
+extension ISO.`9075`.`3`.Transaction {
     var scope: SQLite.Connection.Slot.Scope {
         switch self {
         case .opened: .write

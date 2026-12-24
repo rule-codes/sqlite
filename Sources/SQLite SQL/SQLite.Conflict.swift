@@ -1,4 +1,4 @@
-import ISO_9075
+import ISO_9075_2
 public import SQL
 
 extension SQLite {
@@ -16,7 +16,7 @@ extension SQLite {
 }
 
 extension SQLite.Conflict {
-    var clause: ISO.`9075`.Fragment {
+    var clause: ISO.`9075`.`2`.Fragment {
         switch self {
         case .abort: "OR ABORT"
         case .fail: "OR FAIL"

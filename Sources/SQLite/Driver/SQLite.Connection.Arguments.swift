@@ -1,6 +1,6 @@
 import Byte
-import IETF_RFC_4122
-internal import ISO_9075
+import IETF_RFC_9562
+internal import ISO_9075_2
 public import SQL
 import SQLite_SQL
 internal import SQLite_Shims
@@ -108,17 +108,17 @@ extension SQLite.Connection.Arguments {
     mutating func decode(_ columnType: Time.Instant.Type) throws(SQL.Query.Decoding.Error) -> Time.Instant? {
         try decode(String.self).map { string throws(SQL.Query.Decoding.Error) in
             do {
-                return try ISO.`9075`.Literal.instant(string)
+                return try ISO.`9075`.`2`.Literal.instant(string)
             } catch {
                 throw .dataCorrupted("\(string) as a timestamp")
             }
         }
     }
 
-    mutating func decode(_ columnType: IETF.RFC.`4122`.UUID.Type) throws(SQL.Query.Decoding.Error) -> IETF.RFC.`4122`.UUID? {
+    mutating func decode(_ columnType: IETF.RFC.`9562`.UUID.Type) throws(SQL.Query.Decoding.Error) -> IETF.RFC.`9562`.UUID? {
         try decode(String.self).map { string throws(SQL.Query.Decoding.Error) in
             do {
-                return try IETF.RFC.`4122`.UUID(string)
+                return try IETF.RFC.`9562`.UUID(string)
             } catch {
                 throw .dataCorrupted("\(string) as a UUID")
             }

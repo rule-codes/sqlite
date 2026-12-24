@@ -1,7 +1,7 @@
 #if CloudKit && canImport(CloudKit)
     import Cardinal
     import CloudKit
-    import ISO_9075_Call_Level_Interface
+    import ISO_9075_3
     import SQL
     import SQL_Macros
     import SQLite
@@ -850,13 +850,13 @@
             }
 
             @Test func `an invalid record name is rejected`() async throws {
-                let error = await #expect(throws: ISO.`9075`.Failure<any Swift.Error>.self) {
+                let error = await #expect(throws: ISO.`9075`.`3`.Failure<any Swift.Error>.self) {
                     try await self.userDatabase.userWrite { db in
                         try Tag.insert { Tag(title: "_tag") }.execute(db)
                     }
                 }
                 let message: String? =
-                    if case .body(let body)? = error, let diagnosed = body as? ISO.`9075`.Error { SQLite.Error(diagnosed).message } else { nil }
+                    if case .body(let body)? = error, let diagnosed = body as? ISO.`9075`.`3`.Error { SQLite.Error(diagnosed).message } else { nil }
                 #expect(message == SQLite.Sync.Engine.Abort.name)
             }
 

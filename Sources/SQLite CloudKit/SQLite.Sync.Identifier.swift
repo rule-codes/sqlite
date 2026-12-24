@@ -1,5 +1,5 @@
 #if CloudKit
-    public import IETF_RFC_4122
+    public import IETF_RFC_9562
     public import SQLite_SQL
 
     extension SQLite.Sync {
@@ -16,7 +16,7 @@
 
     extension Substring: SQLite.Sync.Identifier {}
 
-    extension IETF.RFC.`4122`.UUID: SQLite.Sync.Identifier {
+    extension IETF.RFC.`9562`.UUID: SQLite.Sync.Identifier {
         public var text: String {
             String(self).lowercased()
         }

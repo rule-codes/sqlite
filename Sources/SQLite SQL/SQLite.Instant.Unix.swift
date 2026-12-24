@@ -1,4 +1,4 @@
-public import ISO_9075
+public import ISO_9075_2
 public import SQL
 public import Time
 
@@ -13,17 +13,17 @@ extension SQLite.Instant {
 }
 
 extension SQLite.Instant.Unix {
-    public static func _queryFragment(jsonEncoding fragment: ISO.`9075`.Fragment) -> ISO.`9075`.Fragment {
+    public static func _queryFragment(jsonEncoding fragment: ISO.`9075`.`2`.Fragment) -> ISO.`9075`.`2`.Fragment {
         "datetime(\(fragment), 'unixepoch')"
     }
 
-    public static func _queryFragment(jsonDecoding fragment: ISO.`9075`.Fragment) -> ISO.`9075`.Fragment {
+    public static func _queryFragment(jsonDecoding fragment: ISO.`9075`.`2`.Fragment) -> ISO.`9075`.`2`.Fragment {
         "unixepoch(\(fragment))"
     }
 }
 
 extension SQLite.Instant.Unix: SQL.Query.Bindable {
-    public var parameter: ISO.`9075`.Value { .int(output.seconds) }
+    public var parameter: ISO.`9075`.`2`.Value { .int(output.seconds) }
 }
 
 extension SQLite.Instant.Unix: SQL.Query.Decodable {
