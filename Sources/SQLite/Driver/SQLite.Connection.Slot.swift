@@ -1,5 +1,6 @@
 internal import ISO_9075_Call_Level_Interface
 internal import Path
+internal import SQLite_Handle
 internal import SQLite_SQL
 internal import SQLite_Shims
 internal import Synchronization

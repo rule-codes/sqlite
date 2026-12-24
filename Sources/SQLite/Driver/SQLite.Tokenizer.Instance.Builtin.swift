@@ -1,3 +1,4 @@
+internal import SQLite_Handle
 internal import SQLite_SQL
 internal import SQLite_Shims
 

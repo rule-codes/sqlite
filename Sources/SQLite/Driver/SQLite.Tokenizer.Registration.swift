@@ -1,4 +1,5 @@
 public import ISO_9075_Call_Level_Interface
+internal import SQLite_Handle
 public import SQLite_SQL
 internal import SQLite_Shims
 

@@ -1,9 +1,5 @@
 public import ISO_9075
 
-@frozen public struct SQLite {
-    public init() {}
-}
-
 extension SQLite: ISO.`9075`.Dialect {
     public func placeholder(_ position: Ordinal) -> String { "?" }
 

@@ -4,14 +4,15 @@ internal import IETF_RFC_4122
 internal import ISO_9075_Call_Level_Interface
 package import Path
 internal import SQL
-public import SQLite_SQL
+public import SQLite_Handle
+internal import SQLite_SQL
 internal import SQLite_Shims
 
 extension SQLite.Connection {
     @safe
     @usableFromInline
     final class Core {
-        let pointer: OpaquePointer
+        let handle: SQLite.Handle
 
         private var statements: [String: Kept]
 
@@ -56,20 +57,13 @@ extension SQLite.Connection {
                     message: "the system's SQLite is \(unsafe String(cString: sqlite3_libversion())); the driver needs 3.29.0 or later"
                 )
             }
-            var opened: OpaquePointer?
-            let code = unsafe sqlite3_open_v2(path.string, &opened, flags | SQLITE_OPEN_NOMUTEX, nil)
-            guard code == SQLITE_OK, let opened = unsafe opened else {
-                let error =
-                    unsafe opened.map { unsafe SQLite.Error(connection: $0) } ?? SQLite.Error(code: code)
-                unsafe sqlite3_close_v2(opened)
-                throw SQLite.Error(extendedCode: error.extendedCode, message: error.message.map { "\($0): \(path)" })
-            }
-            unsafe self.pointer = opened
-            unsafe self.statements = [:]
+            let handle = try SQLite.Handle(path: path.string, options: SQLite.Handle.Options(rawValue: flags).union(.nomutex))
+            let opened = unsafe handle.pointer
+            self.handle = handle
+            self.statements = [:]
             unsafe sqlite3_extended_result_codes(opened, 1)
             let configured = unsafe sqlite_shims_disable_double_quoted_strings(opened)
             guard configured == SQLITE_OK else {
-                unsafe sqlite3_close_v2(opened)
                 throw SQLite.Error(code: configured)
             }
             unsafe sqlite3_progress_handler(
@@ -145,7 +139,7 @@ extension SQLite.Connection {
         }
 
         deinit {
-            for unsafe statement in unsafe statements.values { unsafe sqlite3_finalize(statement.pointer) }
+            statements = [:]
             unsafe sqlite3_progress_handler(pointer, 0, nil, nil)
             _ = unsafe sqlite3_busy_handler(pointer, nil, nil)
             _ = unsafe sqlite3_trace_v2(pointer, 0, nil, nil)
@@ -154,7 +148,6 @@ extension SQLite.Connection {
             _ = unsafe sqlite3_rollback_hook(pointer, nil, nil)
             _ = unsafe sqlite3_update_hook(pointer, nil, nil)
             unsafe sqlite3_set_authorizer(pointer, nil, nil)
-            unsafe sqlite3_close_v2(pointer)
         }
     }
 }
@@ -162,9 +155,11 @@ extension SQLite.Connection {
 extension SQLite.Connection.Core {
     static let lowestVersion: Int32 = 3_029_000
 
-    var isInsideTransaction: Bool { unsafe sqlite3_get_autocommit(pointer) == 0 }
+    var pointer: OpaquePointer { unsafe handle.pointer }
 
-    var changes: Int { Int(unsafe sqlite3_changes(pointer)) }
+    var isInsideTransaction: Bool { handle.isInsideTransaction }
+
+    var changes: Int { handle.changes }
 
     func run(script: String) throws(SQLite.Error) {
         shielded = true
@@ -188,36 +183,39 @@ extension SQLite.Connection.Core {
 
     private func perform(_ script: String) throws(SQLite.Error) {
         defer { pending = SQLite.Footprint() }
-        let code = script.withCString { start in
-            var rest: UnsafePointer<CChar>? = unsafe start
-            while let text = unsafe rest, unsafe text.pointee != 0 {
-                let code = unsafe perform(text, rest: &rest)
-                guard code == SQLITE_OK else { return code }
-            }
-            return SQLITE_OK
+        var rest = Substring(script)
+        while !rest.isEmpty {
+            guard perform(statement: &rest) else { throw failure(script) }
         }
-        guard code == SQLITE_OK else { throw failure(script) }
     }
 
-    @unsafe
-    private func perform(_ text: UnsafePointer<CChar>, rest: inout UnsafePointer<CChar>?) -> Int32 {
+    private func perform(statement rest: inout Substring) -> Bool {
         pending = SQLite.Footprint()
-        var opened: OpaquePointer?
-        var code = unsafe sqlite3_prepare_v2(pointer, text, -1, &opened, &rest)
-        guard code == SQLITE_OK, let statement = unsafe opened else { return code }
-        let source = ledger == nil ? nil : unsafe sqlite3_sql(statement).map { unsafe String(cString: $0) }
+        var statement: SQLite.Statement
+        do throws(SQLite.Error) {
+            guard let prepared = try handle.prepare(&rest) else { return true }
+            statement = prepared
+        } catch {
+            return false
+        }
+        let source = ledger == nil ? nil : statement.sql
         if let source { resolve(source) }
         let prepared = pending
-        let readonly = unsafe sqlite3_stmt_readonly(statement) != 0
+        let readonly = statement.isReadonly
         let mark = mark()
-        repeat { code = unsafe sqlite3_step(statement) } while code == SQLITE_ROW
-        code = unsafe sqlite3_finalize(statement)
+        var succeeded = true
+        do throws(SQLite.Error) {
+            while try statement.step() != nil {}
+            try statement.finalize()
+        } catch {
+            succeeded = false
+        }
         if let source, pending.effect?.writes != prepared.effect?.writes { resolve(source) }
         let compiled = pending
         footprint.formUnion(compiled)
-        settle(mark, compiled, readonly: readonly, failed: code != SQLITE_OK)
+        settle(mark, compiled, readonly: readonly, failed: !succeeded)
         ended()
-        return code
+        return succeeded
     }
 
     private func resolve(_ sql: String) {
@@ -228,9 +226,16 @@ extension SQLite.Connection.Core {
         pending.effect = resolved
     }
 
+    private func blank() throws(SQLite.Error) -> (kept: Kept, cached: Bool, footprint: SQLite.Footprint) {
+        do throws(ISO.`9075`.Error) {
+            return try prepare("SELECT 1 WHERE 0")
+        } catch {
+            throw SQLite.Error(error)
+        }
+    }
+
     private func forget() {
-        for unsafe statement in unsafe statements.values { unsafe sqlite3_finalize(statement.pointer) }
-        unsafe statements = [:]
+        statements = [:]
     }
 
     private func ended() {
@@ -299,35 +304,26 @@ extension SQLite.Connection.Core {
             shielded = false
             pending = SQLite.Footprint()
         }
-        let prepared: (statement: OpaquePointer, cached: Bool, footprint: SQLite.Footprint)
+        let prepared: (kept: Kept, cached: Bool, footprint: SQLite.Footprint)
         do throws(ISO.`9075`.Error) {
-            unsafe prepared = try prepare(statement)
+            prepared = try prepare(statement)
         } catch {
             throw SQLite.Error(error)
         }
+        let kept = prepared.kept
         let mark = mark()
         defer {
-            if unsafe prepared.cached {
-                unsafe sqlite3_reset(prepared.statement)
-            } else {
-                unsafe sqlite3_finalize(prepared.statement)
-            }
+            if prepared.cached { kept.statement.reset() }
         }
-        while true {
-            switch unsafe sqlite3_step(prepared.statement) {
-            case SQLITE_ROW: continue
-
-            case SQLITE_DONE:
-                unsafe settle(mark, prepared.footprint, readonly: true, failed: false)
-                ended()
-                return
-
-            default:
-                unsafe settle(mark, prepared.footprint, readonly: true, failed: true)
-                ended()
-                throw failure(statement)
-            }
+        do throws(SQLite.Error) {
+            try Self.exhaust(&kept.statement)
+        } catch {
+            settle(mark, prepared.footprint, readonly: true, failed: true)
+            ended()
+            throw failure(statement)
         }
+        settle(mark, prepared.footprint, readonly: true, failed: false)
+        ended()
     }
 
     func measure<Value>(_ body: () -> Value) -> (value: Value, reads: SQLite.Region) {
@@ -474,9 +470,9 @@ extension SQLite.Connection.Core {
     ) throws(ISO.`9075`.Error) {
         if !publishing, Task.isCancelled { throw ISO.`9075`.Error(SQLite.Error.cancelled) }
         let sql = rendering.sql.isEmpty ? "SELECT 1 WHERE 0" : rendering.sql
-        var (statement, cached, compiled) = unsafe try prepare(sql)
+        var (kept, cached, compiled) = try prepare(sql)
         footprint.formUnion(compiled)
-        let readonly = unsafe sqlite3_stmt_readonly(statement) != 0
+        let readonly = kept.statement.isReadonly
         let mark = mark()
         var failed = true
         defer { ended() }
@@ -486,14 +482,12 @@ extension SQLite.Connection.Core {
                 resolve(sql)
                 compiled.formUnion(pending)
                 footprint.formUnion(pending)
-                if cached { unsafe statements[sql]?.footprint.formUnion(pending) }
+                if cached { statements[sql]?.footprint.formUnion(pending) }
                 pending = SQLite.Footprint()
             }
             if cached {
-                unsafe sqlite3_reset(statement)
-                unsafe sqlite3_clear_bindings(statement)
-            } else {
-                unsafe sqlite3_finalize(statement)
+                kept.statement.reset()
+                kept.statement.unbind()
             }
         }
         if guarded, !readonly {
@@ -501,167 +495,142 @@ extension SQLite.Connection.Core {
                 SQLite.Error(extendedCode: .readonly, message: "attempt to write a readonly database", statement: sql)
             )
         }
-        for (index, value) in zip(Int32(1)..., rendering.values) {
-            let code = unsafe try value.bind(to: statement, at: index)
-            guard code == SQLITE_OK else { throw unsafe ISO.`9075`.Error(SQLite.Error(connection: pointer, statement: sql)) }
+        for (index, value) in zip(1..., rendering.values) {
+            try value.bind(to: &kept.statement, at: index)
         }
-        let count = unsafe sqlite3_column_count(statement)
-        var columns: [String]?
-        var stopped = false
-        while true {
-            switch unsafe sqlite3_step(statement) {
-            case SQLITE_ROW where stopped:
-                continue
-
-            case SQLITE_ROW:
-                let names =
-                    columns
-                    ?? (0..<count).map { unsafe String(cString: sqlite3_column_name(statement, $0)) }
-                columns = names
-                stopped = try body(unsafe SQLite.Connection.Row(self, statement: statement, columns: names)) == .stop
-                if stopped, readonly { return }
-
-            case SQLITE_DONE:
-                failed = false
-                return
-
-            default:
-                throw ISO.`9075`.Error(failure(sql))
-            }
-        }
+        try rows(&kept.statement, of: sql, readonly: readonly, body)
+        failed = false
     }
 
-    @unsafe
+    private func rows(
+        _ statement: inout SQLite.Statement,
+        of sql: String,
+        readonly: Bool,
+        _ body: (SQLite.Connection.Row) throws(ISO.`9075`.Error) -> ISO.`9075`.Iteration
+    ) throws(ISO.`9075`.Error) {
+        var columns: [String]?
+        var stopped = false
+        var thrown: ISO.`9075`.Error?
+        do throws(SQLite.Error) {
+            while let row = try statement.step() {
+                if stopped { continue }
+                if columns == nil {
+                    var found: [String] = []
+                    for index in 0..<row.count { found.append(row.name(at: index)) }
+                    columns = found
+                }
+                let names = columns ?? []
+                do throws(ISO.`9075`.Error) {
+                    stopped = try body(SQLite.Connection.Row(self, row: row, columns: names)) == .stop
+                } catch {
+                    thrown = error
+                }
+                if thrown != nil { break }
+                if stopped, readonly { return }
+            }
+        } catch {
+            throw ISO.`9075`.Error(failure(sql))
+        }
+        if let thrown { throw thrown }
+    }
+
+    private static func exhaust(_ statement: inout SQLite.Statement) throws(SQLite.Error) {
+        while try statement.step() != nil {}
+    }
+
     private func prepare(
         _ sql: String
-    ) throws(ISO.`9075`.Error) -> (statement: OpaquePointer, cached: Bool, footprint: SQLite.Footprint) {
-        if let kept = unsafe statements[sql], unsafe sqlite3_stmt_busy(kept.pointer) == 0 {
-            return unsafe (kept.pointer, true, kept.footprint)
+    ) throws(ISO.`9075`.Error) -> (kept: Kept, cached: Bool, footprint: SQLite.Footprint) {
+        if let kept = statements[sql], unsafe sqlite3_stmt_busy(kept.pointer) == 0 {
+            return (kept, true, kept.footprint)
         }
         pending = SQLite.Footprint()
         raised = nil
         defer { pending = SQLite.Footprint() }
-        var prepared: OpaquePointer?
-        var text = sql
-        let (code, rest): (Int32, Bool) = text.withUTF8 { utf8 in
-            unsafe utf8.withMemoryRebound(to: CChar.self) { characters in
-                var tail: UnsafePointer<CChar>?
-                let code = unsafe sqlite3_prepare_v3(
-                    pointer,
-                    characters.baseAddress,
-                    Int32(characters.count),
-                    UInt32(SQLITE_PREPARE_PERSISTENT),
-                    &prepared,
-                    &tail
-                )
-                var rest = false
-                if let tail = unsafe tail, let start = characters.baseAddress {
-                    let consumed = unsafe start.distance(to: tail)
-                    rest = unsafe characters[consumed...].contains { !Self.isBlank($0) }
-                }
-                return (code, rest)
+        var rest = Substring(sql)
+        let kept: Kept
+        do throws(SQLite.Error) {
+            let first = try handle.prepare(&rest, options: .persistent)
+            guard !rest.utf8.contains(where: { !Self.isBlank($0) }) else {
+                throw SQLite.Error(extendedCode: .misuse, message: "more than one statement in one execution", statement: sql)
             }
+            guard let first else { return try blank() }
+            resolve(sql)
+            kept = Kept(first, footprint: pending)
+        } catch {
+            throw ISO.`9075`.Error(error.extendedCode == .misuse ? error : failure(sql))
         }
-        guard code == SQLITE_OK else {
-            unsafe sqlite3_finalize(prepared)
-            throw ISO.`9075`.Error(failure(sql))
+        if statements[sql] == nil {
+            statements[sql] = kept
+            return (kept, true, pending)
         }
-        guard !rest else {
-            unsafe sqlite3_finalize(prepared)
-            throw ISO.`9075`.Error(
-                SQLite.Error(extendedCode: .misuse, message: "more than one statement in one execution", statement: sql)
-            )
-        }
-        guard let prepared = unsafe prepared else {
-            return unsafe try prepare("SELECT 1 WHERE 0")
-        }
-        resolve(sql)
-        if unsafe statements[sql] == nil {
-            unsafe statements[sql] = Kept(pointer: prepared, footprint: pending)
-            return unsafe (prepared, true, pending)
-        }
-        return unsafe (prepared, false, pending)
+        return (kept, false, pending)
     }
 
-    private static func isBlank(_ character: CChar) -> Bool {
+    private static func isBlank(_ character: UInt8) -> Bool {
         character == 0x20 || character == 0x09 || character == 0x0A || character == 0x0D || character == 0x3B
     }
 
-    @unsafe
-    static func value(_ statement: OpaquePointer, _ index: Int32) -> ISO.`9075`.Value {
-        switch unsafe sqlite3_column_type(statement, index) {
-        case SQLITE_INTEGER: .int(unsafe sqlite3_column_int64(statement, index))
-        case SQLITE_FLOAT: .double(unsafe sqlite3_column_double(statement, index))
+    static func value(_ row: borrowing SQLite.Statement.Row, _ index: Int) -> ISO.`9075`.Value {
+        switch row.kind(at: index) {
+        case .integer: .int(row.integer(at: index))
+        case .real: .double(row.real(at: index))
 
-        case SQLITE_TEXT:
-            .text(
-                unsafe String(
-                    decoding: UnsafeBufferPointer(
-                        start: sqlite3_column_text(statement, index),
-                        count: Int(sqlite3_column_bytes(statement, index))
-                    ),
-                    as: UTF8.self
-                )
-            )
+        case .text:
+            if let bytes = row.blob(at: index) {
+                .text(bytes.withUnsafeBytes { unsafe String(decoding: $0, as: UTF8.self) })
+            } else {
+                .text("")
+            }
 
-        case SQLITE_BLOB:
-            .blob(
-                unsafe [Byte](
-                    copying: UnsafeRawBufferPointer(
-                        start: sqlite3_column_blob(statement, index),
-                        count: Int(sqlite3_column_bytes(statement, index))
-                    )
-                )
-            )
+        case .blob:
+            if let bytes = row.blob(at: index) {
+                .blob(bytes.withUnsafeBytes { unsafe [Byte](copying: $0) })
+            } else {
+                .blob([])
+            }
 
-        default: .null
+        case .null: .null
         }
     }
 }
 
 extension ISO.`9075`.Value {
-    @unsafe
-    fileprivate func bind(to statement: OpaquePointer, at index: Int32) throws(ISO.`9075`.Error) -> Int32 {
-        switch self {
-        case .null: return unsafe sqlite3_bind_null(statement, index)
-        case .bool(let bool): return unsafe sqlite3_bind_int64(statement, index, bool ? 1 : 0)
-        case .int(let int): return unsafe sqlite3_bind_int64(statement, index, int)
-        case .double(let double): return unsafe sqlite3_bind_double(statement, index, double)
-        case .text(let text), .decimal(let text): return unsafe text.bind(to: statement, at: index)
+    fileprivate func bind(to statement: inout SQLite.Statement, at index: Int) throws(ISO.`9075`.Error) {
+        do throws(SQLite.Error) {
+            switch self {
+            case .null: try statement.bind(null: index)
+            case .bool(let bool): try statement.bind(integer: bool ? 1 : 0, at: index)
+            case .int(let int): try statement.bind(integer: int, at: index)
+            case .double(let double): try statement.bind(real: double, at: index)
+            case .text(let text), .decimal(let text): try statement.bind(text: text, at: index)
 
-        case .timestamp(let instant):
-            do throws(ISO.`9075`.Value.Failure) {
-                return unsafe try ISO.`9075`.Literal.timestamp(instant).bind(to: statement, at: index)
-            } catch {
-                throw .binding(error)
+            case .timestamp(let instant):
+                let text: String
+                do throws(ISO.`9075`.Value.Failure) {
+                    text = try ISO.`9075`.Literal.timestamp(instant)
+                } catch {
+                    throw SQLite.Error(ISO.`9075`.Error.binding(error))
+                }
+                try statement.bind(text: text, at: index)
+
+            case .uuid(let uuid): try statement.bind(text: String(uuid).lowercased(), at: index)
+
+            case .json(let bytes):
+                try statement.bind(text: bytes.withUnsafeBytes { unsafe String(decoding: $0, as: UTF8.self) }, at: index)
+
+            case .blob(let blob):
+                if blob.isEmpty {
+                    try statement.bind(zeroes: 0, at: index)
+                } else {
+                    try unsafe statement.bind(blob: blob.span.bytes, at: index)
+                }
+
+            case .array: throw SQLite.Error(ISO.`9075`.Error.binding(ISO.`9075`.Value.Failure("SQLite has no array values")))
+            case .invalid(let failure): throw SQLite.Error(ISO.`9075`.Error.binding(failure))
             }
-
-        case .uuid(let uuid): return unsafe String(uuid).lowercased().bind(to: statement, at: index)
-
-        case .json(let bytes):
-            return unsafe bytes.withUnsafeBytes { unsafe String(decoding: $0, as: UTF8.self) }.bind(to: statement, at: index)
-
-        case .blob(let blob) where blob.isEmpty: return unsafe sqlite3_bind_zeroblob(statement, index, 0)
-
-        case .blob(let blob):
-            return blob.withUnsafeBytes {
-                unsafe sqlite3_bind_blob(statement, index, $0.baseAddress, Int32($0.count), SQLITE_TRANSIENT)
-            }
-
-        case .array: throw .binding(ISO.`9075`.Value.Failure("SQLite has no array values"))
-        case .invalid(let failure): throw .binding(failure)
-        }
-    }
-}
-
-extension String {
-    @unsafe
-    fileprivate func bind(to statement: OpaquePointer, at index: Int32) -> Int32 {
-        var text = self
-        return text.withUTF8 { utf8 in
-            unsafe utf8.withMemoryRebound(to: CChar.self) {
-                unsafe sqlite3_bind_text(statement, index, $0.baseAddress, Int32($0.count), SQLITE_TRANSIENT)
-            }
+        } catch {
+            throw ISO.`9075`.Error(error)
         }
     }
 }
