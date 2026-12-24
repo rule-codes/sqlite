@@ -14,6 +14,7 @@ let package = Package(
     ],
     products: [
         .library(name: "SQLite SQL", targets: ["SQLite SQL"]),
+        .library(name: "SQLite Handle", targets: ["SQLite Handle"]),
         .library(name: "SQLite C Library Shims", targets: ["SQLite C Library Shims"]),
         .library(name: "SQLite", targets: ["SQLite"]),
         .library(name: "SQLite Dependency", targets: ["SQLite Dependency"]),
@@ -62,11 +63,22 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/snapshot", branch: "main"),
     ],
     targets: [
+        // SQLite's name and its error, which the statements and the connection share.
+        .target(name: "SQLite Error"),
+        // A connection and its prepared statements over the C library, and nothing else: no hook, pragma or setting.
+        .target(
+            name: "SQLite Handle",
+            dependencies: [
+                .target(name: "SQLite Error"),
+                .target(name: "SQLite C Library Shims"),
+            ]
+        ),
         // SQLite's dialect as statements and expressions: functions, FTS5, JSON, dates, pragmas, triggers, views and the
         // schema table. It runs nothing, so a target that depends on it alone can build every statement and execute none.
         .target(
             name: "SQLite SQL",
             dependencies: [
+                .target(name: "SQLite Error"),
                 .target(name: "SQLite Macros Implementation"),
                 .product(name: "SQL", package: "sql"),
                 .product(name: "SQL Macros", package: "sql"),
@@ -116,6 +128,7 @@ let package = Package(
             name: "SQLite",
             dependencies: [
                 .target(name: "SQLite SQL"),
+                .target(name: "SQLite Handle"),
                 .target(name: "SQLite Shims"),
                 .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
                 .product(name: "Thread", package: "thread"),
@@ -318,6 +331,16 @@ let package = Package(
                 .product(name: "Test", package: "test", condition: .when(traits: ["CloudKit"])),
                 .product(name: "Snapshot", package: "snapshot"),
                 .product(name: "Time", package: "time", condition: .when(traits: ["CloudKit"])),
+            ],
+            swiftSettings: [
+                .treatAllWarnings(as: .error)
+            ]
+        ),
+        .testTarget(
+            name: "SQLite Handle Tests",
+            dependencies: [
+                .target(name: "SQLite Handle"),
+                .target(name: "SQLite C Library Shims"),
             ],
             swiftSettings: [
                 .treatAllWarnings(as: .error)

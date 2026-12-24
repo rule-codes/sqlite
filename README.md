@@ -10,6 +10,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 - `.package(url: "https://github.com/rule-codes/sqlite", branch: "main")`
 - `.product(name: "SQLite SQL", package: "sqlite")`
+- `.product(name: "SQLite Handle", package: "sqlite")`
 - `.product(name: "SQLite C Library Shims", package: "sqlite")`
 - `.product(name: "SQLite", package: "sqlite")`
 - `.product(name: "SQLite File System Integration", package: "sqlite")`
@@ -24,6 +25,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 ## Products
 
 - `SQLite SQL` (library)
+- `SQLite Handle` (library)
 - `SQLite C Library Shims` (library)
 - `SQLite` (library)
 - `SQLite Dependency` (library)
