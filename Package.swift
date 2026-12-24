@@ -14,8 +14,6 @@ let package = Package(
     ],
     products: [
         .library(name: "SQLite SQL", targets: ["SQLite SQL"]),
-        .library(name: "SQLite Handle", targets: ["SQLite Handle"]),
-        .library(name: "SQLite C Library Shims", targets: ["SQLite C Library Shims"]),
         .library(name: "SQLite", targets: ["SQLite"]),
         .library(name: "SQLite Dependency", targets: ["SQLite Dependency"]),
         .library(name: "SQLite File System Integration", targets: ["SQLite File System Integration"]),
@@ -40,6 +38,7 @@ let package = Package(
             branch: "main",
             traits: [.trait(name: "Tagged", condition: .when(traits: ["Tagged"]))]
         ),
+        .package(url: "https://github.com/rule-codes/sqlite-handle", branch: "main", traits: ["SQL"]),
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
         .package(url: "https://github.com/rule-codes/order", branch: "main"),
         .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
@@ -63,22 +62,13 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/snapshot", branch: "main"),
     ],
     targets: [
-        // SQLite's name and its error, which the statements and the connection share.
-        .target(name: "SQLite Error"),
-        // A connection and its prepared statements over the C library, and nothing else: no hook, pragma or setting.
-        .target(
-            name: "SQLite Handle",
-            dependencies: [
-                .target(name: "SQLite Error"),
-                .target(name: "SQLite C Library Shims"),
-            ]
-        ),
         // SQLite's dialect as statements and expressions: functions, FTS5, JSON, dates, pragmas, triggers, views and the
         // schema table. It runs nothing, so a target that depends on it alone can build every statement and execute none.
         .target(
             name: "SQLite SQL",
             dependencies: [
-                .target(name: "SQLite Error"),
+                .product(name: "SQLite Error", package: "sqlite-handle"),
+                .product(name: "SQLite Handle Dialect", package: "sqlite-handle"),
                 .target(name: "SQLite Macros Implementation"),
                 .product(name: "SQL", package: "sql"),
                 .product(name: "SQL Macros", package: "sql"),
@@ -92,35 +82,11 @@ let package = Package(
                 .product(name: "JSON Standard Library Integration", package: "json"),
             ]
         ),
-        // SQLite's C library. Apple platforms use the system's SQLite; elsewhere the target compiles the amalgamation of
-        // SQLite 3.54.1 in Sources/SQLite C Library Shims/sqlite (sqlite.org, sqlite-amalgamation-3540100.zip, SHA3-256
-        // 92281c86e2957f9b9305890f9ac04204caa7b677cc868dc326d942689df28e30). The README states every option.
-        .target(
-            name: "SQLite C Library Shims",
-            exclude: ["sqlite/sqlite3.c"],
-            cSettings: [
-                .define("SQLITE_ENABLE_FTS3"),
-                .define("SQLITE_ENABLE_FTS3_PARENTHESIS"),
-                .define("SQLITE_ENABLE_FTS4"),
-                .define("SQLITE_ENABLE_FTS5"),
-                .define("SQLITE_ENABLE_RTREE"),
-                .define("SQLITE_ENABLE_COLUMN_METADATA"),
-                .define("SQLITE_ENABLE_MATH_FUNCTIONS"),
-                .define("SQLITE_OMIT_LOAD_EXTENSION"),
-                .define("HAVE_USLEEP", to: "1"),
-                .define("SQLITE_DEFAULT_MEMSTATUS", to: "0"),
-            ],
-            linkerSettings: [
-                .linkedLibrary("sqlite3", .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .macCatalyst])),
-                // The math functions of the compiled copy call the C math library.
-                .linkedLibrary("m", .when(platforms: [.linux, .android])),
-            ]
-        ),
         // The calls Swift cannot make of SQLite. No logic.
         .target(
             name: "SQLite Shims",
             dependencies: [
-                .target(name: "SQLite C Library Shims")
+                .product(name: "SQLite C Library Shims", package: "sqlite-handle")
             ]
         ),
         // The database: connections, execution and the writer and reader actors, over the driver in Sources/SQLite/Driver.
@@ -128,7 +94,7 @@ let package = Package(
             name: "SQLite",
             dependencies: [
                 .target(name: "SQLite SQL"),
-                .target(name: "SQLite Handle"),
+                .product(name: "SQLite Handle", package: "sqlite-handle"),
                 .target(name: "SQLite Shims"),
                 .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
                 .product(name: "Thread", package: "thread"),
@@ -334,22 +300,6 @@ let package = Package(
             ],
             swiftSettings: [
                 .treatAllWarnings(as: .error)
-            ]
-        ),
-        .testTarget(
-            name: "SQLite Handle Tests",
-            dependencies: [
-                .target(name: "SQLite Handle"),
-                .target(name: "SQLite C Library Shims"),
-            ],
-            swiftSettings: [
-                .treatAllWarnings(as: .error)
-            ]
-        ),
-        .testTarget(
-            name: "SQLite C Library Shims Tests",
-            dependencies: [
-                .target(name: "SQLite C Library Shims")
             ]
         ),
         .testTarget(

@@ -12,3 +12,9 @@ extension SQLite.Error {
         }
     }
 }
+
+extension SQLite.Error {
+    static var closed: SQLite.Error { SQLite.Error(extendedCode: .misuse, message: "Connection is closed") }
+
+    static var cancelled: SQLite.Error { SQLite.Error(extendedCode: .interrupt, message: "cancelled") }
+}
