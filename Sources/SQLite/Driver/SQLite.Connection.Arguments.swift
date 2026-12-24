@@ -71,10 +71,6 @@ extension SQLite.Connection.Arguments {
         }
     }
 
-    mutating func decode(_ columnType: Bool.Type) throws(SQL.Query.Decoding.Error) -> Bool? {
-        try decode(Int64.self).map { $0 != 0 }
-    }
-
     mutating func decode(_ columnType: Double.Type) throws(SQL.Query.Decoding.Error) -> Double? {
         switch currentStorage {
         case SQLITE_INTEGER: try decode(Int64.self).map(Double.init)
@@ -95,13 +91,6 @@ extension SQLite.Connection.Arguments {
                 ),
                 as: UTF8.self
             )
-        }
-    }
-
-    mutating func decode(_ columnType: UInt64.Type) throws(SQL.Query.Decoding.Error) -> UInt64? {
-        try decode(Int64.self).map { value throws(SQL.Query.Decoding.Error) in
-            guard let unsigned = UInt64(exactly: value) else { throw .overflow("\(value) as UInt64") }
-            return unsigned
         }
     }
 
