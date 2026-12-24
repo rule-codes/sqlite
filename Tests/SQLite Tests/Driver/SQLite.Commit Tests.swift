@@ -165,7 +165,7 @@ import Testing
     @Test(arguments: [false, true])
     func `nothing is given for a savepoint that was rolled back`(file: Bool) async throws {
         let given = try await Self.changes(file: file) { database throws(ISO.`9075`.`3`.Error) in
-            do throws(any Swift.Error) {
+            do throws(ISO.`9075`.`3`.Failure<any Swift.Error>) {
                 try await database.write(transaction: .opened) { connection in
                     try connection.execute(sql: "INSERT INTO item VALUES (7, 'x')")
                     try connection.savepoint {
