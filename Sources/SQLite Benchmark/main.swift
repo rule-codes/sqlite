@@ -274,7 +274,7 @@ func writeTail(
     report(name, "99th percentile", operations: 1, each[count * 99 / 100])
     report(name, "5th slowest", operations: 1, each[count - 5])
     report(name, "slowest", operations: 1, each[count - 1])
-    let slow = each.filter { $0 > .milliseconds(1) }.count
+    let slow = each.count(where: { $0 > .milliseconds(1) })
     print("\(name) | writes over 1 ms | \(slow)")
     let start = clock.now
     try await database.write(transaction: .omitted) { connection throws(ISO.`9075`.`3`.Error) in
