@@ -1,4 +1,4 @@
-#if CloudKit && canImport(CloudKit) && DEBUG && canImport(DeveloperToolsSupport)
+#if SQL && CloudKit && canImport(CloudKit) && DEBUG && canImport(DeveloperToolsSupport)
     import SQL
     import SQLite
     import SQLite_SQL

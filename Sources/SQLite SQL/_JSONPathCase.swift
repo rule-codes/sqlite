@@ -1,1 +1,3 @@
-public enum _JSONPathCase {}
+#if SQL
+    public enum _JSONPathCase {}
+#endif

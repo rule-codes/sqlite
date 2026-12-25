@@ -1,24 +1,26 @@
-import SQLite_SQL
+#if SQL
+    import SQLite_SQL
 
-extension String {
-    func quoted() -> String {
-        #"""# + replacing(#"""#, with: #""""#) + #"""#
-    }
+    extension String {
+        func quoted() -> String {
+            #"""# + replacing(#"""#, with: #""""#) + #"""#
+        }
 
-    func rewriteSchema(
-        dropUniqueConstraints: Bool,
-        oldPrimaryKey: String?,
-        newPrimaryKey: String,
-        foreignKeys: [String],
-        uuidFunction: String
-    ) throws(SQLite.Rekeying.Error) -> String {
-        var substring = self[...]
-        return try substring.rewriteSchema(
-            dropUniqueConstraints: dropUniqueConstraints,
-            oldPrimaryKey: oldPrimaryKey,
-            newPrimaryKey: newPrimaryKey,
-            foreignKeys: foreignKeys,
-            uuidFunction: uuidFunction
-        )
+        func rewriteSchema(
+            dropUniqueConstraints: Bool,
+            oldPrimaryKey: String?,
+            newPrimaryKey: String,
+            foreignKeys: [String],
+            uuidFunction: String
+        ) throws(SQLite.Rekeying.Error) -> String {
+            var substring = self[...]
+            return try substring.rewriteSchema(
+                dropUniqueConstraints: dropUniqueConstraints,
+                oldPrimaryKey: oldPrimaryKey,
+                newPrimaryKey: newPrimaryKey,
+                foreignKeys: foreignKeys,
+                uuidFunction: uuidFunction
+            )
+        }
     }
-}
+#endif

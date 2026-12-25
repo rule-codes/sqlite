@@ -1,10 +1,12 @@
-public import SQLite_SQL
+#if SQL
+    public import SQLite_SQL
 
-extension SQLite.Configuration {
-    // UNFROZEN: more checkpoint strategies can be added.
-    public enum Checkpoint: Sendable, Equatable {
-        case automatic(pages: Int)
+    extension SQLite.Configuration {
+        // UNFROZEN: more checkpoint strategies can be added.
+        public enum Checkpoint: Sendable, Equatable {
+            case automatic(pages: Int)
 
-        case concurrent(pages: Int, limit: Int)
+            case concurrent(pages: Int, limit: Int)
+        }
     }
-}
+#endif

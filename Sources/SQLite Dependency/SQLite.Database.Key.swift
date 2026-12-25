@@ -1,4 +1,4 @@
-#if Dependencies
+#if SQL && Dependencies
     public import Dependency
     public import SQLite
     public import SQLite_SQL

@@ -1,4 +1,4 @@
-#if CloudKit
+#if SQL && CloudKit
     #if canImport(CloudKit)
         package import ISO_9075_3
         import Path

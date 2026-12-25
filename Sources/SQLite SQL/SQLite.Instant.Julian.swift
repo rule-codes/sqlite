@@ -1,43 +1,45 @@
-public import ISO_9075_2
-public import SQL
-public import Time
+#if SQL
+    public import ISO_9075_2
+    public import SQL
+    public import Time
 
-extension SQLite.Instant {
-    @frozen public struct Julian: SQL.Query.Representable, Sendable {
-        public var output: Time.Instant
+    extension SQLite.Instant {
+        @frozen public struct Julian: SQL.Query.Representable, Sendable {
+            public var output: Time.Instant
 
-        public init(output: Time.Instant) {
-            self.output = output
+            public init(output: Time.Instant) {
+                self.output = output
+            }
         }
     }
-}
 
-extension SQLite.Instant.Julian {
-    public static func _queryFragment(jsonEncoding fragment: ISO.`9075`.`2`.Fragment) -> ISO.`9075`.`2`.Fragment {
-        subsecDateTime([fragment, "'julianday'"])
+    extension SQLite.Instant.Julian {
+        public static func _queryFragment(jsonEncoding fragment: ISO.`9075`.`2`.Fragment) -> ISO.`9075`.`2`.Fragment {
+            subsecDateTime([fragment, "'julianday'"])
+        }
+
+        public static func _queryFragment(jsonDecoding fragment: ISO.`9075`.`2`.Fragment) -> ISO.`9075`.`2`.Fragment {
+            "julianday(\(fragment))"
+        }
     }
 
-    public static func _queryFragment(jsonDecoding fragment: ISO.`9075`.`2`.Fragment) -> ISO.`9075`.`2`.Fragment {
-        "julianday(\(fragment))"
+    extension SQLite.Instant.Julian: SQL.Query.Bindable {
+        public var parameter: ISO.`9075`.`2`.Value {
+            .double(
+                2_440_587.5
+                    + (Double(output.seconds) + Double(output.nanoseconds) / 1_000_000_000)
+                    / 86_400
+            )
+        }
     }
-}
 
-extension SQLite.Instant.Julian: SQL.Query.Bindable {
-    public var parameter: ISO.`9075`.`2`.Value {
-        .double(
-            2_440_587.5
-                + (Double(output.seconds) + Double(output.nanoseconds) / 1_000_000_000)
-                / 86_400
-        )
+    extension SQLite.Instant.Julian: SQL.Query.Decodable {
+        public init(decoder: inout some SQL.Query.Decoder & ~Escapable) throws(SQL.Query.Decoding.Error) {
+            self.init(output: Time.Instant(secondsSinceUnixEpoch: (try Double(decoder: &decoder) - 2_440_587.5) * 86_400))
+        }
     }
-}
 
-extension SQLite.Instant.Julian: SQL.Query.Decodable {
-    public init(decoder: inout some SQL.Query.Decoder & ~Escapable) throws(SQL.Query.Decoding.Error) {
-        self.init(output: Time.Instant(secondsSinceUnixEpoch: (try Double(decoder: &decoder) - 2_440_587.5) * 86_400))
+    extension SQLite.Instant.Julian: SQLite.Affinity.`Protocol` {
+        public static var affinity: SQLite.Affinity { Double.affinity }
     }
-}
-
-extension SQLite.Instant.Julian: SQLite.Affinity.`Protocol` {
-    public static var affinity: SQLite.Affinity { Double.affinity }
-}
+#endif

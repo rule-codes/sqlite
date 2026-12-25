@@ -13,6 +13,10 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
+        .library(name: "SQLite Handle", targets: ["SQLite Handle"]),
+        .library(name: "SQLite Handle Error", targets: ["SQLite Handle Error"]),
+        .library(name: "SQLite Handle Dialect", targets: ["SQLite Handle Dialect"]),
+        .library(name: "SQLite Handle C Library Shims", targets: ["SQLite Handle C Library Shims"]),
         .library(name: "SQLite SQL", targets: ["SQLite SQL"]),
         .library(name: "SQLite", targets: ["SQLite"]),
         .library(name: "SQLite Dependency", targets: ["SQLite Dependency"]),
@@ -26,6 +30,7 @@ let package = Package(
         .library(name: "SQLite Test", targets: ["SQLite Test"]),
     ],
     traits: [
+        .trait(name: "SQL", description: "The statements, the database and everything over them; without it the package is SQLite's C library and its handle"),
         .trait(name: "Observation", description: "Observed fetches"),
         .trait(name: "CloudKit", description: "CloudKit synchronization", enabledTraits: ["Observation"]),
         .trait(name: "Tagged", description: "SQLite conformances for Tagged"),
@@ -38,7 +43,8 @@ let package = Package(
             branch: "main",
             traits: [.trait(name: "Tagged", condition: .when(traits: ["Tagged"]))]
         ),
-        .package(url: "https://github.com/rule-codes/sqlite-handle", branch: "main", traits: ["SQL"]),
+        .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ordinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/byte", branch: "main"),
         .package(url: "https://github.com/rule-codes/order", branch: "main"),
         .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
@@ -62,31 +68,77 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/snapshot", branch: "main"),
     ],
     targets: [
+        // SQLite's name and its error.
+        .target(name: "SQLite Handle Error"),
+        // SQLite as a dialect of SQL: how a statement is written for it.
+        .target(
+            name: "SQLite Handle Dialect",
+            dependencies: [
+                .target(name: "SQLite Handle Error"),
+                .product(name: "ISO 9075-2", package: "iso-9075-2", condition: .when(traits: ["SQL"])),
+            ]
+        ),
+        // A connection and its prepared statements over the C library, and nothing else: no hook, pragma or setting.
+        .target(
+            name: "SQLite Handle",
+            dependencies: [
+                .target(name: "SQLite Handle Error"),
+                .target(name: "SQLite Handle C Library Shims"),
+                .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Ordinal", package: "ordinal"),
+            ]
+        ),
+        // SQLite's C library. Apple platforms use the system's SQLite; elsewhere the target compiles the amalgamation of
+        // SQLite 3.54.1 in Sources/SQLite Handle C Library Shims/sqlite (sqlite.org, sqlite-amalgamation-3540100.zip, SHA3-256
+        // 92281c86e2957f9b9305890f9ac04204caa7b677cc868dc326d942689df28e30). The README states every option.
+        .target(
+            name: "SQLite Handle C Library Shims",
+            exclude: ["sqlite/sqlite3.c"],
+            cSettings: [
+                .define("SQLITE_ENABLE_FTS3"),
+                .define("SQLITE_ENABLE_FTS3_PARENTHESIS"),
+                .define("SQLITE_ENABLE_FTS4"),
+                .define("SQLITE_ENABLE_FTS5"),
+                .define("SQLITE_ENABLE_RTREE"),
+                .define("SQLITE_ENABLE_COLUMN_METADATA"),
+                .define("SQLITE_ENABLE_PREUPDATE_HOOK"),
+                .define("SQLITE_ENABLE_MATH_FUNCTIONS"),
+                .define("SQLITE_USE_URI", to: "1"),
+                .define("SQLITE_OMIT_LOAD_EXTENSION"),
+                .define("HAVE_USLEEP", to: "1"),
+                .define("SQLITE_DEFAULT_MEMSTATUS", to: "0"),
+            ],
+            linkerSettings: [
+                .linkedLibrary("sqlite3", .when(platforms: [.macOS, .iOS, .tvOS, .watchOS, .visionOS, .macCatalyst])),
+                // The math functions of the compiled copy call the C math library.
+                .linkedLibrary("m", .when(platforms: [.linux, .android])),
+            ]
+        ),
         // SQLite's dialect as statements and expressions: functions, FTS5, JSON, dates, pragmas, triggers, views and the
         // schema table. It runs nothing, so a target that depends on it alone can build every statement and execute none.
         .target(
             name: "SQLite SQL",
             dependencies: [
-                .product(name: "SQLite Handle Error", package: "sqlite-handle"),
-                .product(name: "SQLite Handle Dialect", package: "sqlite-handle"),
+                .target(name: "SQLite Handle Error"),
+                .target(name: "SQLite Handle Dialect"),
                 .target(name: "SQLite Macros Implementation"),
-                .product(name: "SQL", package: "sql"),
-                .product(name: "SQL Macros", package: "sql"),
-                .product(name: "ISO 9075-2", package: "iso-9075-2"),
-                .product(name: "Byte", package: "byte"),
-                .product(name: "Order", package: "order"),
-                .product(name: "Time", package: "time"),
-                .product(name: "IETF RFC 9562", package: "ietf-rfc-9562"),
-                .product(name: "Tagged", package: "tagged"),
-                .product(name: "JSON", package: "json"),
-                .product(name: "JSON Standard Library Integration", package: "json"),
+                .product(name: "SQL", package: "sql", condition: .when(traits: ["SQL"])),
+                .product(name: "SQL Macros", package: "sql", condition: .when(traits: ["SQL"])),
+                .product(name: "ISO 9075-2", package: "iso-9075-2", condition: .when(traits: ["SQL"])),
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["SQL"])),
+                .product(name: "Order", package: "order", condition: .when(traits: ["SQL"])),
+                .product(name: "Time", package: "time", condition: .when(traits: ["SQL"])),
+                .product(name: "IETF RFC 9562", package: "ietf-rfc-9562", condition: .when(traits: ["SQL"])),
+                .product(name: "Tagged", package: "tagged", condition: .when(traits: ["SQL"])),
+                .product(name: "JSON", package: "json", condition: .when(traits: ["SQL"])),
+                .product(name: "JSON Standard Library Integration", package: "json", condition: .when(traits: ["SQL"])),
             ]
         ),
         // The calls Swift cannot make of SQLite. No logic.
         .target(
             name: "SQLite Shims",
             dependencies: [
-                .product(name: "SQLite Handle C Library Shims", package: "sqlite-handle")
+                .target(name: "SQLite Handle C Library Shims")
             ]
         ),
         // The database: connections, execution and the writer and reader actors, over the driver in Sources/SQLite/Driver.
@@ -94,20 +146,20 @@ let package = Package(
             name: "SQLite",
             dependencies: [
                 .target(name: "SQLite SQL"),
-                .product(name: "SQLite Handle Error", package: "sqlite-handle"),
-                .product(name: "SQLite Handle", package: "sqlite-handle"),
+                .target(name: "SQLite Handle Error"),
+                .target(name: "SQLite Handle"),
                 .target(name: "SQLite Shims"),
-                .product(name: "Standard Library Extensions", package: "standard-library-extensions"),
-                .product(name: "Thread", package: "thread"),
-                .product(name: "Path", package: "path"),
-                .product(name: "SQL", package: "sql"),
-                .product(name: "ISO 9075-2", package: "iso-9075-2"),
-                .product(name: "ISO 9075-3", package: "iso-9075-3"),
-                .product(name: "ISO 9075-11", package: "iso-9075-11"),
-                .product(name: "Byte", package: "byte"),
-                .product(name: "Order", package: "order"),
-                .product(name: "Time", package: "time"),
-                .product(name: "IETF RFC 9562", package: "ietf-rfc-9562"),
+                .product(name: "Standard Library Extensions", package: "standard-library-extensions", condition: .when(traits: ["SQL"])),
+                .product(name: "Thread", package: "thread", condition: .when(traits: ["SQL"])),
+                .product(name: "Path", package: "path", condition: .when(traits: ["SQL"])),
+                .product(name: "SQL", package: "sql", condition: .when(traits: ["SQL"])),
+                .product(name: "ISO 9075-2", package: "iso-9075-2", condition: .when(traits: ["SQL"])),
+                .product(name: "ISO 9075-3", package: "iso-9075-3", condition: .when(traits: ["SQL"])),
+                .product(name: "ISO 9075-11", package: "iso-9075-11", condition: .when(traits: ["SQL"])),
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["SQL"])),
+                .product(name: "Order", package: "order", condition: .when(traits: ["SQL"])),
+                .product(name: "Time", package: "time", condition: .when(traits: ["SQL"])),
+                .product(name: "IETF RFC 9562", package: "ietf-rfc-9562", condition: .when(traits: ["SQL"])),
             ]
         ),
         // The ambient database: `Dependency.Values.defaultDatabase`, and the observed fetches that read it.
@@ -126,9 +178,9 @@ let package = Package(
             dependencies: [
                 .target(name: "SQLite"),
                 .target(name: "SQLite SQL"),
-                .product(name: "File System", package: "file-system"),
-                .product(name: "SQL", package: "sql"),
-                .product(name: "SQL Migrations", package: "sql"),
+                .product(name: "File System", package: "file-system", condition: .when(traits: ["SQL"])),
+                .product(name: "SQL", package: "sql", condition: .when(traits: ["SQL"])),
+                .product(name: "SQL Migrations", package: "sql", condition: .when(traits: ["SQL"])),
             ]
         ),
         // The database's observed fetches in SwiftUI: a change delivered inside an animation.
@@ -137,7 +189,7 @@ let package = Package(
             dependencies: [
                 .target(name: "SQLite"),
                 .target(name: "SQLite SQL"),
-                .product(name: "ISO 9075-3", package: "iso-9075-3"),
+                .product(name: "ISO 9075-3", package: "iso-9075-3", condition: .when(traits: ["SQL"])),
             ]
         ),
         .target(
@@ -145,13 +197,13 @@ let package = Package(
             dependencies: [
                 .target(name: "SQLite"),
                 .target(name: "SQLite SQL"),
-                .product(name: "SQL", package: "sql"),
-                .product(name: "SQL Macros", package: "sql"),
-                .product(name: "ISO 9075-2", package: "iso-9075-2"),
-                .product(name: "ISO 9075-3", package: "iso-9075-3"),
-                .product(name: "Byte", package: "byte"),
-                .product(name: "IETF RFC 9562", package: "ietf-rfc-9562"),
-                .product(name: "NIST FIPS 180", package: "nist-fips-180"),
+                .product(name: "SQL", package: "sql", condition: .when(traits: ["SQL"])),
+                .product(name: "SQL Macros", package: "sql", condition: .when(traits: ["SQL"])),
+                .product(name: "ISO 9075-2", package: "iso-9075-2", condition: .when(traits: ["SQL"])),
+                .product(name: "ISO 9075-3", package: "iso-9075-3", condition: .when(traits: ["SQL"])),
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["SQL"])),
+                .product(name: "IETF RFC 9562", package: "ietf-rfc-9562", condition: .when(traits: ["SQL"])),
+                .product(name: "NIST FIPS 180", package: "nist-fips-180", condition: .when(traits: ["SQL"])),
             ],
             path: "Sources/SQLite Rekeying"
         ),
@@ -195,10 +247,10 @@ let package = Package(
         .macro(
             name: "SQLite Macros Implementation",
             dependencies: [
-                .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
-                .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
-                .product(name: "SwiftSyntax", package: "swift-syntax"),
-                .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
+                .product(name: "SwiftCompilerPlugin", package: "swift-syntax", condition: .when(traits: ["SQL"])),
+                .product(name: "SwiftSyntaxMacros", package: "swift-syntax", condition: .when(traits: ["SQL"])),
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["SQL"])),
+                .product(name: "SwiftSyntaxBuilder", package: "swift-syntax", condition: .when(traits: ["SQL"])),
             ]
         ),
         .target(
@@ -213,10 +265,10 @@ let package = Package(
             dependencies: [
                 .target(name: "SQLite"),
                 .target(name: "SQLite SQL"),
-                .product(name: "SQL", package: "sql"),
-                .product(name: "SQL Test", package: "sql"),
-                .product(name: "ISO 9075-3", package: "iso-9075-3"),
-                .product(name: "Snapshot", package: "snapshot"),
+                .product(name: "SQL", package: "sql", condition: .when(traits: ["SQL"])),
+                .product(name: "SQL Test", package: "sql", condition: .when(traits: ["SQL"])),
+                .product(name: "ISO 9075-3", package: "iso-9075-3", condition: .when(traits: ["SQL"])),
+                .product(name: "Snapshot", package: "snapshot", condition: .when(traits: ["SQL"])),
             ]
         ),
         // Not a product: it prints the driver's fixed costs, each as two variants in one run.
@@ -225,14 +277,31 @@ let package = Package(
             dependencies: [
                 .target(name: "SQLite"),
                 .target(name: "SQLite SQL"),
-                .product(name: "Byte", package: "byte"),
-                .product(name: "Path", package: "path"),
-                .product(name: "File System", package: "file-system"),
-                .product(name: "SQL", package: "sql"),
-                .product(name: "ISO 9075-3", package: "iso-9075-3"),
-                .product(name: "Thread", package: "thread"),
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["SQL"])),
+                .product(name: "Path", package: "path", condition: .when(traits: ["SQL"])),
+                .product(name: "File System", package: "file-system", condition: .when(traits: ["SQL"])),
+                .product(name: "SQL", package: "sql", condition: .when(traits: ["SQL"])),
+                .product(name: "ISO 9075-3", package: "iso-9075-3", condition: .when(traits: ["SQL"])),
+                .product(name: "Thread", package: "thread", condition: .when(traits: ["SQL"])),
             ],
             path: "Sources/SQLite Benchmark"
+        ),
+        .testTarget(
+            name: "SQLite Handle Tests",
+            dependencies: [
+                .target(name: "SQLite Handle"),
+                .target(name: "SQLite Handle Error"),
+                .target(name: "SQLite Handle C Library Shims"),
+            ],
+            swiftSettings: [
+                .treatAllWarnings(as: .error)
+            ]
+        ),
+        .testTarget(
+            name: "SQLite Handle C Library Shims Tests",
+            dependencies: [
+                .target(name: "SQLite Handle C Library Shims")
+            ]
         ),
         .testTarget(
             name: "SQLite Tests",
@@ -243,20 +312,20 @@ let package = Package(
                 .target(name: "SQLite Dependency", condition: .when(traits: ["Dependencies"])),
                 .target(name: "SQLite CloudKit", condition: .when(traits: ["CloudKit"])),
                 .target(name: "SQLite CloudKit Test Support", condition: .when(traits: ["CloudKit"])),
-                .product(name: "SQL", package: "sql"),
-                .product(name: "Byte", package: "byte"),
-                .product(name: "Path", package: "path"),
+                .product(name: "SQL", package: "sql", condition: .when(traits: ["SQL"])),
+                .product(name: "Byte", package: "byte", condition: .when(traits: ["SQL"])),
+                .product(name: "Path", package: "path", condition: .when(traits: ["SQL"])),
                 .target(name: "SQLite Test Support"),
                 .target(name: "SQLite Test"),
-                .product(name: "SQL Macros", package: "sql"),
-                .product(name: "SQL Migrations", package: "sql"),
-                .product(name: "SQL Test Support", package: "sql"),
-                .product(name: "SQL Test", package: "sql"),
-                .product(name: "ISO 9075-3", package: "iso-9075-3"),
+                .product(name: "SQL Macros", package: "sql", condition: .when(traits: ["SQL"])),
+                .product(name: "SQL Migrations", package: "sql", condition: .when(traits: ["SQL"])),
+                .product(name: "SQL Test Support", package: "sql", condition: .when(traits: ["SQL"])),
+                .product(name: "SQL Test", package: "sql", condition: .when(traits: ["SQL"])),
+                .product(name: "ISO 9075-3", package: "iso-9075-3", condition: .when(traits: ["SQL"])),
                 .product(name: "Dependency", package: "dependency", condition: .when(traits: ["Dependencies"])),
                 .product(name: "Tagged", package: "tagged", condition: .when(traits: ["Tagged"])),
-                .product(name: "Test Runner Inline Snapshot", package: "test-runner"),
-                .product(name: "Test Runner Apple Testing Bridge", package: "test-runner"),
+                .product(name: "Test Runner Inline Snapshot", package: "test-runner", condition: .when(traits: ["SQL"])),
+                .product(name: "Test Runner Apple Testing Bridge", package: "test-runner", condition: .when(traits: ["SQL"])),
             ],
             swiftSettings: [
                 .treatAllWarnings(as: .error)
@@ -270,13 +339,13 @@ let package = Package(
                 .target(name: "SQLite Rekeying"),
                 .target(name: "SQLite Test Support"),
                 .target(name: "SQLite Test"),
-                .product(name: "SQL", package: "sql"),
-                .product(name: "SQL Macros", package: "sql"),
-                .product(name: "SQL Test", package: "sql"),
-                .product(name: "ISO 9075-3", package: "iso-9075-3"),
-                .product(name: "IETF RFC 9562", package: "ietf-rfc-9562"),
-                .product(name: "Snapshot", package: "snapshot"),
-                .product(name: "Test Runner Inline Snapshot", package: "test-runner"),
+                .product(name: "SQL", package: "sql", condition: .when(traits: ["SQL"])),
+                .product(name: "SQL Macros", package: "sql", condition: .when(traits: ["SQL"])),
+                .product(name: "SQL Test", package: "sql", condition: .when(traits: ["SQL"])),
+                .product(name: "ISO 9075-3", package: "iso-9075-3", condition: .when(traits: ["SQL"])),
+                .product(name: "IETF RFC 9562", package: "ietf-rfc-9562", condition: .when(traits: ["SQL"])),
+                .product(name: "Snapshot", package: "snapshot", condition: .when(traits: ["SQL"])),
+                .product(name: "Test Runner Inline Snapshot", package: "test-runner", condition: .when(traits: ["SQL"])),
             ],
             swiftSettings: [
                 .treatAllWarnings(as: .error)
@@ -288,15 +357,15 @@ let package = Package(
                 .product(name: "SQL Foundation Integration", package: "sql", condition: .when(traits: ["CloudKit"])),
                 .target(name: "SQLite"),
                 .target(name: "SQLite SQL"),
-                .product(name: "Path", package: "path"),
+                .product(name: "Path", package: "path", condition: .when(traits: ["SQL"])),
                 .target(name: "SQLite CloudKit"),
                 .target(name: "SQLite CloudKit Test Support"),
                 .target(name: "SQLite Test Support"),
                 .target(name: "SQLite Test"),
-                .product(name: "SQL Macros", package: "sql"),
-                .product(name: "Test Runner Inline Snapshot", package: "test-runner"),
+                .product(name: "SQL Macros", package: "sql", condition: .when(traits: ["SQL"])),
+                .product(name: "Test Runner Inline Snapshot", package: "test-runner", condition: .when(traits: ["SQL"])),
                 .product(name: "Test", package: "test", condition: .when(traits: ["CloudKit"])),
-                .product(name: "Snapshot", package: "snapshot"),
+                .product(name: "Snapshot", package: "snapshot", condition: .when(traits: ["SQL"])),
                 .product(name: "Time", package: "time", condition: .when(traits: ["CloudKit"])),
             ],
             swiftSettings: [
@@ -310,10 +379,10 @@ let package = Package(
                 .target(name: "SQLite SQL"),
                 .target(name: "SQLite File System Integration"),
                 .target(name: "SQLite Test Support"),
-                .product(name: "File System", package: "file-system"),
-                .product(name: "SQL", package: "sql"),
-                .product(name: "SQL Migrations", package: "sql"),
-                .product(name: "ISO 9075-3", package: "iso-9075-3"),
+                .product(name: "File System", package: "file-system", condition: .when(traits: ["SQL"])),
+                .product(name: "SQL", package: "sql", condition: .when(traits: ["SQL"])),
+                .product(name: "SQL Migrations", package: "sql", condition: .when(traits: ["SQL"])),
+                .product(name: "ISO 9075-3", package: "iso-9075-3", condition: .when(traits: ["SQL"])),
             ],
             swiftSettings: [
                 .treatAllWarnings(as: .error)
@@ -323,9 +392,9 @@ let package = Package(
             name: "SQLite Macros Implementation Tests",
             dependencies: [
                 .target(name: "SQLite Macros Implementation"),
-                .product(name: "SwiftSyntax", package: "swift-syntax"),
-                .product(name: "SwiftSyntaxMacroExpansion", package: "swift-syntax"),
-                .product(name: "SwiftSyntaxMacrosGenericTestSupport", package: "swift-syntax"),
+                .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["SQL"])),
+                .product(name: "SwiftSyntaxMacroExpansion", package: "swift-syntax", condition: .when(traits: ["SQL"])),
+                .product(name: "SwiftSyntaxMacrosGenericTestSupport", package: "swift-syntax", condition: .when(traits: ["SQL"])),
             ]
         ),
     ],

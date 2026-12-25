@@ -1,5 +1,7 @@
-public import SQLite_SQL
+#if SQL
+    public import SQLite_SQL
 
-extension SQLite {
-    public enum Follow {}
-}
+    extension SQLite {
+        public enum Follow {}
+    }
+#endif

@@ -1,4 +1,4 @@
-#if CloudKit
+#if SQL && CloudKit
     #if canImport(CloudKit)
         public import CloudKit
         public import IETF_RFC_9562

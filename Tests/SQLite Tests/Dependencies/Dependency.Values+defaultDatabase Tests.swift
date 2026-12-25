@@ -1,4 +1,4 @@
-#if Dependencies
+#if SQL && Dependencies
     import Dependency
     import Foundation
     import Path

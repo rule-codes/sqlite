@@ -1,4 +1,4 @@
-#if Observation
+#if SQL && Observation
     public import SQLite_SQL
     public import SQL
 

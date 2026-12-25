@@ -1,4 +1,4 @@
-#if CloudKit
+#if SQL && CloudKit
     #if canImport(CloudKit) && canImport(CryptoKit)
         public import CloudKit
         import CryptoKit

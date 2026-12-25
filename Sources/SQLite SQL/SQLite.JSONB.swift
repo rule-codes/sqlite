@@ -1,3 +1,5 @@
-extension SQLite {
-    public enum JSONB {}
-}
+#if SQL
+    extension SQLite {
+        public enum JSONB {}
+    }
+#endif

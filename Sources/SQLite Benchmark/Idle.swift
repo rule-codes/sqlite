@@ -1,16 +1,18 @@
-import Thread
+#if SQL
+    import Thread
 
-actor Idle {
-    nonisolated let executor = Thread.Executor()
-    var count = 0
-}
-
-extension Idle {
-    nonisolated var unownedExecutor: UnownedSerialExecutor { unsafe executor.asUnownedSerialExecutor() }
-
-    func work(_ rounds: Int) -> Int {
-        count = (0..<rounds).reduce(count) { ($0 &* 31) &+ $1 }
-        count &+= 1
-        return count
+    actor Idle {
+        nonisolated let executor = Thread.Executor()
+        var count = 0
     }
-}
+
+    extension Idle {
+        nonisolated var unownedExecutor: UnownedSerialExecutor { unsafe executor.asUnownedSerialExecutor() }
+
+        func work(_ rounds: Int) -> Int {
+            count = (0..<rounds).reduce(count) { ($0 &* 31) &+ $1 }
+            count &+= 1
+            return count
+        }
+    }
+#endif

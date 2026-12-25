@@ -1,4 +1,4 @@
-#if CloudKit && canImport(CloudKit)
+#if SQL && CloudKit && canImport(CloudKit)
     import Cardinal
     import CloudKit
     import Foundation

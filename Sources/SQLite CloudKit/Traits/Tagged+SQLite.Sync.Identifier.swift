@@ -1,4 +1,4 @@
-#if Tagged && CloudKit
+#if SQL && Tagged && CloudKit
     public import SQLite_SQL
     public import Tagged
 

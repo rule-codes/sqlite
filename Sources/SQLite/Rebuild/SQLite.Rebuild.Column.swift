@@ -1,13 +1,15 @@
-internal import SQLite_SQL
+#if SQL
+    internal import SQLite_SQL
 
-extension SQLite.Rebuild {
-    struct Column: Sendable {
-        let name: String
+    extension SQLite.Rebuild {
+        struct Column: Sendable {
+            let name: String
 
-        let type: String
+            let type: String
 
-        let key: Bool
+            let key: Bool
 
-        let generated: Bool
+            let generated: Bool
+        }
     }
-}
+#endif

@@ -1,4 +1,4 @@
-#if (os(macOS) || os(Linux)) && !DEBUG
+#if SQL && ((os(macOS) || os(Linux)) && !DEBUG)
     import Benchmark
     import Byte
     import Cardinal

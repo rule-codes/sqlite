@@ -1,4 +1,4 @@
-#if Observation
+#if SQL && Observation
     import SQLite_SQL
     import Synchronization
 

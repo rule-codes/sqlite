@@ -1,4 +1,4 @@
-#if CloudKit
+#if SQL && CloudKit
     #if canImport(UIKit) && os(iOS)
         public import SQLite_CloudKit
         public import SQLite_SQL

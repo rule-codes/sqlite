@@ -1,19 +1,21 @@
-public import SQL
-import SQL_Macros
+#if SQL
+    public import SQL
+    import SQL_Macros
 
-extension SQLite.Pragma.Foreign.Key {
-    @Table
-    @frozen public struct Check: Sendable {
-        public static var primary: SQL.Primary {
-            SQL.Primary(name: "check", correlation: "foreignKeyChecks", fragment: "pragma_foreign_key_check()")
+    extension SQLite.Pragma.Foreign.Key {
+        @Table
+        @frozen public struct Check: Sendable {
+            public static var primary: SQL.Primary {
+                SQL.Primary(name: "check", correlation: "foreignKeyChecks", fragment: "pragma_foreign_key_check()")
+            }
+
+            public let table: String
+
+            public let rowid: Int
+
+            public let parent: String
+
+            @Column("fkid") public let index: Int
         }
-
-        public let table: String
-
-        public let rowid: Int
-
-        public let parent: String
-
-        @Column("fkid") public let index: Int
     }
-}
+#endif

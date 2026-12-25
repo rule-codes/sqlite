@@ -1,9 +1,11 @@
-internal import SQLite_SQL
+#if SQL
+    internal import SQLite_SQL
 
-extension SQLite.Rebuild {
-    struct Probe: Hashable, Sendable {
-        let name: String
+    extension SQLite.Rebuild {
+        struct Probe: Hashable, Sendable {
+            let name: String
 
-        let operation: Operation
+            let operation: Operation
+        }
     }
-}
+#endif

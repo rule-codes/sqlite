@@ -1,26 +1,28 @@
-import ISO_9075_2
-public import SQL
+#if SQL
+    import ISO_9075_2
+    public import SQL
 
-extension SQLite.JSONB.Each {
-    @frozen public struct Columns: SQL.Definition, Sendable {}
+    extension SQLite.JSONB.Each {
+        @frozen public struct Columns: SQL.Definition, Sendable {}
 
-    public typealias Definition = Columns
-}
-
-extension SQLite.JSONB.Each.Columns {
-    public typealias QueryValue = SQLite.JSONB.Each<Key, Value>
-
-    public static var all: [SQL.Column<QueryValue>] {
-        Self().key._columns + Self().value._columns
+        public typealias Definition = Columns
     }
 
-    public static var writable: [SQL.Column<QueryValue>] { [] }
+    extension SQLite.JSONB.Each.Columns {
+        public typealias QueryValue = SQLite.JSONB.Each<Key, Value>
 
-    public var key: SQL.Columns.Generated<QueryValue, Key> {
-        SQL.Columns.Generated("key", keyPath: \QueryValue.key)
-    }
+        public static var all: [SQL.Column<QueryValue>] {
+            Self().key._columns + Self().value._columns
+        }
 
-    public var value: SQL.Columns.Generated<QueryValue, Value> {
-        SQL.Columns.Generated("value", keyPath: \QueryValue.value)
+        public static var writable: [SQL.Column<QueryValue>] { [] }
+
+        public var key: SQL.Columns.Generated<QueryValue, Key> {
+            SQL.Columns.Generated("key", keyPath: \QueryValue.key)
+        }
+
+        public var value: SQL.Columns.Generated<QueryValue, Value> {
+            SQL.Columns.Generated("value", keyPath: \QueryValue.value)
+        }
     }
-}
+#endif

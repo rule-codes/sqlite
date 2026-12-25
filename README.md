@@ -8,7 +8,11 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 ## Install
 
-- `.package(url: "https://github.com/rule-codes/sqlite", branch: "main")`
+- `.package(url: "https://github.com/rule-codes/sqlite", branch: "main", traits: ["SQL"])`
+- `.product(name: "SQLite Handle", package: "sqlite")`
+- `.product(name: "SQLite Handle Error", package: "sqlite")`
+- `.product(name: "SQLite Handle Dialect", package: "sqlite")`
+- `.product(name: "SQLite Handle C Library Shims", package: "sqlite")`
 - `.product(name: "SQLite SQL", package: "sqlite")`
 - `.product(name: "SQLite", package: "sqlite")`
 - `.product(name: "SQLite File System Integration", package: "sqlite")`
@@ -22,6 +26,10 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 ## Products
 
+- `SQLite Handle` (library)
+- `SQLite Handle Error` (library)
+- `SQLite Handle Dialect` (library)
+- `SQLite Handle C Library Shims` (library)
 - `SQLite SQL` (library)
 - `SQLite` (library)
 - `SQLite Dependency` (library)
@@ -36,6 +44,9 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 
 ## Traits
 
+Without a trait the package is SQLite itself: its C library, and a connection and prepared statements that you drive yourself, with no hook, pragma or setting installed. A package that takes only the `SQLite Handle` products names no trait and resolves nothing of the rest. Everything else, the statements, the database and what stands on them, needs the trait `SQL`. No other trait switches `SQL` on ([toolchain-issues#49](https://github.com/rule-codes/toolchain-issues/issues/49)), so name it beside them: `traits: ["SQL", "Observation"]`.
+
+- `SQL`
 - `Observation`
 - `CloudKit`
 - `Tagged`
@@ -53,7 +64,30 @@ With `SQLite CloudKit`, two devices that edit the same field of a row end with t
 
 ## The C library
 
-`SQLite` runs on the SQLite of [rule-codes/sqlite-handle](https://github.com/rule-codes/sqlite-handle), which gives the C library, a connection and its prepared statements as products of their own. Its README states the version and every compile option.
+`SQLite Handle C Library Shims` is the SQLite that `SQLite Handle`, and `SQLite` over it, run on. A program that also uses a C binding or C code of its own links this product, so that one process has one SQLite library. Swift imports it as `SQLite_Handle_C_Library_Shims`; a C target that depends on it includes `<sqlite3.h>`.
+
+On Apple platforms it is the system's SQLite, with the version and compile options of that system. On every other platform it is SQLite 3.54.1, compiled by this package with these options:
+
+- `SQLITE_ENABLE_FTS3`
+- `SQLITE_ENABLE_FTS3_PARENTHESIS`
+- `SQLITE_ENABLE_FTS4`
+- `SQLITE_ENABLE_FTS5`
+- `SQLITE_ENABLE_RTREE`
+- `SQLITE_ENABLE_COLUMN_METADATA`
+- `SQLITE_ENABLE_PREUPDATE_HOOK`
+- `SQLITE_ENABLE_MATH_FUNCTIONS`
+- `SQLITE_USE_URI=1`
+- `SQLITE_OMIT_LOAD_EXTENSION`
+- `HAVE_USLEEP=1`
+- `SQLITE_DEFAULT_MEMSTATUS=0`
+
+`sqlite3.h` declares the functions of the pre-update hook only where `SQLITE_ENABLE_PREUPDATE_HOOK` is defined, so C code that calls them defines it, or declares them itself on Apple platforms.
+
+What differs from Apple's:
+
+- Loading extensions is left out on purpose.
+- The version: a system of Apple has the version it shipped with, which need not be 3.54.1.
+- Every option not listed above has SQLite's default. Apple chooses its own options; `PRAGMA compile_options` on each platform says what that library has.
 
 ## Platforms
 
@@ -64,6 +98,25 @@ With `SQLite CloudKit`, two devices that edit the same field of a row end with t
 - visionOS 27
 
 ## Interface
+
+### SQLite_Handle_Error
+
+- `SQLite` (struct)
+- `SQLite.Error` (struct)
+- `SQLite.Error.Code` (struct)
+- `SQLite.Error.Code.Constraint` (enum)
+
+### SQLite_Handle
+
+- `SQLite.Handle` (struct)
+- `SQLite.Handle.Filename` (struct)
+- `SQLite.Handle.Options` (struct)
+- `SQLite.Statement` (struct)
+- `SQLite.Statement.Columns` (struct)
+- `SQLite.Statement.Options` (struct)
+- `SQLite.Statement.Parameters` (struct)
+- `SQLite.Statement.Row` (struct)
+- `SQLite.Statement.Row.Kind` (enum)
 
 ### SQLite
 

@@ -1,21 +1,23 @@
-public import SQL
-import SQL_Macros
+#if SQL
+    public import SQL
+    import SQL_Macros
 
-extension SQLite.Pragma.Index {
-    @Table
-    @frozen public struct List<Base: SQL.Table> {
-        public static var primary: SQL.Primary {
-            SQL.Primary(name: "list", correlation: "\(Base.primary.name)Indices", fragment: "pragma_index_list(\(text: Base.primary.name))")
+    extension SQLite.Pragma.Index {
+        @Table
+        @frozen public struct List<Base: SQL.Table> {
+            public static var primary: SQL.Primary {
+                SQL.Primary(name: "list", correlation: "\(Base.primary.name)Indices", fragment: "pragma_index_list(\(text: Base.primary.name))")
+            }
+
+            @Column("seq") public let sequence: Int
+
+            public let name: String
+
+            @Column("unique") public let isUnique: Bool
+
+            public let origin: String
+
+            @Column("partial") public let isPartial: Bool
         }
-
-        @Column("seq") public let sequence: Int
-
-        public let name: String
-
-        @Column("unique") public let isUnique: Bool
-
-        public let origin: String
-
-        @Column("partial") public let isPartial: Bool
     }
-}
+#endif

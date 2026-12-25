@@ -1,4 +1,4 @@
-#if Observation && canImport(SwiftUI)
+#if SQL && Observation && canImport(SwiftUI)
     public import ISO_9075_3
     public import SQLite
     public import SQLite_SQL

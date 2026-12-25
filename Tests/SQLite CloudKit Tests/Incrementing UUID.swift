@@ -1,4 +1,4 @@
-#if CloudKit && canImport(CloudKit)
+#if SQL && CloudKit && canImport(CloudKit)
     import CloudKit
     import IETF_RFC_9562
     import Synchronization

@@ -1,7 +1,9 @@
-extension SQLite {
-    @frozen public enum Period: Sendable {
-        case month
+#if SQL
+    extension SQLite {
+        @frozen public enum Period: Sendable {
+            case month
 
-        case year
+            case year
+        }
     }
-}
+#endif

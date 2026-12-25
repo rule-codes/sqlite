@@ -1,4 +1,4 @@
-#if Observation
+#if SQL && Observation
     import ISO_9075_3
     import SQL
     import SQL_Macros

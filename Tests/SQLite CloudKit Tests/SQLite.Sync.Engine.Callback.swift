@@ -1,4 +1,4 @@
-#if CloudKit && canImport(CloudKit)
+#if SQL && CloudKit && canImport(CloudKit)
     import Synchronization
     import CloudKit
     import ISO_9075_3

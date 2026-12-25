@@ -1,3 +1,5 @@
-extension SQLite {
-    public enum Temporary {}
-}
+#if SQL
+    extension SQLite {
+        public enum Temporary {}
+    }
+#endif

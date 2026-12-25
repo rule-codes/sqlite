@@ -1,3 +1,5 @@
-extension SQLite.Pragma {
-    public enum Foreign {}
-}
+#if SQL
+    extension SQLite.Pragma {
+        public enum Foreign {}
+    }
+#endif

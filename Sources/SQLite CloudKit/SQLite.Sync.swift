@@ -1,4 +1,4 @@
-#if CloudKit
+#if SQL && CloudKit
     public import SQLite_SQL
 
     extension SQLite {

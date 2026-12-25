@@ -1,3 +1,5 @@
-extension SQLite.Pragma {
-    public enum Table {}
-}
+#if SQL
+    extension SQLite.Pragma {
+        public enum Table {}
+    }
+#endif

@@ -1,4 +1,4 @@
-#if CloudKit && canImport(CloudKit)
+#if SQL && CloudKit && canImport(CloudKit)
     public import CloudKit
     import Foundation
     import SQLite

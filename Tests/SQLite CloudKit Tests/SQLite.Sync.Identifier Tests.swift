@@ -1,4 +1,4 @@
-#if CloudKit
+#if SQL && CloudKit
     import IETF_RFC_9562
     import SQLite_CloudKit
     import SQLite_SQL

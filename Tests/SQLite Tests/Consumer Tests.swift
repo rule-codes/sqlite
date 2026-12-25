@@ -1,4 +1,4 @@
-#if Observation
+#if SQL && Observation
     import Cardinal
     import ISO_9075_3
     import SQL
