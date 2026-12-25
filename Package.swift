@@ -94,6 +94,7 @@ let package = Package(
             name: "SQLite",
             dependencies: [
                 .target(name: "SQLite SQL"),
+                .product(name: "SQLite Handle Error", package: "sqlite-handle"),
                 .product(name: "SQLite Handle", package: "sqlite-handle"),
                 .target(name: "SQLite Shims"),
                 .product(name: "Standard Library Extensions", package: "standard-library-extensions"),

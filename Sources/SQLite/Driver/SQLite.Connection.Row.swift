@@ -1,6 +1,7 @@
 public import Byte
 public import ISO_9075_3
 public import SQLite_Handle
+public import SQLite_Handle_Error
 
 extension SQLite.Connection {
     @safe

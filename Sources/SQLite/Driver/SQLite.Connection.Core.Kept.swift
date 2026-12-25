@@ -1,4 +1,5 @@
 internal import SQLite_Handle
+internal import SQLite_Handle_Error
 internal import SQLite_SQL
 
 extension SQLite.Connection.Core {
