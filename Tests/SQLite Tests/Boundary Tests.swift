@@ -16,7 +16,7 @@ private final class Log: Sendable {
             commit: { connection in
                 let count: String
                 do throws(ISO.`9075`.`3`.Error) {
-                    count = try Int.fetchOne(connection, sql: "SELECT count(*) FROM item").flatMap(\.self).map(String.init) ?? "-"
+                    count = try Int.row(connection, sql: "SELECT count(*) FROM item").flatMap(\.self).map(String.init) ?? "-"
                 } catch {
                     count = "-"
                 }
@@ -73,7 +73,7 @@ private final class Log: Sendable {
 
         await #expect(throws: (any Swift.Error).self) {
             try await database.write(transaction: .omitted) { connection throws(ISO.`9075`.`3`.Error) in
-                _ = try Int.fetchAll(connection, sql: "INSERT INTO item DEFAULT VALUES RETURNING NULL")
+                _ = try Int.rows(connection, sql: "INSERT INTO item DEFAULT VALUES RETURNING NULL")
             }
         }
         #expect(log.take() == ["commit 5"])

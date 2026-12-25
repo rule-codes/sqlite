@@ -3,7 +3,7 @@
         public import CloudKit
 
         extension CKSyncEngine: SyncEngineProtocol {
-            package func recordZoneChangeBatch(
+            package func batch(
                 pendingChanges: [PendingRecordZoneChange],
                 recordProvider: @Sendable (CKRecord.ID) async -> CKRecord?
             ) async -> RecordZoneChangeBatch? {

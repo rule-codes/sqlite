@@ -36,7 +36,7 @@ import Testing
 
     static func count(_ database: SQLite.Database) async throws -> Int? {
         try await database.read { connection throws(ISO.`9075`.`3`.Error) in
-            try Int.fetchOne(connection, sql: "SELECT count(*) FROM item")
+            try Int.row(connection, sql: "SELECT count(*) FROM item")
         }
     }
 

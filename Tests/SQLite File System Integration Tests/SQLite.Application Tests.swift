@@ -32,7 +32,7 @@ extension `SQLite.Application Tests` {
 
     static func count(_ database: SQLite.Database) async throws -> Int {
         try await database.read { (connection: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) -> Int in
-            try Int.fetchOne(connection, sql: #"SELECT COUNT(*) FROM "notes""#) ?? -1
+            try Int.row(connection, sql: #"SELECT COUNT(*) FROM "notes""#) ?? -1
         }
     }
 }

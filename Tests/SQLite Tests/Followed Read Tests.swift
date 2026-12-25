@@ -13,7 +13,7 @@ private func counters(file: Bool) async throws(ISO.`9075`.`3`.Error) -> SQLite.D
 }
 
 private func value(_ connection: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) -> Int {
-    try Int.fetchOne(connection, sql: "SELECT value FROM counter WHERE id = 1") ?? -1
+    try Int.row(connection, sql: "SELECT value FROM counter WHERE id = 1") ?? -1
 }
 
 private func set(_ database: SQLite.Database, to value: Int) async throws(ISO.`9075`.`3`.Error) {
@@ -256,7 +256,7 @@ extension `Observation Tests`.Integration {
         let database = try await counters(file: false)
         await #expect(throws: ISO.`9075`.`3`.Error.self) {
             _ = try await database.observe { connection throws(ISO.`9075`.`3`.Error) in
-                try Int.fetchOne(connection, sql: "SELECT value FROM missing")
+                try Int.row(connection, sql: "SELECT value FROM missing")
             }
         }
         let answers = try await database.observe { connection throws(ISO.`9075`.`3`.Error) in try value(connection) }

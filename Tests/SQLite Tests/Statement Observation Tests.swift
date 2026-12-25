@@ -34,7 +34,7 @@ extension `Observer Tests`.Integration {
             for owner in 0..<3 { try connection.execute(sql: "INSERT INTO entry (owner) VALUES (?)", arguments: owner) }
         }
         let found = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
-            try Int.fetchAll(connection, sql: "SELECT id FROM entry WHERE owner = 1")
+            try Int.rows(connection, sql: "SELECT id FROM entry WHERE owner = 1")
         }
         #expect(found.count == 1)
         #expect(seen.rows(of: "SELECT id FROM entry") == [1])
@@ -54,7 +54,7 @@ extension `Observer Tests`.Integration {
         }
         let read = { () async throws in
             _ = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
-                try Int.fetchAll(connection, sql: "SELECT id FROM entry WHERE owner = 1 ORDER BY id")
+                try Int.rows(connection, sql: "SELECT id FROM entry WHERE owner = 1 ORDER BY id")
             }
         }
         try await read()

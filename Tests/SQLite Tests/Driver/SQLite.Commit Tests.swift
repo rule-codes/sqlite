@@ -108,7 +108,7 @@ import Testing
             try await Self.write(database, "INSERT INTO log SELECT id + 10, name FROM item")
             try await Self.write(database, "UPDATE item SET name = replace(name, 'q', 'r') WHERE id = 2")
             _ = try await database.write(transaction: .opened) { connection throws(ISO.`9075`.`3`.Error) in
-                try Int.fetchAll(connection, sql: "INSERT INTO item (name) VALUES ('s'), ('t') RETURNING id")
+                try Int.rows(connection, sql: "INSERT INTO item (name) VALUES ('s'), ('t') RETURNING id")
             }
         }
         let expected: [Changes] = [

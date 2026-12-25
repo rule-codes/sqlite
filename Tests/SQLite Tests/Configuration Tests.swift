@@ -35,10 +35,10 @@ extension `Configuration Tests`.Integration {
         let database = try SQLite.Database(path: Scratch.path(), configuration: configuration)
         defer { database.close() }
         let writer = try await database.write { connection throws(ISO.`9075`.`3`.Error) in
-            [try Int.fetchOne(connection, sql: "PRAGMA cache_size"), try Int.fetchOne(connection, sql: "PRAGMA mmap_size")]
+            [try Int.row(connection, sql: "PRAGMA cache_size"), try Int.row(connection, sql: "PRAGMA mmap_size")]
         }
         let reader = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
-            [try Int.fetchOne(connection, sql: "PRAGMA cache_size"), try Int.fetchOne(connection, sql: "PRAGMA mmap_size")]
+            [try Int.row(connection, sql: "PRAGMA cache_size"), try Int.row(connection, sql: "PRAGMA mmap_size")]
         }
         let direct = try synchronous(database)
         #expect(writer == [321, 1 << 20])
@@ -48,7 +48,7 @@ extension `Configuration Tests`.Integration {
 
     private func synchronous(_ database: SQLite.Database) throws -> [Int?] {
         try database.read { connection throws(ISO.`9075`.`3`.Error) in
-            [try Int.fetchOne(connection, sql: "PRAGMA cache_size"), try Int.fetchOne(connection, sql: "PRAGMA mmap_size")]
+            [try Int.row(connection, sql: "PRAGMA cache_size"), try Int.row(connection, sql: "PRAGMA mmap_size")]
         }
     }
 
@@ -57,7 +57,7 @@ extension `Configuration Tests`.Integration {
         configuration.cache = .kibibytes(512)
         for database in [try SQLite.Database(configuration: configuration), try SQLite.Database(path: Scratch.path(), configuration: configuration)] {
             let cache = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
-                try Int.fetchOne(connection, sql: "PRAGMA cache_size")
+                try Int.row(connection, sql: "PRAGMA cache_size")
             }
             #expect(cache == -512)
             database.close()
@@ -70,7 +70,7 @@ extension `Configuration Tests`.Integration {
             configuration.checkpoint = .automatic(pages: pages)
             let database = try SQLite.Database(path: Scratch.path(), configuration: configuration)
             let set = try await database.write { connection throws(ISO.`9075`.`3`.Error) in
-                try Int.fetchOne(connection, sql: "PRAGMA wal_autocheckpoint")
+                try Int.row(connection, sql: "PRAGMA wal_autocheckpoint")
             }
             #expect(set == pages)
             database.close()
@@ -141,7 +141,7 @@ extension `Configuration Tests`.Integration {
         configuration.readonly = true
         let readonly = try SQLite.Database(path: path, configuration: configuration)
         let count = try await readonly.read { connection throws(ISO.`9075`.`3`.Error) in
-            try Int.fetchOne(connection, sql: "SELECT COUNT(*) FROM entry")
+            try Int.row(connection, sql: "SELECT COUNT(*) FROM entry")
         }
         #expect(count == 100)
         readonly.close()

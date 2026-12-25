@@ -23,7 +23,7 @@ private func items(in database: SQLite.Database) async throws(ISO.`9075`.`3`.Err
 }
 
 private func names(_ connection: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) -> [String] {
-    try String.fetchAll(connection, sql: "SELECT name FROM item ORDER BY name")
+    try String.rows(connection, sql: "SELECT name FROM item ORDER BY name")
 }
 
 private func namesNow(_ database: SQLite.Database) throws(ISO.`9075`.`3`.Error) -> [String] {

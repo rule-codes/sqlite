@@ -1167,7 +1167,7 @@
                     }
                 #endif
 
-                return await syncEngine.recordZoneChangeBatch(pendingChanges: changes) { recordID in
+                return await syncEngine.batch(pendingChanges: changes) { recordID in
                     let metadataAndAllFields: (SQLite.Sync.Metadata, CKRecord?)?
                     let revision: Int64?
                     let unread: Set<String>

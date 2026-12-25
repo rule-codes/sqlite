@@ -51,7 +51,7 @@ private func follow(
 ) async throws(ISO.`9075`.`3`.Error) -> Task<Void, any Swift.Error> {
     let answers = try await database.observe { connection throws(ISO.`9075`.`3`.Error) -> Int in
         runs.add()
-        return try Int.fetchOne(connection, sql: "SELECT count(*) FROM \(table)") ?? -1
+        return try Int.row(connection, sql: "SELECT count(*) FROM \(table)") ?? -1
     }
     let (started, signal) = AsyncStream<Void>.makeStream()
     let listening = Task { @MainActor in
@@ -96,7 +96,7 @@ extension `Region Tests`.Integration {
         let (runs, seen) = (Runs(), Seen())
         let listening = try await follow("book", in: database, counting: runs, into: seen)
         let count = try await database.write { connection throws(ISO.`9075`.`3`.Error) in
-            try Int.fetchOne(connection, sql: "SELECT count(*) FROM book")
+            try Int.row(connection, sql: "SELECT count(*) FROM book")
         }
         #expect(count == 1)
         #expect(runs.value == 1)

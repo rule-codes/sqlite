@@ -33,7 +33,7 @@ private func items(in database: SQLite.Database) async throws(ISO.`9075`.`3`.Err
 
 private func count(_ database: SQLite.Database) async throws(ISO.`9075`.`3`.Error) -> Int? {
     try await database.read { connection throws(ISO.`9075`.`3`.Error) in
-        try Int.fetchOne(connection, sql: "SELECT COUNT(*) FROM item")
+        try Int.row(connection, sql: "SELECT COUNT(*) FROM item")
     }
 }
 
@@ -59,7 +59,7 @@ extension `Driver Tests`.Integration {
             captured.count += 1
             let result = Tally()
             try connection.execute(sql: "INSERT INTO item (name) VALUES ('a')")
-            result.count = try Int.fetchOne(connection, sql: "SELECT COUNT(*) FROM item") ?? -1
+            result.count = try Int.row(connection, sql: "SELECT COUNT(*) FROM item") ?? -1
             return result
         }
         returned.count += 100
@@ -87,7 +87,7 @@ extension `Driver Tests`.Integration {
         let database = try await items(in: SQLite.Database(path: Scratch.path()))
         let inside = try await database.withRollback { connection throws(ISO.`9075`.`3`.Error) in
             try connection.execute(sql: "INSERT INTO item (name) VALUES ('a')")
-            return try Int.fetchOne(connection, sql: "SELECT COUNT(*) FROM item")
+            return try Int.row(connection, sql: "SELECT COUNT(*) FROM item")
         }
         #expect(inside == 1)
         #expect(try await count(database) == 0)
@@ -115,7 +115,7 @@ extension `Driver Tests`.Integration {
         }
         let version = try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             try connection.execute(script: "INSERT INTO item (name) VALUES ('b')")
-            return try Int.fetchOne(connection, sql: "PRAGMA user_version")
+            return try Int.row(connection, sql: "PRAGMA user_version")
         }
         #expect(version == 0)
         #expect(try await count(database) == 1)
@@ -191,7 +191,7 @@ extension `Driver Tests`.Integration {
             }
         }
         let names = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
-            try String.fetchAll(connection, sql: "SELECT name FROM item")
+            try String.rows(connection, sql: "SELECT name FROM item")
         }
         #expect(names == ["kept"])
     }
@@ -379,7 +379,7 @@ extension `Driver Tests`.Integration {
         release.signal()
         try await lock.value
         let enforced = try await database.write { connection throws(ISO.`9075`.`3`.Error) in
-            try Int.fetchOne(connection, sql: "PRAGMA foreign_keys")
+            try Int.row(connection, sql: "PRAGMA foreign_keys")
         }
         #expect(enforced == 1)
     }
@@ -391,7 +391,7 @@ extension `Driver Tests`.Integration {
             try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                 try connection.execute(sql: "INSERT INTO item (name) VALUES ('undone')")
                 signal.yield()
-                _ = try Int.fetchOne(
+                _ = try Int.row(
                     connection,
                     sql: "WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n) SELECT COUNT(*) FROM n"
                 )
@@ -455,7 +455,7 @@ extension `Driver Tests`.Integration {
     }
 
     static func reading(_ database: SQLite.Database, _ sql: String) throws(ISO.`9075`.`3`.Error) -> Int? {
-        try database.read { connection throws(ISO.`9075`.`3`.Error) in try Int.fetchOne(connection, sql: sql) }
+        try database.read { connection throws(ISO.`9075`.`3`.Error) in try Int.row(connection, sql: sql) }
     }
 }
 
@@ -608,10 +608,10 @@ extension `Driver Tests`.Integration {
         }
         let database = try SQLite.Database(path: Scratch.path(), configuration: configuration)
         let written = try await database.write { connection throws(ISO.`9075`.`3`.Error) in
-            try Int.fetchOne(connection, sql: "PRAGMA cache_size")
+            try Int.row(connection, sql: "PRAGMA cache_size")
         }
         let read = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
-            try Int.fetchOne(connection, sql: "PRAGMA cache_size")
+            try Int.row(connection, sql: "PRAGMA cache_size")
         }
         let direct = `Driver Tests`.Integration.integer(database, "PRAGMA cache_size")
         #expect([written, read, direct] == [1234, 1234, 1234])
@@ -620,7 +620,7 @@ extension `Driver Tests`.Integration {
     @Test func `a database with a file is in WAL mode and enforces foreign keys`() async throws {
         let database = try SQLite.Database(path: Scratch.path())
         let (mode, keys) = try await database.write { connection throws(ISO.`9075`.`3`.Error) in
-            (try String.fetchOne(connection, sql: "PRAGMA journal_mode"), try Int.fetchOne(connection, sql: "PRAGMA foreign_keys"))
+            (try String.row(connection, sql: "PRAGMA journal_mode"), try Int.row(connection, sql: "PRAGMA foreign_keys"))
         }
         #expect(mode == "wal")
         #expect(keys == 1)
@@ -693,7 +693,7 @@ extension `Driver Tests`.Integration {
     func `a read, a write and a synchronous read after close throw misuse`(file: Bool) async throws {
         let database = try await Self.closed(file: file)
         let read = await #expect(throws: ISO.`9075`.`3`.Error.self) {
-            try await database.read { connection throws(ISO.`9075`.`3`.Error) in try Int.fetchOne(connection, sql: "SELECT 1") }
+            try await database.read { connection throws(ISO.`9075`.`3`.Error) in try Int.row(connection, sql: "SELECT 1") }
         }
         let write = await #expect(throws: ISO.`9075`.`3`.Error.self) {
             try await database.write { connection throws(ISO.`9075`.`3`.Error) in try connection.execute(sql: "DELETE FROM item") }
@@ -717,7 +717,7 @@ extension `Driver Tests`.Integration {
         database.close()
         database.close()
         await #expect(throws: ISO.`9075`.`3`.Error.self) {
-            try await copy.read { connection throws(ISO.`9075`.`3`.Error) in try Int.fetchOne(connection, sql: "SELECT 1") }
+            try await copy.read { connection throws(ISO.`9075`.`3`.Error) in try Int.row(connection, sql: "SELECT 1") }
         }
     }
 
@@ -742,7 +742,7 @@ extension `Driver Tests`.Integration {
 
                             case .asynchronousRead:
                                 _ = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
-                                    try Int.fetchOne(connection, sql: "SELECT COUNT(*) FROM item")
+                                    try Int.row(connection, sql: "SELECT COUNT(*) FROM item")
                                 }
                             }
                             return nil
@@ -787,7 +787,7 @@ extension `Driver Tests`.Integration {
             try await source.backup(to: destination)
             #expect(try await count(destination) == 3)
             let tables = try await destination.read { connection throws(ISO.`9075`.`3`.Error) in
-                try String.fetchAll(connection, sql: "SELECT name FROM sqlite_master WHERE type = 'table'")
+                try String.rows(connection, sql: "SELECT name FROM sqlite_master WHERE type = 'table'")
             }
             #expect(tables == ["item"])
         }
@@ -807,7 +807,7 @@ extension `Driver Tests`.Integration {
         let copy = try SQLite.Database(path: path, configuration: configuration)
         #expect(try await count(copy) == 3)
         let mode = try await copy.read { connection throws(ISO.`9075`.`3`.Error) in
-            try String.fetchOne(connection, sql: "PRAGMA journal_mode")
+            try String.row(connection, sql: "PRAGMA journal_mode")
         }
         #expect(mode == "delete")
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["copy.sqlite"])

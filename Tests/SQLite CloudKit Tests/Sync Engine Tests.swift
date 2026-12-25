@@ -70,10 +70,10 @@
                     .execute(db)
                 }
                 let firstCount = try await first.userDatabase.read { db in
-                    try Int.fetchOne(db, sql: #"SELECT count(*) FROM "rulecodes_icloud_metadata""#)
+                    try Int.row(db, sql: #"SELECT count(*) FROM "rulecodes_icloud_metadata""#)
                 }
                 let secondCount = try await second.userDatabase.read { db in
-                    try Int.fetchOne(db, sql: #"SELECT count(*) FROM "rulecodes_icloud_metadata""#)
+                    try Int.row(db, sql: #"SELECT count(*) FROM "rulecodes_icloud_metadata""#)
                 }
                 #expect(firstCount == 1)
                 #expect(secondCount == 0)

@@ -138,7 +138,7 @@
                 }
             }
 
-            package func recordZoneChangeBatch(
+            package func batch(
                 pendingChanges: [CKSyncEngine.PendingRecordZoneChange],
                 recordProvider: @Sendable (CKRecord.ID) async -> CKRecord?
             ) async -> CKSyncEngine.RecordZoneChangeBatch? {

@@ -3,8 +3,6 @@
         public import CloudKit
 
         package protocol CloudDatabase: AnyObject, Hashable, Sendable {
-            // swift-linter:disable:next compound identifier
-            // REASON: CKDatabase witnesses this requirement with its own member of this name.
             var databaseScope: CKDatabase.Scope { get }
 
             // swift-linter:disable:next untyped throws
@@ -18,8 +16,6 @@
                     // REASON: CKDatabase witnesses this requirement with its own method, which throws CloudKit's errors untyped.
             ) async throws -> [CKRecord.ID: Result<CKRecord, any Swift.Error>]
 
-            // swift-linter:disable:next compound identifier
-            // REASON: the name of CKDatabase's own method, which witnesses this requirement.
             func modifyRecords(
                 saving recordsToSave: [CKRecord],
                 deleting recordIDsToDelete: [CKRecord.ID],
@@ -32,8 +28,6 @@
                 deleteResults: [CKRecord.ID: Result<Void, any Swift.Error>]
             )
 
-            // swift-linter:disable:next compound identifier
-            // REASON: the name of CKDatabase's own method, which witnesses this requirement.
             func modifyRecordZones(
                 saving recordZonesToSave: [CKRecordZone],
                 deleting recordZoneIDsToDelete: [CKRecordZone.ID]

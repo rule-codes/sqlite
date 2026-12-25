@@ -8,20 +8,12 @@
 
             // swift-linter:disable:next untyped throws
             // REASON: CKContainer witnesses this requirement with its own method, which throws CloudKit's errors untyped.
-            // swift-linter:disable:next compound identifier
-            // REASON: CKContainer witnesses this requirement with its own member of this name.
             func accountStatus() async throws -> CKAccountStatus
-            // swift-linter:disable:next compound identifier
-            // REASON: CKContainer witnesses this requirement with its own member of this name.
             var containerIdentifier: String? { get }
             var rawValue: CKContainer { get }
-            // swift-linter:disable:next compound identifier
-            // REASON: CKContainer witnesses this requirement with its own member of this name.
             var privateCloudDatabase: Database { get }
             func accept(_ metadata: ShareMetadata) async throws(SQLite.Sync.Engine.Error) -> CKShare
             static func container(identifier containerIdentifier: String) -> Self
-            // swift-linter:disable:next compound identifier
-            // REASON: CKContainer witnesses this requirement with its own member of this name.
             var sharedCloudDatabase: Database { get }
             func metadata(
                 for share: CKShare,
