@@ -57,7 +57,10 @@ extension SQLite.Connection {
                     message: "the system's SQLite is \(unsafe String(cString: sqlite3_libversion())); the driver needs 3.29.0 or later"
                 )
             }
-            let handle = try SQLite.Handle(path: path.string, options: SQLite.Handle.Options(rawValue: flags).union(.nomutex))
+            let handle = try SQLite.Handle(
+                filename: SQLite.Handle.Filename(rawValue: path.string),
+                options: SQLite.Handle.Options(rawValue: flags).union(.nomutex)
+            )
             let opened = unsafe handle.pointer
             self.handle = handle
             self.statements = [:]
