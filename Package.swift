@@ -285,7 +285,7 @@ let package = Package(
         .testTarget(
             name: "SQLite CloudKit Tests",
             dependencies: [
-                .product(name: "SQL Foundation Integration", package: "sql"),
+                .product(name: "SQL Foundation Integration", package: "sql", condition: .when(traits: ["CloudKit"])),
                 .target(name: "SQLite"),
                 .target(name: "SQLite SQL"),
                 .product(name: "Path", package: "path"),
