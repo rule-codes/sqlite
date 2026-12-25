@@ -67,7 +67,7 @@ let package = Package(
         .target(
             name: "SQLite SQL",
             dependencies: [
-                .product(name: "SQLite Error", package: "sqlite-handle"),
+                .product(name: "SQLite Handle Error", package: "sqlite-handle"),
                 .product(name: "SQLite Handle Dialect", package: "sqlite-handle"),
                 .target(name: "SQLite Macros Implementation"),
                 .product(name: "SQL", package: "sql"),
@@ -86,7 +86,7 @@ let package = Package(
         .target(
             name: "SQLite Shims",
             dependencies: [
-                .product(name: "SQLite C Library Shims", package: "sqlite-handle")
+                .product(name: "SQLite Handle C Library Shims", package: "sqlite-handle")
             ]
         ),
         // The database: connections, execution and the writer and reader actors, over the driver in Sources/SQLite/Driver.
