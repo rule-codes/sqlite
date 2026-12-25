@@ -253,7 +253,7 @@ let package = Package(
                 .product(name: "SQL Test Support", package: "sql"),
                 .product(name: "SQL Test", package: "sql"),
                 .product(name: "ISO 9075-3", package: "iso-9075-3"),
-                .product(name: "Dependency", package: "dependency"),
+                .product(name: "Dependency", package: "dependency", condition: .when(traits: ["Dependencies"])),
                 .product(name: "Tagged", package: "tagged", condition: .when(traits: ["Tagged"])),
                 .product(name: "Test Runner Inline Snapshot", package: "test-runner"),
                 .product(name: "Test Runner Apple Testing Bridge", package: "test-runner"),
