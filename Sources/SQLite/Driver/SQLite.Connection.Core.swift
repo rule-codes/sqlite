@@ -499,7 +499,7 @@ extension SQLite.Connection.Core {
             )
         }
         for (index, value) in zip(1..., rendering.values) {
-            try value.bind(to: &kept.statement, at: index)
+            try value.bind(to: &kept.statement, at: Ordinal(UInt(index)))
         }
         try rows(&kept.statement, of: sql, readonly: readonly, body)
         failed = false
@@ -519,7 +519,7 @@ extension SQLite.Connection.Core {
                 if stopped { continue }
                 if columns == nil {
                     var found: [String] = []
-                    for index in 0..<row.count { found.append(row.name(at: index)) }
+                    for index in 0..<row.count { found.append(row.name(at: Ordinal(UInt(index)))) }
                     columns = found
                 }
                 let names = columns ?? []
@@ -574,7 +574,7 @@ extension SQLite.Connection.Core {
         character == 0x20 || character == 0x09 || character == 0x0A || character == 0x0D || character == 0x3B
     }
 
-    static func value(_ row: borrowing SQLite.Statement.Row, _ index: Int) -> ISO.`9075`.`2`.Value {
+    static func value(_ row: borrowing SQLite.Statement.Row, _ index: Ordinal) -> ISO.`9075`.`2`.Value {
         switch row.kind(at: index) {
         case .integer: .int(row.integer(at: index))
         case .real: .double(row.real(at: index))
@@ -599,7 +599,7 @@ extension SQLite.Connection.Core {
 }
 
 extension ISO.`9075`.`2`.Value {
-    fileprivate func bind(to statement: inout SQLite.Statement, at index: Int) throws(ISO.`9075`.`3`.Error) {
+    fileprivate func bind(to statement: inout SQLite.Statement, at index: Ordinal) throws(ISO.`9075`.`3`.Error) {
         do throws(SQLite.Error) {
             switch self {
             case .null: try statement.bind(null: index)

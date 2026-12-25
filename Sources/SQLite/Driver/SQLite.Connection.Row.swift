@@ -25,7 +25,7 @@ extension SQLite.Connection.Row {
     }
 
     var values: [ISO.`9075`.`2`.Value] {
-        (0..<columns.count).map { SQLite.Connection.Core.value(row, $0) }
+        (0..<columns.count).map { SQLite.Connection.Core.value(row, Ordinal(UInt($0))) }
     }
 
     @_lifetime(borrow self)
@@ -63,14 +63,8 @@ extension SQLite.Connection.Row {
         }
     }
 
-    private func column(_ index: Ordinal) throws(ISO.`9075`.`3`.Error) -> Int {
-        let position: Int
-        do throws(Ordinal.Error) {
-            position = try Int(index)
-        } catch {
-            throw .decoding("no column \(index)")
-        }
-        guard position < columns.count else { throw .decoding("no column \(index)") }
-        return position
+    private func column(_ index: Ordinal) throws(ISO.`9075`.`3`.Error) -> Ordinal {
+        guard index < Ordinal(UInt(columns.count)) else { throw .decoding("no column \(index)") }
+        return index
     }
 }
