@@ -17,6 +17,16 @@
             #expect(violations == [])
         }
 
+        @Test func `SQLite's search index keeps the index laws`() async throws {
+            let violations = try await Laws.indexed(of: SQLite.Database(), engine: .sqlite)
+            #expect(violations == [])
+        }
+
+        @Test func `SQLite answers a search among 8000 documents in time`() async throws {
+            let violations = try await Laws.prompt(of: SQLite.Database(), engine: .sqlite)
+            #expect(violations == [])
+        }
+
         @Test func `a group is an FTS5 column filter of quoted words`() throws {
             let group = SQL.Search.Query.Group(words: ["a\"b", "c"])
             #expect(SQLite.Search.expression(.init(\Searched.Definition.body), group) == #"{body} : ("a""b" OR "c")"#)

@@ -27,7 +27,8 @@
                 },
                 locating: { needle, text in
                     "instr(\(text), \(needle))"
-                }
+                },
+                indexing: .sqlite
             )
         }
     }
