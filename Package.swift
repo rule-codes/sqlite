@@ -19,6 +19,7 @@ let package = Package(
         .library(name: "SQLite Handle C Library Shims", targets: ["SQLite Handle C Library Shims"]),
         .library(name: "SQLite SQL", targets: ["SQLite SQL"]),
         .library(name: "SQLite", targets: ["SQLite"]),
+        .library(name: "SQLite Rebuild", targets: ["SQLite Rebuild"]),
         .library(name: "SQLite Dependency", targets: ["SQLite Dependency"]),
         .library(name: "SQLite File System Integration", targets: ["SQLite File System Integration"]),
         .library(name: "SQLite SwiftUI", targets: ["SQLite SwiftUI"]),
@@ -162,6 +163,19 @@ let package = Package(
                 .product(name: "IETF RFC 9562", package: "ietf-rfc-9562", condition: .when(traits: ["SQL"])),
             ]
         ),
+        // A table's definition changed by building the table again, its rows, indexes and triggers kept.
+        .target(
+            name: "SQLite Rebuild",
+            dependencies: [
+                .target(name: "SQLite"),
+                .target(name: "SQLite SQL"),
+                .target(name: "SQLite Handle Error"),
+                .product(name: "SQL", package: "sql", condition: .when(traits: ["SQL"])),
+                .product(name: "ISO 9075-2", package: "iso-9075-2", condition: .when(traits: ["SQL"])),
+                .product(name: "ISO 9075-3", package: "iso-9075-3", condition: .when(traits: ["SQL"])),
+                .product(name: "Ordinal", package: "ordinal", condition: .when(traits: ["SQL"])),
+            ]
+        ),
         // The ambient database: `Dependency.Values.defaultDatabase`, and the observed fetches that read it.
         .target(
             name: "SQLite Dependency",
@@ -195,7 +209,9 @@ let package = Package(
         .target(
             name: "SQLite Rekeying",
             dependencies: [
+                .target(name: "SQLite Handle Error"),
                 .target(name: "SQLite"),
+                .target(name: "SQLite Rebuild"),
                 .target(name: "SQLite SQL"),
                 .product(name: "SQL", package: "sql", condition: .when(traits: ["SQL"])),
                 .product(name: "SQL Macros", package: "sql", condition: .when(traits: ["SQL"])),
@@ -307,6 +323,7 @@ let package = Package(
             name: "SQLite Tests",
             dependencies: [
                 .target(name: "SQLite"),
+                .target(name: "SQLite Rebuild"),
                 .target(name: "SQLite SQL"),
                 .target(name: "SQLite SwiftUI"),
                 .target(name: "SQLite Dependency", condition: .when(traits: ["Dependencies"])),

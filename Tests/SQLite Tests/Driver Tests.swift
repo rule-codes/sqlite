@@ -196,6 +196,29 @@
             }
             #expect(names == ["kept"])
         }
+
+        @Test func `a savepoint that rolls back in a cancelled task undoes its writes`() async throws {
+            let database = try await items(in: SQLite.Database())
+            let write = Task {
+                try await database.write { connection throws(ISO.`9075`.`3`.Error) in
+                    try connection.execute(sql: "INSERT INTO item (name) VALUES ('kept')")
+                    do throws(ISO.`9075`.`3`.Failure<ISO.`9075`.`3`.Error>) {
+                        try connection.savepoint { () throws(ISO.`9075`.`3`.Error) in
+                            try connection.execute(sql: "INSERT INTO item (name) VALUES ('undone')")
+                            unsafe withUnsafeCurrentTask { unsafe $0?.cancel() }
+                            return .rollback
+                        }
+                    } catch {
+                        throw error.error
+                    }
+                }
+            }
+            try await write.value
+            let names = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
+                try String.rows(connection, sql: "SELECT name FROM item")
+            }
+            #expect(names == ["kept"])
+        }
     }
 
     extension `Driver Tests`.Integration {
@@ -814,6 +837,13 @@
             #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["copy.sqlite"])
             copy.close()
             await #expect(throws: SQLite.Error.self) { try await source.vacuum(into: path) }
+        }
+
+        @Test func `a vacuum writes to a path that holds a quote`() async throws {
+            let source = try await items(in: SQLite.Database(path: Scratch.path()))
+            let path = try Scratch.path("it's a copy.sqlite")
+            try await source.vacuum(into: path)
+            #expect(FileManager.default.fileExists(atPath: path.string))
         }
 
         @Test func `a database is not backed up to itself`() async throws {

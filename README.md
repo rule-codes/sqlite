@@ -15,6 +15,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.product(name: "SQLite Handle C Library Shims", package: "sqlite")`
 - `.product(name: "SQLite SQL", package: "sqlite")`
 - `.product(name: "SQLite", package: "sqlite")`
+- `.product(name: "SQLite Rebuild", package: "sqlite")`
 - `.product(name: "SQLite File System Integration", package: "sqlite")`
 - `.product(name: "SQLite SwiftUI", package: "sqlite")`
 - `.product(name: "SQLite Rekeying", package: "sqlite")`
@@ -32,6 +33,7 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `SQLite Handle C Library Shims` (library)
 - `SQLite SQL` (library)
 - `SQLite` (library)
+- `SQLite Rebuild` (library)
 - `SQLite Dependency` (library)
 - `SQLite File System Integration` (library)
 - `SQLite SwiftUI` (library)

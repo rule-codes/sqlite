@@ -6,6 +6,7 @@
     public import SQL
     import SQL_Macros
     public import SQLite
+    import SQLite_Rebuild
     public import SQLite_SQL
 
     extension SQLite {

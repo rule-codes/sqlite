@@ -1,6 +1,7 @@
 #if SQL
     import ISO_9075_3
     import Path
+    import SQL
     import SQLite
     import SQLite_SQL
     import SQLite_Test_Support

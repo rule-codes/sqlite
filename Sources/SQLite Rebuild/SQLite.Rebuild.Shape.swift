@@ -1,4 +1,5 @@
 #if SQL
+    internal import SQLite
     internal import SQLite_SQL
 
     extension SQLite.Rebuild {

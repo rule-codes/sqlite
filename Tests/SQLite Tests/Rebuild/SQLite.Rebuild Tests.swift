@@ -5,6 +5,7 @@
     import SQL_Macros
     import SQL_Migrations
     import SQLite
+    import SQLite_Rebuild
     import SQLite_SQL
     import Testing
 

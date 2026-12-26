@@ -1,7 +1,10 @@
 #if SQL
     internal import ISO_9075_2
     internal import ISO_9075_3
+    internal import Ordinal
     internal import SQL
+    internal import SQLite
+    internal import SQLite_Handle_Error
     internal import SQLite_SQL
 
     extension SQLite.Rebuild {
@@ -156,7 +159,7 @@
             let rebuilt = Set(plans.map(\.table.folded))
             var refusal: SQLite.Rebuild.Error?
             do throws(ISO.`9075`.`3`.Failure<SQLite.Rebuild.Error>) {
-                try db.savepoint { () throws(SQLite.Rebuild.Error) -> SQLite.Connection.Completion in
+                try db.savepoint { () throws(SQLite.Rebuild.Error) -> SQL.Completion in
                     for (index, column) in removed.enumerated() {
                         try run(db, "ALTER TABLE main.\(quote: column.table) RENAME COLUMN \(quote: column.column) TO \(quote: "rebuild_removed_\(index)_")")
                     }
@@ -320,7 +323,7 @@
                 guard case .text(let schema) = row[0], case .text(let name) = row[1] else { continue }
                 var cause = false
                 do throws(ISO.`9075`.`3`.Failure<SQLite.Rebuild.Error>) {
-                    try db.savepoint { () throws(SQLite.Rebuild.Error) -> SQLite.Connection.Completion in
+                    try db.savepoint { () throws(SQLite.Rebuild.Error) -> SQL.Completion in
                         try run(db, "DROP TRIGGER \(raw: schema).\(quote: name)")
                         cause = try refusal(db, of: probe) == nil
                         return .rollback

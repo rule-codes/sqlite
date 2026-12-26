@@ -1,6 +1,7 @@
 #if SQL
     public import ISO_9075_3
-    public import SQLite_SQL
+    internal import SQLite
+    public import SQLite_Handle_Error
 
     extension SQLite.Rebuild {
         // UNFROZEN: more reasons to refuse a rebuild can be added.

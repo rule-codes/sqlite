@@ -4,6 +4,7 @@
     import SQL
     import SQL_Macros
     import SQLite
+    internal import SQLite_Rebuild
     import SQLite_SQL
 
     extension SQL.Keyed.Table where Self: Copyable, Definition.Primary: SQL.Columns.Expression, PrimaryKey: SQLite.Affinity.`Protocol` {

@@ -80,7 +80,7 @@
         public var isInsideTransaction: Bool { core.isInsideTransaction }
 
         public func savepoint<Thrown: Swift.Error>(
-            _ body: () throws(Thrown) -> Completion
+            _ body: () throws(Thrown) -> SQL.Completion
         ) throws(ISO.`9075`.`3`.Failure<Thrown>) {
             try scope(
                 opening: "SAVEPOINT sqlite_scope",
@@ -91,7 +91,7 @@
         }
 
         public func transaction<Thrown: Swift.Error>(
-            _ body: () throws(Thrown) -> Completion
+            _ body: () throws(Thrown) -> SQL.Completion
         ) throws(ISO.`9075`.`3`.Failure<Thrown>) {
             try scope(opening: "BEGIN IMMEDIATE TRANSACTION", keeping: "COMMIT TRANSACTION", undoing: "ROLLBACK TRANSACTION", body)
         }
@@ -100,14 +100,14 @@
             opening: String,
             keeping: String,
             undoing: String,
-            _ body: () throws(Thrown) -> Completion
+            _ body: () throws(Thrown) -> SQL.Completion
         ) throws(ISO.`9075`.`3`.Failure<Thrown>) {
             do throws(SQLite.Error) {
                 try core.open(opening)
             } catch {
                 throw .database(ISO.`9075`.`3`.Error(error))
             }
-            let completion: Completion
+            let completion: SQL.Completion
             do throws(Thrown) {
                 completion = try body()
             } catch {
@@ -126,23 +126,6 @@
                     do throws(SQLite.Error) { try core.control(undoing) } catch {}
                 }
                 throw .database(ISO.`9075`.`3`.Error(error))
-            }
-        }
-    }
-
-    extension SQLite.Connection {
-        public borrowing func rebuild(_ rebuilds: [SQLite.Rebuild]) throws(SQLite.Rebuild.Error) {
-            guard try SQLite.Rebuild.Engine.number(self, "PRAGMA foreign_keys") == 0 else { throw .foreignKeysEnforced }
-            do throws(ISO.`9075`.`3`.Failure<SQLite.Rebuild.Error>) {
-                try savepoint { () throws(SQLite.Rebuild.Error) -> Completion in
-                    try SQLite.Rebuild.Engine.replace(self, rebuilds)
-                    return .commit
-                }
-            } catch {
-                switch error {
-                case .database(let error): throw .database(SQLite.Error(error))
-                case .body(let error): throw error
-                }
             }
         }
     }

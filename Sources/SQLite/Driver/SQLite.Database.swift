@@ -1,4 +1,5 @@
 #if SQL
+    internal import ISO_9075_2
     public import ISO_9075_11
     public import ISO_9075_3
     public import Path
@@ -248,7 +249,7 @@
         }
 
         nonisolated(nonsending) public func vacuum(into path: Path::Path) async throws(SQLite.Error) {
-            let statement = "VACUUM INTO '" + path.string.replacing("'", with: "''") + "'"
+            let statement = "VACUUM INTO " + ISO.`9075`.`2`.Literal.character(path.string)
             let lease = try readers?.lease()
             defer { if let lease { readers?.release(lease) } }
             do throws(ISO.`9075`.`3`.Failure<SQLite.Error>) {

@@ -1,7 +1,9 @@
 #if SQL
     import ISO_9075_2
     import ISO_9075_3
-    public import SQLite
+    import SQLite
+    public import SQLite_Handle_Error
+    public import SQLite_Rebuild
     public import SQLite_SQL
 
     extension SQLite.Rekeying {
