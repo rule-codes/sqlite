@@ -14,9 +14,10 @@
         public init() {}
     }
 #else
-    // Without the trait SQL the package gives no macro; the plugin still needs an entry point to link.
     @main
-    @frozen public enum Plugin {
+    public enum Plugin {}
+
+    extension Plugin {
         public static func main() {}
     }
 #endif
