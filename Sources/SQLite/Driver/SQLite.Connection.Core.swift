@@ -576,20 +576,20 @@
             character == 0x20 || character == 0x09 || character == 0x0A || character == 0x0D || character == 0x3B
         }
 
-        static func value(_ row: borrowing SQLite.Statement.Row, _ index: Ordinal) throws(SQLite.Error) -> ISO.`9075`.`2`.Value {
-            switch try row.kind(at: index) {
-            case .integer: .int(try row.integer(at: index))
-            case .real: .double(try row.real(at: index))
+        static func value(_ row: borrowing SQLite.Statement.Row, _ position: SQLite.Statement.Row.Position) -> ISO.`9075`.`2`.Value {
+            switch row.kind(at: position) {
+            case .integer: .int(row.integer(at: position))
+            case .real: .double(row.real(at: position))
 
             case .text:
-                if let bytes = try row.blob(at: index) {
+                if let bytes = row.blob(at: position) {
                     .text(bytes.withUnsafeBytes { unsafe String(decoding: $0, as: UTF8.self) })
                 } else {
                     .text("")
                 }
 
             case .blob:
-                if let bytes = try row.blob(at: index) {
+                if let bytes = row.blob(at: position) {
                     .blob(bytes.withUnsafeBytes { unsafe [Byte](copying: $0) })
                 } else {
                     .blob([])
