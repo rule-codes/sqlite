@@ -351,59 +351,59 @@
   },
   {
     "place": "Sources/SQLite Rekeying/Substring.UTF8View.swift parseBalanced arithmetic",
-    "digest": "12d4bde7ee34046e-7b4322abbc8592b0",
+    "digest": "d569a5c8c2e534bd-e0c9b5cd9139346b",
     "claim": "safe",
-    "reason": "It starts at 0 and moves by 1 per bracket that `popFirst()` takes in the next line, so it stays within the number of characters of the text.",
-    "writer": 9934
+    "reason": "It starts at 0 and moves by 1 per bracket that `popFirst()` takes in the next line, so it stays within the number of bytes of the text.",
+    "writer": 10784
   },
   {
     "place": "Sources/SQLite Rekeying/Substring.UTF8View.swift parseBalanced arithmetic",
-    "digest": "76e08bb6d8f75ec7-7b4322abbc8592b0",
+    "digest": "d7735f44e6e8c4a1-e0c9b5cd9139346b",
     "claim": "safe",
-    "reason": "It starts at 0 and moves by 1 per bracket that `popFirst()` takes in the next line, so it stays within the number of characters of the text.",
-    "writer": 9934
+    "reason": "It starts at 0 and moves by 1 per bracket that `popFirst()` takes in the next line, so it stays within the number of bytes of the text.",
+    "writer": 10784
   },
   {
     "place": "Sources/SQLite Rekeying/Substring.UTF8View.swift parseUniqueConstraintRange index",
-    "digest": "1e00048bf30ea9fb-45c262e4ad1aa3f1",
+    "digest": "b18e041d47f93ddc-b032a59316994cec",
     "claim": "safe",
-    "reason": "`constraintEndIndex` is the `startIndex` of `probe`, a copy of this substring from which `parseBalanced` only took characters at the front, so it is an index of this substring.",
-    "writer": 9934
+    "reason": "`constraintEndIndex` is the `startIndex` of `probe`, a copy of this text from which `parseBalanced` only took bytes at the front, so it is an index of this text.",
+    "writer": 10784
   },
   {
     "place": "Sources/SQLite Rekeying/Substring.UTF8View.swift parseUniqueConstraintRange range",
-    "digest": "6c2a35818056796c-45c262e4ad1aa3f1",
+    "digest": "fe4e05c1278cabfe-b032a59316994cec",
     "claim": "safe",
-    "reason": "`startIndex` is `constraint.startIndex` two lines above, and `parseKeyword` and `parseKeywords` only take characters from the front of `constraint` or leave it as it was, so its start is the same or later.",
-    "writer": 9934
+    "reason": "`startIndex` is `constraint.startIndex` two lines above, and `parseKeyword` and `parseKeywords` only take bytes from the front of `constraint` or leave it as it was, so its start is the same or later.",
+    "writer": 10784
   },
   {
     "place": "Sources/SQLite Rekeying/Substring.UTF8View.swift rewriteSchema index",
-    "digest": "cced3105287b9beb-84fef4a861d8e919",
+    "digest": "46ac249185ba02ae-46cdfd6268f6a29d",
     "claim": "safe",
-    "reason": "`index` is only ever set to an earlier `startIndex` of this substring or to the end of a UNIQUE clause that `parseUniqueConstraintRange` found ahead and that ends before the comma or bracket up to which `parseToNextColumnDefinitionOrTableConstraint` reads before the next flush. `startIndex` only moves forward between them, so both are in `base`, in order.",
-    "writer": 9934
+    "reason": "`index` is only ever set to an earlier `startIndex` of this text or to the end of a UNIQUE clause that `parseUniqueConstraintRange` found ahead and that ends before the comma or bracket up to which `parseToNextColumnDefinitionOrTableConstraint` reads before the next flush. `startIndex` only moves forward between them, so both are in `schema`, in order.",
+    "writer": 10784
   },
   {
     "place": "Sources/SQLite Rekeying/Substring.UTF8View.swift rewriteSchema index",
-    "digest": "0042ebfeee728d32-84fef4a861d8e919",
+    "digest": "33eedd997cc1b803-46cdfd6268f6a29d",
     "claim": "safe",
-    "reason": "`index` is a `startIndex` of this substring from before the column was read on, and `parseUniqueConstraintRange` searches from the present `startIndex`, so `range` lies in `base` at or after `index`.",
-    "writer": 9934
+    "reason": "`index` is a `startIndex` of this text from before the column was read on, and `parseUniqueConstraintRange` searches from the present `startIndex`, so `range` lies in `schema` at or after `index`.",
+    "writer": 10784
   },
   {
     "place": "Sources/SQLite Rekeying/Substring.UTF8View.swift rewriteSchema range",
-    "digest": "1c5c114bceedc5df-84fef4a861d8e919",
+    "digest": "c8325f935206c019-46cdfd6268f6a29d",
     "claim": "safe",
-    "reason": "`index` is only ever set to an earlier `startIndex` of this substring or to the end of a UNIQUE clause that `parseUniqueConstraintRange` found ahead and that ends before the comma or bracket up to which `parseToNextColumnDefinitionOrTableConstraint` reads before the next flush, so it never passes `startIndex`.",
-    "writer": 9934
+    "reason": "`index` is only ever set to an earlier `startIndex` of this text or to the end of a UNIQUE clause that `parseUniqueConstraintRange` found ahead and that ends before the comma or bracket up to which `parseToNextColumnDefinitionOrTableConstraint` reads before the next flush, so it never passes `startIndex`.",
+    "writer": 10784
   },
   {
     "place": "Sources/SQLite Rekeying/Substring.UTF8View.swift rewriteSchema range",
-    "digest": "57081c2225dbbf76-84fef4a861d8e919",
+    "digest": "54a18fd10e123495-46cdfd6268f6a29d",
     "claim": "safe",
-    "reason": "`index` is a `startIndex` of this substring from before the column was read on, and `parseUniqueConstraintRange` searches from the present `startIndex`, so `range.lowerBound` is at or after `index`.",
-    "writer": 9934
+    "reason": "`index` is a `startIndex` of this text from before the column was read on, and `parseUniqueConstraintRange` searches from the present `startIndex`, so `range.lowerBound` is at or after `index`.",
+    "writer": 10784
   },
   {
     "place": "Sources/SQLite Macros Implementation/Internal/FixIt.swift replacing unseen",
@@ -453,5 +453,40 @@
     "claim": "safe",
     "reason": "The context answers nil for a node of no file it knows, and the `guard let location` here then leaves the place out; `node` is the attribute the expansion was handed.",
     "writer": 10082
+  },
+  {
+    "place": "Sources/SQLite Test Support/ISO.9075.2.Fragment.swift init index",
+    "digest": "288b72e3cdfc3635-5f6dd62c8f9b8f62",
+    "claim": "safe",
+    "reason": "`index` is one of the indices of this same `sql.utf8`, which nothing changes.",
+    "writer": 10784
+  },
+  {
+    "place": "Sources/SQLite Test Support/ISO.9075.2.Fragment.swift init index",
+    "digest": "604532c0b733b6c2-5f6dd62c8f9b8f62",
+    "claim": "safe",
+    "reason": "`start` is the start of the text or the index after a `?` that an earlier turn of this loop met, and `index` is one that this turn gave, so both are indices of the same text.",
+    "writer": 10784
+  },
+  {
+    "place": "Sources/SQLite Test Support/ISO.9075.2.Fragment.swift init range",
+    "digest": "6ec54f9c12ea44a3-5f6dd62c8f9b8f62",
+    "claim": "safe",
+    "reason": "`start` is the start of the text or the index after a `?` that an earlier turn of this loop met, and the indices come in rising order, so `start` is at or before `index`.",
+    "writer": 10784
+  },
+  {
+    "place": "Sources/SQLite Test Support/ISO.9075.2.Fragment.swift init unseen",
+    "digest": "f02b2489c8106c6b-5f6dd62c8f9b8f62",
+    "claim": "safe",
+    "reason": "`index` is one of the indices of this same `sql.utf8`, so it is before its end.",
+    "writer": 10784
+  },
+  {
+    "place": "Sources/SQLite Test Support/ISO.9075.2.Fragment.swift init index",
+    "digest": "dca167946ea3cea5-5f6dd62c8f9b8f62",
+    "claim": "safe",
+    "reason": "`start` is the start of the text or the index after a `?` that an earlier turn of this loop met, and so it is an index of `sql` or its end.",
+    "writer": 10784
   }
 ]
