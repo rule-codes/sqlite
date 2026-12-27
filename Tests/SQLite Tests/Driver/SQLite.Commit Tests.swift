@@ -198,6 +198,15 @@
         }
 
         @Test(arguments: [false, true])
+        func `a commit gives the rows of the savepoints it left open`(file: Bool) async throws {
+            let given = try await Self.changes(
+                file: file,
+                "INSERT INTO item VALUES (30, 'x'); SAVEPOINT one; INSERT INTO item VALUES (31, 'x'); SAVEPOINT two; DELETE FROM plain WHERE name = 'b'"
+            )
+            #expect(given == [["item": .rows([30: .inserted, 31: .inserted]), "plain": .rows([2: .deleted])]])
+        }
+
+        @Test(arguments: [false, true])
         func `a statement that failed gives no row, and the rest of its transaction does`(file: Bool) async throws {
             let given = try await Self.changes(file: file) { database throws(ISO.`9075`.`3`.Error) in
                 try await database.write(transaction: .opened) { connection throws(ISO.`9075`.`3`.Error) in

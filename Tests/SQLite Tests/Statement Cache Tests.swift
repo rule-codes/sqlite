@@ -49,6 +49,16 @@
             }
         }
 
+        @Test func `runs a text that holds no statement as one that changes nothing`() async throws {
+            try await queue.write { connection throws(ISO.`9075`.`3`.Error) in
+                for _ in 1...2 {
+                    try #sql("-- nothing").execute(connection)
+                }
+                let count = try Record.all.fetch.count(connection)
+                #expect(count == 10)
+            }
+        }
+
         @Test func `survives a schema change between uses`() async throws {
             try await queue.write { connection throws(ISO.`9075`.`3`.Error) in
                 let before = try Record.all.fetch.count(connection)
