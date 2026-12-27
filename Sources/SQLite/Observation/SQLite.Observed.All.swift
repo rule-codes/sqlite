@@ -33,7 +33,7 @@
                 scheduling scheduler: SQLite.Scheduler = .immediate
             ) where Element == QueryValue.QueryOutput {
                 self.init(unstarted: wrappedValue)
-                projectedValue.start(statement, database: database, scheduling: scheduler)
+                projectedValue.start(statement, database: SQLite.Database.Opening(database), scheduling: scheduler)
             }
 
             public init(
@@ -43,7 +43,7 @@
             ) where Element: SQL::SQL.Table, Element.QueryOutput == Element {
                 self.init(unstarted: wrappedValue)
                 let statement: SQL.Select<Element, Element, ()> = Element.all.star()
-                projectedValue.start(statement, database: database, scheduling: scheduler)
+                projectedValue.start(statement, database: SQLite.Database.Opening(database), scheduling: scheduler)
             }
 
             public init(
@@ -56,7 +56,7 @@
                 projectedValue.start(
                     Element.all.select(),
                     sectionBy: sectioning(Element.columns),
-                    database: database,
+                    database: SQLite.Database.Opening(database),
                     scheduling: scheduler
                 )
             }
@@ -69,7 +69,7 @@
             ) where S.QueryValue == (), S.From == Element, S.Joins == (), Element.QueryOutput == Element {
                 self.init(unstarted: wrappedValue)
                 let statement: SQL.Select<Element, Element, ()> = statement.star()
-                projectedValue.start(statement, database: database, scheduling: scheduler)
+                projectedValue.start(statement, database: SQLite.Database.Opening(database), scheduling: scheduler)
             }
 
             public init<S: SQL.Query.Select>(
@@ -83,7 +83,7 @@
                 projectedValue.start(
                     statement.select(),
                     sectionBy: sectioning(Element.columns),
-                    database: database,
+                    database: SQLite.Database.Opening(database),
                     scheduling: scheduler
                 )
             }
@@ -96,7 +96,7 @@
                 scheduling scheduler: SQLite.Scheduler = .immediate
             ) where Element == QueryValue.QueryOutput {
                 self.init(unstarted: wrappedValue)
-                projectedValue.start(statement, sectionBy: sectioning(From.columns), database: database, scheduling: scheduler)
+                projectedValue.start(statement, sectionBy: sectioning(From.columns), database: SQLite.Database.Opening(database), scheduling: scheduler)
             }
         }
     }
@@ -106,28 +106,28 @@
     }
 
     extension SQLite.Observed.Store {
-        func start<Element: Sendable, QueryValue: SQL.Query.Representable>(
+        package func start<Element: Sendable, QueryValue: SQL.Query.Representable>(
             _ statement: some SQL::SQL.Statement<QueryValue>,
-            database: SQLite.Database,
+            database: SQLite.Database.Opening,
             scheduling scheduler: SQLite.Scheduler = .immediate
         ) where Value == [Element].Sections<String?>, Element == QueryValue.QueryOutput {
             start(Unsectioned<QueryValue>(query: statement.query), database: database, scheduling: scheduler)
         }
 
-        func start<Element: Sendable>(
+        package func start<Element: Sendable>(
             _ statement: SQL.Select<(), Element, ()>,
             sectionBy sectioning: SQL.Sectioning<String?>,
-            database: SQLite.Database,
+            database: SQLite.Database.Opening,
             scheduling scheduler: SQLite.Scheduler = .immediate
         ) where Value == [Element].Sections<String?>, Element: SQL::SQL.Table, Element.QueryOutput == Element {
             let sectioned: SQL.Select<(Element, String?), Element, ()> = statement.sectioned(by: sectioning)
             start(Sectioned<Element>(query: sectioned.query), database: database, scheduling: scheduler)
         }
 
-        func start<Element: Sendable, QueryValue: SQL.Query.Representable, From: SQL::SQL.Table>(
+        package func start<Element: Sendable, QueryValue: SQL.Query.Representable, From: SQL::SQL.Table>(
             _ statement: SQL.Select<QueryValue, From, ()>,
             sectionBy sectioning: SQL.Sectioning<String?>,
-            database: SQLite.Database,
+            database: SQLite.Database.Opening,
             scheduling scheduler: SQLite.Scheduler = .immediate
         ) where Value == [Element].Sections<String?>, Element == QueryValue.QueryOutput {
             let sectioned: SQL.Select<(QueryValue, String?), From, ()> = statement.sectioned(by: sectioning)

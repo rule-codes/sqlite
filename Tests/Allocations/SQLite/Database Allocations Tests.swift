@@ -38,13 +38,27 @@
         }
 
         @Test(.timeLimit(.minutes(1)))
+        func `a database already open is reached through its opening`() async throws {
+            let opening = SQLite.Database.Opening(try await Self.words())
+            Self.counting("SQLite.Database.Opening.read(_: (borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) -> sending Value)", expected: 0) {
+                Benchmark.consume(try opening.read { (_: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) in 1 })
+            }
+            Self.awaiting("SQLite.Database.Opening.database", expected: 1) { Benchmark.consume(try await opening.database) }
+            Self.awaiting("SQLite.Database.Opening.write(transaction:_:)", expected: 3) {
+                Benchmark.consume(try await opening.write(transaction: .opened) { (_: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) in 1 })
+            }
+            Self.awaiting("SQLite.Database.Opening.alter(_:)", expected: 9) { Benchmark.consume(try await opening.alter { (_: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) in 1 }) }
+        }
+
+        @Test(.timeLimit(.minutes(1)))
         func `a database tells what it commits`() async throws {
             let database = try await Self.words()
             let opening = SQLite.Database.Opening { () throws(ISO.`9075`.`3`.Error) in database }
             Self.record("SQLite.Database.observe(statements:)", expected: 3) { Benchmark.consume(database.observe(statements: { _ in })) }
             Self.record("SQLite.Database.changes(to:)", expected: 8) { Benchmark.consume(database.changes(to: ["word"])) }
             Self.record("SQLite.Database.commits(to:)", expected: 24) { Benchmark.consume(database.commits(to: ["word"])) }
-            Self.record("SQLite.Database.Opening.init(_:)", expected: 18) {
+            Self.record("SQLite.Database.Opening.init(_: SQLite.Database)", expected: 0) { Benchmark.consume(SQLite.Database.Opening(database)) }
+            Self.record("SQLite.Database.Opening.init(_: () async throws(ISO.`9075`.`3`.Error) -> SQLite.Database)", expected: 18) {
                 Benchmark.consume(SQLite.Database.Opening { () throws(ISO.`9075`.`3`.Error) in database })
             }
             Self.record("SQLite.Database.Opening.commits(to:)", expected: 21) { Benchmark.consume(opening.commits(to: ["word"])) }

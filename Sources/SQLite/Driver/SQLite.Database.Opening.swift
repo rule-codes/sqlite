@@ -4,24 +4,44 @@
     public import SQLite_SQL
 
     extension SQLite.Database {
-        @frozen public struct Opening: Sendable {
-            let opened: Task<Result<SQLite.Database, ISO.`9075`.`3`.Error>, Never>
+        // UNFROZEN: it holds a database, whose own layout is still being designed.
+        public struct Opening: Sendable {
+            let state: State
 
             public init(_ open: @escaping @Sendable () async throws(ISO.`9075`.`3`.Error) -> SQLite.Database) {
-                self.opened = Task {
-                    do throws(ISO.`9075`.`3`.Error) {
-                        return .success(try await open())
-                    } catch {
-                        return .failure(error)
+                self.state = .opening(
+                    Task {
+                        do throws(ISO.`9075`.`3`.Error) {
+                            return .success(try await open())
+                        } catch {
+                            return .failure(error)
+                        }
                     }
-                }
+                )
+            }
+
+            public init(_ database: SQLite.Database) {
+                self.state = .ended(.success(database))
+            }
+
+            package init(failure: ISO.`9075`.`3`.Error) {
+                self.state = .ended(.failure(failure))
             }
         }
     }
 
     extension SQLite.Database.Opening {
         public var database: SQLite.Database {
-            get async throws(ISO.`9075`.`3`.Error) { try await opened.value.get() }
+            get async throws(ISO.`9075`.`3`.Error) { try await ended.get() }
+        }
+
+        private var ended: Result<SQLite.Database, ISO.`9075`.`3`.Error> {
+            get async {
+                switch state {
+                case .opening(let task): await task.value
+                case .ended(let result): result
+                }
+            }
         }
     }
 
@@ -49,12 +69,64 @@
             try await open(Thrown.self).writer.run(.rollback, body)
         }
 
+        nonisolated(nonsending) public func alter<Value, Thrown: Swift.Error>(
+            _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
+        ) async throws(ISO.`9075`.`3`.Failure<Thrown>) -> sending Value {
+            try await open(Thrown.self).alter(body)
+        }
+
         nonisolated(nonsending) private func open<Thrown: Swift.Error>(
             _: Thrown.Type = Thrown.self
         ) async throws(ISO.`9075`.`3`.Failure<Thrown>) -> SQLite.Database {
-            switch await opened.value {
+            switch await ended {
             case .success(let database): return database
             case .failure(let error): throw .database(error)
+            }
+        }
+    }
+
+    extension SQLite.Database.Opening {
+        nonisolated(nonsending) public func read<Value>(
+            _ body: sending (borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) -> sending Value
+        ) async throws(ISO.`9075`.`3`.Error) -> sending Value {
+            try await database.read(body)
+        }
+
+        @_disfavoredOverload
+        nonisolated(nonsending) public func write<Value, Thrown: Swift.Error>(
+            transaction: ISO.`9075`.`3`.Transaction,
+            _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
+        ) async throws(ISO.`9075`.`3`.Failure<Thrown>) -> sending Value {
+            try await open(Thrown.self).publishing(transaction.scope, body)
+        }
+
+        nonisolated(nonsending) public func write<Value>(
+            transaction: ISO.`9075`.`3`.Transaction,
+            _ body: sending (borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) -> sending Value
+        ) async throws(ISO.`9075`.`3`.Error) -> sending Value {
+            try await database.write(transaction: transaction, body)
+        }
+
+        @_disfavoredOverload
+        public func read<Value, Thrown: Swift.Error>(
+            _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
+        ) throws(ISO.`9075`.`3`.Failure<Thrown>) -> sending Value {
+            switch now {
+            case .success(let database): return try database.read(body)
+            case .failure(let error): throw .database(error)
+            }
+        }
+
+        public func read<Value>(
+            _ body: sending (borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) -> sending Value
+        ) throws(ISO.`9075`.`3`.Error) -> sending Value {
+            try now.get().read(body)
+        }
+
+        private var now: Result<SQLite.Database, ISO.`9075`.`3`.Error> {
+            switch state {
+            case .opening: .failure(.connection("The database is still opening. Await the read, or read once it is open."))
+            case .ended(let result): result
             }
         }
     }
@@ -68,7 +140,8 @@
         }
 
         public func commits(to tables: [String]? = nil) -> AsyncStream<Void> {
-            AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
+            if case .ended(.success(let database)) = state { return database.commits(to: tables) }
+            return AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
                 let task = Task {
                     do throws(ISO.`9075`.`3`.Error) {
                         let database = try await database

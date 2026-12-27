@@ -29,7 +29,7 @@
             let words = Word.where { $0.id.eq(1) }
             let identifiers = Word.select(\.id)
             withDependencies {
-                $0.defaultDatabase = database
+                $0.defaultDatabase = SQLite.Database.Opening(database)
             } operation: {
                 Self.record("Dependency.Values.defaultDatabase", expected: 0) { Benchmark.consume(Dependency.Context.current.defaultDatabase) }
                 Self.record("SQLite.Observed.All.init(wrappedValue: [Element], _: some SQL::SQL.Statement<QueryValue>, scheduling: SQLite.Scheduler)", expected: 38) {

@@ -183,6 +183,7 @@ let package = Package(
                 .target(name: "SQLite"),
                 .target(name: "SQLite SQL"),
                 .product(name: "SQL", package: "sql", condition: .when(traits: ["Dependencies"])),
+                .product(name: "ISO 9075-3", package: "iso-9075-3", condition: .when(traits: ["Dependencies"])),
                 .product(name: "Dependency", package: "dependency", condition: .when(traits: ["Dependencies"])),
             ]
         ),

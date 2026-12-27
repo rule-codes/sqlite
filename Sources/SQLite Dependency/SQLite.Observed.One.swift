@@ -9,12 +9,8 @@
             _ statement: some SQL::SQL.Statement<QueryValue>,
             scheduling scheduler: SQLite.Scheduler = .immediate
         ) where Value == QueryValue.QueryOutput {
-            guard let database = SQLite.Database.configured else {
-                self.init(wrappedValue: wrappedValue)
-                projectedValue.fail(.connection(SQLite.Database.unconfiguredMessage))
-                return
-            }
-            self.init(wrappedValue: wrappedValue, statement, database: database, scheduling: scheduler)
+            self.init(wrappedValue: wrappedValue)
+            projectedValue.start(statement, absent: wrappedValue, database: .configured, scheduling: scheduler)
         }
 
         public init<Wrapped, QueryValue: SQL.Query.Representable>(
@@ -22,12 +18,8 @@
             _ statement: some SQL::SQL.Statement<QueryValue>,
             scheduling scheduler: SQLite.Scheduler = .immediate
         ) where Value == Wrapped?, Wrapped == QueryValue.QueryOutput {
-            guard let database = SQLite.Database.configured else {
-                self.init(wrappedValue: wrappedValue)
-                projectedValue.fail(.connection(SQLite.Database.unconfiguredMessage))
-                return
-            }
-            self.init(wrappedValue: wrappedValue, statement, database: database, scheduling: scheduler)
+            self.init(wrappedValue: wrappedValue)
+            projectedValue.start(statement, database: .configured, scheduling: scheduler)
         }
     }
 #endif

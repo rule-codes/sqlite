@@ -174,6 +174,48 @@
             #expect(try await answers.next() == ["a", "b"])
         }
 
+        private static func readNow(_ opening: SQLite.Database.Opening) throws(ISO.`9075`.`3`.Error) -> [String] {
+            try opening.read { connection throws(ISO.`9075`.`3`.Error) in try names(connection) }
+        }
+
+        private static func refuseNow(_ opening: SQLite.Database.Opening) throws(ISO.`9075`.`3`.Failure<Refused>) {
+            try opening.read { (_: borrowing SQLite.Connection) throws(Refused) in throw Refused() }
+        }
+
+        @Test func `a database already open is read at once, changed and altered as the database itself`() async throws {
+            let database = try await items(in: SQLite.Database())
+            let opening = SQLite.Database.Opening(database)
+            var commits = opening.commits(to: ["item"]).makeAsyncIterator()
+            try await opening.write(transaction: .opened) { connection throws(ISO.`9075`.`3`.Error) in
+                try connection.execute(sql: "INSERT INTO item (name) VALUES ('a')")
+            }
+            #expect(await commits.next() != nil)
+            #expect(try Self.readNow(opening) == ["a"])
+            #expect(throws: ISO.`9075`.`3`.Failure<Refused>.self) { try Self.refuseNow(opening) }
+            await #expect(throws: ISO.`9075`.`3`.Failure<Refused>.self) {
+                try await opening.write(transaction: .omitted) { (_: borrowing SQLite.Connection) throws(Refused) in throw Refused() }
+            }
+            let enforced = try await opening.alter { connection throws(ISO.`9075`.`3`.Error) in
+                try Int.row(connection, sql: "PRAGMA foreign_keys")
+            }
+            #expect(enforced == 0)
+        }
+
+        @Test func `a read that cannot wait throws while the database is still opening`() async throws {
+            let database = try await items(in: SQLite.Database())
+            let (gate, end) = AsyncStream<Void>.makeStream()
+            let opening = SQLite.Database.Opening { () async throws(ISO.`9075`.`3`.Error) -> SQLite.Database in
+                for await _ in gate {}
+                return database
+            }
+            let still = ISO.`9075`.`3`.Error.connection("The database is still opening. Await the read, or read once it is open.")
+            #expect(throws: still) { try Self.readNow(opening) }
+            let refused = #expect(throws: ISO.`9075`.`3`.Failure<Refused>.self) { try Self.refuseNow(opening) }
+            if case .database(still)? = refused {} else { Issue.record("expected the database's error, got \(String(describing: refused))") }
+            end.finish()
+            #expect(try await opening.read { connection throws(ISO.`9075`.`3`.Error) in try names(connection) } == [])
+        }
+
         @Test func `a database that could not open fails every call with the error of its opening`() async throws {
             let failure = ISO.`9075`.`3`.Error.connection("no store")
             let opening = SQLite.Database.Opening { () async throws(ISO.`9075`.`3`.Error) -> SQLite.Database in throw failure }

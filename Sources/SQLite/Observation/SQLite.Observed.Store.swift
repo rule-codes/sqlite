@@ -26,7 +26,7 @@
                 scheduling scheduler: SQLite.Scheduler = .immediate
             ) {
                 self.init(value: value)
-                start(request, database: database, scheduling: scheduler)
+                start(request, database: SQLite.Database.Opening(database), scheduling: scheduler)
             }
 
             deinit {
@@ -101,23 +101,35 @@
 
         func start(
             _ request: some SQLite.Request<Value>,
-            database: SQLite.Database,
+            database: SQLite.Database.Opening,
             scheduling scheduler: SQLite.Scheduler = .immediate
         ) {
-            _ = begin()
+            let generation = begin()
+            switch database.state {
+            case .ended(let result): start(request, in: result, scheduling: scheduler)
+
+            case .opening(let task):
+                following = Task { [weak self] in
+                    let result = await task.value
+                    guard let self, generation == self.generation else { return }
+                    start(request, in: result, scheduling: scheduler)
+                }
+            }
+        }
+
+        private func start(
+            _ request: some SQLite.Request<Value>,
+            in opened: Result<SQLite.Database, ISO.`9075`.`3`.Error>,
+            scheduling scheduler: SQLite.Scheduler
+        ) {
             do throws(ISO.`9075`.`3`.Error) {
-                let followed = try database.following(on: MainActor.shared, same: Self.same, Self.body(request))
+                let followed = try opened.get().following(on: MainActor.shared, same: Self.same, Self.body(request))
                 receive(followed.first)
                 follow(followed.later, scheduling: scheduler)
             } catch {
                 isLoading = false
                 failure = error
             }
-        }
-
-        package func fail(_ error: ISO.`9075`.`3`.Error) {
-            isLoading = false
-            failure = error
         }
 
         public func cancel() {
