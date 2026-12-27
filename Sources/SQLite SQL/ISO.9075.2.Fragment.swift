@@ -32,7 +32,7 @@
             appending suffix: String = "",
             _ value: ISO.`9075`.`2`.Fragment
         ) -> ISO.`9075`.`2`.Fragment {
-            "\(jsonArguments(path, appending: suffix)), \(value)"
+            "\(text: SQLite.JSON.Path()[keyPath: path].pathString + suffix), \(value)"
         }
     }
 #endif
