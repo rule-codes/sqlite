@@ -12,7 +12,7 @@ extension SQLite.Statement {
 }
 
 extension SQLite.Statement.Options {
-    public static var persistent: Self { Self(rawValue: UInt32(SQLITE_PREPARE_PERSISTENT)) }
+    public static var persistent: Self { Self(rawValue: UInt32(bitPattern: SQLITE_PREPARE_PERSISTENT)) }
 }
 
 extension SQLite.Statement.Options {

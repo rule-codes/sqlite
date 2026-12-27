@@ -39,6 +39,37 @@ struct `SQLite.Handle Tests` {
     }
 
     @Test
+    func `each option of opening does what SQLite says of it`() throws {
+        let path = "sqlite-handle-options.sqlite"
+        let link = "sqlite-handle-options-link.sqlite"
+        for name in [path, link] { _ = unsafe remove(name) }
+        defer { for name in [path, link] { _ = unsafe remove(name) } }
+
+        let memory = try SQLite.Handle(filename: .init(rawValue: path), options: [.readwrite, .create, .memory])
+        try run(memory, "CREATE TABLE t(x)")
+        #expect(unsafe access(path, F_OK) != 0)
+
+        let file = try SQLite.Handle(filename: .init(rawValue: path))
+        try run(file, "CREATE TABLE t(x)")
+        #expect(unsafe symlink(path, link) == 0)
+        _ = try SQLite.Handle(filename: .init(rawValue: link), options: .readwrite)
+        #expect(throws: SQLite.Error.self) { _ = try SQLite.Handle(filename: .init(rawValue: link), options: [.readwrite, .nofollow]) }
+
+        let name: SQLite.Handle.Filename = "file:sqlite-handle-options?mode=memory"
+        let first = try SQLite.Handle(filename: name, options: [.readwrite, .create, .uri, .sharedcache])
+        try run(first, "CREATE TABLE shared(x)")
+        let second = try SQLite.Handle(filename: name, options: [.readwrite, .create, .uri, .sharedcache])
+        #expect(try integers(second, "SELECT count(*) FROM shared") == [0])
+        let apart = try SQLite.Handle(filename: name, options: [.readwrite, .create, .uri, .privatecache])
+        #expect(throws: SQLite.Error.self) { _ = try integers(apart, "SELECT count(*) FROM shared") }
+
+        let serialized = try SQLite.Handle(filename: .memory, options: [.readwrite, .create, .fullmutex])
+        let unserialized = try SQLite.Handle(filename: .memory, options: [.readwrite, .create, .nomutex])
+        #expect(unsafe sqlite3_db_mutex(serialized.pointer) != nil)
+        #expect(unsafe sqlite3_db_mutex(unserialized.pointer) == nil)
+    }
+
+    @Test
     func `a database that cannot be opened is an error that names it`() {
         let path = "no such folder/x.sqlite"
         let error = #expect(throws: SQLite.Error.self) { _ = try SQLite.Handle(filename: .init(rawValue: path)) }
@@ -109,6 +140,9 @@ struct `SQLite.Handle Tests` {
         var statement = try prepare(handle, "SELECT :integer, :real, :text, :blob, :empty, :zeroes, :null")
         let count = statement.parameters.count
         let name = statement.parameters.name(at: 3)
+        let question = try prepare(handle, "SELECT ?")
+        let unnamed = question.parameters.name(at: 1)
+        #expect(unnamed == nil)
         let indices = [statement.parameters.index(named: ":blob"), statement.parameters.index(named: ":none")]
         #expect(count == 7)
         #expect(name == ":text")
@@ -126,14 +160,14 @@ struct `SQLite.Handle Tests` {
                 Issue.record("no row")
                 return
             }
-            #expect(row.integer(at: 0) == .min)
-            #expect(row.real(at: 1) == 0.5)
-            #expect(row.blob(at: 2)?.byteCount == 10)
-            #expect(row.blob(at: 3)?.byteCount == 3)
-            #expect(row.kind(at: 4) == .blob)
-            #expect(row.blob(at: 4)?.byteCount == 0)
-            #expect(row.blob(at: 5)?.byteCount == 4)
-            #expect(row.kind(at: 6) == .null)
+            #expect(try row.integer(at: 0) == .min)
+            #expect(try row.real(at: 1) == 0.5)
+            #expect(try row.blob(at: 2)?.byteCount == 10)
+            #expect(try row.blob(at: 3)?.byteCount == 3)
+            #expect(try row.kind(at: 4) == .blob)
+            #expect(try row.blob(at: 4)?.byteCount == 0)
+            #expect(try row.blob(at: 5)?.byteCount == 4)
+            #expect(try row.kind(at: 6) == .null)
         }
         #expect(throws: SQLite.Error.self) { try statement.bind(null: 8) }
     }
@@ -144,8 +178,8 @@ struct `SQLite.Handle Tests` {
         try run(handle, "CREATE TABLE t(a INTEGER, b TEXT); INSERT INTO t VALUES (1, 'word')")
         var statement = try prepare(handle, "SELECT a, b, a + 1 AS c, NULL FROM t")
         let count = statement.columns.count
-        let name = statement.columns.name(at: 2)
-        let types = [statement.columns.declaration(at: 1), statement.columns.declaration(at: 2)]
+        let name = try statement.columns.name(at: 2)
+        let types = [try statement.columns.declaration(at: 1), try statement.columns.declaration(at: 2)]
         #expect(count == 4)
         #expect(name == "c")
         #expect(types == ["TEXT", nil])
@@ -154,16 +188,51 @@ struct `SQLite.Handle Tests` {
             return
         }
         #expect(row.count == 4)
-        #expect(row.name(at: 0) == "a")
-        #expect(row.kind(at: 0) == .integer)
-        #expect(row.kind(at: 1) == .text)
+        #expect(try row.name(at: 0) == "a")
+        #expect(try row.kind(at: 0) == .integer)
+        #expect(try row.kind(at: 1) == .text)
         guard let text = try row.text(at: 1) else {
             Issue.record("no text")
             return
         }
         #expect(text.span.count == 4)
         if case .some = try row.text(at: 3) { Issue.record("NULL has no text") }
-        if case .some = row.blob(at: 3) { Issue.record("NULL has no bytes") }
+        if case .some = try row.blob(at: 3) { Issue.record("NULL has no bytes") }
+    }
+
+    @Test(arguments: [2, Ordinal(UInt(Int32.max)), Ordinal(UInt(Int32.max) + 1), Ordinal(UInt.max)])
+    func `a column past the last one is an error, for its value and for its name`(index: Ordinal) throws {
+        let handle = try SQLite.Handle(filename: .memory)
+        var statement = try prepare(handle, "SELECT 1, 'word'")
+        #expect(throws: SQLite.Error(extendedCode: .range, message: "no column \(index)")) { _ = try statement.columns.name(at: index) }
+        #expect(throws: SQLite.Error(extendedCode: .range, message: "no column \(index)")) { _ = try statement.columns.declaration(at: index) }
+        guard let row = try statement.step() else {
+            Issue.record("no row")
+            return
+        }
+        #expect(throws: SQLite.Error(extendedCode: .range, message: "no column \(index)")) { _ = try row.name(at: index) }
+        #expect(throws: SQLite.Error(extendedCode: .range, message: "no column \(index)")) { _ = try row.kind(at: index) }
+        #expect(throws: SQLite.Error(extendedCode: .range, message: "no column \(index)")) { _ = try row.integer(at: index) }
+        #expect(throws: SQLite.Error(extendedCode: .range, message: "no column \(index)")) { _ = try row.real(at: index) }
+        #expect(throws: SQLite.Error(extendedCode: .range, message: "no column \(index)")) { _ = try row.text(at: index) != nil }
+        #expect(throws: SQLite.Error(extendedCode: .range, message: "no column \(index)")) { _ = try row.blob(at: index) != nil }
+    }
+
+    @Test
+    func `a statement longer than SQLite can count is an error`() throws {
+        #expect(try SQLite.Handle.length(of: Int(Int32.max)) == .max)
+        let error = #expect(throws: SQLite.Error.self) { _ = try SQLite.Handle.length(of: Int(Int32.max) + 1) }
+        #expect(error?.code == .tooBig)
+    }
+
+    @Test
+    func `a statement longer than the connection allows is an error, and stays where it was`() throws {
+        let handle = try SQLite.Handle(filename: .memory)
+        _ = unsafe sqlite3_limit(handle.pointer, SQLITE_LIMIT_SQL_LENGTH, 10)
+        var rest: Substring = "SELECT 'a long word'"
+        let error = #expect(throws: SQLite.Error.self) { _ = try handle.prepare(&rest) }
+        #expect(error?.code == .tooBig)
+        #expect(rest == "SELECT 'a long word'")
     }
 
     @Test
@@ -268,6 +337,11 @@ struct `SQLite.Handle Tests` {
             #expect(error?.statement == " SELEKT")
             #expect(unsafe rest == before)
         }
+        try " -- only a note".utf8CString.withUnsafeBufferPointer { buffer throws in
+            guard let start = buffer.baseAddress else { return }
+            var rest = unsafe start
+            if case .some = unsafe try handle.prepare(cString: &rest) { Issue.record("a note is no statement") }
+        }
         #expect(try integers(handle, "SELECT x FROM t") == [1])
     }
 
@@ -332,19 +406,19 @@ private func integers(_ handle: borrowing SQLite.Handle, _ sql: String) throws -
     var statement = try prepare(handle, sql)
     var values: [Int64] = []
     while let row = try statement.step() {
-        values.append(row.integer(at: 0))
+        values.append(try row.integer(at: 0))
     }
     return values
 }
 
 private func first(_ statement: inout SQLite.Statement) throws -> Int64? {
     guard let row = try statement.step() else { return nil }
-    return row.integer(at: 0)
+    return try row.integer(at: 0)
 }
 
 private func kind(_ statement: inout SQLite.Statement) throws -> SQLite.Statement.Row.Kind? {
     guard let row = try statement.step() else { return nil }
-    return row.kind(at: 0)
+    return try row.kind(at: 0)
 }
 
 private struct Probe<Value: ~Copyable> {}

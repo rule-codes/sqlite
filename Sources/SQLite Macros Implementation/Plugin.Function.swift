@@ -884,7 +884,7 @@
                     \(attributes)\(access)\(`static`)\(nonisolated)func \(thunkName)(\
                     \(raw: thunkParameters)\
                     )\(raw: functionOriginallyThrows ? " throws" : "") -> \(returnClause.type.trimmed) {
-                    \(declaration.name.trimmed)(\(raw: thunkArguments))
+                    \(raw: functionOriginallyThrows ? "try " : "")\(declaration.name.trimmed)(\(raw: thunkArguments))
                     }
                     """
                 )

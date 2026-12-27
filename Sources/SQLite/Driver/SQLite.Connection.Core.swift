@@ -521,7 +521,7 @@
                     if stopped { continue }
                     if columns == nil {
                         var found: [String] = []
-                        for index in 0..<row.count { found.append(row.name(at: Ordinal(UInt(index)))) }
+                        for index in 0..<row.count { found.append(try row.name(at: Ordinal(UInt(index)))) }
                         columns = found
                     }
                     let names = columns ?? []
@@ -576,20 +576,20 @@
             character == 0x20 || character == 0x09 || character == 0x0A || character == 0x0D || character == 0x3B
         }
 
-        static func value(_ row: borrowing SQLite.Statement.Row, _ index: Ordinal) -> ISO.`9075`.`2`.Value {
-            switch row.kind(at: index) {
-            case .integer: .int(row.integer(at: index))
-            case .real: .double(row.real(at: index))
+        static func value(_ row: borrowing SQLite.Statement.Row, _ index: Ordinal) throws(SQLite.Error) -> ISO.`9075`.`2`.Value {
+            switch try row.kind(at: index) {
+            case .integer: .int(try row.integer(at: index))
+            case .real: .double(try row.real(at: index))
 
             case .text:
-                if let bytes = row.blob(at: index) {
+                if let bytes = try row.blob(at: index) {
                     .text(bytes.withUnsafeBytes { unsafe String(decoding: $0, as: UTF8.self) })
                 } else {
                     .text("")
                 }
 
             case .blob:
-                if let bytes = row.blob(at: index) {
+                if let bytes = try row.blob(at: index) {
                     .blob(bytes.withUnsafeBytes { unsafe [Byte](copying: $0) })
                 } else {
                     .blob([])

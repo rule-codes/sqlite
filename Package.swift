@@ -353,6 +353,7 @@ let package = Package(
             dependencies: [
                 .target(name: "SQLite"),
                 .target(name: "SQLite SQL"),
+                .target(name: "SQLite Rebuild"),
                 .target(name: "SQLite Rekeying"),
                 .target(name: "SQLite Test Support"),
                 .target(name: "SQLite Test"),

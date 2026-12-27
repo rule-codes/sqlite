@@ -5,6 +5,7 @@
     import SQL_Macros
     import SQL_Test
     import SQLite
+    import SQLite_Rebuild
     import SQLite_Rekeying
     import SQLite_SQL
     import SQLite_Test
@@ -36,6 +37,10 @@
             @Column(primaryKey: true)
             let identifier: IETF.RFC.`9562`.UUID
             var name = ""
+        }
+        @Table("counters") struct Counter {
+            let id: Int
+            var title = ""
         }
         let database: SQLite.Database
         let incrementingUUID = Incrementing()
@@ -928,6 +933,142 @@
                 └─────────────────────────────────────────────┘
                 """
             }
+        }
+
+        @Test func `refuses a table without a primary key that has a column of the key's name`() async throws {
+            try await database.write { db in
+                try #sql(#"CREATE TABLE "tags" ("ID" INTEGER, "title" TEXT NOT NULL)"#).execute(db)
+            }
+
+            let error = await #expect(throws: (any Swift.Error).self) {
+                try await migrate(tables: Tag.self)
+            }
+            #expect(error.map(describe) == SQLite.Rekeying.Error.invalidPrimaryKey.description)
+        }
+
+        private func refusal(
+            _ statements: String...,
+            enforced: Bool = false,
+            _ body: @Sendable (borrowing SQLite.Connection) throws(SQLite.Rekeying.Error) -> Void
+        ) async throws -> SQLite.Rekeying.Error? {
+            try await database.write(transaction: .omitted) { db in
+                for statement in ["PRAGMA foreign_keys = OFF"] + statements { try #sql("\(raw: statement)").execute(db) }
+                try #sql("PRAGMA foreign_keys = \(raw: enforced ? "ON" : "OFF")").execute(db)
+                do throws(SQLite.Rekeying.Error) {
+                    try body(db)
+                    return nil
+                } catch {
+                    return error
+                }
+            }
+        }
+
+        @Test func `a table that cannot take a UUID key is refused with the reason`() async throws {
+            let parents = "CREATE TABLE parents (id INTEGER PRIMARY KEY, title TEXT NOT NULL)"
+            let children = "CREATE TABLE children (id INTEGER PRIMARY KEY, title TEXT, parentID INTEGER REFERENCES parents (id))"
+
+            let typed = try await refusal("CREATE TABLE counters (id INTEGER PRIMARY KEY, title TEXT)") { db throws(SQLite.Rekeying.Error) in
+                try SQLite.Rekeying.run(db, primaryKeys: Counter.self)
+            }
+            guard case .invalidPrimaryKey = typed else {
+                Issue.record("\(String(describing: typed))")
+                return
+            }
+
+            let missing = try await refusal { db throws(SQLite.Rekeying.Error) in try SQLite.Rekeying.run(db, primaryKeys: Tag.self) }
+            #expect(missing?.description == "Table not found. The table 'tags' does not exist in the database.")
+
+            let alone = try await refusal(parents, children) { db throws(SQLite.Rekeying.Error) in try SQLite.Rekeying.run(db, primaryKeys: Child.self) }
+            #expect(alone?.description == "Invalid foreign key. All foreign keys must reference tables included in this migration.")
+
+            let enforced = try await refusal(enforced: true) { db throws(SQLite.Rekeying.Error) in try SQLite.Rekeying.run(db, primaryKeys: Parent.self) }
+            guard case .rebuild(.foreignKeysEnforced) = enforced else {
+                Issue.record("\(String(describing: enforced))")
+                return
+            }
+            #expect(enforced?.description == SQLite.Rebuild.Error.foreignKeysEnforced.description)
+
+            let dangling = try await refusal("INSERT INTO children VALUES (1, 'lost', 9), (2, 'gone', 9)") { db throws(SQLite.Rekeying.Error) in
+                try SQLite.Rekeying.run(db, primaryKeys: Parent.self, Child.self)
+            }
+            #expect(dangling?.description == "children's reference to parents has a violation.\nchildren's reference to parents has a violation.")
+        }
+
+        @Test func `an error of SQLite is given as it is, and a virtual table has no schema to read`() async throws {
+            let unregistered = try await refusal { db throws(SQLite.Rekeying.Error) in
+                db.remove(function: $customUUID)
+                try SQLite.Rekeying.run(db, primaryKeys: Tag.self, uuid: $customUUID)
+            }
+            #expect(unregistered?.description.contains("no such function: customUUID") == true)
+
+            let checked = try await refusal("CREATE TABLE tags (id INTEGER PRIMARY KEY, title TEXT CHECK (typeof(id) = 'integer'))", "INSERT INTO tags VALUES (1, 'x')") {
+                db throws(SQLite.Rekeying.Error) in try SQLite.Rekeying.run(db, primaryKeys: Tag.self)
+            }
+            guard case .database(let failure) = checked else {
+                Issue.record("\(String(describing: checked))")
+                return
+            }
+            #expect(failure.code == .constraint)
+
+            let virtual = try await refusal("DROP TABLE tags", "CREATE VIRTUAL TABLE tags USING fts5(title)") { db throws(SQLite.Rekeying.Error) in
+                try SQLite.Rekeying.run(db, primaryKeys: Tag.self)
+            }
+            #expect(virtual?.description == "The table's schema could not be read.")
+        }
+
+        @Test func `without a function of the caller the keys come from uuid()`() async throws {
+            let refusal = try await refusal("CREATE TABLE tags (title TEXT NOT NULL)", "INSERT INTO tags VALUES ('old')") { db throws(SQLite.Rekeying.Error) in
+                try SQLite.Rekeying.run(db, primaryKeys: Tag.self)
+            }
+            #expect(refusal == nil)
+            try await database.write { db in try #sql("INSERT INTO tags (title) VALUES ('new')").execute(db) }
+            let titles = try await database.read { db in try Tag.all.order(by: \.title).select(\.title).fetch.all(db) }
+            #expect(titles == ["new", "old"])
+        }
+
+        @Test(arguments: [
+            "CREATE INDEX i ON t (a)", "CREATE TABLE", "CREATE TABLE t", "CREATE TABLE t (a INTEGER", "CREATE TABLE t (\"a INTEGER)",
+            "CREATE TABLE t (a TEXT DEFAULT 'x)",
+        ])
+        func `a schema that is no whole CREATE TABLE is a syntax error`(schema: String) {
+            #expect(throws: SQLite.Rekeying.Error.self) {
+                _ = try schema.rewritten(dropUniqueConstraints: true, oldPrimaryKey: nil, newPrimaryKey: "id", foreignKeys: [], uuidFunction: "uuid")
+            }
+        }
+
+        @Test(arguments: [
+            (#"(a TEXT UNIQUE, b TEXT)"#, #"(a TEXT, b TEXT)"#),
+            (#"("a""b" TEXT UNIQUE ON CONFLICT ROLLBACK, b TEXT DEFAULT 'it''s, UNIQUE')"#, #"("a""b" TEXT, b TEXT DEFAULT 'it''s, UNIQUE')"#),
+            (#"(a TEXT UNIQUE ON CONFLICT NEVER, b TEXT)"#, #"(a TEXT UNIQUE ON CONFLICT NEVER, b TEXT)"#),
+            (#"(a TEXT CHECK (a IN ('x', (1), 'y')) UNIQUE)"#, #"(a TEXT CHECK (a IN ('x', (1), 'y')))"#),
+        ])
+        func `UNIQUE is taken out of a column with its conflict clause, and nothing else is`(columns: String, expected: String) throws {
+            let schema = try "CREATE TABLE IF NOT EXISTS t \(columns)"
+                .rewritten(dropUniqueConstraints: true, oldPrimaryKey: nil, newPrimaryKey: "id", foreignKeys: [], uuidFunction: "uuid")
+            #expect(schema == " (\"id\" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT (\"uuid\"())," + expected.dropFirst())
+        }
+
+        @Test func `migrates a schema without spaces, with brackets and with comments that end in CRLF`() async throws {
+            try await database.write { db in
+                try #sql("CREATE TABLE parents(id INTEGER PRIMARY KEY,title)").execute(db)
+                try #sql("CREATE TABLE [children]([id] INTEGER PRIMARY KEY,title,[parentID] INTEGER REFERENCES parents(id))").execute(db)
+                let tags = "CREATE TABLE tags( -- the tags\r\ntitle TEXT)"
+                try #sql("\(raw: tags)").execute(db)
+                try seed(db)
+            }
+
+            try await migrate()
+
+            let schemas = try await database.read { db in
+                try SQLite.Schema.where { !$0.name.like("sqlite_%") }.order(by: \.name).select(\.sql).fetch.all(db)
+            }
+            #expect(
+                schemas == [
+                    #"CREATE TABLE "children" ("id" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT ("uuid"()),title,[parentID] TEXT REFERENCES parents(id))"#,
+                    #"CREATE TABLE "parents" ("id" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT ("uuid"()),title)"#,
+                    "CREATE TABLE \"tags\" ( -- the tags\r\n\"id\" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT (\"uuid\"()), \r\ntitle TEXT)",
+                ]
+            )
         }
 
         private func seed(_ db: borrowing SQLite.Connection) throws {

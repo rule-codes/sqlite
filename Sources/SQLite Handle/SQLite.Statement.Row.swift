@@ -19,15 +19,14 @@ extension SQLite.Statement {
 extension SQLite.Statement.Row: Sendable {}
 
 extension SQLite.Statement.Row {
-    public var count: Int { Int(unsafe sqlite3_column_count(statement)) }
+    public var count: Int { unsafe SQLite.Statement.Columns(statement).count }
 
-    public func name(at index: Ordinal) -> String {
-        guard let name = unsafe sqlite3_column_name(statement, column(index)) else { return "" }
-        return unsafe String(cString: name)
+    public func name(at index: Ordinal) throws(SQLite.Error) -> String {
+        try unsafe SQLite.Statement.Columns(statement).name(at: index)
     }
 
-    public func kind(at index: Ordinal) -> Kind {
-        switch unsafe sqlite3_column_type(statement, column(index)) {
+    public func kind(at index: Ordinal) throws(SQLite.Error) -> Kind {
+        switch unsafe sqlite3_column_type(statement, try column(index)) {
         case SQLITE_INTEGER: .integer
         case SQLITE_FLOAT: .real
         case SQLITE_TEXT: .text
@@ -36,21 +35,21 @@ extension SQLite.Statement.Row {
         }
     }
 
-    public func integer(at index: Ordinal) -> Int64 {
-        unsafe sqlite3_column_int64(statement, column(index))
+    public func integer(at index: Ordinal) throws(SQLite.Error) -> Int64 {
+        unsafe sqlite3_column_int64(statement, try column(index))
     }
 
-    public func real(at index: Ordinal) -> Double {
-        unsafe sqlite3_column_double(statement, column(index))
+    public func real(at index: Ordinal) throws(SQLite.Error) -> Double {
+        unsafe sqlite3_column_double(statement, try column(index))
     }
 
     @_lifetime(borrow self)
     public func text(at index: Ordinal) throws(SQLite.Error) -> UTF8Span? {
-        let column = column(index)
+        let column = try column(index)
         guard unsafe sqlite3_column_type(statement, column) != SQLITE_NULL else { return nil }
         let start = unsafe sqlite3_column_text(statement, column)
         let count = Int(unsafe sqlite3_column_bytes(statement, column))
-        guard let start = unsafe start else { return unsafe UTF8Span(unchecked: Span(), isKnownASCII: true) }
+        guard let start = unsafe start else { throw SQLite.Error(extendedCode: .noMemory) }
         let span = unsafe Span(_unsafeStart: start, count: count)
         let text: UTF8Span
         do {
@@ -62,8 +61,8 @@ extension SQLite.Statement.Row {
     }
 
     @_lifetime(borrow self)
-    public func blob(at index: Ordinal) -> RawSpan? {
-        let column = column(index)
+    public func blob(at index: Ordinal) throws(SQLite.Error) -> RawSpan? {
+        let column = try column(index)
         guard unsafe sqlite3_column_type(statement, column) != SQLITE_NULL else { return nil }
         let start = unsafe sqlite3_column_blob(statement, column)
         let count = Int(unsafe sqlite3_column_bytes(statement, column))
@@ -72,9 +71,7 @@ extension SQLite.Statement.Row {
         return unsafe _overrideLifetime(span, borrowing: self)
     }
 
-    private func column(_ index: Ordinal) -> Int32 {
-        let position = Int(bitPattern: index)
-        precondition(position >= 0 && position < count, "no column \(index)")
-        return Int32(position)
+    private func column(_ index: Ordinal) throws(SQLite.Error) -> Int32 {
+        try index.position(below: unsafe SQLite.Statement.Columns(statement).width)
     }
 }

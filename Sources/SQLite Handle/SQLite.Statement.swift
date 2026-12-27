@@ -27,10 +27,7 @@ extension SQLite.Statement {
         let connection = unsafe sqlite3_db_handle(pointer)
         let code = unsafe sqlite3_finalize(pointer)
         discard self
-        guard code == SQLITE_OK else {
-            guard let connection = unsafe connection else { throw SQLite.Error(code: code) }
-            throw unsafe SQLite.Error(connection: connection)
-        }
+        guard code == SQLITE_OK else { throw unsafe SQLite.Error(connection: connection) }
     }
 
     public var sql: String {
@@ -65,10 +62,7 @@ extension SQLite.Statement {
     }
 
     private func failure() -> SQLite.Error {
-        guard let connection = unsafe sqlite3_db_handle(pointer) else {
-            return SQLite.Error(extendedCode: .misuse, statement: sql)
-        }
-        return unsafe SQLite.Error(connection: connection, statement: sql)
+        unsafe SQLite.Error(connection: sqlite3_db_handle(pointer), statement: sql)
     }
 }
 
@@ -107,7 +101,7 @@ extension SQLite.Statement {
                     $0.baseAddress,
                     sqlite3_uint64($0.count),
                     Self.transient,
-                    UInt8(SQLITE_UTF8)
+                    UInt8(truncatingIfNeeded: SQLITE_UTF8)
                 )
             }
         }

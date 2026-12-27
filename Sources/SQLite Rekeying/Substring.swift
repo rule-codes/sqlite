@@ -52,7 +52,7 @@
                     index = startIndex
                 }
                 flush()
-                removeFirst()
+                _ = popFirst()
                 return false
             }
             while try peek({ (substring: inout Substring) throws(SQLite.Rekeying.Error) in
@@ -101,7 +101,7 @@
                     break
                 }
             }
-            removeFirst(count)
+            self = dropFirst(count)
             flush()
             return newSchema
         }
@@ -159,7 +159,7 @@
         mutating func parseBalanced(upTo predicate: (inout Substring) throws(SQLite.Rekeying.Error) -> Bool) throws(SQLite.Rekeying.Error) {
             let substring = self
             var parenDepth = 0
-            loop: while !isEmpty {
+            while !isEmpty {
                 if parenDepth == 0, try predicate(&self) {
                     return
                 }
@@ -167,37 +167,26 @@
                 switch first {
                 case "(":
                     parenDepth += 1
-                    removeFirst()
+                    _ = popFirst()
 
                 case ")":
                     parenDepth -= 1
-                    removeFirst()
+                    _ = popFirst()
 
                 case #"""#, "`", "[":
                     _ = try parseIdentifier()
 
                 case "'":
-                    _ = try parseText()
-
-                case nil:
-                    break loop
+                    _ = popFirst()
+                    _ = try parseQuoted("'")
 
                 default:
-                    removeFirst()
+                    _ = popFirst()
                     continue
                 }
             }
             self = substring
             throw .syntax
-        }
-
-        mutating func parseIntegerAffinity() throws(SQLite.Rekeying.Error) -> Bool {
-            for type in intTypes {
-                guard parseKeyword(type)
-                else { continue }
-                return true
-            }
-            return false
         }
 
         mutating func parseTableConstraint() throws(SQLite.Rekeying.Error) -> Bool {
@@ -229,14 +218,8 @@
 
         mutating func parseOpen() -> Bool {
             guard first == "(" else { return false }
-            removeFirst()
+            _ = popFirst()
             return true
-        }
-
-        mutating func parseText() throws(SQLite.Rekeying.Error) -> String? {
-            guard first == "'" else { return nil }
-            let quote = removeFirst()
-            return try parseQuoted(quote)
         }
 
         mutating func parseIdentifier() throws(SQLite.Rekeying.Error) -> String? {
@@ -244,27 +227,26 @@
             guard let firstCharacter = first else { return nil }
             switch firstCharacter {
             case #"""#, "`", "[":
-                removeFirst()
+                _ = popFirst()
                 return try parseQuoted(firstCharacter)
 
             default:
-                let identifier = prefix { !$0.isWhitespace }
-                removeFirst(identifier.count)
-                return String(identifier)
+                let identifier = prefix { !$0.isWhitespace && !["(", ")", ","].contains($0) }
+                self = dropFirst(identifier.count)
+                return identifier.isEmpty ? nil : String(identifier)
             }
         }
 
         mutating func parseQuoted(_ startDelimiter: Character) throws(SQLite.Rekeying.Error) -> String? {
             let endDelimiter: Character = startDelimiter == "[" ? "]" : startDelimiter
             var identifier = ""
-            while !isEmpty {
-                let character = removeFirst()
-                if character == startDelimiter {
+            while let character = popFirst() {
+                if character == endDelimiter {
                     guard startDelimiter == endDelimiter, first == startDelimiter else {
                         return identifier
                     }
                     identifier.append(character)
-                    removeFirst()
+                    _ = popFirst()
                 } else {
                     identifier.append(character)
                 }
@@ -291,26 +273,19 @@
             else {
                 return false
             }
-            removeFirst(count)
+            self = dropFirst(count)
             return true
         }
 
         @discardableResult
         mutating func parseTrivia() -> String {
             var trivia = ""
-            while !isEmpty {
+            while let next = first {
                 if hasPrefix("--") {
-                    guard let endIndex = firstIndex(of: "\n")
-                    else {
-                        removeAll()
-                        continue
-                    }
-                    removeFirst(distance(from: startIndex, to: endIndex))
-                    continue
-                } else if let endIndex = firstIndex(where: { !$0.isWhitespace }), endIndex != startIndex {
-                    trivia.append(contentsOf: self[..<endIndex])
-                    removeFirst(distance(from: startIndex, to: endIndex))
-                    continue
+                    self = drop { $0 != "\n" && $0 != "\r\n" }
+                } else if next.isWhitespace {
+                    trivia.append(contentsOf: prefix(while: \.isWhitespace))
+                    self = drop(while: \.isWhitespace)
                 } else {
                     break
                 }

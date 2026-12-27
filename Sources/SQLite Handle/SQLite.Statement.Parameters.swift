@@ -27,7 +27,7 @@ extension SQLite.Statement.Parameters {
     }
 
     public func index(named name: String) -> Ordinal? {
-        let index = unsafe sqlite3_bind_parameter_index(statement, name)
-        return index == 0 ? nil : Ordinal(UInt(index))
+        guard let index = UInt(exactly: unsafe sqlite3_bind_parameter_index(statement, name)), index > 0 else { return nil }
+        return Ordinal(index)
     }
 }

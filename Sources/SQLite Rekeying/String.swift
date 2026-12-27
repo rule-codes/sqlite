@@ -1,12 +1,12 @@
 #if SQL
-    import SQLite_SQL
+    package import SQLite_SQL
 
     extension String {
         func quoted() -> String {
             #"""# + replacing(#"""#, with: #""""#) + #"""#
         }
 
-        func rewriteSchema(
+        package func rewritten(
             dropUniqueConstraints: Bool,
             oldPrimaryKey: String?,
             newPrimaryKey: String,

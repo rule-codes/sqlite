@@ -19,21 +19,17 @@ extension SQLite.Statement {
 extension SQLite.Statement.Columns: Sendable {}
 
 extension SQLite.Statement.Columns {
-    public var count: Int { Int(unsafe sqlite3_column_count(statement)) }
+    public var count: Int { Int(width) }
 
-    public func name(at index: Ordinal) -> String {
-        guard let name = unsafe sqlite3_column_name(statement, position(index)) else { return "" }
+    var width: Int32 { unsafe sqlite3_column_count(statement) }
+
+    public func name(at index: Ordinal) throws(SQLite.Error) -> String {
+        guard let name = unsafe sqlite3_column_name(statement, try index.position(below: width)) else { throw SQLite.Error(extendedCode: .noMemory) }
         return unsafe String(cString: name)
     }
 
-    public func declaration(at index: Ordinal) -> String? {
-        guard let type = unsafe sqlite3_column_decltype(statement, position(index)) else { return nil }
+    public func declaration(at index: Ordinal) throws(SQLite.Error) -> String? {
+        guard let type = unsafe sqlite3_column_decltype(statement, try index.position(below: width)) else { return nil }
         return unsafe String(cString: type)
-    }
-
-    private func position(_ index: Ordinal) -> Int32 {
-        let position = Int(bitPattern: index)
-        precondition(position >= 0 && position < count, "no column \(index)")
-        return Int32(position)
     }
 }

@@ -24,15 +24,15 @@
             repeat (each T).PrimaryKey: SQLite.Affinity.`Protocol`,
             repeat (each T).Definition.Primary: SQL.Columns.Expression
         {
-            let salt = try SQLite.Rekeying.Error.lift { () throws(ISO.`9075`.`3`.Error) in
-                try #sql("SELECT \(quote: uuid.name)()", as: IETF.RFC.`9562`.UUID.self).fetch.one(db)
+            let salts = try SQLite.Rekeying.Error.lift { () throws(ISO.`9075`.`3`.Error) in
+                try #sql("SELECT \(quote: uuid.name)()", as: IETF.RFC.`9562`.UUID.self).fetch.all(db)
             }
             try run(
                 db,
                 primaryKeys: repeat each tables,
                 uniqueness: uniqueness,
                 function: uuid.name,
-                salt: String(salt ?? IETF.RFC.`9562`.UUID.random())
+                salt: salts.map { String($0) }.joined()
             )
         }
 
@@ -69,21 +69,17 @@
             defer { db.remove(function: $backfillUUID) }
 
             var migratedTableNames: [String] = []
-            for table in repeat each tables {
-                migratedTableNames.append(table.primary.name)
-            }
+            repeat migratedTableNames.append((each tables).primary.name)
             var rebuilds: [SQLite.Rebuild] = []
-            for table in repeat each tables {
-                rebuilds.append(
-                    try table.rebuild(
-                        db: db,
-                        uniqueness: uniqueness,
-                        function: function,
-                        migratedTableNames: migratedTableNames,
-                        salt: salt
-                    )
+            repeat rebuilds.append(
+                try (each tables).rebuild(
+                    db: db,
+                    uniqueness: uniqueness,
+                    function: function,
+                    migratedTableNames: migratedTableNames,
+                    salt: salt
                 )
-            }
+            )
             try SQLite.Rekeying.Error.lift { () throws(ISO.`9075`.`3`.Error) in
                 guard try SQLite.Schema.where({ $0.name.eq("sqlite_sequence") }).fetch.count(db) > 0 else { return }
                 for table in migratedTableNames {
@@ -107,13 +103,8 @@
     }
 
     @DatabaseFunction("rulecodes_rekeying_backfillUUID")
-    func backfillUUID(id: Int, table: String, salt: String) -> IETF.RFC.`9562`.UUID {
-        let digest = NIST.FIPS.`180`.SHA256.digest("\(table):\(id):\(salt)".utf8.map(Byte.init(bitPattern:))).bytes.map(\.bitPattern)
-        return IETF.RFC.`9562`.UUID(
-            bytes: (
-                digest[0], digest[1], digest[2], digest[3], digest[4], digest[5], digest[6], digest[7],
-                digest[8], digest[9], digest[10], digest[11], digest[12], digest[13], digest[14], digest[15]
-            )
-        )
+    func backfillUUID(id: Int, table: String, salt: String) throws(IETF.RFC.`9562`.UUID.Error) -> IETF.RFC.`9562`.UUID {
+        let digest = NIST.FIPS.`180`.SHA256.digest("\(table):\(id):\(salt)".utf8.map(Byte.init(bitPattern:))).bytes
+        return try IETF.RFC.`9562`.UUID(digest.prefix(16).map(\.bitPattern))
     }
 #endif

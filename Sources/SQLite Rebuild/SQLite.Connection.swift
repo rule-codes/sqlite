@@ -14,10 +14,7 @@
                     return .commit
                 }
             } catch {
-                switch error {
-                case .database(let error): throw .database(SQLite.Error(error))
-                case .body(let error): throw error
-                }
+                throw SQLite.Rebuild.Error(error)
             }
         }
     }

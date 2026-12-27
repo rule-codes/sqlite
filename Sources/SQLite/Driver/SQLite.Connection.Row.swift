@@ -23,21 +23,36 @@
 
     extension SQLite.Connection.Row {
         public func value(at index: Ordinal) throws(ISO.`9075`.`3`.Error) -> ISO.`9075`.`2`.Value {
-            SQLite.Connection.Core.value(row, try column(index))
+            let column = try column(index)
+            do throws(SQLite.Error) {
+                return try SQLite.Connection.Core.value(row, column)
+            } catch {
+                throw ISO.`9075`.`3`.Error(error)
+            }
         }
 
-        var values: [ISO.`9075`.`2`.Value] {
-            (0..<columns.count).map { SQLite.Connection.Core.value(row, Ordinal(UInt($0))) }
+        private func kind(at column: Ordinal) throws(ISO.`9075`.`3`.Error) -> SQLite.Statement.Row.Kind {
+            do throws(SQLite.Error) {
+                return try row.kind(at: column)
+            } catch {
+                throw ISO.`9075`.`3`.Error(error)
+            }
         }
 
         @_lifetime(borrow self)
         public func bytes(at index: Ordinal) throws(ISO.`9075`.`3`.Error) -> Span<Byte>? {
             let column = try column(index)
-            switch row.kind(at: column) {
+            switch try kind(at: column) {
             case .null: return nil
 
             case .blob:
-                guard let bytes = row.blob(at: column) else { return nil }
+                let blob: RawSpan?
+                do throws(SQLite.Error) {
+                    blob = try row.blob(at: column)
+                } catch {
+                    throw ISO.`9075`.`3`.Error(error)
+                }
+                guard let bytes = blob else { return nil }
                 // SAFETY: `Byte` is a frozen struct of one `UInt8`: SQLite's bytes are laid out as an array of them.
                 let buffer = bytes.withUnsafeBytes { unsafe $0 }
                 let span = unsafe Span<Byte>(_unsafeElements: buffer.assumingMemoryBound(to: Byte.self))
@@ -50,7 +65,7 @@
         @_lifetime(borrow self)
         public func text(at index: Ordinal) throws(ISO.`9075`.`3`.Error) -> UTF8Span? {
             let column = try column(index)
-            switch row.kind(at: column) {
+            switch try kind(at: column) {
             case .null: return nil
 
             case .text:

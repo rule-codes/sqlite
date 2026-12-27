@@ -145,6 +145,106 @@
             #expect(named == name)
         }
 
+        @Test(arguments: [
+            (SQLite.Rebuild("none", as: #"("id")"#), SQLite.Rebuild.Error.tableNotFound("none")),
+            (SQLite.Rebuild("TITLES", as: #"("title")"#), .virtualTable("titles")),
+            (SQLite.Rebuild("log", as: #"("title" TEXT)"#, filling: ["text": "1"]), .unknownColumn(table: "log", column: "text")),
+            (SQLite.Rebuild("log", as: #"("title" TEXT)"#, dropping: ["text"]), .unknownColumn(table: "log", column: "text")),
+            (SQLite.Rebuild("log", as: #"("title" TEXT)"#, dropping: ["title"]), .unknownColumn(table: "log", column: "title")),
+        ])
+        func `a table or a column that is not there is refused by name`(rebuild: SQLite.Rebuild, reason: SQLite.Rebuild.Error) async throws {
+            #expect(try await Self.refusal(of: rebuild) == reason)
+        }
+
+        @Test func `an index that the new values break is refused with SQLite's reason`() async throws {
+            let same = SQLite.Rebuild("lists", as: #"("id" INTEGER PRIMARY KEY AUTOINCREMENT, "title" TEXT, "size" TEXT)"#, filling: ["title": "'same'"])
+            let refusal = try await Self.refusal(of: same, [#"CREATE UNIQUE INDEX "lists_unique" ON "lists" ("title")"#])
+
+            #expect(refusal == .unfit(.index, name: "lists_unique", reason: "SQLite error 2067: UNIQUE constraint failed: lists.title"))
+        }
+
+        @Test func `a view of the row ids that go is refused, and a trigger on it is found by its own name`() async throws {
+            let keyed = SQLite.Rebuild("items", as: #"("id" INTEGER PRIMARY KEY, "list" INTEGER) WITHOUT ROWID"#)
+            let view = try await Self.refusal(of: keyed, [#"CREATE VIEW "numbers" AS SELECT "items"."rowid" AS "number" FROM "items""#])
+            #expect(view == .unfit(.view, name: "numbers", reason: "SQLite error 1: no such column: items.rowid"))
+
+            let trigger = try await Self.refusal(
+                of: keyed,
+                [#"CREATE TRIGGER "numbered" AFTER DELETE ON "log" BEGIN DELETE FROM "items" WHERE "items"."rowid" = 1; END"#]
+            )
+            guard case .unfit(.trigger, "numbered", _) = trigger else {
+                Issue.record("refused with \(String(describing: trigger))")
+                return
+            }
+        }
+
+        @Test func `a table keeps its keys without row ids, and one that hides its row ids is refused`() async throws {
+            let database = try await Self.seeded()
+            try await Self.rebuild(SQLite.Rebuild("items", as: #"("id" INTEGER PRIMARY KEY, "list" INTEGER) WITHOUT ROWID"#), in: database)
+            #expect(try await Self.texts(#"SELECT "id" || ' ' || "list" FROM "items""#, in: database) == ["1 1", "2 7"])
+
+            let hidden = try await Self.refusal(
+                of: SQLite.Rebuild("hidden", as: #"("rowid" TEXT, "_rowid_" TEXT, "oid" TEXT)"#),
+                [#"CREATE TABLE "hidden" ("rowid", "_rowid_", "oid")"#]
+            )
+            #expect(hidden == .rowIDs("hidden"))
+        }
+
+        @Test func `an object that only holds the text of a removed column is kept`() async throws {
+            let database = try await Self.seeded([#"CREATE VIEW "marks" AS SELECT 'rebuild_removed_0_' AS "mark""#])
+            try await Self.rebuild(
+                SQLite.Rebuild("lists", as: #"("id" INTEGER PRIMARY KEY AUTOINCREMENT, "title" TEXT)"#, dropping: ["size"]),
+                in: database
+            )
+            #expect(try await Self.texts(#"SELECT "mark" FROM "marks""#, in: database) == ["rebuild_removed_0_"])
+        }
+
+        @Test func `a column that is filled under two spellings takes the first of them in order`() async throws {
+            let database = try await Self.seeded()
+            try await Self.rebuild(SQLite.Rebuild("log", as: #"("title" TEXT)"#, filling: ["title": "'lower'", "TITLE": "'upper'", "Title": "'mixed'"]), in: database)
+            #expect(try await Self.texts(#"SELECT DISTINCT "title" FROM "log""#, in: database) == ["upper"])
+        }
+
+        @Test(arguments: [
+            #"("id" INTEGER PRIMARY KEY, "title" TEXT, "size" TEXT -- AUTOINCREMENT\n)"#,
+            #"("id" INTEGER PRIMARY KEY, /* AUTOINCREMENT */ "title" TEXT, "size" TEXT)"#,
+            #"("id" INTEGER PRIMARY KEY, "title" TEXT, "size" TEXT, [autoincrement] TEXT)"#,
+        ])
+        func `a counter is not kept by a definition that only mentions AUTOINCREMENT`(definition: String) async throws {
+            let definition = ISO.`9075`.`2`.Fragment(definition.replacing("\\n", with: "\n"))
+            #expect(try await Self.refusal(of: SQLite.Rebuild("lists", as: definition)) == .counter("lists"))
+        }
+
+        @Test(arguments: [
+            (SQLite.Rebuild.Error.database(SQLite.Error(extendedCode: .busy)), "SQLite error 5"),
+            (
+                .foreignKeysEnforced,
+                "A table is rebuilt with foreign keys off, or dropping it deletes the rows that refer to it. Rebuild inside SQLite.Database.alter or a migration."
+            ),
+            (.tableNotFound("t"), "Table not found. The table 't' does not exist in the database."),
+            (.virtualTable("t"), "'t' is a virtual table or a view, which is not rebuilt."),
+            (.unknownColumn(table: "t", column: "c"), "'t' has no column 'c' to fill in its new definition or to drop from its old one."),
+            (.generatedColumn(table: "t", column: "c"), "'c' of 't' is generated by the new definition, so it cannot be filled."),
+            (.unplacedColumn(table: "t", column: "c"), "The new definition of 't' has no column 'c'. Name it in `dropping` to give up its values."),
+            (.storedValues(table: "t", column: "c"), "'c' of 't' becomes generated, which replaces its stored values. Drop the column first."),
+            (.lostRows(table: "t", count: 3), "The new definition of 't' keeps 3 rows fewer than it was given, by a conflict clause."),
+            (.rowIDs("t"), "The row ids of 't' would not be what they were."),
+            (
+                .counter("t"),
+                "'t' counts its ids with AUTOINCREMENT and its new definition does not. Delete its row of sqlite_sequence first to give up the counter."
+            ),
+            (.unfit(.index, name: "i", reason: "it is old."), "The index 'i' no longer fits: it is old."),
+            (.foreignKeyViolation(table: "t", parent: "p"), "'t' has a row whose reference to 'p' refers to no row."),
+        ])
+        func `a refusal says what stands in the way, also as an error of a statement`(error: SQLite.Rebuild.Error, text: String) {
+            #expect(error.description == text)
+            if case .database(let failure) = error {
+                #expect(ISO.`9075`.`3`.Error(error) == ISO.`9075`.`3`.Error(failure))
+            } else {
+                #expect(ISO.`9075`.`3`.Error(error) == .execution(text))
+            }
+        }
+
         @Test func `a reference of another table to a column that goes is refused with that table's name`() async throws {
             let narrowed = SQLite.Rebuild("lists", as: #"("id" INTEGER PRIMARY KEY AUTOINCREMENT, "title" TEXT)"#, dropping: ["size"])
             let refusal = try await Self.refusal(

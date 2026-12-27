@@ -40,6 +40,12 @@
 
     private struct Unanswered: Swift.Error {}
 
+    @DatabaseFunction
+    private func half(_ number: Int) throws(Unanswered) -> Int {
+        guard number % 2 == 0 else { throw Unanswered() }
+        return number / 2
+    }
+
     private enum Answer {
         @DatabaseFunction
         static var known: Int { 42 }
@@ -144,6 +150,23 @@
             await #expect(throws: ISO.`9075`.`3`.Error.self) {
                 try await database.read { connection throws(ISO.`9075`.`3`.Error) in
                     _ = try SQL.Select(Answer.$unknown()).fetch.one(connection)
+                }
+            }
+        }
+
+        @Test func `a function that can throw gives its value, and its error fails the statement`() async throws {
+            var configuration = SQLite.Configuration()
+            configuration.prepare { connection throws(ISO.`9075`.`3`.Error) in
+                connection.add(function: $half)
+            }
+            let database = try SQLite.Database(configuration: configuration)
+            let value = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
+                try SQL.Select($half(8)).fetch.one(connection)
+            }
+            #expect(value == 4)
+            await #expect(throws: ISO.`9075`.`3`.Error.self) {
+                try await database.read { connection throws(ISO.`9075`.`3`.Error) in
+                    _ = try SQL.Select($half(7)).fetch.one(connection)
                 }
             }
         }

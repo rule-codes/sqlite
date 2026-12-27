@@ -61,6 +61,15 @@
         }
     }
 
+    extension SQLite.Rebuild.Error {
+        init(_ failure: ISO.`9075`.`3`.Failure<Self>) {
+            switch failure {
+            case .database(let error): self = .database(SQLite.Error(error))
+            case .body(let error): self = error
+            }
+        }
+    }
+
     extension ISO.`9075`.`3`.Error {
         public init(_ error: SQLite.Rebuild.Error) {
             switch error {

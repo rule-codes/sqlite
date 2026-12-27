@@ -33,6 +33,10 @@
             let primaryKeys = tableInfo.filter(\.isPrimaryKey)
             guard primaryKeys.isEmpty || primaryKeys.count == 1 && primaryKeys[0].isInt else { throw .invalidPrimaryKey }
 
+            guard !primaryKeys.isEmpty || !tableInfo.contains(where: { $0.name.lowercased() == columns.primaryKey.name.lowercased() }) else {
+                throw .invalidPrimaryKey
+            }
+
             let foreignKeys = try SQLite.Rekeying.Error.lift { () throws(ISO.`9075`.`3`.Error) in
                 try SQLite.Pragma.Foreign.Key.List<Self>.all.fetch.all(db)
             }
@@ -41,7 +45,7 @@
                 throw .invalidForeignKey
             }
 
-            let definition = try schema.rewriteSchema(
+            let definition = try schema.rewritten(
                 dropUniqueConstraints: uniqueness == .dropped,
                 oldPrimaryKey: primaryKeys.first?.name,
                 newPrimaryKey: columns.primaryKey.name,
@@ -79,7 +83,7 @@
             return SQLite.Rebuild(
                 primary.name,
                 as: ISO.`9075`.`2`.Fragment(definition),
-                filling: Dictionary(uniqueKeysWithValues: zip(newColumns, convertedColumns))
+                filling: Dictionary(zip(newColumns, convertedColumns)) { first, _ in first }
             )
         }
     }
