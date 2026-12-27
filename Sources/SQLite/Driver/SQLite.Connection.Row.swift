@@ -23,54 +23,47 @@
 
     extension SQLite.Connection.Row {
         public func value(at index: Ordinal) throws(ISO.`9075`.`3`.Error) -> ISO.`9075`.`2`.Value {
-            let column = try column(index)
             do throws(SQLite.Error) {
-                return try SQLite.Connection.Core.value(row, column)
+                return try SQLite.Connection.Core.value(row, index)
             } catch {
-                throw ISO.`9075`.`3`.Error(error)
+                throw .decoding("no column \(index)")
             }
         }
 
-        private func kind(at column: Ordinal) throws(ISO.`9075`.`3`.Error) -> SQLite.Statement.Row.Kind {
+        private func kind(at index: Ordinal) throws(ISO.`9075`.`3`.Error) -> SQLite.Statement.Row.Kind {
             do throws(SQLite.Error) {
-                return try row.kind(at: column)
+                return try row.kind(at: index)
             } catch {
-                throw ISO.`9075`.`3`.Error(error)
+                throw .decoding("no column \(index)")
             }
         }
 
         @_lifetime(borrow self)
         public func bytes(at index: Ordinal) throws(ISO.`9075`.`3`.Error) -> Span<Byte>? {
-            let column = try column(index)
-            switch try kind(at: column) {
-            case .null: return nil
-
-            case .blob:
-                let blob: RawSpan?
-                do throws(SQLite.Error) {
-                    blob = try row.blob(at: column)
-                } catch {
-                    throw ISO.`9075`.`3`.Error(error)
-                }
-                guard let bytes = blob else { return nil }
-                // SAFETY: `Byte` is a frozen struct of one `UInt8`: SQLite's bytes are laid out as an array of them.
-                let buffer = bytes.withUnsafeBytes { unsafe $0 }
-                let span = unsafe Span<Byte>(_unsafeElements: buffer.assumingMemoryBound(to: Byte.self))
-                return unsafe _overrideLifetime(span, borrowing: self)
-
-            default: throw .decoding("column \(index) holds no blob")
+            let kind: SQLite.Statement.Row.Kind
+            let blob: RawSpan?
+            do throws(SQLite.Error) {
+                kind = try row.kind(at: index)
+                blob = try row.blob(at: index)
+            } catch {
+                throw .decoding("no column \(index)")
             }
+            guard let bytes = blob else { return nil }
+            guard kind == .blob else { throw .decoding("column \(index) holds no blob") }
+            // SAFETY: `Byte` is a frozen struct of one `UInt8`: SQLite's bytes are laid out as an array of them.
+            let buffer = bytes.withUnsafeBytes { unsafe $0 }
+            let span = unsafe Span<Byte>(_unsafeElements: buffer.assumingMemoryBound(to: Byte.self))
+            return unsafe _overrideLifetime(span, borrowing: self)
         }
 
         @_lifetime(borrow self)
         public func text(at index: Ordinal) throws(ISO.`9075`.`3`.Error) -> UTF8Span? {
-            let column = try column(index)
-            switch try kind(at: column) {
+            switch try kind(at: index) {
             case .null: return nil
 
             case .text:
                 do throws(SQLite.Error) {
-                    guard let text = try row.text(at: column) else { return nil }
+                    guard let text = try row.text(at: index) else { return nil }
                     return unsafe _overrideLifetime(text, borrowing: self)
                 } catch {
                     throw .decoding("column \(index) holds text that is not UTF-8")
@@ -78,11 +71,6 @@
 
             default: throw .decoding("column \(index) holds no text")
             }
-        }
-
-        private func column(_ index: Ordinal) throws(ISO.`9075`.`3`.Error) -> Ordinal {
-            guard index < Ordinal(UInt(columns.count)) else { throw .decoding("no column \(index)") }
-            return index
         }
     }
 #endif
