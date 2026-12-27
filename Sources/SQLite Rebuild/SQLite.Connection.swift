@@ -8,13 +8,9 @@
     extension SQLite.Connection {
         public borrowing func rebuild(_ rebuilds: [SQLite.Rebuild]) throws(SQLite.Rebuild.Error) {
             guard try SQLite.Rebuild.Engine.number(self, "PRAGMA foreign_keys") == 0 else { throw .foreignKeysEnforced }
-            do throws(ISO.`9075`.`3`.Failure<SQLite.Rebuild.Error>) {
-                try savepoint { () throws(SQLite.Rebuild.Error) -> SQL.Completion in
-                    try SQLite.Rebuild.Engine.replace(self, rebuilds)
-                    return .commit
-                }
-            } catch {
-                throw SQLite.Rebuild.Error(error)
+            try SQLite.Rebuild.Engine.savepoint(self) { () throws(SQLite.Rebuild.Error) -> SQL.Completion in
+                try SQLite.Rebuild.Engine.replace(self, rebuilds)
+                return .commit
             }
         }
     }

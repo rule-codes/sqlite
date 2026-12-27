@@ -163,19 +163,49 @@
             #expect(refusal == .unfit(.index, name: "lists_unique", reason: "SQLite error 2067: UNIQUE constraint failed: lists.title"))
         }
 
-        @Test func `a view of the row ids that go is refused, and a trigger on it is found by its own name`() async throws {
+        @Test(arguments: ["INSERT", "UPDATE", "DELETE"])
+        func `a view of the row ids that go is refused, and a trigger on it is found by its own name`(event: String) async throws {
             let keyed = SQLite.Rebuild("items", as: #"("id" INTEGER PRIMARY KEY, "list" INTEGER) WITHOUT ROWID"#)
             let view = try await Self.refusal(of: keyed, [#"CREATE VIEW "numbers" AS SELECT "items"."rowid" AS "number" FROM "items""#])
             #expect(view == .unfit(.view, name: "numbers", reason: "SQLite error 1: no such column: items.rowid"))
 
             let trigger = try await Self.refusal(
                 of: keyed,
-                [#"CREATE TRIGGER "numbered" AFTER DELETE ON "log" BEGIN DELETE FROM "items" WHERE "items"."rowid" = 1; END"#]
+                [#"CREATE TABLE "plain" ("x")"#, #"CREATE TRIGGER "numbered" AFTER \#(event) ON "plain" BEGIN DELETE FROM "items" WHERE "items"."rowid" = 1; END"#]
             )
             guard case .unfit(.trigger, "numbered", _) = trigger else {
                 Issue.record("refused with \(String(describing: trigger))")
                 return
             }
+        }
+
+        @Test func `two triggers that break together are refused by the name of their table`() async throws {
+            let refusal = try await Self.refusal(
+                of: SQLite.Rebuild("items", as: #"("id" INTEGER PRIMARY KEY, "list" INTEGER) WITHOUT ROWID"#),
+                ["first", "second"].map { #"CREATE TRIGGER "\#($0)" AFTER DELETE ON "log" BEGIN DELETE FROM "items" WHERE "items"."rowid" = 1; END"# }
+            )
+            #expect(refusal == .unfit(.table, name: "log", reason: "SQLite error 1: no such column: items.rowid"))
+        }
+
+        @Test(arguments: ["0", "1"])
+        func `a view that was broken before does not hide a column that goes, whatever the connection's setting`(legacy: String) async throws {
+            let refusal = try await Self.refusal(
+                of: SQLite.Rebuild("lists", as: #"("id" INTEGER PRIMARY KEY AUTOINCREMENT, "title" TEXT)"#, dropping: ["size"]),
+                [#"CREATE VIEW "broken" AS SELECT "x" FROM "none""#, "PRAGMA legacy_alter_table = \(legacy)"]
+            )
+            guard case .database(let error) = refusal else {
+                Issue.record("refused with \(String(describing: refusal))")
+                return
+            }
+            #expect(error.message?.contains("broken") == true)
+        }
+
+        @Test func `a new dangling reference is found in a table without row ids`() async throws {
+            let refusal = try await Self.refusal(
+                of: SQLite.Rebuild("marks", as: #"("name" TEXT PRIMARY KEY, "list" INTEGER REFERENCES "lists" ("id")) WITHOUT ROWID"#, filling: ["list": "99"]),
+                [#"CREATE TABLE "marks" ("name" TEXT PRIMARY KEY, "list" INTEGER) WITHOUT ROWID"#, #"INSERT INTO "marks" VALUES ('a', 1)"#]
+            )
+            #expect(refusal == .foreignKeyViolation(table: "marks", parent: "lists"))
         }
 
         @Test func `a table keeps its keys without row ids, and one that hides its row ids is refused`() async throws {
@@ -207,8 +237,9 @@
 
         @Test(arguments: [
             #"("id" INTEGER PRIMARY KEY, "title" TEXT, "size" TEXT -- AUTOINCREMENT\n)"#,
-            #"("id" INTEGER PRIMARY KEY, /* AUTOINCREMENT */ "title" TEXT, "size" TEXT)"#,
+            #"("id" INTEGER PRIMARY KEY, /* an AUTOINCREMENT */ "title" TEXT, "size" TEXT)"#,
             #"("id" INTEGER PRIMARY KEY, "title" TEXT, "size" TEXT, [autoincrement] TEXT)"#,
+            #"("id" INTEGER PRIMARY KEY, "title" TEXT, "size" TEXT DEFAULT 'no AUTOINCREMENT')"#,
         ])
         func `a counter is not kept by a definition that only mentions AUTOINCREMENT`(definition: String) async throws {
             let definition = ISO.`9075`.`2`.Fragment(definition.replacing("\\n", with: "\n"))
@@ -275,6 +306,17 @@
             }
 
             #expect(try await Self.texts(#"SELECT "id" || ' ' || "title" FROM "lists" WHERE "title" = 'New'"#, in: database) == ["10 New"])
+        }
+
+        @Test func `the counter of an empty table and the connection's setting for renames are as they were`() async throws {
+            let database = try await Self.seeded([#"DELETE FROM "items""#, #"DELETE FROM "lists""#, "PRAGMA legacy_alter_table = 0"])
+            try await Self.rebuild(Self.resized, in: database)
+            let setting = try await database.write { connection throws(ISO.`9075`.`3`.Error) in
+                _ = try connection.execute(#"INSERT INTO "lists" ("title") VALUES ('New')"#)
+                return try connection.fetchAll("PRAGMA legacy_alter_table") { row throws(ISO.`9075`.`3`.Error) in try row.value(at: 0) }
+            }
+            #expect(setting == [.int(0)])
+            #expect(try await Self.texts(#"SELECT "id" || ' ' || "title" FROM "lists""#, in: database) == ["10 New"])
         }
 
         @Test func `a change that would give up row ids or the counter is refused`() async throws {

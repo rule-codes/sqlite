@@ -169,7 +169,24 @@ struct `SQLite.Handle Tests` {
             #expect(try row.blob(at: 5)?.byteCount == 4)
             #expect(try row.kind(at: 6) == .null)
         }
-        #expect(throws: SQLite.Error.self) { try statement.bind(null: 8) }
+        for index in [0, 8, Ordinal(UInt.max)] as [Ordinal] {
+            #expect(throws: SQLite.Error.self) { try statement.bind(null: index) }
+            #expect(throws: SQLite.Error.self) { try statement.bind(integer: 1, at: index) }
+            #expect(throws: SQLite.Error.self) { try statement.bind(real: 1, at: index) }
+            #expect(throws: SQLite.Error.self) { try statement.bind(text: "a", at: index) }
+            #expect(throws: SQLite.Error.self) { try statement.bind(blob: bytes.span.bytes, at: index) }
+            #expect(throws: SQLite.Error.self) { try statement.bind(blob: RawSpan(), at: index) }
+            #expect(throws: SQLite.Error.self) { try statement.bind(zeroes: 1, at: index) }
+        }
+    }
+
+    @Test
+    func `an option of preparing that has no name here still reaches SQLite`() throws {
+        let handle = try SQLite.Handle(filename: .memory)
+        try run(handle, "CREATE VIRTUAL TABLE words USING fts5(word)")
+        var rest: Substring = "SELECT word FROM words"
+        let error = #expect(throws: SQLite.Error.self) { _ = try handle.prepare(&rest, options: .init(rawValue: UInt32(SQLITE_PREPARE_NO_VTAB))) }
+        #expect(error?.message?.contains("words") == true)
     }
 
     @Test

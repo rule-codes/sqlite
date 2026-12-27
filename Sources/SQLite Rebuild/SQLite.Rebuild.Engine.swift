@@ -72,7 +72,7 @@
                     db,
                     """
                     SELECT "type", "name", "sql" FROM \(raw: schema).sqlite_schema \
-                    WHERE "tbl_name" = \(text: table) COLLATE NOCASE AND "type" IN ('index', 'trigger') AND "sql" IS NOT NULL \
+                    WHERE "tbl_name" = \(text: table) COLLATE NOCASE AND "type" IN ('index', 'trigger') \
                     ORDER BY "rowid"
                     """
                 ) { row throws(ISO.`9075`.`3`.Error) in
@@ -156,31 +156,27 @@
             guard !removed.isEmpty else { return }
             let rebuilt = Set(plans.map(\.table.folded))
             var refusal: SQLite.Rebuild.Error?
-            do throws(ISO.`9075`.`3`.Failure<SQLite.Rebuild.Error>) {
-                try db.savepoint { () throws(SQLite.Rebuild.Error) -> SQL.Completion in
-                    for (index, column) in removed.enumerated() {
-                        try run(db, "ALTER TABLE main.\(quote: column.table) RENAME COLUMN \(quote: column.column) TO \(quote: "rebuild_removed_\(index)_")")
-                    }
-                    let named = try rows(
-                        db,
-                        """
-                        SELECT "type", "name", "sql" FROM main.sqlite_schema WHERE instr("sql", 'rebuild_removed_') \
-                        UNION ALL SELECT "type", "name", "sql" FROM temp.sqlite_schema WHERE instr("sql", 'rebuild_removed_')
-                        """
-                    ) { row throws(ISO.`9075`.`3`.Error) in
-                        (object: try object(row, 0), name: try text(row, 1), sql: try text(row, 2))
-                    }
-                    for case (let object?, let name?, let sql?) in named {
-                        guard !(object == .table && rebuilt.contains(name.folded)),
-                            let column = removed.enumerated().first(where: { sql.contains("\"rebuild_removed_\($0.offset)_\"") })?.element
-                        else { continue }
-                        refusal = .unfit(object, name: name, reason: "it names the column '\(column.column)' of '\(column.table)', which goes.")
-                        break
-                    }
-                    return .rollback
+            try savepoint(db) { () throws(SQLite.Rebuild.Error) -> SQL.Completion in
+                for (index, column) in removed.enumerated() {
+                    try run(db, "ALTER TABLE main.\(quote: column.table) RENAME COLUMN \(quote: column.column) TO \(quote: "rebuild_removed_\(index)_")")
                 }
-            } catch {
-                throw SQLite.Rebuild.Error(error)
+                let named = try rows(
+                    db,
+                    """
+                    SELECT "type", "name", "sql" FROM main.sqlite_schema WHERE instr("sql", 'rebuild_removed_') \
+                    UNION ALL SELECT "type", "name", "sql" FROM temp.sqlite_schema WHERE instr("sql", 'rebuild_removed_')
+                    """
+                ) { row throws(ISO.`9075`.`3`.Error) in
+                    (object: try object(row, 0), name: try text(row, 1), sql: try text(row, 2))
+                }
+                for case (let object?, let name?, let sql?) in named {
+                    guard !(object == .table && rebuilt.contains(name.folded)),
+                        let column = removed.enumerated().first(where: { sql.contains("\"rebuild_removed_\($0.offset)_\"") })?.element
+                    else { continue }
+                    refusal = .unfit(object, name: name, reason: "it names the column '\(column.column)' of '\(column.table)', which goes.")
+                    break
+                }
+                return .rollback
             }
             if let refusal { throw refusal }
         }
@@ -318,14 +314,10 @@
             ) { row throws(ISO.`9075`.`3`.Error) in (schema: try text(row, 0), name: try text(row, 1)) }
             for case (let schema?, let name?) in triggers {
                 var cause = false
-                do throws(ISO.`9075`.`3`.Failure<SQLite.Rebuild.Error>) {
-                    try db.savepoint { () throws(SQLite.Rebuild.Error) -> SQL.Completion in
-                        try run(db, "DROP TRIGGER \(raw: schema).\(quote: name)")
-                        cause = refusal(db, of: probe) == nil
-                        return .rollback
-                    }
-                } catch {
-                    throw SQLite.Rebuild.Error(error)
+                try savepoint(db) { () throws(SQLite.Rebuild.Error) -> SQL.Completion in
+                    try run(db, "DROP TRIGGER \(raw: schema).\(quote: name)")
+                    cause = refusal(db, of: probe) == nil
+                    return .rollback
                 }
                 if cause { return .unfit(.trigger, name: name, reason: reason) }
             }
@@ -334,6 +326,17 @@
     }
 
     extension SQLite.Rebuild.Engine {
+        static func savepoint(
+            _ db: borrowing SQLite.Connection,
+            _ body: () throws(SQLite.Rebuild.Error) -> SQL.Completion
+        ) throws(SQLite.Rebuild.Error) {
+            do throws(ISO.`9075`.`3`.Failure<SQLite.Rebuild.Error>) {
+                try db.savepoint(body)
+            } catch {
+                throw SQLite.Rebuild.Error(error)
+            }
+        }
+
         static func run(_ db: borrowing SQLite.Connection, _ statement: ISO.`9075`.`2`.Fragment) throws(SQLite.Rebuild.Error) {
             do throws(ISO.`9075`.`3`.Error) {
                 _ = try db.execute(statement)

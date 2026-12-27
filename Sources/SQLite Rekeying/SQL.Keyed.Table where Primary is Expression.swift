@@ -83,7 +83,7 @@
             return SQLite.Rebuild(
                 primary.name,
                 as: ISO.`9075`.`2`.Fragment(definition),
-                filling: Dictionary(zip(newColumns, convertedColumns)) { first, _ in first }
+                filling: zip(newColumns, convertedColumns).reduce(into: [:]) { filling, column in filling[column.0] = column.1 }
             )
         }
     }

@@ -1027,7 +1027,7 @@
         }
 
         @Test(arguments: [
-            "CREATE INDEX i ON t (a)", "CREATE TABLE", "CREATE TABLE t", "CREATE TABLE t (a INTEGER", "CREATE TABLE t (\"a INTEGER)",
+            "CREATE INDEX i ON t (a)", "CREATE TABLE", "CREATE TABLE (a)", "CREATE TABLE t", "CREATE TABLE t (a INTEGER", "CREATE TABLE t (\"a INTEGER)",
             "CREATE TABLE t (a TEXT DEFAULT 'x)",
         ])
         func `a schema that is no whole CREATE TABLE is a syntax error`(schema: String) {
@@ -1041,11 +1041,33 @@
             (#"("a""b" TEXT UNIQUE ON CONFLICT ROLLBACK, b TEXT DEFAULT 'it''s, UNIQUE')"#, #"("a""b" TEXT, b TEXT DEFAULT 'it''s, UNIQUE')"#),
             (#"(a TEXT UNIQUE ON CONFLICT NEVER, b TEXT)"#, #"(a TEXT UNIQUE ON CONFLICT NEVER, b TEXT)"#),
             (#"(a TEXT CHECK (a IN ('x', (1), 'y')) UNIQUE)"#, #"(a TEXT CHECK (a IN ('x', (1), 'y')))"#),
+            (#"(a INTEGER, b TEXT, FOREIGN KEY (a) REFERENCES t (a), UNIQUE (b))"#, #"(a INTEGER, b TEXT, FOREIGN KEY (a) REFERENCES t (a))"#),
         ])
         func `UNIQUE is taken out of a column with its conflict clause, and nothing else is`(columns: String, expected: String) throws {
             let schema = try "CREATE TABLE IF NOT EXISTS t \(columns)"
                 .rewritten(dropUniqueConstraints: true, oldPrimaryKey: nil, newPrimaryKey: "id", foreignKeys: [], uuidFunction: "uuid")
             #expect(schema == " (\"id\" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT (\"uuid\"())," + expected.dropFirst())
+        }
+
+        @Test(arguments: [
+            (#"("a""b" INTEGER)"#, #"("a""b" TEXT)"#),
+            ("(x TEXT -- one, isn't it (\n, key INTEGER)", "(x TEXT -- one, isn't it (\n, key TEXT)"),
+            ("(x TEXT /* one, isn't it ( */, /* the key */ key INTEGER)", "(x TEXT /* one, isn't it ( */, /* the key */ key TEXT)"),
+            ("(x TEXT CHECK (x > '' -- isn't it\n), key INTEGER)", "(x TEXT CHECK (x > '' -- isn't it\n), key TEXT)"),
+        ])
+        func `a column that refers to a new key becomes text, however its name and the comments before it are written`(columns: String, expected: String) throws {
+            let schema = try "CREATE TABLE t \(columns)"
+                .rewritten(dropUniqueConstraints: false, oldPrimaryKey: nil, newPrimaryKey: "id", foreignKeys: ["a\"b", "key"], uuidFunction: "uuid")
+            #expect(schema == " (\"id\" TEXT PRIMARY KEY NOT NULL ON CONFLICT REPLACE DEFAULT (\"uuid\"())," + expected.dropFirst())
+        }
+
+        @Test func `the function that makes the keys is gone afterwards`() async throws {
+            _ = try await refusal("CREATE TABLE tags (title TEXT NOT NULL)") { db throws(SQLite.Rekeying.Error) in
+                try SQLite.Rekeying.run(db, primaryKeys: Tag.self)
+            }
+            await #expect(throws: (any Swift.Error).self) {
+                try await database.write { db in try #sql("SELECT rulecodes_rekeying_backfillUUID(1, 'a', 'b')").execute(db) }
+            }
         }
 
         @Test func `migrates a schema without spaces, with brackets and with comments that end in CRLF`() async throws {

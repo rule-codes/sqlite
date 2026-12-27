@@ -19,7 +19,6 @@
 
             guard parseKeywords(["CREATE", "TABLE"]) else { throw .syntax }
             parseKeywords(["IF", "NOT", "EXISTS"])
-            parseTrivia()
             guard try parseIdentifier() != nil else { throw .syntax }
             index = startIndex
             parseTrivia()
@@ -36,7 +35,7 @@
             }
             func parseToNextColumnDefinitionOrTableConstraint(
                 skipIf shouldSkip: Bool
-            ) throws(SQLite.Rekeying.Error) -> Bool {
+            ) throws(SQLite.Rekeying.Error) {
                 guard
                     parsed({ (substring: inout Substring) throws(SQLite.Rekeying.Error) in
                         try substring.parseBalanced(upTo: ",")
@@ -46,18 +45,15 @@
                     if shouldSkip {
                         index = startIndex
                     }
-                    return true
+                    return
                 }
                 if shouldSkip {
                     index = startIndex
                 }
                 flush()
                 _ = popFirst()
-                return false
             }
-            while try peek({ (substring: inout Substring) throws(SQLite.Rekeying.Error) in
-                try !substring.parseTableConstraint()
-            }), let columnName = try parseIdentifier() {
+            while peek({ !$0.parseTableConstraint() }), let columnName = try parseIdentifier() {
                 parseTrivia()
                 if columnName == oldPrimaryKey {
                     newSchema.append(
@@ -74,7 +70,6 @@
                         }) != nil
                     {
                         index = startIndex
-                        flush()
                         newSchema.append("TEXT")
                     }
                 }
@@ -86,20 +81,14 @@
                     }
                 }
 
-                if try parseToNextColumnDefinitionOrTableConstraint(
-                    skipIf: columnName == oldPrimaryKey
-                ) {
-                    break
-                }
+                try parseToNextColumnDefinitionOrTableConstraint(skipIf: columnName == oldPrimaryKey)
             }
 
-            while peek({ $0.parseColumnConstraint() }) {
-                if try parseToNextColumnDefinitionOrTableConstraint(
+            while peek({ $0.parseTableConstraint() }) {
+                try parseToNextColumnDefinitionOrTableConstraint(
                     skipIf: parseKeywords(["PRIMARY", "KEY"])
                         || dropUniqueConstraints && parseKeyword("UNIQUE")
-                ) {
-                    break
-                }
+                )
             }
             self = dropFirst(count)
             flush()
@@ -138,7 +127,7 @@
                 }) != nil
             else { return nil }
             let startIndex = constraint.startIndex
-            guard constraint.parseKeyword("UNIQUE") else { return nil }
+            constraint.parseKeyword("UNIQUE")
             if constraint.parseKeywords(["ON", "CONFLICT"]) {
                 guard
                     ["ABORT", "FAIL", "IGNORE", "REPLACE", "ROLLBACK"].contains(
@@ -150,16 +139,14 @@
         }
 
         mutating func parseBalanced(upTo endCharacter: Character = ",") throws(SQLite.Rekeying.Error) {
-            try parseBalanced {
-                $0.parseTrivia()
-                return $0.first == endCharacter
-            }
+            try parseBalanced { $0.first == endCharacter }
         }
 
         mutating func parseBalanced(upTo predicate: (inout Substring) throws(SQLite.Rekeying.Error) -> Bool) throws(SQLite.Rekeying.Error) {
             let substring = self
             var parenDepth = 0
             while !isEmpty {
+                if parseComment() { continue }
                 if parenDepth == 0, try predicate(&self) {
                     return
                 }
@@ -189,18 +176,12 @@
             throw .syntax
         }
 
-        mutating func parseTableConstraint() throws(SQLite.Rekeying.Error) -> Bool {
-            guard
-                parseKeyword("CONSTRAINT")
-                    || parseKeywords(["PRIMARY", "KEY"])
-                    || parseKeyword("UNIQUE")
-                    || parseKeyword("CHECK")
-                    || parseKeywords(["FOREIGN", "KEY"])
-            else {
-                return false
-            }
-            try parseBalanced { [",", ")"].contains($0.first) }
-            return true
+        mutating func parseTableConstraint() -> Bool {
+            parseKeyword("CONSTRAINT")
+                || parseKeywords(["PRIMARY", "KEY"])
+                || parseKeyword("UNIQUE")
+                || parseKeyword("CHECK")
+                || parseKeywords(["FOREIGN", "KEY"])
         }
 
         mutating func parseColumnConstraint() -> Bool {
@@ -277,18 +258,26 @@
             return true
         }
 
+        mutating func parseComment() -> Bool {
+            if hasPrefix("--") {
+                self = drop { $0 != "\n" && $0 != "\r\n" }
+                return true
+            }
+            guard hasPrefix("/*") else { return false }
+            self = dropFirst(2)
+            while !isEmpty, !hasPrefix("*/") { self = dropFirst() }
+            self = dropFirst(2)
+            return true
+        }
+
         @discardableResult
         mutating func parseTrivia() -> String {
             var trivia = ""
             while let next = first {
-                if hasPrefix("--") {
-                    self = drop { $0 != "\n" && $0 != "\r\n" }
-                } else if next.isWhitespace {
-                    trivia.append(contentsOf: prefix(while: \.isWhitespace))
-                    self = drop(while: \.isWhitespace)
-                } else {
-                    break
-                }
+                if parseComment() { continue }
+                guard next.isWhitespace else { break }
+                trivia.append(contentsOf: prefix(while: \.isWhitespace))
+                self = drop(while: \.isWhitespace)
             }
             return trivia
         }
