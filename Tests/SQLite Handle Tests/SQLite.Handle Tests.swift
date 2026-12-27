@@ -14,9 +14,9 @@ struct `SQLite.Handle Tests` {
 
     @Test
     func `a file, an in-memory and a URI database open with the caller's options, and close`() throws {
-        let path = "sqlite-handle-open.sqlite"
-        _ = unsafe remove(path)
-        defer { _ = unsafe remove(path) }
+        let folder = try folder()
+        let path = "\(folder)/open.sqlite"
+        defer { for name in [path, folder] { _ = unsafe remove(name) } }
         do {
             let file = try SQLite.Handle(filename: .init(rawValue: path))
             try run(file, "CREATE TABLE t(x)")
@@ -40,10 +40,10 @@ struct `SQLite.Handle Tests` {
 
     @Test
     func `each option of opening does what SQLite says of it`() throws {
-        let path = "sqlite-handle-options.sqlite"
-        let link = "sqlite-handle-options-link.sqlite"
-        for name in [path, link] { _ = unsafe remove(name) }
-        defer { for name in [path, link] { _ = unsafe remove(name) } }
+        let folder = try folder()
+        let path = "\(folder)/options.sqlite"
+        let link = "\(folder)/link.sqlite"
+        defer { for name in [path, link, folder] { _ = unsafe remove(name) } }
 
         let memory = try SQLite.Handle(filename: .init(rawValue: path), options: [.readwrite, .create, .memory])
         try run(memory, "CREATE TABLE t(x)")
@@ -402,6 +402,14 @@ struct `SQLite.Handle Tests` {
         var statement = try prepare(handle, "SELECT 9")
         handle.close()
         #expect(try first(&statement) == 9)
+    }
+}
+
+private func folder() throws -> String {
+    var template = Array("/tmp/sqlite-handle-XXXXXX".utf8CString)
+    return try template.withUnsafeMutableBufferPointer { buffer throws in
+        guard let start = buffer.baseAddress, let made = unsafe mkdtemp(start) else { throw SQLite.Error(extendedCode: .cannotOpen) }
+        return unsafe String(cString: made)
     }
 }
 
