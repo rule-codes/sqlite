@@ -13,6 +13,8 @@
 
         public var hold: String { "" }
 
+        public var codePointCollation: String { "BINARY" }
+
         public var jsonBooleanOpen: String { "json(CASE " }
 
         public var jsonBooleanClose: String { " WHEN 0 THEN 'false' WHEN 1 THEN 'true' END)" }
