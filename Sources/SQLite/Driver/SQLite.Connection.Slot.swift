@@ -38,7 +38,7 @@
                         limit = max(1, pages, most)
                     }
 
-                case .asFound: break
+                case .asFound: core.removeLogWhenClosed()
                 }
                 self.limit = limit
                 self.threshold = threshold

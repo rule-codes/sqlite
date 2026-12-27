@@ -475,9 +475,13 @@
             _ = unsafe sqlite3_wal_checkpoint_v2(pointer, database, SQLITE_CHECKPOINT_PASSIVE, nil, nil)
         }
 
-        func establishWriteAheadLog() throws(SQLite.Error) {
+        func removeLogWhenClosed() {
             var persistent: Int32 = 0
             _ = unsafe sqlite3_file_control(pointer, nil, SQLITE_FCNTL_PERSIST_WAL, &persistent)
+        }
+
+        func establishWriteAheadLog() throws(SQLite.Error) {
+            removeLogWhenClosed()
             try control("SELECT 1 FROM sqlite_master LIMIT 1")
         }
 
