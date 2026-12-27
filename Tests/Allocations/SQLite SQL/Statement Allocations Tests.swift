@@ -90,7 +90,7 @@
             let columns = Story.columns
             let title = Story.columns.title
             let column = SQL.Search.Column(\Story.Definition.body)
-            let group = SQL.Search.Query.Group(words: ["a", "b"])
+            let group = SQL.Search.Query.Group("a", ["b"])
             Self.record("SQL.Definition.bm25(_:)", expected: 53) { Benchmark.consume(columns.bm25([\.title: 10])) }
             Self.record("SQL.Definition.match(_:)", expected: 5) { Benchmark.consume(columns.match("sea")) }
             Self.record("SQL.Definition.rank", expected: 3) { Benchmark.consume(columns.rank) }

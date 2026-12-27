@@ -29,7 +29,7 @@
 
         @Test(arguments: ["\u{301}", "\u{200D}"])
         func `a quote in a searched word is doubled whatever scalar follows it`(joined: String) {
-            let group = SQL.Search.Query.Group(words: ["a\"" + joined + "b"])
+            let group = SQL.Search.Query.Group("a\"" + joined + "b")
             let expected = "{body} : (\"a\"\"" + joined + "b\")"
             #expect(Array(SQLite.Search.expression(.init(\Searched.Definition.body), group).utf8) == Array(expected.utf8))
         }
@@ -44,7 +44,7 @@
         }
 
         @Test func `a group is an FTS5 column filter of quoted words`() throws {
-            let group = SQL.Search.Query.Group(words: ["a\"b", "c"])
+            let group = SQL.Search.Query.Group("a\"b", ["c"])
             #expect(SQLite.Search.expression(.init(\Searched.Definition.body), group) == #"{body} : ("a""b" OR "c")"#)
         }
     }
