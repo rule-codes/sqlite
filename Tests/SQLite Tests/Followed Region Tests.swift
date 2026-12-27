@@ -93,6 +93,18 @@
             listening.cancel()
         }
 
+        @Test @MainActor func `a followed read of a view that now reads another table follows that table`() async throws {
+            let database = try await library()
+            let (runs, seen) = (Runs(), Seen())
+            let listening = try await follow("title", in: database, counting: runs, into: seen)
+            try await write(database, "DROP VIEW title; CREATE VIEW title AS SELECT text FROM note")
+            #expect(runs.value == 2)
+            try await write(database, "INSERT INTO note (text) VALUES ('one')")
+            #expect(runs.value == 3)
+            #expect(seen.values.last == 1)
+            listening.cancel()
+        }
+
         @Test @MainActor func `a write that writes nothing reads no followed read again`() async throws {
             let database = try await library()
             let (runs, seen) = (Runs(), Seen())

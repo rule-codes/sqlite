@@ -27,13 +27,12 @@
                 switch journal {
                 case .writeAheadLog:
                     try core.control("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL")
-                    try core.establishWriteAheadLog(at: path)
+                    try core.establishWriteAheadLog()
                     switch configuration.checkpoint {
                     case nil: break
                     case .automatic(let pages): core.checkpointAutomatically(at: pages)
 
                     case .concurrent(let pages, let most):
-                        core.checkpointAutomatically(at: 0)
                         core.followLog(attachedAt: pages)
                         threshold = max(1, pages)
                         limit = max(1, pages, most)
@@ -116,8 +115,7 @@
 
         func checkpoint() {
             core.withLock { (core: inout sending SQLite.Connection.Core?) in
-                guard let live = core else { return }
-                live.checkpoint()
+                core?.checkpoint()
             }
         }
 
@@ -137,13 +135,12 @@
                 let address = unsafe UInt(bitPattern: destination.pointer)
                 try source.core.withLock { (source: inout sending SQLite.Connection.Core?) throws(SQLite.Error) in
                     guard let source, let destination = unsafe OpaquePointer(bitPattern: address) else { throw .closed }
-                    guard let backup = unsafe sqlite3_backup_init(destination, "main", source.pointer, "main") else {
+                    let backup = unsafe sqlite3_backup_init(destination, "main", source.pointer, "main")
+                    let stepped = unsafe backup.map { unsafe sqlite3_backup_step($0, -1) }
+                    let finished = unsafe sqlite3_backup_finish(backup)
+                    guard stepped == SQLITE_DONE, finished == SQLITE_OK else {
                         throw unsafe SQLite.Error(connection: destination)
                     }
-                    let stepped = unsafe sqlite3_backup_step(backup, -1)
-                    let finished = unsafe sqlite3_backup_finish(backup)
-                    guard stepped == SQLITE_DONE else { throw SQLite.Error(code: stepped) }
-                    guard finished == SQLITE_OK else { throw unsafe SQLite.Error(connection: destination) }
                 }
                 hub?.give(SQLite.Commit.Tally(), followed: [], written: SQLite.Region(everything: true))
             }
@@ -204,10 +201,10 @@
         fileprivate func abandon(_ core: SQLite.Connection.Core) {
             core.guarded = false
             if core.isInsideTransaction {
-                do throws(SQLite.Error) { try core.transact("ROLLBACK TRANSACTION") } catch {}
+                core.undo("ROLLBACK TRANSACTION")
             }
             if case .schema = self, core.enforced {
-                do throws(SQLite.Error) { try core.control("PRAGMA foreign_keys = ON") } catch {}
+                core.undo("PRAGMA foreign_keys = ON")
             }
         }
     }

@@ -9,6 +9,10 @@
     import SQLite_Test_Support
     import Testing
 
+    #if canImport(Glibc)
+        import Glibc
+    #endif
+
     @Suite(.timeLimit(.minutes(1))) struct `SQLite.Application Tests` {
         @Suite(.timeLimit(.minutes(1))) struct Integration {}
         @Suite(.timeLimit(.minutes(1))) struct `Edge Case` {}
@@ -139,5 +143,19 @@
             let database = try await SQLite.Database(application: name, migrator: `SQLite.Application Tests`.migrator)
             #expect(database.path?.string == Swift.String(support / name))
         }
+
+        #if canImport(Glibc)
+            @Test(.timeLimit(.minutes(1))) func `a data folder that is no path fails at the support step`() async {
+                await #expect(processExitsWith: .exitCode(3)) {
+                    unsafe setenv("XDG_DATA_HOME", "/data\u{01}", 1)
+                    let name = try `SQLite.Application Tests`.name()
+                    do throws(SQLite.Application.Error) {
+                        _ = try await SQLite.Database(application: name, migrator: `SQLite.Application Tests`.migrator)
+                    } catch {
+                        exit(error == .support(.empty) ? 3 : 4)
+                    }
+                }
+            }
+        #endif
     }
 #endif

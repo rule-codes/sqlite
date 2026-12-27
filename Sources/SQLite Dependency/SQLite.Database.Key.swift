@@ -13,18 +13,9 @@
     }
 
     extension Dependency.Values {
-        public var defaultDatabase: SQLite.Database {
-            get {
-                guard let database = self[SQLite.Database.Key.self] else {
-                    preconditionFailure(SQLite.Database.unconfiguredMessage)
-                }
-                return database
-            }
+        public var defaultDatabase: SQLite.Database? {
+            get { self[SQLite.Database.Key.self] }
             set { self[SQLite.Database.Key.self] = newValue }
-        }
-
-        var configuredDatabase: SQLite.Database? {
-            self[SQLite.Database.Key.self]
         }
     }
 
@@ -33,7 +24,7 @@
             "No default database is set. Set Dependency.Values.defaultDatabase, for example with prepareDependencies at launch or withDependencies in a test, or pass database: explicitly."
 
         static var configured: SQLite.Database? {
-            Dependency.Context.current.configuredDatabase
+            Dependency.Context.current.defaultDatabase
         }
     }
 #endif

@@ -95,6 +95,25 @@
             }
         }
 
+        @Test(.snapshots(record: .never))
+        func `a write that the database refuses fails the snapshot`() async throws {
+            let database = try SQLite.Database()
+            await withKnownIssue {
+                await snapshot(as: .rows(writing: database)) {
+                    Record.all
+                } matches: {
+                    ""
+                }
+            }
+            await withKnownIssue {
+                await snapshot(as: .rows(writing: database)) {
+                    Record.all.select(\.id)
+                } matches: {
+                    ""
+                }
+            }
+        }
+
         @Test func `snapshots the SQL when asked`() async {
             await snapshot(as: .sql) {
                 Record.all.select(\.id)

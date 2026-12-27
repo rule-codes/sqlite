@@ -62,19 +62,20 @@
                 UNION ALL SELECT name, sql FROM sqlite_temp_master WHERE instr(lower(sql), 'replace')
                 """
             var prepared: OpaquePointer?
-            defer { unsafe sqlite3_finalize(prepared) }
-            guard unsafe sqlite3_prepare_v2(connection, sql, -1, &prepared, nil) == SQLITE_OK else { return nil }
+            _ = unsafe sqlite3_prepare_v2(connection, sql, -1, &prepared, nil)
             var names: Set<String> = []
-            while true {
-                switch unsafe sqlite3_step(prepared) {
-                case SQLITE_ROW:
-                    guard let name = unsafe sqlite3_column_text(prepared, 0), let text = unsafe sqlite3_column_text(prepared, 1) else { continue }
-                    if unsafe String(cString: text).namesReplacePolicy { names.insert(unsafe String(cString: name).folded) }
-
-                case SQLITE_DONE: return names
-                default: return nil
+            while unsafe sqlite3_step(prepared) == SQLITE_ROW {
+                if let name = unsafe text(0, of: prepared), let text = unsafe text(1, of: prepared), text.namesReplacePolicy {
+                    names.insert(name.folded)
                 }
             }
+            let isRead = unsafe prepared != nil
+            return unsafe sqlite3_finalize(prepared) == SQLITE_OK && isRead ? names : nil
+        }
+
+        @unsafe
+        private static func text(_ column: Int32, of statement: OpaquePointer?) -> String? {
+            unsafe sqlite3_column_text(statement, column).map { unsafe String(cString: $0) }
         }
     }
 #endif

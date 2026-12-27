@@ -17,7 +17,17 @@
                 $0.defaultDatabase = wired
             } operation: {
                 @Dependency(\.defaultDatabase) var database
-                #expect(database.path?.string == path)
+                #expect(database?.path?.string == path)
+            }
+        }
+
+        @Test
+        func `no database is read back where none is set`() {
+            withDependencies {
+                $0.context = .test
+            } operation: {
+                @Dependency(\.defaultDatabase) var database
+                if database != nil { Issue.record("a database stands where none is set") }
             }
         }
     }

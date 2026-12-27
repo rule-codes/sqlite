@@ -36,9 +36,17 @@
         }
 
         private var currentStorage: Int32 {
-            currentIndex < argumentCount
-                ? unsafe sqlite3_value_type(arguments?[Int(currentIndex)])
-                : SQLITE_NULL
+            currentIndex < argumentCount ? unsafe Self.storage(of: arguments?[Int(currentIndex)]) : SQLITE_NULL
+        }
+
+        @unsafe
+        private static func storage(of value: OpaquePointer?) -> Int32 {
+            unsafe sqlite3_value_type(value)
+        }
+
+        @unsafe
+        private static func byteCount(of value: OpaquePointer?) -> Int {
+            max(0, Int(unsafe sqlite3_value_bytes(value)))
         }
 
         private mutating func argument<Value>(
@@ -47,9 +55,9 @@
             _ read: (OpaquePointer?) throws(SQL.Query.Decoding.Error) -> Value
         ) throws(SQL.Query.Decoding.Error) -> Value? {
             guard currentIndex < argumentCount else { throw .missingRequiredColumn }
-            defer { currentIndex += 1 }
+            defer { currentIndex &+= 1 }
             let value = unsafe arguments?[Int(currentIndex)]
-            switch unsafe sqlite3_value_type(value) {
+            switch unsafe Self.storage(of: value) {
             case SQLITE_NULL: return nil
             case storage: return unsafe try read(value)
 
@@ -67,7 +75,7 @@
             unsafe try argument(expecting: SQLITE_BLOB, as: [Byte].self) { value in
                 guard let blob = unsafe sqlite3_value_blob(value) else { return [] }
                 return unsafe [Byte](
-                    copying: UnsafeRawBufferPointer(start: blob, count: Int(sqlite3_value_bytes(value)))
+                    copying: UnsafeRawBufferPointer(start: blob, count: Self.byteCount(of: value))
                 )
             }
         }
@@ -88,7 +96,7 @@
                 unsafe String(
                     decoding: UnsafeBufferPointer(
                         start: sqlite3_value_text(value),
-                        count: Int(sqlite3_value_bytes(value))
+                        count: Self.byteCount(of: value)
                     ),
                     as: UTF8.self
                 )

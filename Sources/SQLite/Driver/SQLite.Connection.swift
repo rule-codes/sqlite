@@ -19,7 +19,7 @@
 
         public func execute(_ statement: ISO.`9075`.`2`.Rendering) throws(ISO.`9075`.`3`.Error) -> Cardinal {
             try core.step(statement) { _ in .proceed }
-            return Cardinal(UInt(core.changes))
+            return Cardinal(UInt(clamping: core.changes))
         }
 
         public func fetchAll<Value>(
@@ -112,7 +112,7 @@
                 completion = try body()
             } catch {
                 if core.isInsideTransaction {
-                    do throws(SQLite.Error) { try core.control(undoing) } catch {}
+                    core.undo(undoing)
                 }
                 throw .body(error)
             }
@@ -123,7 +123,7 @@
                 }
             } catch {
                 if core.isInsideTransaction {
-                    do throws(SQLite.Error) { try core.control(undoing) } catch {}
+                    core.undo(undoing)
                 }
                 throw .database(ISO.`9075`.`3`.Error(error))
             }

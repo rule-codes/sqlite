@@ -9,7 +9,9 @@
 
             private var statement = SQLite.Commit.Tally()
 
-            private var levels: [(name: String, tally: SQLite.Commit.Tally)] = [("", SQLite.Commit.Tally())]
+            private var base = SQLite.Commit.Tally()
+
+            private var levels: [(name: String, tally: SQLite.Commit.Tally)] = []
 
             init(followed: Set<String>) { self.followed = followed }
         }
@@ -17,7 +19,7 @@
 
     extension SQLite.Connection.Core.Ledger {
         mutating func report(_ row: SQLite.Commit.Row, _ id: Int64, in table: String, of database: String) {
-            reported += 1
+            reported &+= 1
             let table = table.folded
             guard followed.contains(table) else { return }
             if database == "main" {
@@ -41,10 +43,10 @@
         ) {
             var tally = statement
             statement = mark.outer
-            let changed = total - mark.changed
+            let changed = total &- mark.changed
             if !readonly, changed > 0 || !failed {
                 tally.everything = footprint.writes.everything
-                if changed != reported - mark.reported {
+                if changed != reported &- mark.reported {
                     tally.whole.formUnion(footprint.writes.tables.map(\.folded))
                 }
                 if changed > 0, let effect = footprint.effect { tally.whole.formUnion(effect.unreported) }
@@ -53,34 +55,51 @@
             if !failed, let savepoint = footprint.effect?.savepoint { apply(savepoint) }
         }
 
-        private mutating func keep(_ tally: SQLite.Commit.Tally) { levels[levels.endIndex - 1].tally.add(tally) }
+        private mutating func keep(_ tally: SQLite.Commit.Tally) {
+            if var level = levels.popLast() {
+                level.tally.add(tally)
+                levels.append(level)
+            } else {
+                base.add(tally)
+            }
+        }
 
         private mutating func apply(_ savepoint: SQLite.Connection.Core.Effect.Savepoint) {
             switch savepoint {
             case .opened(let name): levels.append((name, SQLite.Commit.Tally()))
 
             case .released(let name):
-                guard let index = levels.lastIndex(where: { $0.name == name }) else { return }
-                let released = Array(levels[index...])
-                levels.removeSubrange(index...)
-                for level in released { keep(level.tally) }
+                keep(close(to: name))
 
             case .undone(let name):
-                guard let index = levels.lastIndex(where: { $0.name == name }) else { return }
-                levels.removeSubrange((index + 1)...)
-                levels[index].tally = SQLite.Commit.Tally()
+                _ = close(to: name)
+                levels.append((name, SQLite.Commit.Tally()))
             }
         }
 
+        private mutating func close(to name: String) -> SQLite.Commit.Tally {
+            var closed = SQLite.Commit.Tally()
+            while let level = levels.popLast() {
+                var tally = level.tally
+                tally.add(closed)
+                closed = tally
+                if level.name == name { break }
+            }
+            return closed
+        }
+
         mutating func take() -> SQLite.Commit.Tally {
-            let taken = levels
-            levels = [("", SQLite.Commit.Tally())]
-            return taken.dropFirst().reduce(into: taken[0].tally) { $0.add($1.tally) }
+            defer {
+                base = SQLite.Commit.Tally()
+                levels = []
+            }
+            return levels.reduce(into: base) { $0.add($1.tally) }
         }
 
         mutating func undo() {
             statement = SQLite.Commit.Tally()
-            levels = [("", SQLite.Commit.Tally())]
+            base = SQLite.Commit.Tally()
+            levels = []
         }
     }
 #endif
