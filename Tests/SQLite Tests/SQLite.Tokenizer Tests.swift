@@ -112,6 +112,7 @@
                 case "porter": .porter
                 case "ascii": .ascii
                 case "trigram": .trigram
+                case "wrong": SQLite.Tokenizer.Base("unicode61", arguments: ["remove_diacritics", "9"])
                 case "keeping": SQLite.Tokenizer.Base("unicode61", arguments: ["remove_diacritics", "0"])
                 case let other?: SQLite.Tokenizer.Base(other)
                 case nil: .unicode61
@@ -125,6 +126,17 @@
         ) -> [SQLite.Tokenizer.Token] {
             base.map { SQLite.Tokenizer.Token($0.text.replacing("ß", with: "ss"), at: $0.range, colocated: $0.colocated) }
         }
+    }
+
+    private struct Hiding: SQLite.Function.Scalar {
+        typealias Input = Int
+        typealias Output = Int
+
+        let name = "fts5"
+        let argumentCount: Int? = 1
+        let isDeterministic = true
+
+        func invoke(_: inout some SQL.Query.Decoder) throws(ISO.`9075`.`2`.Value.Failure) -> ISO.`9075`.`2`.Value { .int(1) }
     }
 
     @Table
@@ -266,6 +278,41 @@
         func `a wrapped tokenizer that FTS5 does not have is refused`() async throws {
             let failure = await Self.failure { _ = try await Self.database("folded nothing", []) }
             #expect(failure.contains("FTS5 has no tokenizer named nothing"))
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `a wrapped tokenizer that refuses its arguments is refused`() async throws {
+            let failure = await Self.failure { _ = try await Self.database("folded wrong", []) }
+            #expect(failure.contains(#"the tokenizer unicode61 refused the arguments ["remove_diacritics", "9"]"#))
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `a text that is not UTF-8 is refused`() async throws {
+            let database = try await Self.database("words", [])
+            let failure = await Self.failure {
+                try await database.write { connection throws(ISO.`9075`.`3`.Error) in
+                    try connection.execute(script: #"INSERT INTO "note" VALUES (CAST(x'ff' AS TEXT))"#)
+                }
+            }
+            #expect(failure.contains("the text to tokenize is not UTF-8"))
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `a connection whose function fts5 is another one takes no tokenizer`() async throws {
+            let database = try SQLite.Database()
+            let failure = await Self.failure {
+                try await database.write { connection throws(ISO.`9075`.`3`.Error) in
+                    connection.add(function: Hiding())
+                    try connection.add(tokenizer: Words.self)
+                }
+            }
+            #expect(failure.contains("this SQLite has no FTS5"))
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `a token may end with its text`() async throws {
+            let database = try await Self.database("placed 2 2", ["é"])
+            #expect(try await Self.highlights(database, "é").count == 1)
         }
 
         @Test(

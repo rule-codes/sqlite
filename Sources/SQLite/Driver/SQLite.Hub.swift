@@ -119,8 +119,8 @@
                         lines.append([settlement])
                     }
                 }
-                if lines.count == 1 {
-                    for settlement in lines[0] { await settlement.settle() }
+                if let line = lines.first, lines.count == 1 {
+                    for settlement in line { await settlement.settle() }
                 } else {
                     await withTaskGroup(of: Void.self) { group in
                         for line in lines {
@@ -131,8 +131,8 @@
             }
         }
 
-        static func currentTask() -> UInt {
-            unsafe withUnsafeCurrentTask { task in unsafe task.map { unsafe unsafeBitCast($0, to: UInt.self) } ?? 0 }
+        static func currentTask() -> UInt? {
+            unsafe withUnsafeCurrentTask { task in unsafe task.map { unsafe unsafeBitCast($0, to: UInt.self) } }
         }
     }
 #endif

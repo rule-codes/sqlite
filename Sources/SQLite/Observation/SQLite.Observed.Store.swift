@@ -40,32 +40,40 @@
 
         public private(set) var value: Value {
             get {
-                registrar.access(self, keyPath: \.value)
+                track(\.value)
                 return storedValue
             }
             set {
-                registrar.withMutation(of: self, keyPath: \.value) { storedValue = newValue }
+                change(\.value) { storedValue = newValue }
             }
         }
 
         public private(set) var failure: ISO.`9075`.`3`.Error? {
             get {
-                registrar.access(self, keyPath: \.failure)
+                track(\.failure)
                 return storedFailure
             }
             set {
-                registrar.withMutation(of: self, keyPath: \.failure) { storedFailure = newValue }
+                change(\.failure) { storedFailure = newValue }
             }
         }
 
         public private(set) var isLoading: Bool {
             get {
-                registrar.access(self, keyPath: \.isLoading)
+                track(\.isLoading)
                 return storedIsLoading
             }
             set {
-                registrar.withMutation(of: self, keyPath: \.isLoading) { storedIsLoading = newValue }
+                change(\.isLoading) { storedIsLoading = newValue }
             }
+        }
+
+        private func track(_ member: KeyPath<SQLite.Observed.Store<Value>, some Any>) {
+            registrar.access(self, keyPath: member)
+        }
+
+        private func change(_ member: KeyPath<SQLite.Observed.Store<Value>, some Any>, _ body: () -> Void) {
+            registrar.withMutation(of: self, keyPath: member, body)
         }
 
         @discardableResult

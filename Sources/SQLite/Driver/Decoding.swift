@@ -9,8 +9,7 @@
         case SQLITE_FLOAT: "REAL"
         case SQLITE_INTEGER: "INTEGER"
         case SQLITE_TEXT: "TEXT"
-        case SQLITE_NULL: "NULL"
-        default: "unknown storage class \(type)"
+        default: "NULL"
         }
     }
 #endif

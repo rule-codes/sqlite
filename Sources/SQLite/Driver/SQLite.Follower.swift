@@ -7,7 +7,7 @@
         protocol Follower: AnyObject, Sendable {
             func refresh(on core: SQLite.Connection.Core, number: Int) -> (any Settlement)?
             func reads(_ written: SQLite.Region) -> Bool
-            func isListener(_ task: UInt) -> Bool
+            func isListener(_ task: UInt?) -> Bool
             var isGone: Bool { get }
         }
     }

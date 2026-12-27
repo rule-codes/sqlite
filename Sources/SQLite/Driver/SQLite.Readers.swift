@@ -25,36 +25,28 @@
             try SQLite.Connection.Slot(path: path, flags: SQLITE_OPEN_READONLY, journal: .asFound, configuration: configuration)
         }
 
-        func lease() throws(SQLite.Error) -> Lease {
+        func lease() throws(SQLite.Error) -> Reader {
             try state.withLock { state throws(SQLite.Error) in
                 guard !state.closed else { throw .closed }
-                if let idle = state.load.firstIndex(of: 0) {
-                    state.load[idle] += 1
-                    return Lease(worker: state.workers[idle], index: idle)
+                let least = state.readers.min { $0.load.load(ordering: .relaxed) < $1.load.load(ordering: .relaxed) }
+                if let least, least.load.load(ordering: .relaxed) == 0 || state.readers.count >= Int(clamping: configuration.readers) {
+                    least.load.wrappingAdd(1, ordering: .relaxed)
+                    return least
                 }
-                if state.workers.count < max(1, Int(clamping: configuration.readers)) {
-                    let worker = SQLite.Worker(slot: try Self.slot(path: path, configuration: configuration))
-                    let index = state.workers.endIndex
-                    state.workers.append(worker)
-                    state.load.append(1)
-                    return Lease(worker: worker, index: index)
-                }
-                let least = state.load.indices.min { state.load[$0] < state.load[$1] } ?? 0
-                state.load[least] += 1
-                return Lease(worker: state.workers[least], index: least)
+                let reader = Reader(worker: SQLite.Worker(slot: try Self.slot(path: path, configuration: configuration)))
+                state.readers.append(reader)
+                return reader
             }
         }
 
-        func release(_ lease: Lease) {
-            state.withLock { state in
-                if state.load.indices.contains(lease.index) { state.load[lease.index] -= 1 }
-            }
+        func release(_ reader: Reader) {
+            reader.load.wrappingSubtract(1, ordering: .relaxed)
         }
 
         func close() -> [SQLite.Connection.Slot] {
             state.withLock { state in
                 state.closed = true
-                return state.workers.map(\.slot)
+                return state.readers.map(\.worker.slot)
             }
         }
     }

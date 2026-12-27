@@ -91,7 +91,7 @@
                 )
                 hub.add(subscription)
                 let token = SQLite.Follow.Read.Token(subscription, hub: hub)
-                let lease: SQLite.Readers.Lease
+                let lease: SQLite.Readers.Reader
                 do throws(SQLite.Error) {
                     lease = try readers.lease()
                 } catch {

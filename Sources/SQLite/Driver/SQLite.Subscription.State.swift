@@ -15,7 +15,7 @@
             var gone = false
             var pulled = false
             var refreshed = false
-            var task: UInt = 0
+            var task: UInt?
         }
     }
 #endif

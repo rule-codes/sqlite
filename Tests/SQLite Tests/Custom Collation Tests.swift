@@ -55,6 +55,22 @@
             #expect(ordered == titles.sorted())
         }
 
+        @Test func `the canonical collation orders text that is not UTF-8 by its bytes`() async throws {
+            let database = try SQLite.Database()
+            try await database.write { connection throws(ISO.`9075`.`3`.Error) in connection.add(collation: SQLite.Canonical()) }
+            let answer = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
+                try #sql(
+                    """
+                    WITH "part"("text") AS (VALUES (CAST(x'ff' AS TEXT)), (CAST(x'ff01' AS TEXT)), (CAST(x'fe' AS TEXT)), (CAST(x'ff' AS TEXT)))
+                    SELECT group_concat("hex", ' ') FROM (SELECT DISTINCT hex("text") AS "hex" FROM "part" ORDER BY "text" COLLATE "canonical")
+                    """,
+                    as: String.self
+                )
+                .fetch.one(connection)
+            }
+            #expect(answer == "FE FF FF01")
+        }
+
         @Test func `the canonical collation equates canonically equivalent strings`() async throws {
             let database = try await items(["caf\u{00E9}", "cafe\u{0301}", "cafe"])
             try await database.write { connection throws(ISO.`9075`.`3`.Error) in connection.add(collation: .canonical) }

@@ -76,18 +76,17 @@
                 var holder: SQLite.Connection.Slot?
                 if configuration.readonly {
                     _ = try SQLite.Readers.slot(path: path, configuration: SQLite.Configuration())
-                    var holding = SQLite.Configuration()
-                    holding.busyTimeout = configuration.busyTimeout
-                    do throws(SQLite.Error) {
-                        holder = try SQLite.Connection.Slot(
-                            path: path,
-                            flags: SQLITE_OPEN_READWRITE,
-                            journal: .asFound,
-                            configuration: holding
-                        )
-                    } catch {}
+                    var plain = SQLite.Configuration()
+                    plain.busyTimeout = configuration.busyTimeout
+                    let holding = try SQLite.Connection.Slot(
+                        path: path,
+                        flags: SQLITE_OPEN_READWRITE,
+                        journal: .asFound,
+                        configuration: plain
+                    )
+                    holder = holding
                     do {
-                        try holder?.run(.read) { (connection: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) in
+                        try holding.run(.read) { (connection: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) in
                             _ = try connection.fetchAll("SELECT 1 FROM sqlite_master LIMIT 1") { _ in () }
                         }
                     } catch {}
@@ -154,7 +153,7 @@
             _ body: sending (borrowing SQLite.Connection) throws(Thrown) -> sending Value
         ) async throws(ISO.`9075`.`3`.Failure<Thrown>) -> sending Value {
             guard let readers else { return try await writer.run(.guardedRead, body) }
-            let lease: SQLite.Readers.Lease
+            let lease: SQLite.Readers.Reader
             do throws(SQLite.Error) {
                 lease = try readers.lease()
             } catch {
@@ -282,19 +281,17 @@
     extension SQLite.Database {
         public func schema() async throws(ISO.`9075`.`3`.Error) -> ISO.`9075`.`11`.Schema {
             let rows = try await read { (connection: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) -> [(table: String, column: ISO.`9075`.`11`.Schema.Column)] in
-                try connection.fetchAll(
+                let rows = try SQL.Expression(
                     #"""
                     SELECT m."name", p."name", p."type", p."notnull", p."pk"
                     FROM "sqlite_master" AS m JOIN pragma_table_info(m."name") AS p
                     WHERE m."type" = 'table' AND m."name" NOT LIKE 'sqlite\_%' ESCAPE '\'
                     ORDER BY m."name", p."cid"
-                    """#
-                ) { row throws(ISO.`9075`.`3`.Error) -> (table: String, column: ISO.`9075`.`11`.Schema.Column) in
-                    guard case .text(let table) = try row.value(at: 0), case .text(let name) = try row.value(at: 1),
-                        case .int(let notNull) = try row.value(at: 3), case .int(let key) = try row.value(at: 4)
-                    else { throw .decoding("a table_info row") }
-                    let declared = if case .text(let text) = try row.value(at: 2) { text } else { "" }
-                    return (table: table, column: ISO.`9075`.`11`.Schema.Column(name: name, kind: ISO.`9075`.`2`.Value.Kind(declared: declared), nullable: notNull == 0 && key == 0))
+                    """#,
+                    as: (String, String, String, Bool, Int).self
+                ).fetch.all(connection)
+                return rows.map { table, name, declared, isRequired, key in
+                    (table: table, column: ISO.`9075`.`11`.Schema.Column(name: name, kind: ISO.`9075`.`2`.Value.Kind(declared: declared), nullable: !isRequired && key == 0))
                 }
             }
             return ISO.`9075`.`11`.Schema(columns: rows)

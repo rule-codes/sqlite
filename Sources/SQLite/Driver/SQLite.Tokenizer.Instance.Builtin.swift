@@ -14,8 +14,7 @@
             init(_ base: SQLite.Tokenizer.Base, api: UnsafeMutablePointer<fts5_api>) throws(SQLite.Error) {
                 var context: UnsafeMutableRawPointer?
                 var methods = fts5_tokenizer()
-                let found = unsafe api.pointee.xFindTokenizer(api, base.name, &context, &methods)
-                guard found == SQLITE_OK else {
+                guard unsafe api.pointee.xFindTokenizer?(api, base.name, &context, &methods) == SQLITE_OK else {
                     throw SQLite.Error(extendedCode: .error, message: "FTS5 has no tokenizer named \(base.name)")
                 }
                 let copies = unsafe base.arguments.map { argument in
@@ -30,7 +29,7 @@
                 var arguments: [UnsafePointer<CChar>?] = unsafe copies.map { unsafe UnsafePointer($0) }
                 var handle: OpaquePointer?
                 let code = arguments.withUnsafeMutableBufferPointer { words in
-                    unsafe methods.xCreate?(context, words.baseAddress, Int32(words.count), &handle) ?? SQLITE_MISUSE
+                    Int32(exactly: words.count).flatMap { unsafe methods.xCreate?(context, words.baseAddress, $0, &handle) }
                 }
                 guard code == SQLITE_OK, let handle = unsafe handle else {
                     throw SQLite.Error(
@@ -63,19 +62,21 @@
                     length,
                     start,
                     end in
-                    guard let context = unsafe context else { return SQLITE_MISUSE }
-                    let bytes = unsafe UnsafeRawBufferPointer(start: token, count: token == nil ? 0 : Int(length))
-                    unsafe context.assumingMemoryBound(to: Collected.self).pointee.tokens.append(
+                    let bytes = unsafe UnsafeRawBufferPointer(start: token, bytes: length)
+                    let start = Int(start)
+                    unsafe context?.assumingMemoryBound(to: Collected.self).pointee.tokens.append(
                         SQLite.Tokenizer.Token(
                             String(decoding: bytes, as: UTF8.self),
-                            at: Int(start)..<Int(Swift.max(start, end)),
+                            at: start..<Swift.max(start, Int(end)),
                             colocated: flags & 0x0001 != 0
                         )
                     )
                     return SQLITE_OK
-                } ?? SQLITE_MISUSE
+                }
             }
-            guard code == SQLITE_OK else { throw SQLite.Error(code: code) }
+            guard code == SQLITE_OK else {
+                throw SQLite.Error(extendedCode: .noMemory, message: "a tokenizer of FTS5 ran out of memory")
+            }
             return collected.tokens
         }
     }

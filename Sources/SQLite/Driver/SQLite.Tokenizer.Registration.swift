@@ -48,26 +48,23 @@
             }
             var methods = unsafe fts5_tokenizer(
                 xCreate: { context, arguments, count, output in
-                    unsafe SQLite.Tokenizer.Instance.create(context, arguments, count, output)
+                    unsafe SQLite.Retained<SQLite.Tokenizer.Registration>.at(context)
+                        .map { unsafe SQLite.Tokenizer.Instance.create($0.object, arguments, count, output) } ?? SQLITE_MISUSE
                 },
                 xDelete: { kept in
-                    guard let kept = unsafe kept else { return }
-                    unsafe Unmanaged<SQLite.Tokenizer.Instance>.fromOpaque(UnsafeRawPointer(kept)).release()
+                    unsafe SQLite.Retained<SQLite.Tokenizer.Instance>.at(UnsafeMutableRawPointer(kept))?.release()
                 },
                 xTokenize: { kept, context, flags, text, count, token in
-                    guard let kept = unsafe kept, let token = unsafe token else { return SQLITE_MISUSE }
-                    return unsafe Unmanaged<SQLite.Tokenizer.Instance>.fromOpaque(UnsafeRawPointer(kept))
-                        .takeUnretainedValue()
-                        .tokenize(context: context, flags: flags, text: text, count: count, token: token)
+                    unsafe SQLite.Retained<SQLite.Tokenizer.Instance>.at(UnsafeMutableRawPointer(kept))
+                        .map { unsafe $0.object.tokenize(context: context, flags: flags, text: text, count: count, token: token) } ?? SQLITE_MISUSE
                 }
             )
-            let retained = unsafe Unmanaged.passRetained(registration).toOpaque()
-            let code = unsafe api.pointee.xCreateTokenizer(api, Tokenizer.name, retained, &methods) { context in
-                guard let context = unsafe context else { return }
-                unsafe Unmanaged<SQLite.Tokenizer.Registration>.fromOpaque(context).release()
+            let retained = SQLite.Retained(registration)
+            let code = unsafe api.pointee.xCreateTokenizer(api, Tokenizer.name, retained.pointer, &methods) { context in
+                unsafe SQLite.Retained<SQLite.Tokenizer.Registration>.at(context)?.release()
             }
             guard code == SQLITE_OK else {
-                unsafe Unmanaged<SQLite.Tokenizer.Registration>.fromOpaque(retained).release()
+                retained.release()
                 throw SQLite.Error(code: code)
             }
         }

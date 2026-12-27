@@ -81,6 +81,22 @@
                 await #expect(throws: (any Swift.Error).self) { try await answer(sql) }
             }
         }
+
+        @Test(
+            arguments: [
+                (#""negated"(x'00')"#, #"Int64 for argument 0 of \"negated\", found BLOB"#),
+                (#""negated"(1.5)"#, #"Int64 for argument 0 of \"negated\", found REAL"#),
+                (#""negated"('yes')"#, #"Int64 for argument 0 of \"negated\", found TEXT"#),
+                (#""identifier"(1)"#, #"String for argument 0 of \"identifier\", found INTEGER"#),
+            ] as [(ISO.`9075`.`2`.Fragment, String)]
+        )
+        func `an argument of another storage class is named by the class it has`(call: ISO.`9075`.`2`.Fragment, reason: String) async {
+            await #expect {
+                try await answer(call)
+            } throws: {
+                "\($0)".contains(reason)
+            }
+        }
     }
 
     @DatabaseFunction

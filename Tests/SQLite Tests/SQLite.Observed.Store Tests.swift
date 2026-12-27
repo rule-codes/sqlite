@@ -6,6 +6,7 @@
         import SQL_Macros
         import SQLite
         import SQLite_SQL
+        import Synchronization
         import Testing
 
         #if canImport(SwiftUI)
@@ -21,6 +22,31 @@
         struct Titles: SQLite.Request {
             func fetch(_ connection: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) -> [String] {
                 try #sql(#"SELECT "title" FROM "reminder" ORDER BY "title""#, as: String.self).fetch.all(connection)
+            }
+        }
+
+        final class Overtaken: SQLite.Request {
+            let database: SQLite.Database
+            let refreshed = DispatchSemaphore(value: 0)
+            let fetches = Atomic<Int>(0)
+
+            init(database: SQLite.Database) { self.database = database }
+
+            func fetch(_ connection: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) -> [String] {
+                let titles = try Titles().fetch(connection)
+                if fetches.wrappingAdd(1, ordering: .relaxed).oldValue == 0 {
+                    let writing = Task.detached { [database] in try await insert("Overtaking", into: database) }
+                    #expect(refreshed.wait(timeout: .now() + .seconds(10)) == .success)
+                    writing.cancel()
+                    do throws(ISO.`9075`.`3`.Failure<ISO.`9075`.`3`.Error>) {
+                        try database.write(onCaller: { (_: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) in })
+                    } catch {
+                        throw error.error
+                    }
+                } else {
+                    refreshed.signal()
+                }
+                return titles
             }
         }
 
@@ -214,6 +240,70 @@
                 await #expect(throws: ISO.`9075`.`3`.Error.self) { try await store.load(Late(), database: database) }
                 #expect(store.value == ["kept"])
                 #expect(store.failure != nil)
+            }
+
+            @Test(arguments: [true, false])
+            func `a store of a closed database fails, and keeps its value`(file: Bool) async throws {
+                let database = try await reminders(file: file)
+                database.close()
+                let store = SQLite.Observed.Store(value: ["kept"], Titles(), database: database)
+                #expect(store.failure.flatMap(SQLite.Error.Code.init) == .misuse)
+                #expect(!store.isLoading)
+                let loading = SQLite.Observed.Store(value: ["kept"])
+                let error = await #expect(throws: ISO.`9075`.`3`.Error.self) { try await loading.load(Titles(), database: database) }
+                #expect(error.flatMap(SQLite.Error.Code.init) == .misuse)
+                #expect(loading.failure == error)
+                #expect(!loading.isLoading)
+                #expect(store.value + loading.value == ["kept", "kept"])
+            }
+
+            @Test(arguments: [true, false])
+            func `a store that starts in a cancelled task fails as an interrupt`(file: Bool) async throws {
+                let database = try await reminders(file: file)
+                let starting = Task { @MainActor in
+                    unsafe withUnsafeCurrentTask { task in unsafe task?.cancel() }
+                    return SQLite.Observed.Store(value: [], Titles(), database: database)
+                }
+                #expect(await starting.value.failure.flatMap(SQLite.Error.Code.init) == .interrupt)
+            }
+
+            @Test func `a load that a cancel overtook throws an interrupt, and leaves the store as the cancel made it`() async throws {
+                let database = try await reminders()
+                for isTaskCancelled in [true, false] {
+                    let store = SQLite.Observed.Store(value: ["kept"])
+                    let release = DispatchSemaphore(value: 0)
+                    let (entered, signal) = AsyncStream<Void>.makeStream()
+                    let writing = Task.detached {
+                        try await database.write { (_: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) -> Bool in
+                            signal.yield()
+                            return release.wait(timeout: .now() + .seconds(10)) == .timedOut
+                        }
+                    }
+                    for await _ in entered { break }
+                    let loading = Task.immediate { @MainActor in try await store.load(Titles(), database: database) }
+                    #expect(store.isLoading)
+                    store.cancel()
+                    if isTaskCancelled { loading.cancel() }
+                    release.signal()
+                    #expect(try await writing.value == false)
+                    let error = await #expect(throws: ISO.`9075`.`3`.Error.self) { _ = try await loading.value } as ISO.`9075`.`3`.Error?
+                    #expect(error.flatMap(SQLite.Error.Code.init) == .interrupt)
+                    #expect(store.value == ["kept"])
+                    #expect(store.failure == nil)
+                    #expect(!store.isLoading)
+                }
+            }
+
+            @Test func `a commit that overtakes the first fetch is what later answers are compared with`() async throws {
+                let database = try await reminders(file: true)
+                let store = SQLite.Observed.Store(value: [], Overtaken(database: database), database: database)
+                #expect(store.value == ["Groceries"])
+                try await database.write { connection throws(ISO.`9075`.`3`.Error) in
+                    try #sql(#"DELETE FROM "reminder" WHERE "title" = 'Overtaking'"#).execute(connection)
+                }
+                #expect(store.value == ["Groceries"])
+                try await insert("Taxes", into: database)
+                #expect(store.value == ["Groceries", "Taxes"])
             }
 
             @Test func `cancelling the subscription's task ends the observation`() async throws {

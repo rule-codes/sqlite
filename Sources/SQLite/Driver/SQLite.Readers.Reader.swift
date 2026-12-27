@@ -1,13 +1,14 @@
 #if SQL
     internal import SQLite_SQL
-    internal import SQLite_Shims
     internal import Synchronization
 
     extension SQLite.Readers {
-
-        struct Lease {
+        final class Reader: Sendable {
             let worker: SQLite.Worker
-            let index: Int
+
+            let load = Atomic<Int>(1)
+
+            init(worker: SQLite.Worker) { self.worker = worker }
         }
     }
 #endif

@@ -24,20 +24,19 @@
     }
 
     extension SQLite.Tokenizer.Instance {
+        @unsafe
         static func create(
-            _ context: UnsafeMutableRawPointer?,
+            _ registration: SQLite.Tokenizer.Registration,
             _ arguments: UnsafeMutablePointer<UnsafePointer<CChar>?>?,
             _ count: Int32,
             _ output: UnsafeMutablePointer<OpaquePointer?>?
         ) -> Int32 {
-            guard let context = unsafe context, let output = unsafe output else { return SQLITE_MISUSE }
-            let registration = unsafe Unmanaged<SQLite.Tokenizer.Registration>.fromOpaque(context).takeUnretainedValue()
-            let words = (0..<Int(count)).map { index in
-                unsafe arguments?[index].map { unsafe String(cString: $0) } ?? ""
+            let words = unsafe UnsafeBufferPointer(start: arguments, count: Int(max(0, count))).compactMap { word in
+                unsafe word.map { unsafe String(cString: $0) }
             }
             do throws(SQLite.Error) {
                 let made = try SQLite.Tokenizer.Instance(registration: registration, arguments: words)
-                unsafe output.pointee = OpaquePointer(Unmanaged.passRetained(made).toOpaque())
+                unsafe output?.pointee = OpaquePointer(SQLite.Retained(made).pointer)
                 return SQLITE_OK
             } catch {
                 return unsafe registration.core.raise(error)
@@ -49,10 +48,10 @@
             flags: Int32,
             text: UnsafePointer<CChar>?,
             count: Int32,
-            token: sqlite_shims_fts5_token
+            token: sqlite_shims_fts5_token?
         ) -> Int32 {
             do throws(SQLite.Error) {
-                let bytes = unsafe UnsafeRawBufferPointer(start: text, count: text == nil ? 0 : Int(count))
+                let bytes = unsafe UnsafeRawBufferPointer(start: text, bytes: count)
                 guard let string = unsafe String(validating: bytes, as: UTF8.self) else {
                     throw SQLite.Error(extendedCode: .mismatch, message: "the text to tokenize is not UTF-8")
                 }
@@ -64,21 +63,16 @@
                 for word in tokens {
                     var copy = word.text
                     let code = copy.withUTF8 { utf8 in
-                        unsafe utf8.withMemoryRebound(to: CChar.self) { characters in
-                            var empty: CChar = 0
-                            return withUnsafePointer(to: &empty) { empty in
-                                unsafe token(
-                                    context,
-                                    word.colocated ? 0x0001 : 0,
-                                    characters.baseAddress ?? empty,
-                                    Int32(characters.count),
-                                    Int32(word.range.lowerBound),
-                                    Int32(word.range.upperBound)
-                                )
-                            }
-                        }
+                        unsafe token?(
+                            context,
+                            word.colocated ? 0x0001 : 0,
+                            UnsafeRawPointer(utf8.baseAddress)?.assumingMemoryBound(to: CChar.self),
+                            Int32(clamping: utf8.count),
+                            Int32(clamping: word.range.lowerBound),
+                            Int32(clamping: word.range.upperBound)
+                        )
                     }
-                    guard code == SQLITE_OK else { return code }
+                    if let code, code != SQLITE_OK { return code }
                 }
                 return SQLITE_OK
             } catch {
@@ -96,8 +90,8 @@
                 guard range.lowerBound >= 0, range.upperBound <= length else {
                     throw SQLite.Error(extendedCode: .range, message: "token range \(range) is outside the text of \(length) bytes")
                 }
-                for offset in [range.lowerBound, range.upperBound] where offset < length {
-                    guard text[text.index(text.startIndex, offsetBy: offset)] & 0xC0 != 0x80 else {
+                for offset in [range.lowerBound, range.upperBound] {
+                    if let byte = text.dropFirst(offset).first, byte & 0xC0 == 0x80 {
                         throw SQLite.Error(extendedCode: .range, message: "token range \(range) cuts a character")
                     }
                 }

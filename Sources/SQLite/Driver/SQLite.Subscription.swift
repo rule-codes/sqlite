@@ -42,8 +42,8 @@
     extension SQLite.Subscription {
         var isGone: Bool { state.withLock { $0.gone } }
 
-        func isListener(_ task: UInt) -> Bool {
-            task != 0 && state.withLock { $0.task == task && !$0.gone }
+        func isListener(_ task: UInt?) -> Bool {
+            task != nil && state.withLock { $0.task == task && !$0.gone }
         }
 
         func reads(_ written: SQLite.Region) -> Bool {

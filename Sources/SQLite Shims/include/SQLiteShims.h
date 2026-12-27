@@ -13,6 +13,9 @@ static inline int sqlite_shims_disable_double_quoted_strings(sqlite3 *connection
     return sqlite3_db_config(connection, SQLITE_DBCONFIG_DQS_DDL, 0, (void *)0);
 }
 
+/// The function SQLite calls with the arguments of one call of a scalar function or one row of an aggregate.
+typedef void (*sqlite_shims_call)(sqlite3_context *, int, sqlite3_value **);
+
 /// The function a tokenizer of FTS5 hands each of its tokens to.
 typedef int (*sqlite_shims_fts5_token)(void *, int, const char *, int, int, int);
 

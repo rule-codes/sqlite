@@ -18,8 +18,7 @@
         }
 
         func intersects(_ other: Self) -> Bool {
-            if isEmpty || other.isEmpty { return false }
-            return everything || other.everything || !tables.isDisjoint(with: other.tables)
+            everything || other.everything || !tables.isDisjoint(with: other.tables)
         }
     }
 #endif

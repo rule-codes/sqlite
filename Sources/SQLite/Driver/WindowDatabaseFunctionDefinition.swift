@@ -12,13 +12,12 @@
 
     extension SQLite.Connection.Core {
         func add(function: some SQLite_SQL::SQLite.Function.Window) {
-            let definition = unsafe Unmanaged.passRetained(WindowDatabaseFunctionDefinition(function)).toOpaque()
             unsafe sqlite3_create_window_function(
                 pointer,
                 function.name,
                 function.argumentCount,
                 function.textEncoding,
-                definition,
+                SQLite.Retained(WindowDatabaseFunctionDefinition(function)).pointer,
                 { context, argumentCount, arguments in
                     unsafe WindowDatabaseFunctionContext.row(context) { function throws(ISO.`9075`.`2`.Value.Failure) in
                         unsafe function.decoder.reset(argumentCount: argumentCount, arguments: arguments)
@@ -26,21 +25,12 @@
                     }
                 },
                 { context in
-                    guard let slot = unsafe WindowDatabaseFunctionContext.slot(context) else {
-                        unsafe sqlite3_result_error_nomem(context)
-                        return
-                    }
                     let function = unsafe WindowDatabaseFunctionContext.current(context)
-                    unsafe slot.pointee?.release()
-                    unsafe slot.pointee = nil
+                    unsafe SQLite.Group<WindowDatabaseFunctionContext>.of(context)?.end()
                     unsafe function?.result(context)
                 },
                 { context in
-                    guard let function = unsafe WindowDatabaseFunctionContext.current(context) else {
-                        unsafe sqlite3_result_error_nomem(context)
-                        return
-                    }
-                    unsafe function.result(context)
+                    unsafe WindowDatabaseFunctionContext.current(context)?.result(context)
                 },
                 { context, argumentCount, arguments in
                     unsafe WindowDatabaseFunctionContext.row(context) { function throws(ISO.`9075`.`2`.Value.Failure) in
@@ -48,10 +38,7 @@
                         try function.state.remove(&function.decoder)
                     }
                 },
-                { definition in
-                    guard let definition = unsafe definition else { return }
-                    unsafe Unmanaged<WindowDatabaseFunctionDefinition>.fromOpaque(definition).release()
-                }
+                { unsafe SQLite.Retained<WindowDatabaseFunctionDefinition>.at($0)?.release() }
             )
         }
     }
@@ -74,36 +61,26 @@
     }
 
     extension WindowDatabaseFunctionContext {
-        static func slot(_ context: OpaquePointer?) -> UnsafeMutablePointer<Unmanaged<WindowDatabaseFunctionContext>?>? {
-            let size = unsafe MemoryLayout<Unmanaged<WindowDatabaseFunctionContext>?>.size
-            guard let memory = unsafe sqlite3_aggregate_context(context, Int32(size)) else { return nil }
-            return unsafe memory.assumingMemoryBound(to: Unmanaged<WindowDatabaseFunctionContext>?.self)
-        }
-
+        @unsafe
         static func current(_ context: OpaquePointer?) -> WindowDatabaseFunctionContext? {
-            guard let slot = unsafe slot(context) else { return nil }
-            if let held = unsafe slot.pointee { return unsafe held.takeUnretainedValue() }
-            let definition = unsafe Unmanaged<WindowDatabaseFunctionDefinition>
-                .fromOpaque(sqlite3_user_data(context))
-                .takeUnretainedValue()
-            let created = WindowDatabaseFunctionContext(definition.function)
-            unsafe slot.pointee = Unmanaged.passRetained(created)
-            return created
+            unsafe SQLite.Group<WindowDatabaseFunctionContext>.of(context)?.state {
+                unsafe SQLite.Retained<WindowDatabaseFunctionDefinition>.at(sqlite3_user_data(context)).map {
+                    WindowDatabaseFunctionContext($0.object.function)
+                }
+            }
         }
 
+        @unsafe
         static func row(
             _ context: OpaquePointer?,
             _ body: (WindowDatabaseFunctionContext) throws(ISO.`9075`.`2`.Value.Failure) -> Void
         ) {
-            guard let function = unsafe current(context) else {
-                unsafe sqlite3_result_error_nomem(context)
-                return
-            }
+            let function = unsafe current(context)
             do throws(ISO.`9075`.`2`.Value.Failure) {
-                try body(function)
+                try function.map(body)
             } catch {
-                function.hasFailed = true
-                unsafe sqlite3_result_error(context, error.description, -1)
+                function?.hasFailed = true
+                unsafe ISO.`9075`.`2`.Value.invalid(error).result(db: context)
             }
         }
 

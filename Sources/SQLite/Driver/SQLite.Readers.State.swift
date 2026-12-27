@@ -5,8 +5,7 @@
 
     extension SQLite.Readers {
         struct State {
-            var workers: [SQLite.Worker] = []
-            var load: [Int] = []
+            var readers: [Reader] = []
             var closed = false
         }
     }

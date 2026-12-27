@@ -22,88 +22,63 @@
 
     extension SQLite.Connection.Core {
         func add(function: some SQLite_SQL::SQLite.Function.Scalar) {
-            unsafe sqlite3_create_function_v2(
-                pointer,
-                function.name,
-                function.argumentCount,
-                function.textEncoding,
-                Unmanaged.passRetained(ScalarDatabaseFunctionDefinition(function)).toOpaque(),
-                { context, argumentCount, arguments in
-                    let definition = unsafe Unmanaged<ScalarDatabaseFunctionDefinition>
-                        .fromOpaque(sqlite3_user_data(context))
-                        .takeUnretainedValue()
-                    unsafe definition.decoder.reset(argumentCount: argumentCount, arguments: arguments)
-                    do throws(ISO.`9075`.`2`.Value.Failure) {
-                        unsafe try definition.invoke().result(db: context)
-                    } catch {
-                        unsafe ISO.`9075`.`2`.Value.invalid(error).result(db: context)
-                    }
+            unsafe register(
+                function,
+                keeping: SQLite.Retained(ScalarDatabaseFunctionDefinition(function)).pointer,
+                scalar: { context, argumentCount, arguments in
+                    let definition = unsafe SQLite.Retained<ScalarDatabaseFunctionDefinition>.at(sqlite3_user_data(context))
+                    unsafe definition?.object.call(context, argumentCount, arguments)
                 },
-                nil,
-                nil,
-                { context in
-                    guard let context = unsafe context else { return }
-                    unsafe Unmanaged<ScalarDatabaseFunctionDefinition>.fromOpaque(context).release()
-                }
+                destroy: { unsafe SQLite.Retained<ScalarDatabaseFunctionDefinition>.at($0)?.release() }
             )
         }
 
         func add(function: some SQLite_SQL::SQLite.Function.Aggregate) {
-            let body = unsafe Unmanaged.passRetained(AggregateDatabaseFunctionDefinition(function)).toOpaque()
-            unsafe sqlite3_create_function_v2(
-                pointer,
-                function.name,
-                function.argumentCount,
-                function.textEncoding,
-                body,
-                nil,
-                { context, argumentCount, arguments in
-                    guard let unmanagedFunction = unsafe AggregateDatabaseFunctionContext[context] else {
-                        unsafe sqlite3_result_error_nomem(context)
-                        return
-                    }
-                    let function = unsafe unmanagedFunction.takeUnretainedValue()
-                    unsafe function.decoder.reset(argumentCount: argumentCount, arguments: arguments)
-                    do throws(ISO.`9075`.`2`.Value.Failure) {
-                        try function.iterator.step(&function.decoder)
-                    } catch {
-                        unsafe sqlite3_result_error(context, error.description, -1)
-                    }
+            unsafe register(
+                function,
+                keeping: SQLite.Retained(AggregateDatabaseFunctionDefinition(function)).pointer,
+                step: { context, argumentCount, arguments in
+                    unsafe AggregateDatabaseFunctionContext.current(context)?.step(context, argumentCount, arguments)
                 },
-                { context in
-                    guard let unmanagedFunction = unsafe AggregateDatabaseFunctionContext[context] else {
-                        unsafe sqlite3_result_error_nomem(context)
-                        return
-                    }
-                    let function = unsafe unmanagedFunction.takeUnretainedValue()
-                    unsafe unmanagedFunction.release()
-                    unsafe function.iterator.result.result(db: context)
+                final: { context in
+                    let function = unsafe AggregateDatabaseFunctionContext.current(context)
+                    unsafe SQLite.Group<AggregateDatabaseFunctionContext>.of(context)?.end()
+                    unsafe function?.iterator.result.result(db: context)
                 },
-                { context in
-                    guard let context = unsafe context else { return }
-                    unsafe Unmanaged<AggregateDatabaseFunctionContext>.fromOpaque(context).release()
-                }
+                destroy: { unsafe SQLite.Retained<AggregateDatabaseFunctionDefinition>.at($0)?.release() }
             )
         }
 
         func remove(function: some SQLite_SQL::SQLite.Function.`Protocol`) {
+            unsafe register(function)
+        }
+
+        @unsafe
+        private func register(
+            _ function: some SQLite_SQL::SQLite.Function.`Protocol`,
+            keeping definition: UnsafeMutableRawPointer? = nil,
+            scalar: sqlite_shims_call? = nil,
+            step: sqlite_shims_call? = nil,
+            final: (@convention(c) (OpaquePointer?) -> Void)? = nil,
+            destroy: (@convention(c) (UnsafeMutableRawPointer?) -> Void)? = nil
+        ) {
             unsafe sqlite3_create_function_v2(
                 pointer,
                 function.name,
                 function.argumentCount,
                 function.textEncoding,
-                nil,
-                nil,
-                nil,
-                nil,
-                nil
+                definition,
+                scalar,
+                step,
+                final,
+                destroy
             )
         }
     }
 
     extension SQLite_SQL::SQLite.Function.`Protocol` {
         var argumentCount: Int32 {
-            Int32(argumentCount ?? -1)
+            Int32(clamping: argumentCount ?? -1)
         }
 
         var textEncoding: Int32 {
@@ -121,8 +96,13 @@
     }
 
     extension ScalarDatabaseFunctionDefinition {
-        func invoke() throws(ISO.`9075`.`2`.Value.Failure) -> ISO.`9075`.`2`.Value {
-            try function.invoke(&decoder)
+        func call(_ context: OpaquePointer?, _ argumentCount: Int32, _ arguments: UnsafeMutablePointer<OpaquePointer?>?) {
+            unsafe decoder.reset(argumentCount: argumentCount, arguments: arguments)
+            do throws(ISO.`9075`.`2`.Value.Failure) {
+                unsafe try function.invoke(&decoder).result(db: context)
+            } catch {
+                unsafe ISO.`9075`.`2`.Value.invalid(error).result(db: context)
+            }
         }
     }
 
@@ -167,7 +147,7 @@
                 unsafe sqlite3_result_null(db)
 
             case .bool(let bool):
-                unsafe sqlite3_result_int64(db, bool ? 1 : 0)
+                unsafe Self.int(bool ? 1 : 0).result(db: db)
 
             case .int(let int):
                 unsafe sqlite3_result_int64(db, int)
@@ -182,7 +162,7 @@
                 do throws(ISO.`9075`.`2`.Value.Failure) {
                     unsafe try ISO.`9075`.`2`.Literal.timestamp(instant).result(db: db)
                 } catch {
-                    unsafe sqlite3_result_error(db, error.description, -1)
+                    unsafe Self.invalid(error).result(db: db)
                 }
 
             case .uuid(let uuid):
@@ -196,11 +176,11 @@
 
             case .blob(let blob):
                 blob.withUnsafeBytes {
-                    unsafe sqlite3_result_blob(db, $0.baseAddress, Int32($0.count), SQLITE_TRANSIENT)
+                    unsafe sqlite3_result_blob64(db, $0.baseAddress, sqlite3_uint64($0.count), SQLITE_TRANSIENT)
                 }
 
             case .array:
-                unsafe sqlite3_result_error(db, "SQLite has no array values", -1)
+                unsafe Self.invalid(Failure("SQLite has no array values")).result(db: db)
 
             case .invalid(let failure):
                 unsafe sqlite3_result_error(db, failure.description, -1)
@@ -212,9 +192,8 @@
         fileprivate func result(db: OpaquePointer?) {
             var text = self
             text.withUTF8 { utf8 in
-                unsafe utf8.withMemoryRebound(to: CChar.self) {
-                    unsafe sqlite3_result_text(db, $0.baseAddress, Int32($0.count), SQLITE_TRANSIENT)
-                }
+                let characters = unsafe UnsafeRawPointer(utf8.baseAddress)?.assumingMemoryBound(to: CChar.self)
+                unsafe sqlite3_result_text64(db, characters, sqlite3_uint64(utf8.count), SQLITE_TRANSIENT, UInt8(SQLITE_UTF8))
             }
         }
     }
@@ -222,24 +201,22 @@
     let SQLITE_TRANSIENT = unsafe unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
     extension AggregateDatabaseFunctionContext {
-        static subscript(context: OpaquePointer?) -> Unmanaged<AggregateDatabaseFunctionContext>? {
-            let size = unsafe MemoryLayout<Unmanaged<AggregateDatabaseFunctionContext>>.size
-            guard let pointer = unsafe sqlite3_aggregate_context(context, Int32(size)) else { return nil }
-            guard unsafe pointer.load(as: Int.self) == 0 else {
-                return
-                    unsafe pointer
-                    .assumingMemoryBound(to: Unmanaged<AggregateDatabaseFunctionContext>.self)
-                    .pointee
+        @unsafe
+        static func current(_ context: OpaquePointer?) -> AggregateDatabaseFunctionContext? {
+            unsafe SQLite.Group<AggregateDatabaseFunctionContext>.of(context)?.state {
+                unsafe SQLite.Retained<AggregateDatabaseFunctionDefinition>.at(sqlite3_user_data(context)).map {
+                    AggregateDatabaseFunctionContext($0.object.function)
+                }
             }
-            let definition = unsafe Unmanaged<AggregateDatabaseFunctionDefinition>
-                .fromOpaque(sqlite3_user_data(context))
-                .takeUnretainedValue()
-            let context = AggregateDatabaseFunctionContext(definition.function)
-            let unmanagedContext = unsafe Unmanaged.passRetained(context)
-            unsafe pointer
-                .assumingMemoryBound(to: Unmanaged<AggregateDatabaseFunctionContext>.self)
-                .pointee = unsafe unmanagedContext
-            return unsafe unmanagedContext
+        }
+
+        func step(_ context: OpaquePointer?, _ argumentCount: Int32, _ arguments: UnsafeMutablePointer<OpaquePointer?>?) {
+            unsafe decoder.reset(argumentCount: argumentCount, arguments: arguments)
+            do throws(ISO.`9075`.`2`.Value.Failure) {
+                try iterator.step(&decoder)
+            } catch {
+                unsafe ISO.`9075`.`2`.Value.invalid(error).result(db: context)
+            }
         }
     }
 

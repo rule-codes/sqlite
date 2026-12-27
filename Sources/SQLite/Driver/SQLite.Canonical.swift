@@ -16,41 +16,34 @@
 
     extension SQLite.Connection.Core {
         func add(collation: some SQLite_SQL::SQLite.Collation) {
-            unsafe sqlite3_create_collation_v2(
-                pointer,
-                collation.name,
-                SQLITE_UTF8,
-                Unmanaged.passRetained(DatabaseCollationDefinition(collation)).toOpaque(),
-                { context, lhsCount, lhs, rhsCount, rhs in
-                    guard let context = unsafe context else { return 0 }
-                    let left = unsafe UnsafeRawBufferPointer(start: lhs, count: Int(lhsCount))
-                    let right = unsafe UnsafeRawBufferPointer(start: rhs, count: Int(rhsCount))
-                    switch unsafe Unmanaged<DatabaseCollationDefinition>
-                        .fromOpaque(context)
-                        .takeUnretainedValue()
-                        .collation
-                        .compare(left.bytes, right.bytes)
-                    {
-                    case .less: return -1
-                    case .equal: return 0
-                    case .greater: return 1
+            unsafe register(
+                collation,
+                keeping: SQLite.Retained(DatabaseCollationDefinition(collation)).pointer,
+                compare: { context, lhsCount, lhs, rhsCount, rhs in
+                    let left = unsafe UnsafeRawBufferPointer(start: lhs, bytes: lhsCount)
+                    let right = unsafe UnsafeRawBufferPointer(start: rhs, bytes: rhsCount)
+                    return switch unsafe SQLite.Retained<DatabaseCollationDefinition>.at(context)?.object.collation.compare(left.bytes, right.bytes) {
+                    case .less: -1
+                    case .equal, nil: 0
+                    case .greater: 1
                     }
                 },
-                { context in
-                    guard let context = unsafe context else { return }
-                    unsafe Unmanaged<DatabaseCollationDefinition>.fromOpaque(context).release()
-                }
+                destroy: { unsafe SQLite.Retained<DatabaseCollationDefinition>.at($0)?.release() }
             )
         }
+
         func remove(collation: some SQLite_SQL::SQLite.Collation) {
-            unsafe sqlite3_create_collation_v2(
-                pointer,
-                collation.name,
-                SQLITE_UTF8,
-                nil,
-                nil,
-                nil
-            )
+            unsafe register(collation)
+        }
+
+        @unsafe
+        private func register(
+            _ collation: some SQLite_SQL::SQLite.Collation,
+            keeping definition: UnsafeMutableRawPointer? = nil,
+            compare: (@convention(c) (UnsafeMutableRawPointer?, Int32, UnsafeRawPointer?, Int32, UnsafeRawPointer?) -> Int32)? = nil,
+            destroy: (@convention(c) (UnsafeMutableRawPointer?) -> Void)? = nil
+        ) {
+            unsafe sqlite3_create_collation_v2(pointer, collation.name, SQLITE_UTF8, definition, compare, destroy)
         }
     }
 
