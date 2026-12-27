@@ -1,7 +1,8 @@
 #if SQL
+    internal import ISO_9075_2
     import SQLite_SQL
 
-    extension Substring {
+    extension Substring.UTF8View {
         mutating func rewriteSchema(
             dropUniqueConstraints: Bool,
             oldPrimaryKey: String?,
@@ -9,11 +10,12 @@
             foreignKeys: [String],
             uuidFunction: String
         ) throws(SQLite.Rekeying.Error) -> String {
+            let schema = self
             var index = startIndex
             var newSchema = ""
 
             func flush() {
-                newSchema.append(String(base[index..<startIndex]))
+                newSchema.append(String(Substring(schema[index..<startIndex])))
                 index = startIndex
             }
 
@@ -28,8 +30,8 @@
             if oldPrimaryKey == nil {
                 newSchema.append(
                     """
-                    \(newPrimaryKey.quoted()) TEXT PRIMARY KEY NOT NULL \
-                    ON CONFLICT REPLACE DEFAULT (\(uuidFunction.quoted())()),\(trivia)
+                    \(ISO.`9075`.`2`.Identifier(newPrimaryKey).delimited) TEXT PRIMARY KEY NOT NULL \
+                    ON CONFLICT REPLACE DEFAULT (\(ISO.`9075`.`2`.Identifier(uuidFunction).delimited)()),\(trivia)
                     """
                 )
             }
@@ -37,11 +39,11 @@
                 skipIf shouldSkip: Bool
             ) throws(SQLite.Rekeying.Error) {
                 guard
-                    parsed({ (substring: inout Substring) throws(SQLite.Rekeying.Error) in
-                        try substring.parseBalanced(upTo: ",")
+                    parsed({ (substring: inout Self) throws(SQLite.Rekeying.Error) in
+                        try substring.parseBalanced(upTo: UInt8(ascii: ","))
                     }) != nil
                 else {
-                    try parseBalanced(upTo: ")")
+                    try parseBalanced(upTo: UInt8(ascii: ")"))
                     if shouldSkip {
                         index = startIndex
                     }
@@ -58,14 +60,14 @@
                 if columnName == oldPrimaryKey {
                     newSchema.append(
                         """
-                        \(columnName.quoted()) TEXT PRIMARY KEY NOT NULL \
-                        ON CONFLICT REPLACE DEFAULT (\(uuidFunction.quoted())())
+                        \(ISO.`9075`.`2`.Identifier(columnName).delimited) TEXT PRIMARY KEY NOT NULL \
+                        ON CONFLICT REPLACE DEFAULT (\(ISO.`9075`.`2`.Identifier(uuidFunction).delimited)())
                         """
                     )
                 } else if foreignKeys.contains(columnName) {
                     flush()
                     if peek({ !$0.parseColumnConstraint() }),
-                        parsed({ (substring: inout Substring) throws(SQLite.Rekeying.Error) in
+                        parsed({ (substring: inout Self) throws(SQLite.Rekeying.Error) in
                             try substring.parseIdentifier()
                         }) != nil
                     {
@@ -76,7 +78,7 @@
 
                 if dropUniqueConstraints, columnName != oldPrimaryKey {
                     if let range = peek({ $0.parseUniqueConstraintRange() }) {
-                        newSchema.append(String(base[index..<range.lowerBound]))
+                        newSchema.append(String(Substring(schema[index..<range.lowerBound])))
                         index = range.upperBound
                     }
                 }
@@ -114,15 +116,15 @@
             var probe = self
             guard
                 let constraintEndIndex = probe.parsed({
-                    (substring: inout Substring) throws(SQLite.Rekeying.Error) in
-                    try substring.parseBalanced { [",", ")"].contains($0.first) }
+                    (substring: inout Self) throws(SQLite.Rekeying.Error) in
+                    try substring.parseBalanced { [UInt8(ascii: ","), UInt8(ascii: ")")].contains($0.first) }
                     return substring.startIndex
                 })
             else { return nil }
 
             var constraint = self[..<constraintEndIndex]
             guard
-                constraint.parsed({ (substring: inout Substring) throws(SQLite.Rekeying.Error) in
+                constraint.parsed({ (substring: inout Self) throws(SQLite.Rekeying.Error) in
                     try substring.parseBalanced(upTo: { $0.peek { $0.parseKeyword("UNIQUE") } })
                 }) != nil
             else { return nil }
@@ -138,11 +140,11 @@
             return startIndex..<constraint.startIndex
         }
 
-        mutating func parseBalanced(upTo endCharacter: Character = ",") throws(SQLite.Rekeying.Error) {
+        mutating func parseBalanced(upTo endCharacter: UTF8.CodeUnit = UInt8(ascii: ",")) throws(SQLite.Rekeying.Error) {
             try parseBalanced { $0.first == endCharacter }
         }
 
-        mutating func parseBalanced(upTo predicate: (inout Substring) throws(SQLite.Rekeying.Error) -> Bool) throws(SQLite.Rekeying.Error) {
+        mutating func parseBalanced(upTo predicate: (inout Self) throws(SQLite.Rekeying.Error) -> Bool) throws(SQLite.Rekeying.Error) {
             let substring = self
             var parenDepth = 0
             while !isEmpty {
@@ -152,20 +154,20 @@
                 }
 
                 switch first {
-                case "(":
+                case UInt8(ascii: "("):
                     parenDepth += 1
                     _ = popFirst()
 
-                case ")":
+                case UInt8(ascii: ")"):
                     parenDepth -= 1
                     _ = popFirst()
 
-                case #"""#, "`", "[":
+                case UInt8(ascii: "\""), UInt8(ascii: "`"), UInt8(ascii: "["):
                     _ = try parseIdentifier()
 
-                case "'":
+                case UInt8(ascii: "'"):
                     _ = popFirst()
-                    _ = try parseQuoted("'")
+                    _ = try parseQuoted(UInt8(ascii: "'"))
 
                 default:
                     _ = popFirst()
@@ -198,38 +200,38 @@
         }
 
         mutating func parseOpen() -> Bool {
-            guard first == "(" else { return false }
+            guard first == UInt8(ascii: "(") else { return false }
             _ = popFirst()
             return true
         }
 
         mutating func parseIdentifier() throws(SQLite.Rekeying.Error) -> String? {
             parseTrivia()
-            guard let firstCharacter = first else { return nil }
-            switch firstCharacter {
-            case #"""#, "`", "[":
+            guard let opening = first else { return nil }
+            switch opening {
+            case UInt8(ascii: "\""), UInt8(ascii: "`"), UInt8(ascii: "["):
                 _ = popFirst()
-                return try parseQuoted(firstCharacter)
+                return try parseQuoted(opening)
 
             default:
-                let identifier = prefix { !$0.isWhitespace && !["(", ")", ","].contains($0) }
+                let identifier = prefix { !Self.isSpace($0) && ![UInt8(ascii: "("), UInt8(ascii: ")"), UInt8(ascii: ",")].contains($0) }
                 self = dropFirst(identifier.count)
-                return identifier.isEmpty ? nil : String(identifier)
+                return identifier.isEmpty ? nil : String(Substring(identifier))
             }
         }
 
-        mutating func parseQuoted(_ startDelimiter: Character) throws(SQLite.Rekeying.Error) -> String? {
-            let endDelimiter: Character = startDelimiter == "[" ? "]" : startDelimiter
-            var identifier = ""
-            while let character = popFirst() {
-                if character == endDelimiter {
+        mutating func parseQuoted(_ startDelimiter: UTF8.CodeUnit) throws(SQLite.Rekeying.Error) -> String? {
+            let endDelimiter: UTF8.CodeUnit = startDelimiter == UInt8(ascii: "[") ? UInt8(ascii: "]") : startDelimiter
+            var identifier: [UTF8.CodeUnit] = []
+            while let byte = popFirst() {
+                if byte == endDelimiter {
                     guard startDelimiter == endDelimiter, first == startDelimiter else {
-                        return identifier
+                        return String(decoding: identifier, as: UTF8.self)
                     }
-                    identifier.append(character)
+                    identifier.append(byte)
                     _ = popFirst()
                 } else {
-                    identifier.append(character)
+                    identifier.append(byte)
                 }
             }
             throw .syntax
@@ -249,8 +251,8 @@
         @discardableResult
         mutating func parseKeyword(_ keyword: String) -> Bool {
             parseTrivia()
-            let count = keyword.count
-            guard prefix(count).uppercased() == keyword
+            let count = keyword.utf8.count
+            guard prefix(count).elementsEqual(keyword.utf8, by: { $0 & 0b1101_1111 == $1 })
             else {
                 return false
             }
@@ -259,13 +261,13 @@
         }
 
         mutating func parseComment() -> Bool {
-            if hasPrefix("--") {
-                self = drop { $0 != "\n" && $0 != "\r\n" }
+            if starts(with: "--".utf8) {
+                while let next = first, next != UInt8(ascii: "\n"), !starts(with: "\r\n".utf8) { _ = popFirst() }
                 return true
             }
-            guard hasPrefix("/*") else { return false }
+            guard starts(with: "/*".utf8) else { return false }
             self = dropFirst(2)
-            while !isEmpty, !hasPrefix("*/") { self = dropFirst() }
+            while !isEmpty, !starts(with: "*/".utf8) { self = dropFirst() }
             self = dropFirst(2)
             return true
         }
@@ -275,11 +277,15 @@
             var trivia = ""
             while let next = first {
                 if parseComment() { continue }
-                guard next.isWhitespace else { break }
-                trivia.append(contentsOf: prefix(while: \.isWhitespace))
-                self = drop(while: \.isWhitespace)
+                guard Self.isSpace(next) else { break }
+                trivia += Substring(prefix(while: Self.isSpace))
+                self = drop(while: Self.isSpace)
             }
             return trivia
+        }
+
+        static func isSpace(_ byte: UTF8.CodeUnit) -> Bool {
+            [0x20, 0x09, 0x0A, 0x0C, 0x0D].contains(byte)
         }
     }
 #endif

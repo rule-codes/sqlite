@@ -24,27 +24,22 @@
         package init(text sql: String, arguments: [ISO.`9075`.`2`.Value]) {
             var segments: [Segment] = []
             segments.reserveCapacity(2 * arguments.count + 1)
-            var buffer = ""
-            var quote: Character?
+            var start = sql.startIndex
+            var quote: UTF8.CodeUnit?
             var remaining = arguments[...]
-            for character in sql {
+            for index in sql.utf8.indices {
+                let byte = sql.utf8[index]
                 if let open = quote {
-                    if character == open { quote = nil }
-                    buffer.append(character)
-                } else if character == "'" || character == "\"" {
-                    quote = character
-                    buffer.append(character)
-                } else if character == "?", let argument = remaining.popFirst() {
-                    if !buffer.isEmpty {
-                        segments.append(.sql(buffer))
-                        buffer = ""
-                    }
+                    if byte == open { quote = nil }
+                } else if byte == UInt8(ascii: "'") || byte == UInt8(ascii: "\"") {
+                    quote = byte
+                } else if byte == UInt8(ascii: "?"), let argument = remaining.popFirst() {
+                    if start != index { segments.append(.sql(String(sql[start..<index]))) }
                     segments.append(.value(argument))
-                } else {
-                    buffer.append(character)
+                    start = sql.utf8.index(after: index)
                 }
             }
-            if !buffer.isEmpty { segments.append(.sql(buffer)) }
+            if start != sql.endIndex { segments.append(.sql(String(sql[start...]))) }
             self.init(segments: segments)
         }
     }

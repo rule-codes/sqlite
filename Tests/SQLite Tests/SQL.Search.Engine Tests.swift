@@ -27,6 +27,22 @@
             #expect(violations == [])
         }
 
+        @Test(arguments: ["\u{301}", "\u{200D}"])
+        func `a quote in a searched word is doubled whatever scalar follows it`(joined: String) {
+            let group = SQL.Search.Query.Group(words: ["a\"" + joined + "b"])
+            let expected = "{body} : (\"a\"\"" + joined + "b\")"
+            #expect(Array(SQLite.Search.expression(.init(\Searched.Definition.body), group).utf8) == Array(expected.utf8))
+        }
+
+        @Test(arguments: ["\u{301}", "\u{200D}"], [("", "b"), ("a", "b"), ("a", "")])
+        func `SQLite reads a quoted text back whole`(joined: String, around: (before: String, after: String)) async throws {
+            let text = around.before + "'" + joined + around.after
+            let read = try await SQLite.Database().read { connection throws(ISO.`9075`.`3`.Error) in
+                try #sql("SELECT \(text: text)", as: String.self).fetch.one(connection)
+            }
+            #expect(read.map { Array($0.utf8) } == Array(text.utf8))
+        }
+
         @Test func `a group is an FTS5 column filter of quoted words`() throws {
             let group = SQL.Search.Query.Group(words: ["a\"b", "c"])
             #expect(SQLite.Search.expression(.init(\Searched.Definition.body), group) == #"{body} : ("a""b" OR "c")"#)

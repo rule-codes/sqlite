@@ -1041,6 +1041,8 @@
             (#"("a""b" TEXT UNIQUE ON CONFLICT ROLLBACK, b TEXT DEFAULT 'it''s, UNIQUE')"#, #"("a""b" TEXT, b TEXT DEFAULT 'it''s, UNIQUE')"#),
             (#"(a TEXT UNIQUE ON CONFLICT NEVER, b TEXT)"#, #"(a TEXT UNIQUE ON CONFLICT NEVER, b TEXT)"#),
             (#"(a TEXT CHECK (a IN ('x', (1), 'y')) UNIQUE)"#, #"(a TEXT CHECK (a IN ('x', (1), 'y')))"#),
+            ("(\"\u{301}a, b\" TEXT UNIQUE, b TEXT)", "(\"\u{301}a, b\" TEXT, b TEXT)"),
+            ("(a TEXT DEFAULT '\u{301}, UNIQUE' UNIQUE, b TEXT)", "(a TEXT DEFAULT '\u{301}, UNIQUE', b TEXT)"),
             (#"(a INTEGER, b TEXT, FOREIGN KEY (a) REFERENCES t (a), UNIQUE (b))"#, #"(a INTEGER, b TEXT, FOREIGN KEY (a) REFERENCES t (a))"#),
         ])
         func `UNIQUE is taken out of a column with its conflict clause, and nothing else is`(columns: String, expected: String) throws {

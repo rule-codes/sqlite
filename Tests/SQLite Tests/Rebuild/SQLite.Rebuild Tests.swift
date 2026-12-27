@@ -240,6 +240,7 @@
             #"("id" INTEGER PRIMARY KEY, /* an AUTOINCREMENT */ "title" TEXT, "size" TEXT)"#,
             #"("id" INTEGER PRIMARY KEY, "title" TEXT, "size" TEXT, [autoincrement] TEXT)"#,
             #"("id" INTEGER PRIMARY KEY, "title" TEXT, "size" TEXT DEFAULT 'no AUTOINCREMENT')"#,
+            "(\"id\" INTEGER PRIMARY KEY, \"title\" TEXT, \"size\" TEXT DEFAULT '\u{301}no AUTOINCREMENT')",
         ])
         func `a counter is not kept by a definition that only mentions AUTOINCREMENT`(definition: String) async throws {
             let definition = ISO.`9075`.`2`.Fragment(definition.replacing("\\n", with: "\n"))
