@@ -22,9 +22,23 @@
             #expect(violations == [])
         }
 
-        @Test func `SQLite answers a search among 8000 documents in time`() async throws {
-            let violations = try await Laws.prompt(of: SQLite.Database(), engine: .sqlite)
+        @Test func `SQLite answers a search among 8000 documents through its indexes`() async throws {
+            let violations = try await Laws.prompt(of: SQLite.Database(), engine: .sqlite, plan: .sqlite)
             #expect(violations == [])
+        }
+
+        @Test func `the search law finds a search whose words lost their index`() async throws {
+            let violations = try await Laws.prompt(
+                of: SQLite.Database(),
+                engine: .sqlite,
+                plan: .sqlite,
+                after: [
+                    #"CREATE TABLE "unindexed" AS SELECT * FROM "sql_search_prompt_laws_words""#,
+                    #"DROP TABLE "sql_search_prompt_laws_words""#,
+                    #"ALTER TABLE "unindexed" RENAME TO "sql_search_prompt_laws_words""#,
+                ]
+            )
+            #expect(violations != [])
         }
 
         @Test(arguments: ["\u{301}", "\u{200D}"])
