@@ -21,6 +21,27 @@
     "writer": 9934
   },
   {
+    "place": "Sources/SQLite Handle/SQLite.Handle.swift changes unseen",
+    "digest": "3abc6c7187d0b3b3-e158f73759e88a49",
+    "claim": "safe",
+    "reason": "`pointer` is written only by `Handle.init`, in `unsafe self.pointer = opened` after sqlite3_open_v2 gave SQLITE_OK, and only `deinit` ends it, so the connection is open here.",
+    "writer": 9934
+  },
+  {
+    "place": "Sources/SQLite Handle/SQLite.Handle.swift close unseen",
+    "digest": "ec0f9965d8bf09b3-1c5776e9e68b18f5",
+    "claim": "safe",
+    "reason": "`pointer` is that of the handle in place, which is open; where SQLite refuses, the handle stays, and where it closes, `handle.take()?.abandon()` ends it without a second close.",
+    "writer": 9934
+  },
+  {
+    "place": "Sources/SQLite Handle/SQLite.Handle.swift deinit unseen",
+    "digest": "a82b74199a68f7a6-e158f73759e88a49",
+    "claim": "safe",
+    "reason": "`pointer` is written only by `Handle.init`, in `unsafe self.pointer = opened` after sqlite3_open_v2 gave SQLITE_OK, and only `deinit` ends it, so the connection is open here. `abandon()` ends the value with `discard self` once `close(_:)` has closed the pointer itself, so it is closed once.",
+    "writer": 9934
+  },
+  {
     "place": "Sources/SQLite Handle/SQLite.Handle.swift init unseen",
     "digest": "53a21bf97dcdfc7d-6a36e3286e9e66a6",
     "claim": "safe",
@@ -35,36 +56,8 @@
     "writer": 9934
   },
   {
-    "place": "Sources/SQLite Handle/SQLite.Handle.swift deinit unseen",
-    "digest": "a82b74199a68f7a6-e158f73759e88a49",
-    "claim": "safe",
-    "reason": "`pointer` is written only by `Handle.init`, in `unsafe self.pointer = opened` after sqlite3_open_v2 gave SQLITE_OK, and only `deinit` ends it, so the connection is open here. `abandon()` ends the value with `discard self` once `close(_:)` has closed the pointer itself, so it is closed once.",
-    "writer": 9934
-  },
-  {
-    "place": "Sources/SQLite Handle/SQLite.Handle.swift close unseen",
-    "digest": "ec0f9965d8bf09b3-1c5776e9e68b18f5",
-    "claim": "safe",
-    "reason": "`pointer` is that of the handle in place, which is open; where SQLite refuses, the handle stays, and where it closes, `handle.take()?.abandon()` ends it without a second close.",
-    "writer": 9934
-  },
-  {
-    "place": "Sources/SQLite Handle/SQLite.Handle.swift changes unseen",
-    "digest": "3abc6c7187d0b3b3-e158f73759e88a49",
-    "claim": "safe",
-    "reason": "`pointer` is written only by `Handle.init`, in `unsafe self.pointer = opened` after sqlite3_open_v2 gave SQLITE_OK, and only `deinit` ends it, so the connection is open here.",
-    "writer": 9934
-  },
-  {
-    "place": "Sources/SQLite Handle/SQLite.Handle.swift totalChanges unseen",
-    "digest": "e77c12592fe1981e-e158f73759e88a49",
-    "claim": "safe",
-    "reason": "`pointer` is written only by `Handle.init`, in `unsafe self.pointer = opened` after sqlite3_open_v2 gave SQLITE_OK, and only `deinit` ends it, so the connection is open here.",
-    "writer": 9934
-  },
-  {
-    "place": "Sources/SQLite Handle/SQLite.Handle.swift lastInsertedRowID unseen",
-    "digest": "7f8618447ec6dbb3-e158f73759e88a49",
+    "place": "Sources/SQLite Handle/SQLite.Handle.swift interrupt unseen",
+    "digest": "b7fa251db9dced0b-e158f73759e88a49",
     "claim": "safe",
     "reason": "`pointer` is written only by `Handle.init`, in `unsafe self.pointer = opened` after sqlite3_open_v2 gave SQLITE_OK, and only `deinit` ends it, so the connection is open here.",
     "writer": 9934
@@ -77,10 +70,17 @@
     "writer": 9934
   },
   {
-    "place": "Sources/SQLite Handle/SQLite.Handle.swift interrupt unseen",
-    "digest": "b7fa251db9dced0b-e158f73759e88a49",
+    "place": "Sources/SQLite Handle/SQLite.Handle.swift lastInsertedRowID unseen",
+    "digest": "7f8618447ec6dbb3-e158f73759e88a49",
     "claim": "safe",
     "reason": "`pointer` is written only by `Handle.init`, in `unsafe self.pointer = opened` after sqlite3_open_v2 gave SQLITE_OK, and only `deinit` ends it, so the connection is open here.",
+    "writer": 9934
+  },
+  {
+    "place": "Sources/SQLite Handle/SQLite.Handle.swift prepare precondition",
+    "digest": "a5c5a3645ce581c5-f66f4ec968c7fd2b",
+    "claim": "safe",
+    "reason": "`consumed` is the buffer's own count, or `start.distance(to: tail)`: SQLite sets `tail` to a place in the text it was given at `start`, so the distance is 0 or more.",
     "writer": 9934
   },
   {
@@ -98,13 +98,6 @@
     "writer": 9934
   },
   {
-    "place": "Sources/SQLite Handle/SQLite.Handle.swift prepare precondition",
-    "digest": "a5c5a3645ce581c5-f66f4ec968c7fd2b",
-    "claim": "safe",
-    "reason": "`consumed` is the buffer's own count, or `start.distance(to: tail)`: SQLite sets `tail` to a place in the text it was given at `start`, so the distance is 0 or more.",
-    "writer": 9934
-  },
-  {
     "place": "Sources/SQLite Handle/SQLite.Handle.swift prepare unseen",
     "digest": "19cc741b453b75ba-8947eb71314b54a2",
     "claim": "safe",
@@ -112,24 +105,31 @@
     "writer": 9934
   },
   {
-    "place": "Sources/SQLite Handle/SQLite.Statement.Columns.swift width unseen",
-    "digest": "815f7ddd8eda04f9-7fbacf883ab156d2",
+    "place": "Sources/SQLite Handle/SQLite.Handle.swift totalChanges unseen",
+    "digest": "e77c12592fe1981e-e158f73759e88a49",
     "claim": "safe",
-    "reason": "`statement` is the pointer of a `Statement` that this view borrows (`_overrideLifetime(…, borrowing: self)` or `mutating: &self`), so it is not finalized while the view lives.",
+    "reason": "`pointer` is written only by `Handle.init`, in `unsafe self.pointer = opened` after sqlite3_open_v2 gave SQLITE_OK, and only `deinit` ends it, so the connection is open here.",
+    "writer": 9934
+  },
+  {
+    "place": "Sources/SQLite Handle/SQLite.Statement.Columns.swift declaration unseen",
+    "digest": "ec24ce0321425e5f-7bdc69085823c813",
+    "claim": "safe",
+    "reason": "`statement` is the pointer of a `Statement` that this view borrows (`_overrideLifetime(…, borrowing: self)` or `mutating: &self`), so it is not finalized while the view lives. The column is what `Ordinal.position(below:)` gave, which throws for one that is not below the width. A null type gives nil by the `guard`.",
     "writer": 9934
   },
   {
     "place": "Sources/SQLite Handle/SQLite.Statement.Columns.swift name unseen",
-    "digest": "ccdbddff280948b4-bbf61b13c014893c",
+    "digest": "ccdbddff280948b4-f10c49014ae416dc",
     "claim": "safe",
     "reason": "`statement` is the pointer of a `Statement` that this view borrows (`_overrideLifetime(…, borrowing: self)` or `mutating: &self`), so it is not finalized while the view lives. The column is what `Ordinal.position(below:)` gave, which throws for one that is not below the width. A null name is thrown by the `guard`.",
     "writer": 9934
   },
   {
-    "place": "Sources/SQLite Handle/SQLite.Statement.Columns.swift declaration unseen",
-    "digest": "ec24ce0321425e5f-d7ef77fc7e65c7a1",
+    "place": "Sources/SQLite Handle/SQLite.Statement.Columns.swift width unseen",
+    "digest": "815f7ddd8eda04f9-9267b94668b1d876",
     "claim": "safe",
-    "reason": "`statement` is the pointer of a `Statement` that this view borrows (`_overrideLifetime(…, borrowing: self)` or `mutating: &self`), so it is not finalized while the view lives. The column is what `Ordinal.position(below:)` gave, which throws for one that is not below the width. A null type gives nil by the `guard`.",
+    "reason": "`statement` is the pointer of a `Statement` that this view borrows (`_overrideLifetime(…, borrowing: self)` or `mutating: &self`), so it is not finalized while the view lives.",
     "writer": 9934
   },
   {
@@ -140,13 +140,6 @@
     "writer": 9934
   },
   {
-    "place": "Sources/SQLite Handle/SQLite.Statement.Parameters.swift name unseen",
-    "digest": "59333f05742b8c65-7d00c557eef57524",
-    "claim": "safe",
-    "reason": "`statement` is the pointer of a `Statement` that this view borrows (`_overrideLifetime(…, borrowing: self)` or `mutating: &self`), so it is not finalized while the view lives. SQLite answers null for an index that is no parameter, and the `guard` gives nil.",
-    "writer": 9934
-  },
-  {
     "place": "Sources/SQLite Handle/SQLite.Statement.Parameters.swift index unseen",
     "digest": "1688c0f9671ac7f8-7d00c557eef57524",
     "claim": "safe",
@@ -154,150 +147,87 @@
     "writer": 9934
   },
   {
-    "place": "Sources/SQLite Handle/SQLite.Statement.Row.swift kind unseen",
-    "digest": "cf9930d91ef95552-9da68a8dcf0878d1",
+    "place": "Sources/SQLite Handle/SQLite.Statement.Parameters.swift name unseen",
+    "digest": "59333f05742b8c65-7d00c557eef57524",
     "claim": "safe",
-    "reason": "`statement` is the pointer of a `Statement` that this view borrows (`_overrideLifetime(…, borrowing: self)` or `mutating: &self`), so it is not finalized while the view lives. The column is what `Ordinal.position(below:)` gave, which throws for one that is not below the width.",
+    "reason": "`statement` is the pointer of a `Statement` that this view borrows (`_overrideLifetime(…, borrowing: self)` or `mutating: &self`), so it is not finalized while the view lives. SQLite answers null for an index that is no parameter, and the `guard` gives nil.",
     "writer": 9934
   },
   {
-    "place": "Sources/SQLite Handle/SQLite.Statement.Row.swift integer unseen",
-    "digest": "161820e8417c20cb-1ef3c6e56636c8a4",
+    "place": "Sources/SQLite Handle/SQLite.Statement.Row.swift blob precondition",
+    "digest": "39341915a864aa6a-8470d45a05798144",
     "claim": "safe",
-    "reason": "`statement` is the pointer of a `Statement` that this view borrows (`_overrideLifetime(…, borrowing: self)` or `mutating: &self`), so it is not finalized while the view lives. The column is what `Ordinal.position(below:)` gave, which throws for one that is not below the width.",
-    "writer": 9934
-  },
-  {
-    "place": "Sources/SQLite Handle/SQLite.Statement.Row.swift real unseen",
-    "digest": "c39a0c0b0ed625cf-1ef3c6e56636c8a4",
-    "claim": "safe",
-    "reason": "`statement` is the pointer of a `Statement` that this view borrows (`_overrideLifetime(…, borrowing: self)` or `mutating: &self`), so it is not finalized while the view lives. The column is what `Ordinal.position(below:)` gave, which throws for one that is not below the width.",
-    "writer": 9934
-  },
-  {
-    "place": "Sources/SQLite Handle/SQLite.Statement.Row.swift text unseen",
-    "digest": "277953d1797ce742-ac8ef035ed3e157a",
-    "claim": "safe",
-    "reason": "`statement` is the pointer of a `Statement` that this view borrows (`_overrideLifetime(…, borrowing: self)` or `mutating: &self`), so it is not finalized while the view lives. The column is what `Ordinal.position(below:)` gave, which throws for one that is not below the width.",
-    "writer": 9934
-  },
-  {
-    "place": "Sources/SQLite Handle/SQLite.Statement.Row.swift text unseen",
-    "digest": "c7123f58e6791a62-ac8ef035ed3e157a",
-    "claim": "safe",
-    "reason": "`statement` is the pointer of a `Statement` that this view borrows (`_overrideLifetime(…, borrowing: self)` or `mutating: &self`), so it is not finalized while the view lives. The column is what `Ordinal.position(below:)` gave, which throws for one that is not below the width. A null text is thrown by the `guard`.",
-    "writer": 9934
-  },
-  {
-    "place": "Sources/SQLite Handle/SQLite.Statement.Row.swift text unseen",
-    "digest": "9f4b40f8f2b6b659-ac8ef035ed3e157a",
-    "claim": "safe",
-    "reason": "`statement` is the pointer of a `Statement` that this view borrows (`_overrideLifetime(…, borrowing: self)` or `mutating: &self`), so it is not finalized while the view lives. The column is what `Ordinal.position(below:)` gave, which throws for one that is not below the width.",
-    "writer": 9934
-  },
-  {
-    "place": "Sources/SQLite Handle/SQLite.Statement.Row.swift text precondition",
-    "digest": "50da6f843fff3b9f-ac8ef035ed3e157a",
-    "claim": "safe",
-    "reason": "`count` is sqlite3_column_bytes of a value that is not NULL, by the `guard` on sqlite3_column_type above it: the length in bytes of the text at `start`, 0 or more.",
+    "reason": "`count` is sqlite3_column_bytes of a value that is not NULL, by the `guard` on sqlite3_column_type above it: the length in bytes of the blob at `start`, 0 or more.",
     "writer": 9934
   },
   {
     "place": "Sources/SQLite Handle/SQLite.Statement.Row.swift blob unseen",
-    "digest": "4c9219dd651519eb-1ef3c6e56636c8a4",
+    "digest": "4c9219dd651519eb-8470d45a05798144",
     "claim": "safe",
     "reason": "`statement` is the pointer of a `Statement` that this view borrows (`_overrideLifetime(…, borrowing: self)` or `mutating: &self`), so it is not finalized while the view lives. The column is what `Ordinal.position(below:)` gave, which throws for one that is not below the width.",
     "writer": 9934
   },
   {
     "place": "Sources/SQLite Handle/SQLite.Statement.Row.swift blob unseen",
-    "digest": "8749389c61b2dcf0-1ef3c6e56636c8a4",
+    "digest": "8749389c61b2dcf0-8470d45a05798144",
     "claim": "safe",
     "reason": "`statement` is the pointer of a `Statement` that this view borrows (`_overrideLifetime(…, borrowing: self)` or `mutating: &self`), so it is not finalized while the view lives. The column is what `Ordinal.position(below:)` gave, which throws for one that is not below the width. A null pointer gives an empty span by the `guard`.",
     "writer": 9934
   },
   {
     "place": "Sources/SQLite Handle/SQLite.Statement.Row.swift blob unseen",
-    "digest": "5684437bacd713fb-1ef3c6e56636c8a4",
+    "digest": "5684437bacd713fb-8470d45a05798144",
     "claim": "safe",
     "reason": "`statement` is the pointer of a `Statement` that this view borrows (`_overrideLifetime(…, borrowing: self)` or `mutating: &self`), so it is not finalized while the view lives. The column is what `Ordinal.position(below:)` gave, which throws for one that is not below the width.",
     "writer": 9934
   },
   {
-    "place": "Sources/SQLite Handle/SQLite.Statement.Row.swift blob precondition",
-    "digest": "39341915a864aa6a-1ef3c6e56636c8a4",
+    "place": "Sources/SQLite Handle/SQLite.Statement.Row.swift integer unseen",
+    "digest": "161820e8417c20cb-8470d45a05798144",
     "claim": "safe",
-    "reason": "`count` is sqlite3_column_bytes of a value that is not NULL, by the `guard` on sqlite3_column_type above it: the length in bytes of the blob at `start`, 0 or more.",
+    "reason": "`statement` is the pointer of a `Statement` that this view borrows (`_overrideLifetime(…, borrowing: self)` or `mutating: &self`), so it is not finalized while the view lives. The column is what `Ordinal.position(below:)` gave, which throws for one that is not below the width.",
     "writer": 9934
   },
   {
-    "place": "Sources/SQLite Handle/SQLite.Statement.swift deinit unseen",
-    "digest": "a0105c09c83941e3-a2ccc031aa9a08a7",
+    "place": "Sources/SQLite Handle/SQLite.Statement.Row.swift kind unseen",
+    "digest": "cf9930d91ef95552-8b83e0ade0798fe3",
     "claim": "safe",
-    "reason": "`pointer` is written only by `Statement.init(_:)`, which `Handle.prepare` calls after `guard let prepared`; only `deinit` and the consuming `finalize()` end it, so the statement is prepared here. `finalize()` ends the value with `discard self`, so this does not run after it.",
+    "reason": "`statement` is the pointer of a `Statement` that this view borrows (`_overrideLifetime(…, borrowing: self)` or `mutating: &self`), so it is not finalized while the view lives. The column is what `Ordinal.position(below:)` gave, which throws for one that is not below the width.",
     "writer": 9934
   },
   {
-    "place": "Sources/SQLite Handle/SQLite.Statement.swift finalize unseen",
-    "digest": "cc8a5f7625b8d28a-5afe0fc2ff91688f",
+    "place": "Sources/SQLite Handle/SQLite.Statement.Row.swift real unseen",
+    "digest": "c39a0c0b0ed625cf-8470d45a05798144",
     "claim": "safe",
-    "reason": "`pointer` is written only by `Statement.init(_:)`, which `Handle.prepare` calls after `guard let prepared`; only `deinit` and the consuming `finalize()` end it, so the statement is prepared here. A null answer is taken by `SQLite.Error.init(connection:)`.",
+    "reason": "`statement` is the pointer of a `Statement` that this view borrows (`_overrideLifetime(…, borrowing: self)` or `mutating: &self`), so it is not finalized while the view lives. The column is what `Ordinal.position(below:)` gave, which throws for one that is not below the width.",
     "writer": 9934
   },
   {
-    "place": "Sources/SQLite Handle/SQLite.Statement.swift finalize unseen",
-    "digest": "6b4f977c62c4d6d1-5afe0fc2ff91688f",
+    "place": "Sources/SQLite Handle/SQLite.Statement.Row.swift text precondition",
+    "digest": "50da6f843fff3b9f-a4699f8ad7ce791e",
     "claim": "safe",
-    "reason": "`pointer` is written only by `Statement.init(_:)`, which `Handle.prepare` calls after `guard let prepared`; only `deinit` and the consuming `finalize()` end it, so the statement is prepared here. `discard self` in the next line keeps `deinit` from finalizing it again.",
+    "reason": "`count` is sqlite3_column_bytes of a value that is not NULL, by the `guard` on sqlite3_column_type above it: the length in bytes of the text at `start`, 0 or more.",
     "writer": 9934
   },
   {
-    "place": "Sources/SQLite Handle/SQLite.Statement.swift sql unseen",
-    "digest": "a26cb6a12f5236dc-a2ccc031aa9a08a7",
+    "place": "Sources/SQLite Handle/SQLite.Statement.Row.swift text unseen",
+    "digest": "277953d1797ce742-a4699f8ad7ce791e",
     "claim": "safe",
-    "reason": "`pointer` is written only by `Statement.init(_:)`, which `Handle.prepare` calls after `guard let prepared`; only `deinit` and the consuming `finalize()` end it, so the statement is prepared here. A null text is met by the `guard`.",
+    "reason": "`statement` is the pointer of a `Statement` that this view borrows (`_overrideLifetime(…, borrowing: self)` or `mutating: &self`), so it is not finalized while the view lives. The column is what `Ordinal.position(below:)` gave, which throws for one that is not below the width.",
     "writer": 9934
   },
   {
-    "place": "Sources/SQLite Handle/SQLite.Statement.swift isReadonly unseen",
-    "digest": "e3d07706f8b20d82-a2ccc031aa9a08a7",
+    "place": "Sources/SQLite Handle/SQLite.Statement.Row.swift text unseen",
+    "digest": "c7123f58e6791a62-a4699f8ad7ce791e",
     "claim": "safe",
-    "reason": "`pointer` is written only by `Statement.init(_:)`, which `Handle.prepare` calls after `guard let prepared`; only `deinit` and the consuming `finalize()` end it, so the statement is prepared here.",
+    "reason": "`statement` is the pointer of a `Statement` that this view borrows (`_overrideLifetime(…, borrowing: self)` or `mutating: &self`), so it is not finalized while the view lives. The column is what `Ordinal.position(below:)` gave, which throws for one that is not below the width. A null text is thrown by the `guard`.",
     "writer": 9934
   },
   {
-    "place": "Sources/SQLite Handle/SQLite.Statement.swift isBusy unseen",
-    "digest": "f545ab00431c0ed9-a2ccc031aa9a08a7",
+    "place": "Sources/SQLite Handle/SQLite.Statement.Row.swift text unseen",
+    "digest": "9f4b40f8f2b6b659-a4699f8ad7ce791e",
     "claim": "safe",
-    "reason": "`pointer` is written only by `Statement.init(_:)`, which `Handle.prepare` calls after `guard let prepared`; only `deinit` and the consuming `finalize()` end it, so the statement is prepared here.",
-    "writer": 9934
-  },
-  {
-    "place": "Sources/SQLite Handle/SQLite.Statement.swift step unseen",
-    "digest": "d1c62cebd6d0baf7-b5812498b593a05a",
-    "claim": "safe",
-    "reason": "`pointer` is written only by `Statement.init(_:)`, which `Handle.prepare` calls after `guard let prepared`; only `deinit` and the consuming `finalize()` end it, so the statement is prepared here. Each code that is no row and not done is thrown by the `default`.",
-    "writer": 9934
-  },
-  {
-    "place": "Sources/SQLite Handle/SQLite.Statement.swift reset unseen",
-    "digest": "597da79c75e079cc-5afe0fc2ff91688f",
-    "claim": "safe",
-    "reason": "`pointer` is written only by `Statement.init(_:)`, which `Handle.prepare` calls after `guard let prepared`; only `deinit` and the consuming `finalize()` end it, so the statement is prepared here.",
-    "writer": 9934
-  },
-  {
-    "place": "Sources/SQLite Handle/SQLite.Statement.swift unbind unseen",
-    "digest": "4422b2777b0bfec7-a2ccc031aa9a08a7",
-    "claim": "safe",
-    "reason": "`pointer` is written only by `Statement.init(_:)`, which `Handle.prepare` calls after `guard let prepared`; only `deinit` and the consuming `finalize()` end it, so the statement is prepared here.",
-    "writer": 9934
-  },
-  {
-    "place": "Sources/SQLite Handle/SQLite.Statement.swift failure unseen",
-    "digest": "4ed0251754e87977-a6f396d78f7cc8aa",
-    "claim": "safe",
-    "reason": "`pointer` is written only by `Statement.init(_:)`, which `Handle.prepare` calls after `guard let prepared`; only `deinit` and the consuming `finalize()` end it, so the statement is prepared here. A null answer is taken by `SQLite.Error.init(connection:)`.",
+    "reason": "`statement` is the pointer of a `Statement` that this view borrows (`_overrideLifetime(…, borrowing: self)` or `mutating: &self`), so it is not finalized while the view lives. The column is what `Ordinal.position(below:)` gave, which throws for one that is not below the width.",
     "writer": 9934
   },
   {
@@ -343,6 +273,13 @@
     "writer": 9934
   },
   {
+    "place": "Sources/SQLite Handle/SQLite.Statement.swift bind unseen",
+    "digest": "b0ec80288f11d6ce-5afe0fc2ff91688f",
+    "claim": "safe",
+    "reason": "`pointer` is written only by `Statement.init(_:)`, which `Handle.prepare` calls after `guard let prepared`; only `deinit` and the consuming `finalize()` end it, so the statement is prepared here. The index is `Int32(clamping:)` of the caller's; for one that is no parameter SQLite answers SQLITE_RANGE, which `check` throws. A count above SQLite's limit is answered with SQLITE_TOOBIG, which `check` throws too.",
+    "writer": 9934
+  },
+  {
     "place": "Sources/SQLite Handle/SQLite.Statement.swift bindEmptyBlob unseen",
     "digest": "a00e1bf176657238-8a7c5427f6ce87c7",
     "claim": "safe",
@@ -350,10 +287,66 @@
     "writer": 9934
   },
   {
-    "place": "Sources/SQLite Handle/SQLite.Statement.swift bind unseen",
-    "digest": "b0ec80288f11d6ce-5afe0fc2ff91688f",
+    "place": "Sources/SQLite Handle/SQLite.Statement.swift deinit unseen",
+    "digest": "a0105c09c83941e3-a2ccc031aa9a08a7",
     "claim": "safe",
-    "reason": "`pointer` is written only by `Statement.init(_:)`, which `Handle.prepare` calls after `guard let prepared`; only `deinit` and the consuming `finalize()` end it, so the statement is prepared here. The index is `Int32(clamping:)` of the caller's; for one that is no parameter SQLite answers SQLITE_RANGE, which `check` throws. A count above SQLite's limit is answered with SQLITE_TOOBIG, which `check` throws too.",
+    "reason": "`pointer` is written only by `Statement.init(_:)`, which `Handle.prepare` calls after `guard let prepared`; only `deinit` and the consuming `finalize()` end it, so the statement is prepared here. `finalize()` ends the value with `discard self`, so this does not run after it.",
+    "writer": 9934
+  },
+  {
+    "place": "Sources/SQLite Handle/SQLite.Statement.swift failure unseen",
+    "digest": "4ed0251754e87977-c563ef824b7b9e6e",
+    "claim": "safe",
+    "reason": "`pointer` is written only by `Statement.init(_:)`, which `Handle.prepare` calls after `guard let prepared`; only `deinit` and the consuming `finalize()` end it, so the statement is prepared here. A null answer is taken by `SQLite.Error.init(connection:)`.",
+    "writer": 9934
+  },
+  {
+    "place": "Sources/SQLite Handle/SQLite.Statement.swift finalize unseen",
+    "digest": "cc8a5f7625b8d28a-5afe0fc2ff91688f",
+    "claim": "safe",
+    "reason": "`pointer` is written only by `Statement.init(_:)`, which `Handle.prepare` calls after `guard let prepared`; only `deinit` and the consuming `finalize()` end it, so the statement is prepared here. A null answer is taken by `SQLite.Error.init(connection:)`.",
+    "writer": 9934
+  },
+  {
+    "place": "Sources/SQLite Handle/SQLite.Statement.swift finalize unseen",
+    "digest": "6b4f977c62c4d6d1-5afe0fc2ff91688f",
+    "claim": "safe",
+    "reason": "`pointer` is written only by `Statement.init(_:)`, which `Handle.prepare` calls after `guard let prepared`; only `deinit` and the consuming `finalize()` end it, so the statement is prepared here. `discard self` in the next line keeps `deinit` from finalizing it again.",
+    "writer": 9934
+  },
+  {
+    "place": "Sources/SQLite Handle/SQLite.Statement.swift isBusy unseen",
+    "digest": "f545ab00431c0ed9-a2ccc031aa9a08a7",
+    "claim": "safe",
+    "reason": "`pointer` is written only by `Statement.init(_:)`, which `Handle.prepare` calls after `guard let prepared`; only `deinit` and the consuming `finalize()` end it, so the statement is prepared here.",
+    "writer": 9934
+  },
+  {
+    "place": "Sources/SQLite Handle/SQLite.Statement.swift isReadonly unseen",
+    "digest": "e3d07706f8b20d82-a2ccc031aa9a08a7",
+    "claim": "safe",
+    "reason": "`pointer` is written only by `Statement.init(_:)`, which `Handle.prepare` calls after `guard let prepared`; only `deinit` and the consuming `finalize()` end it, so the statement is prepared here.",
+    "writer": 9934
+  },
+  {
+    "place": "Sources/SQLite Handle/SQLite.Statement.swift reset unseen",
+    "digest": "597da79c75e079cc-5afe0fc2ff91688f",
+    "claim": "safe",
+    "reason": "`pointer` is written only by `Statement.init(_:)`, which `Handle.prepare` calls after `guard let prepared`; only `deinit` and the consuming `finalize()` end it, so the statement is prepared here.",
+    "writer": 9934
+  },
+  {
+    "place": "Sources/SQLite Handle/SQLite.Statement.swift sql unseen",
+    "digest": "a26cb6a12f5236dc-a2ccc031aa9a08a7",
+    "claim": "safe",
+    "reason": "`pointer` is written only by `Statement.init(_:)`, which `Handle.prepare` calls after `guard let prepared`; only `deinit` and the consuming `finalize()` end it, so the statement is prepared here. A null text is met by the `guard`.",
+    "writer": 9934
+  },
+  {
+    "place": "Sources/SQLite Handle/SQLite.Statement.swift step unseen",
+    "digest": "d1c62cebd6d0baf7-5609231f4a6c64fe",
+    "claim": "safe",
+    "reason": "`pointer` is written only by `Statement.init(_:)`, which `Handle.prepare` calls after `guard let prepared`; only `deinit` and the consuming `finalize()` end it, so the statement is prepared here. Each code that is no row and not done is thrown by the `default`.",
     "writer": 9934
   },
   {
@@ -364,73 +357,80 @@
     "writer": 9934
   },
   {
+    "place": "Sources/SQLite Handle/SQLite.Statement.swift unbind unseen",
+    "digest": "4422b2777b0bfec7-a2ccc031aa9a08a7",
+    "claim": "safe",
+    "reason": "`pointer` is written only by `Statement.init(_:)`, which `Handle.prepare` calls after `guard let prepared`; only `deinit` and the consuming `finalize()` end it, so the statement is prepared here.",
+    "writer": 9934
+  },
+  {
     "place": "Sources/SQLite Rebuild/SQLite.Rebuild.Engine.swift move arithmetic",
-    "digest": "aef084b77f0f5459-d3e7d8a89a4674b7",
+    "digest": "505194981307899f-9cef57fda16c753f",
     "claim": "safe",
     "reason": "Both are what `number` read from a `SELECT count(*)`, so both are 0 or more, and the difference of two such Int64 values always fits.",
     "writer": 9934
   },
   {
     "place": "Sources/SQLite Rekeying/String.swift quoted unseen",
-    "digest": "4a1cb51edc1742d3-406d5d63bbbe7639",
+    "digest": "4a1cb51edc1742d3-7672a30475e7dd6b",
     "claim": "safe",
     "reason": "Both arguments are the literals of this line, a quote and two quotes; replacing one string by another takes every string.",
     "writer": 9934
   },
   {
-    "place": "Sources/SQLite Rekeying/Substring.swift rewriteSchema index",
-    "digest": "cced3105287b9beb-ea09c718f21206b2",
+    "place": "Sources/SQLite Rekeying/Substring.swift parseBalanced arithmetic",
+    "digest": "12d4bde7ee34046e-622d65253beb2a0b",
     "claim": "safe",
-    "reason": "`index` is only ever set to an earlier `startIndex` of this substring or to the end of a UNIQUE clause that `parseUniqueConstraintRange` found ahead and that ends before the comma or bracket up to which `parseToNextColumnDefinitionOrTableConstraint` reads before the next flush. `startIndex` only moves forward between them, so both are in `base`, in order.",
+    "reason": "It starts at 0 and moves by 1 per bracket that `popFirst()` takes in the next line, so it stays within the number of characters of the text.",
     "writer": 9934
   },
   {
-    "place": "Sources/SQLite Rekeying/Substring.swift rewriteSchema range",
-    "digest": "1c5c114bceedc5df-ea09c718f21206b2",
+    "place": "Sources/SQLite Rekeying/Substring.swift parseBalanced arithmetic",
+    "digest": "76e08bb6d8f75ec7-622d65253beb2a0b",
     "claim": "safe",
-    "reason": "`index` is only ever set to an earlier `startIndex` of this substring or to the end of a UNIQUE clause that `parseUniqueConstraintRange` found ahead and that ends before the comma or bracket up to which `parseToNextColumnDefinitionOrTableConstraint` reads before the next flush, so it never passes `startIndex`.",
-    "writer": 9934
-  },
-  {
-    "place": "Sources/SQLite Rekeying/Substring.swift rewriteSchema index",
-    "digest": "0042ebfeee728d32-ea09c718f21206b2",
-    "claim": "safe",
-    "reason": "`index` is a `startIndex` of this substring from before the column was read on, and `parseUniqueConstraintRange` searches from the present `startIndex`, so `range` lies in `base` at or after `index`.",
-    "writer": 9934
-  },
-  {
-    "place": "Sources/SQLite Rekeying/Substring.swift rewriteSchema range",
-    "digest": "57081c2225dbbf76-ea09c718f21206b2",
-    "claim": "safe",
-    "reason": "`index` is a `startIndex` of this substring from before the column was read on, and `parseUniqueConstraintRange` searches from the present `startIndex`, so `range.lowerBound` is at or after `index`.",
+    "reason": "It starts at 0 and moves by 1 per bracket that `popFirst()` takes in the next line, so it stays within the number of characters of the text.",
     "writer": 9934
   },
   {
     "place": "Sources/SQLite Rekeying/Substring.swift parseUniqueConstraintRange index",
-    "digest": "1e00048bf30ea9fb-bb40f51198e46778",
+    "digest": "1e00048bf30ea9fb-72ad769d59a894c4",
     "claim": "safe",
     "reason": "`constraintEndIndex` is the `startIndex` of `probe`, a copy of this substring from which `parseBalanced` only took characters at the front, so it is an index of this substring.",
     "writer": 9934
   },
   {
     "place": "Sources/SQLite Rekeying/Substring.swift parseUniqueConstraintRange range",
-    "digest": "6c2a35818056796c-bb40f51198e46778",
+    "digest": "6c2a35818056796c-72ad769d59a894c4",
     "claim": "safe",
     "reason": "`startIndex` is `constraint.startIndex` two lines above, and `parseKeyword` and `parseKeywords` only take characters from the front of `constraint` or leave it as it was, so its start is the same or later.",
     "writer": 9934
   },
   {
-    "place": "Sources/SQLite Rekeying/Substring.swift parseBalanced arithmetic",
-    "digest": "12d4bde7ee34046e-e37a2de023668625",
+    "place": "Sources/SQLite Rekeying/Substring.swift rewriteSchema index",
+    "digest": "cced3105287b9beb-7d45c5789f2fcad6",
     "claim": "safe",
-    "reason": "It starts at 0 and moves by 1 per bracket that `popFirst()` takes in the next line, so it stays within the number of characters of the text.",
+    "reason": "`index` is only ever set to an earlier `startIndex` of this substring or to the end of a UNIQUE clause that `parseUniqueConstraintRange` found ahead and that ends before the comma or bracket up to which `parseToNextColumnDefinitionOrTableConstraint` reads before the next flush. `startIndex` only moves forward between them, so both are in `base`, in order.",
     "writer": 9934
   },
   {
-    "place": "Sources/SQLite Rekeying/Substring.swift parseBalanced arithmetic",
-    "digest": "76e08bb6d8f75ec7-e37a2de023668625",
+    "place": "Sources/SQLite Rekeying/Substring.swift rewriteSchema index",
+    "digest": "0042ebfeee728d32-7d45c5789f2fcad6",
     "claim": "safe",
-    "reason": "It starts at 0 and moves by 1 per bracket that `popFirst()` takes in the next line, so it stays within the number of characters of the text.",
+    "reason": "`index` is a `startIndex` of this substring from before the column was read on, and `parseUniqueConstraintRange` searches from the present `startIndex`, so `range` lies in `base` at or after `index`.",
+    "writer": 9934
+  },
+  {
+    "place": "Sources/SQLite Rekeying/Substring.swift rewriteSchema range",
+    "digest": "1c5c114bceedc5df-7d45c5789f2fcad6",
+    "claim": "safe",
+    "reason": "`index` is only ever set to an earlier `startIndex` of this substring or to the end of a UNIQUE clause that `parseUniqueConstraintRange` found ahead and that ends before the comma or bracket up to which `parseToNextColumnDefinitionOrTableConstraint` reads before the next flush, so it never passes `startIndex`.",
+    "writer": 9934
+  },
+  {
+    "place": "Sources/SQLite Rekeying/Substring.swift rewriteSchema range",
+    "digest": "57081c2225dbbf76-7d45c5789f2fcad6",
+    "claim": "safe",
+    "reason": "`index` is a `startIndex` of this substring from before the column was read on, and `parseUniqueConstraintRange` searches from the present `startIndex`, so `range.lowerBound` is at or after `index`.",
     "writer": 9934
   }
 ]
