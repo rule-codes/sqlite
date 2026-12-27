@@ -414,49 +414,49 @@
   },
   {
     "place": "Sources/SQLite Macros Implementation/Internal/FixIt.swift replacing unseen",
-    "digest": "66d1f4af429ee92e-f03d1c7dac16a021",
+    "digest": "66d1f4af429ee92e-65448c0ffc9cd5a2",
     "claim": "safe",
     "reason": "A fix-it takes any message and any two nodes; its one condition is that it holds a change, and `.replace(message:oldNode:newNode:)` always makes one, from the `old` and `new` handed over here.",
     "writer": 10082
   },
   {
     "place": "Sources/SQLite Macros Implementation/Internal/FixIt.swift replacing unseen",
-    "digest": "a087357caef7c03f-f03d1c7dac16a021",
+    "digest": "a087357caef7c03f-65448c0ffc9cd5a2",
     "claim": "safe",
     "reason": "The initializer keeps the `message` it is given and takes every string; `replacing` hands on the text of its caller.",
     "writer": 10082
   },
   {
     "place": "Sources/SQLite Macros Implementation/Internal/MacroExpansionContext.swift refuse unseen",
-    "digest": "b1c2b03edbd6ab59-568a2040c4d15478",
+    "digest": "b1c2b03edbd6ab59-09473ad5d78575d7",
     "claim": "safe",
     "reason": "The context adds the diagnostic to its list and takes every one; the diagnostic is made in the same expression from `node`, `message` and `fixIts`.",
     "writer": 10082
   },
   {
     "place": "Sources/SQLite Macros Implementation/Internal/MacroExpansionContext.swift refuse unseen",
-    "digest": "0974039f65a3377e-568a2040c4d15478",
+    "digest": "0974039f65a3377e-09473ad5d78575d7",
     "claim": "safe",
     "reason": "The initializer keeps its values and takes every node, message and list of fix-its, the empty one of the default included.",
     "writer": 10082
   },
   {
     "place": "Sources/SQLite Macros Implementation/Internal/MacroExpansionContext.swift refuse unseen",
-    "digest": "e94f2c751e38fd2b-568a2040c4d15478",
+    "digest": "e94f2c751e38fd2b-09473ad5d78575d7",
     "claim": "safe",
     "reason": "The initializer keeps the `message` it is given and takes every string; `refuse` hands on the text of its caller.",
     "writer": 10082
   },
   {
     "place": "Sources/SQLite Macros Implementation/Internal/MacroExpansionContext.swift unique unseen",
-    "digest": "c3587c2e2385e223-f03d1c7dac16a021",
+    "digest": "c3587c2e2385e223-65448c0ffc9cd5a2",
     "claim": "safe",
     "reason": "The context counts the uses of a name and takes every string, the empty one included, for which it writes `__local`; `unique` hands on `name` as it is.",
     "writer": 10082
   },
   {
     "place": "Sources/SQLite Macros Implementation/Internal/MacroExpansionContext.swift check unseen",
-    "digest": "65ad02a4600e083b-f03d1c7dac16a021",
+    "digest": "65ad02a4600e083b-65448c0ffc9cd5a2",
     "claim": "safe",
     "reason": "The context answers nil for a node of no file it knows, and the `guard let location` here then leaves the place out; `node` is the attribute the expansion was handed.",
     "writer": 10082
