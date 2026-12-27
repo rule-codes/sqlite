@@ -17,7 +17,8 @@
         func check(_ label: String, _ reference: String, for node: AttributeSyntax) -> String {
             let check = "#SQLiteIsolationCheck(\(label): \(reference))"
             guard
-                let location = location(of: node, at: .afterLeadingTrivia, filePathMode: .filePath)
+                let location = location(of: node, at: .afterLeadingTrivia, filePathMode: .filePath),
+                let literal = location.file.as(StringLiteralExprSyntax.self)
             else {
                 return """
                     #if DEBUG
@@ -26,9 +27,14 @@
 
                     """
             }
+            let file = literal.segments
+                .compactMap { $0.as(StringSegmentSyntax.self)?.content.text }
+                .joined()
+                .split(separator: "\\", omittingEmptySubsequences: false)
+                .joined(separator: "/")
             return """
                 #if DEBUG
-                #sourceLocation(file: \(location.file), line: \(location.line))
+                #sourceLocation(file: "\(file)", line: \(location.line))
                 \(check)
                 #sourceLocation()
                 #endif

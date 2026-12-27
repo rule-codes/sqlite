@@ -62,7 +62,7 @@
             newColumns.append(contentsOf: tableInfo.map(\.name))
             convertedColumns.append(
                 contentsOf: tableInfo.map { tableInfo -> ISO.`9075`.`2`.Fragment in
-                    if tableInfo.name == primaryKey.name, tableInfo.isInt {
+                    if tableInfo.name == columns.primaryKey.name, tableInfo.isInt {
                         $backfillUUID(id: #sql("\(quote: tableInfo.name)"), table: primary.name, salt: salt)
                             .fragment
                     } else if tableInfo.isInt,

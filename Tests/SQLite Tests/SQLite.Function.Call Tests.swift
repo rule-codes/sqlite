@@ -99,8 +99,8 @@
             _ function: F
         ) -> (some SQL.Query.Expression<String>, some SQL.Query.Expression<String>) {
             (
-                function(Entry.columns.amount, Entry.columns.label, filter: Entry.columns.id.eq(1)),
-                function(Entry.columns.amount, Entry.columns.label, order: Entry.columns.id.desc())
+                #sql("\(function(Entry.columns.amount, Entry.columns.label, filter: Entry.columns.id.eq(1)))", as: String.self),
+                #sql("\(function(Entry.columns.amount, Entry.columns.label, order: Entry.columns.id.desc()))", as: String.self)
             )
         }
 

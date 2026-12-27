@@ -15,6 +15,25 @@
             }
         }
 
+        @Test func `a check in a file whose path has backslashes names it with slashes`() {
+            let source: SourceFileSyntax = """
+                @DatabaseCollation
+                func order(_ left: String, _ right: String) -> Order.Comparison {
+                  .equal
+                }
+                """
+            let expansion = source.expand(
+                macroSpecs: ["DatabaseCollation": MacroSpec(type: Plugin.Collation.self)],
+                contextGenerator: { _ in
+                    BasicMacroExpansionContext(
+                        sourceFiles: [source: .init(moduleName: "Module", fullFilePath: #"D:\a\Order.swift"#)]
+                    )
+                },
+                indentationWidth: .spaces(2)
+            )
+            #expect(expansion.description.contains(#"#sourceLocation(file: "D:/a/Order.swift", line: 1)"#))
+        }
+
         @Test func `a check in a file without a known place names no place`() {
             let source: SourceFileSyntax = """
                 @DatabaseCollation
