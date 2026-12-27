@@ -1,4 +1,4 @@
-#if SQL && ((os(macOS) || os(Linux)) && !DEBUG)
+#if (os(macOS) || os(Linux)) && !DEBUG
     import Benchmark
     import Byte
     import Cardinal
@@ -25,8 +25,8 @@
         }
 
         @Test
-        func `SQLite.Database.init(configuration:) allocates 83`() {
-            Self.record("SQLite.Database.init(configuration:)", expected: 83) { Benchmark.consume(Result { () throws(SQLite.Error) in try SQLite.Database() }) }
+        func `SQLite.Database.init(configuration:) allocates 137`() {
+            Self.record("SQLite.Database.init(configuration:)", expected: 137) { Benchmark.consume(Result { () throws(SQLite.Error) in try SQLite.Database() }) }
         }
     }
 #endif

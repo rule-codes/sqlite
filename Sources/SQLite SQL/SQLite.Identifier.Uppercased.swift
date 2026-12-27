@@ -14,7 +14,7 @@
     }
 
     extension SQLite.Identifier.Uppercased: SQL.Query.Bindable {
-        public var parameter: ISO.`9075`.`2`.Value { .text(String(output).uppercased()) }
+        public var parameter: ISO.`9075`.`2`.Value { .text(output.string(.hyphenated, case: .upper)) }
     }
 
     extension SQLite.Identifier.Uppercased: SQL.Query.Decodable {

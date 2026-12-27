@@ -16,10 +16,6 @@
 
     extension Substring: SQLite.Sync.Identifier {}
 
-    extension IETF.RFC.`9562`.UUID: SQLite.Sync.Identifier {
-        public var text: String {
-            String(self).lowercased()
-        }
-    }
+    extension IETF.RFC.`9562`.UUID: SQLite.Sync.Identifier {}
 
 #endif
