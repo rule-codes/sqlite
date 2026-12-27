@@ -488,5 +488,33 @@
     "claim": "safe",
     "reason": "`start` is the start of the text or the index after a `?` that an earlier turn of this loop met, and so it is an index of `sql` or its end.",
     "writer": 10784
+  },
+  {
+    "place": "Sources/SQLite SQL/SQLite.Modifier.swift thousands index",
+    "digest": "df9f89133acf52b4-a8282a074a6871de",
+    "claim": "safe",
+    "reason": "thousand is Count(exactly: 1000), so it is not 0, and `milliseconds` hands over a magnitude, so no quotient is larger than count. A type too small for 1000 leaves at the guard before.",
+    "writer": 10079
+  },
+  {
+    "place": "Sources/SQLite SQL/SQLite.Temporary.Trigger.Operation.swift init unseen",
+    "digest": "3f1be340e611fdfa-7b60cfb8c7eefa18",
+    "claim": "safe",
+    "reason": "withValue binds the task-local for the length of the closure and has no precondition. The closure only calls the two autoclosures of this initializer and starts no task.",
+    "writer": 10079
+  },
+  {
+    "place": "Sources/SQLite SQL/Time.Instant.swift init conversion",
+    "digest": "0dde822223c6675d-0906804c8d97c68b",
+    "claim": "safe",
+    "reason": "The guard before leaves only a whole number of seconds that fits Int64, so seconds is finite and lies less than 1 above it. The product with 1,000,000,000 is not negative, and min keeps it at 999,999,999 or below.",
+    "writer": 10079
+  },
+  {
+    "place": "Sources/SQLite SQL/_unselecting.swift _unselecting unseen",
+    "digest": "cc4cb926a97a431c-315ceece8cfb2f87",
+    "claim": "safe",
+    "reason": "withValue binds the task-local for the length of the closure and has no precondition. body is synchronous and returns before the binding ends.",
+    "writer": 10079
   }
 ]
