@@ -233,13 +233,6 @@
             guard let counter = plan.counter else { return }
             let value = ISO.`9075`.`2`.Fragment(String(counter))
             try run(db, "UPDATE main.sqlite_sequence SET \"seq\" = max(\"seq\", \(value)) WHERE \"name\" = \(text: plan.table)")
-            try run(
-                db,
-                """
-                INSERT INTO main.sqlite_sequence ("name", "seq") SELECT \(text: plan.table), \(value) \
-                WHERE NOT EXISTS (SELECT 1 FROM main.sqlite_sequence WHERE "name" = \(text: plan.table))
-                """
-            )
         }
     }
 

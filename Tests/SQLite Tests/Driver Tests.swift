@@ -554,6 +554,22 @@
             )
         }
 
+        @Test func `a lent row names the column it does not have, and one whose text is not UTF-8`() async throws {
+            let database = try SQLite.Database()
+            let refusals = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
+                try connection.fetchAll("SELECT CAST(x'FF' AS TEXT)") { row throws(ISO.`9075`.`3`.Error) in
+                    var refusals: [ISO.`9075`.`3`.Error] = []
+                    do throws(ISO.`9075`.`3`.Error) { _ = try row.value(at: 1) } catch { refusals.append(error) }
+                    do throws(ISO.`9075`.`3`.Error) { _ = try row.text(at: 1) != nil } catch { refusals.append(error) }
+                    do throws(ISO.`9075`.`3`.Error) { _ = try row.bytes(at: 1) != nil } catch { refusals.append(error) }
+                    do throws(ISO.`9075`.`3`.Error) { _ = try row.text(at: 0) != nil } catch { refusals.append(error) }
+                    return refusals
+                }
+            }
+            let missing = ISO.`9075`.`3`.Error.decoding("no column 1")
+            #expect(refusals == [[missing, missing, missing, .decoding("column 0 holds text that is not UTF-8")]])
+        }
+
         @Test func `a fetch inside a fetch of the same statement gets a statement of its own`() async throws {
             let database = try await items(in: SQLite.Database())
             try await database.write { connection throws(ISO.`9075`.`3`.Error) in

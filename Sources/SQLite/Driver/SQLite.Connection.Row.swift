@@ -44,12 +44,14 @@
             let blob: RawSpan?
             do throws(SQLite.Error) {
                 kind = try row.kind(at: index)
-                blob = try row.blob(at: index)
+                blob = kind == .blob ? try row.blob(at: index) : nil
             } catch {
                 throw .decoding("no column \(index)")
             }
-            guard let bytes = blob else { return nil }
-            guard kind == .blob else { throw .decoding("column \(index) holds no blob") }
+            guard let bytes = blob else {
+                guard kind == .null else { throw .decoding("column \(index) holds no blob") }
+                return nil
+            }
             // SAFETY: `Byte` is a frozen struct of one `UInt8`: SQLite's bytes are laid out as an array of them.
             let buffer = bytes.withUnsafeBytes { unsafe $0 }
             let span = unsafe Span<Byte>(_unsafeElements: buffer.assumingMemoryBound(to: Byte.self))
@@ -58,18 +60,13 @@
 
         @_lifetime(borrow self)
         public func text(at index: Ordinal) throws(ISO.`9075`.`3`.Error) -> UTF8Span? {
-            switch try kind(at: index) {
-            case .null: return nil
-
-            case .text:
-                do throws(SQLite.Error) {
-                    guard let text = try row.text(at: index) else { return nil }
-                    return unsafe _overrideLifetime(text, borrowing: self)
-                } catch {
-                    throw .decoding("column \(index) holds text that is not UTF-8")
-                }
-
-            default: throw .decoding("column \(index) holds no text")
+            let kind = try kind(at: index)
+            guard kind == .text || kind == .null else { throw .decoding("column \(index) holds no text") }
+            do throws(SQLite.Error) {
+                guard let text = try row.text(at: index) else { return nil }
+                return unsafe _overrideLifetime(text, borrowing: self)
+            } catch {
+                throw .decoding("column \(index) holds text that is not UTF-8")
             }
         }
     }

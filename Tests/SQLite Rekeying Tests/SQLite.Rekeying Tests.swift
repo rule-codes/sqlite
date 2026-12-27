@@ -1051,6 +1051,7 @@
 
         @Test(arguments: [
             (#"("a""b" INTEGER)"#, #"("a""b" TEXT)"#),
+            ("(key REFERENCES t (id))", "(key REFERENCES t (id))"),
             ("(x TEXT -- one, isn't it (\n, key INTEGER)", "(x TEXT -- one, isn't it (\n, key TEXT)"),
             ("(x TEXT /* one, isn't it ( */, /* the key */ key INTEGER)", "(x TEXT /* one, isn't it ( */, /* the key */ key TEXT)"),
             ("(x TEXT CHECK (x > '' -- isn't it\n), key INTEGER)", "(x TEXT CHECK (x > '' -- isn't it\n), key TEXT)"),
