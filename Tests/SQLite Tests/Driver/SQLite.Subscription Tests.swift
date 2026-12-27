@@ -86,6 +86,23 @@
             #expect(try await second.value == [0, 1, 2, 3])
         }
 
+        @Test func `a listener cancelled while another's own loop writes hears nothing more`() async throws {
+            let database = try await counter()
+            let ending = Ending()
+            let waiting = Self.values(try await database.observe { connection throws(ISO.`9075`.`3`.Error) in try value(connection) })
+            ending.ends(waiting)
+            let writing = try await database.observe { connection throws(ISO.`9075`.`3`.Error) in
+                let now = try value(connection)
+                if now == 1 { ending.end() }
+                return now
+            }
+            for try await answer in writing {
+                if answer == 1 { break }
+                try await set(database, to: 1)
+            }
+            #expect(try await waiting.value == [0])
+        }
+
         @Test func `a listener that leaves its loop holds no write back that waited for it`() async throws {
             let database = try await counter()
             let (gate, open) = AsyncStream<Void>.makeStream()

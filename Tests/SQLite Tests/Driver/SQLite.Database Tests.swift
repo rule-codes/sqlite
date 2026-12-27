@@ -58,11 +58,13 @@
         }
 
         @Test(arguments: [true, false])
-        func `a synchronous read gives its body's own typed error back`(file: Bool) throws {
+        func `a synchronous read gives its body's answer, and the body's own typed error back`(file: Bool) throws {
             let database = try Scratch.database(file: file)
             #expect(throws: ISO.`9075`.`3`.Failure<Refused>.body(Refused())) {
                 try database.read { (_: borrowing SQLite.Connection) throws(Refused) in throw Refused() }
             }
+            let answer = try database.read { (_: borrowing SQLite.Connection) throws(Refused) in 1 }
+            #expect(answer == 1)
         }
 
         @Test(arguments: [true, false])

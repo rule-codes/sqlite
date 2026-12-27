@@ -62,13 +62,13 @@
                 try #sql(
                     """
                     WITH "part"("text") AS (VALUES (CAST(x'ff' AS TEXT)), (CAST(x'ff01' AS TEXT)), (CAST(x'fe' AS TEXT)), (CAST(x'ff' AS TEXT)))
-                    SELECT group_concat("hex", ' ') FROM (SELECT DISTINCT hex("text") AS "hex" FROM "part" ORDER BY "text" COLLATE "canonical")
+                    SELECT group_concat("hex", ' ') FROM (SELECT hex("text") AS "hex" FROM "part" ORDER BY "text" COLLATE "canonical")
                     """,
                     as: String.self
                 )
                 .fetch.one(connection)
             }
-            #expect(answer == "FE FF FF01")
+            #expect(answer == "FE FF FF FF01")
         }
 
         @Test func `the canonical collation equates canonically equivalent strings`() async throws {

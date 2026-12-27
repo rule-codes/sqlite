@@ -139,8 +139,7 @@
             following = Task { [weak self] in
                 do throws(ISO.`9075`.`3`.Error) {
                     for try await answer in answers {
-                        guard let self else { return }
-                        scheduler.deliver { self.receive(answer) }
+                        scheduler.deliver { self?.receive(answer) }
                     }
                 } catch {
                     self?.failure = error
@@ -184,8 +183,7 @@
         ) -> @Sendable (Answer, Answer) -> Bool {
             { old, new in
                 guard case .success(let old) = old, case .success(let new) = new else { return false }
-                guard let old = old as? Compared, let new = new as? Compared else { return false }
-                return old == new
+                return old as? Compared == new as? Compared
             }
         }
     }

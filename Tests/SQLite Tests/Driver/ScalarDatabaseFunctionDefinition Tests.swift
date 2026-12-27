@@ -106,6 +106,7 @@
             arguments: [
                 (.array([.int(1)], of: .int), "SQLite has no array values"),
                 (.invalid(ISO.`9075`.`2`.Value.Failure("no such answer")), "no such answer"),
+                (.timestamp(Time.Instant(secondsSinceUnixEpoch: 1_000_000_000_000_000)), "out of the range"),
             ] as [(ISO.`9075`.`2`.Value, String)]
         )
         func `a value SQLite cannot hold fails the statement with its reason`(value: ISO.`9075`.`2`.Value, reason: String) async {

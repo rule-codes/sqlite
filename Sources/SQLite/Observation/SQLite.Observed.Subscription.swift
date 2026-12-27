@@ -23,7 +23,8 @@
                 let task = Task {
                     let (never, waiting) = AsyncStream<Never>.makeStream()
                     await withTaskCancellationHandler {
-                        for await _ in never {}
+                        var iterator = never.makeAsyncIterator()
+                        _ = await iterator.next()
                     } onCancel: {
                         waiting.finish()
                     }
