@@ -2,24 +2,22 @@
     import SwiftSyntax
 
     extension PatternBindingListSyntax.Element {
-        var getter: (throws: Bool, asyncSpecifier: TokenSyntax?, body: CodeBlockItemListSyntax)? {
+        var getter: (throws: Bool, asyncSpecifier: TokenSyntax?)? {
             switch accessorBlock?.accessors {
-            case .getter(let getter):
-                return (false, nil, getter)
+            case .getter:
+                return (false, nil)
 
             case .accessors(let accessors):
-                for accessor in accessors {
-                    if accessor.accessorSpecifier.tokenKind == .keyword(.get), let body = accessor.body {
-                        return (
-                            accessor.effectSpecifiers?.throwsClause != nil,
-                            accessor.effectSpecifiers?.asyncSpecifier,
-                            body.statements
-                        )
-                    }
+                for accessor in accessors
+                where accessor.accessorSpecifier.tokenKind == .keyword(.get) && accessor.body != nil {
+                    return (
+                        accessor.effectSpecifiers?.throwsClause != nil,
+                        accessor.effectSpecifiers?.asyncSpecifier
+                    )
                 }
                 return nil
 
-            default:
+            case nil:
                 return nil
             }
         }

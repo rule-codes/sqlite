@@ -1,7 +1,4 @@
 #if SQL
-    import SwiftBasicFormat
-    import SwiftDiagnostics
-    internal import SwiftParser
     public import SwiftSyntax
     import SwiftSyntaxBuilder
     public import SwiftSyntaxMacros
@@ -10,998 +7,176 @@
         public enum Function {}
     }
 
-    extension String {
-        fileprivate var failing: String {
-            """
-            do {
-            \(self)
-            } catch {
-            throw ISO.`9075`.`2`.Value.Failure(error)
-            }
-            """
-        }
-    }
-
     extension Plugin.Function: PeerMacro {
         public static func expansion<D: DeclSyntaxProtocol, C: MacroExpansionContext>(
             of node: AttributeSyntax,
             providingPeersOf declaration: D,
             in context: C
         ) throws -> [DeclSyntax] {
-            if let declaration = declaration.as(VariableDeclSyntax.self),
-                declaration.bindings.count == 1,
-                let binding = declaration.bindings.first,
-                let outputType = binding.typeAnnotation?.type,
-                let getter = binding.getter,
-                let rawDeclarationName = binding.pattern.as(IdentifierPatternSyntax.self)?.identifier
-            {
-                if let asyncSpecifier = getter.asyncSpecifier {
-                    context.diagnose(
-                        Diagnostic(
-                            node: asyncSpecifier,
-                            message: MacroExpansionErrorMessage(
-                                "'@DatabaseFunction' properties cannot be asynchronous"
-                            ),
-                            fixIt: .replace(
-                                message: MacroExpansionFixItMessage("Remove 'async'"),
-                                oldNode: asyncSpecifier,
-                                newNode: TokenSyntax("")
-                            )
-                        )
-                    )
+            let texts: [String]
+            if let declaration = declaration.as(VariableDeclSyntax.self), let property = Property(declaration) {
+                texts = property.expansion(of: node, in: context)
+            } else if let declaration = declaration.as(FunctionDeclSyntax.self) {
+                texts = expansion(of: node, for: declaration, in: context)
+            } else {
+                context.refuse(declaration, "'@DatabaseFunction' must be applied to a function or computed property")
+                texts = []
+            }
+            return texts.map(DeclSyntax.init(source:))
+        }
+
+        static func isSynchronous(
+            _ async: TokenSyntax?,
+            _ kind: String,
+            in context: some MacroExpansionContext
+        ) -> Bool {
+            guard let async else { return true }
+            context.refuse(
+                async,
+                "'@DatabaseFunction' \(kind) cannot be asynchronous",
+                fixIts: [.replacing(async, with: TokenSyntax(""), "Remove 'async'")]
+            )
+            return false
+        }
+
+        static func failing(_ body: String) -> String {
+            """
+            do {
+            \(body)
+            } catch {
+            throw ISO.`9075`.`2`.Value.Failure(error)
+            }
+            """
+        }
+
+        private static func expansion(
+            of node: AttributeSyntax,
+            for declaration: FunctionDeclSyntax,
+            in context: some MacroExpansionContext
+        ) -> [String] {
+            let effects = declaration.signature.effectSpecifiers
+            let parameters = declaration.signature.parameterClause.parameters
+            guard
+                isSynchronous(effects?.asyncSpecifier, "functions", in: context),
+                let arguments = Plugin.Arguments(
+                    of: node,
+                    name: declaration.name.trimmedDescription.withoutBackticks,
+                    labels: ["as", "isDeterministic"],
+                    in: context
+                )
+            else { return [] }
+            var representation: FunctionTypeSyntax?
+            if let expression = arguments.representation {
+                guard let type = function(expression), type.parameters.count == parameters.count else {
+                    context.refuse(expression, "Argument must be a function type literal mapping to this function")
                     return []
                 }
-                let declarationName = rawDeclarationName.trimmedDescription.trimmingBackticks()
-                var functionName = declarationName
-                var representableOutputType = outputType.trimmedDescription
-                var isDeterministic = false
-                if case .argumentList(let arguments) = node.arguments {
-                    for argumentIndex in arguments.indices {
-                        let argument = arguments[argumentIndex]
-                        switch argument.label {
-                        case nil:
-                            guard
-                                let string = argument.expression.as(StringLiteralExprSyntax.self)?
-                                    .representedLiteralValue
-                            else {
-                                context.diagnose(
-                                    Diagnostic(
-                                        node: argument.expression,
-                                        message: MacroExpansionErrorMessage("Argument must be a non-empty string literal")
-                                    )
-                                )
-                                return []
-                            }
-                            functionName = string
-
-                        case .some(let label) where label.text == "as":
-                            guard
-                                let memberAccess = argument.expression.as(MemberAccessExprSyntax.self),
-                                memberAccess.declName.baseName.tokenKind == .keyword(.self),
-                                let base = memberAccess.base
-                            else {
-                                context.diagnose(
-                                    Diagnostic(
-                                        node: argument.expression,
-                                        message: MacroExpansionErrorMessage("Argument must be a type literal")
-                                    )
-                                )
-                                return []
-                            }
-                            representableOutputType = base.trimmedDescription
-
-                        case .some(let label) where label.text == "isDeterministic":
-                            guard
-                                let bool = argument.expression.as(BooleanLiteralExprSyntax.self)
-                            else {
-                                context.diagnose(
-                                    Diagnostic(
-                                        node: argument.expression,
-                                        message: MacroExpansionErrorMessage("Argument must be a boolean literal")
-                                    )
-                                )
-                                return []
-                            }
-                            isDeterministic = bool.literal.tokenKind == .keyword(.true)
-
-                        case let argument?:
-                            context.diagnose(
-                                Diagnostic(
-                                    node: argument,
-                                    message: MacroExpansionErrorMessage("Unexpected argument: \(argument)")
-                                )
-                            )
-                            return []
-                        }
-                    }
-                }
-                let functionTypeName = context.makeUniqueName(declarationName)
-                let databaseFunctionName = StringLiteralExprSyntax(content: functionName)
-
-                var attributes = declaration.attributes
-                attributes.remove("DatabaseFunction")
-
-                let (access, `static`) = declaration.modifiers.metadata
-
-                let isInstance = `static` == nil && !context.lexicalContext.isEmpty
-                var baseType: String?
-                var baseIsWeak = false
-                if isInstance, let enclosing = context.lexicalContext.first {
-                    if let decl = enclosing.as(ClassDeclSyntax.self) {
-                        baseType = decl.typeDescription
-                        baseIsWeak = true
-                    } else if let decl = enclosing.as(StructDeclSyntax.self) {
-                        baseType = decl.typeDescription
-                    } else if let decl = enclosing.as(EnumDeclSyntax.self) {
-                        baseType = decl.typeDescription
-                    }
-                }
-
-                let getterEffects = getter.throws ? "try " : ""
-
-                let projectedCallSyntax: ExprSyntax
-                let storage: String
-                let invocation: String
-                var thunk: DeclSyntax?
-                if let baseType {
-                    projectedCallSyntax = "\(functionTypeName)(self)"
-                    storage = """
-                        private \(baseIsWeak ? "weak var" : "let") base: \(baseType)\(baseIsWeak ? "?" : "")
-                        public init(_ base: \(baseType)) {
-                        self.base = base
-                        }
-                        """
-                    let baseAccess = "\(getterEffects)base.\(rawDeclarationName.trimmed)"
-                    invocation =
-                        baseIsWeak
-                        ? #"""
-                        guard let base else {
-                        throw SQLite_SQL::_DatabaseFunctionDeallocated(
-                        """
-                        Failed to invoke '\#(rawDeclarationName.trimmed)'; '\#(baseType)' was deallocated
-                        """
-                        )
-                        }
-                        return \#(representableOutputType)(
-                        output: \#(baseAccess)
-                        )
-                        .parameter
-                        """#
-                        : """
-                        return \(representableOutputType)(
-                        output: \(baseAccess)
-                        )
-                        .parameter
-                        """
-                } else if isInstance {
-                    projectedCallSyntax =
-                        "\(functionTypeName) { \(raw: getterEffects)\(rawDeclarationName.trimmed) }"
-                    let bodyType = "()\(getter.throws ? " throws" : "") -> \(outputType.trimmed)"
-                    storage = """
-                        public let body: \(bodyType)
-                        public init(_ body: @escaping \(bodyType)) {
-                        self.body = body
-                        }
-                        """
-                    invocation = """
-                        return \(representableOutputType)(
-                        output: \(getterEffects)self.body()
-                        )
-                        .parameter
-                        """
-                } else {
-                    projectedCallSyntax = "\(functionTypeName)()"
-                    let thunkName = context.makeUniqueName(declarationName)
-                    thunk = """
-                        \(attributes)\(access)\(`static`)\(nonisolated)func \(thunkName)()\
-                        \(raw: getter.throws ? " throws" : "") -> \(outputType.trimmed) {
-                        \(raw: getterEffects)\(rawDeclarationName.trimmed)
-                        }
-                        """
-                    storage = """
-                        public init() {
-                        }
-                        """
-                    invocation = """
-                        return \(representableOutputType)(
-                        output: \(getterEffects)\(thunkName)()
-                        )
-                        .parameter
-                        """
-                }
-
-                let probeName = context.makeUniqueName("\(declarationName)IsolationProbe")
-                let isolation: TokenSyntax? =
-                    declaration.modifiers.contains { $0.name.tokenKind == .keyword(.nonisolated) }
-                    ? .keyword(.nonisolated, trailingTrivia: .space)
-                    : nil
-                let check = isolationCheck("property", probeName.text, for: node, in: context)
-
-                var decls: [DeclSyntax] = [
-                    """
-                    #if DEBUG
-                    \(isolation)\(`static`)func \(probeName)() {}
-                    #endif
-                    """,
-                    """
-                    \(attributes)\(access)\(`static`)\(nonisolated)var $\(raw: declarationName): \
-                    \(functionTypeName) {
-                    \(raw: check)return \(projectedCallSyntax)
-                    }
-                    """,
-                ]
-                if let thunk {
-                    decls.append(thunk)
-                }
-                decls.append(
-                    """
-                    \(attributes)\(access)\(nonisolated)struct \(functionTypeName): \
-                    SQLite_SQL::SQLite.Function.Scalar, \
-                    SQL::SQL.Query.Expression {
-                    public typealias Input = ()
-                    public typealias Output = \(raw: representableOutputType)
-                    public typealias QueryValue = Output
-                    public var name: Swift.String {
-                    \(databaseFunctionName)
-                    }
-                    public var argumentCount: Swift.Int? { 0 }
-                    public var isDeterministic: Swift.Bool {
-                    \(raw: isDeterministic)
-                    }
-                    \(raw: storage)
-                    public func invoke(
-                    _ decoder: inout some SQL::SQL.Query.Decoder
-                    ) throws(ISO.`9075`.`2`.Value.Failure) -> ISO.`9075`.`2`.Value {
-                    \(raw: getter.throws || baseIsWeak ? invocation.failing : invocation)
-                    }
-                    public var fragment: ISO.`9075`.`2`.Fragment {
-                    "\\(quote: self.name)()"
-                    }
-                    }
-                    """
-                )
-                return decls
+                representation = type
             }
-
-            guard let declaration = declaration.as(FunctionDeclSyntax.self) else {
-                context.diagnose(
-                    Diagnostic(
-                        node: declaration,
-                        message: MacroExpansionErrorMessage(
-                            "'@DatabaseFunction' must be applied to a function or computed property"
-                        )
-                    )
-                )
+            if let ellipsis = parameters.lazy.compactMap(\.ellipsis).first {
+                context.refuse(ellipsis, "Variadic arguments are not supported")
                 return []
             }
 
-            if let asyncSpecifier = declaration.signature.effectSpecifiers?.asyncSpecifier {
-                context.diagnose(
-                    Diagnostic(
-                        node: asyncSpecifier,
-                        message: MacroExpansionErrorMessage(
-                            "'@DatabaseFunction' functions cannot be asynchronous"
-                        ),
-                        fixIt: .replace(
-                            message: MacroExpansionFixItMessage("Remove 'async'"),
-                            oldNode: asyncSpecifier,
-                            newNode: TokenSyntax("")
-                        )
+            guard
+                let call = Call(aggregating: declaration.signature, as: representation)
+                    ?? Call(of: declaration.signature, as: representation, in: context)
+            else { return [] }
+
+            let peer = Plugin.Peer(
+                declaration.name,
+                attributes: declaration.attributes.removing("DatabaseFunction"),
+                modifiers: declaration.modifiers,
+                in: context
+            )
+            let thunk = context.unique(peer.name)
+            let isThrowing = effects?.throwsClause != nil
+            let attempt = isThrowing ? "try " : ""
+
+            let effect = effects.map { " \($0.trimmed)" } ?? ""
+
+            var texts: [String] = []
+            var checked = peer.reference
+            if call.isAggregate {
+                checked = context.unique("\(peer.name)IsolationProbe")
+                texts.append(peer.probe(checked))
+            }
+            texts.append(
+                peer.projection(
+                    check: context.check("function", checked, for: node),
+                    capturing: call.row.map { " {\n\(attempt)\(peer.reference)(\($0.capture))\n}" }
+                        ?? "(\(peer.reference))"
+                )
+            )
+            let invocation: String
+            switch peer.owner {
+            case .none:
+                let numbered = parameters.enumerated()
+                let types = numbered.map { "_ arg\($0): \($1.type.trimmed)" }.joined(separator: ", ")
+                let values = numbered.map { $1.argument("arg\($0)") }.joined(separator: ", ")
+                texts.append(
+                    peer.thunk(
+                        thunk,
+                        "(\(types))\(isThrowing ? " throws" : "") -> \(call.output.written)",
+                        calling: "\(attempt)\(peer.reference)(\(values))"
                     )
                 )
-                return []
+                invocation = "\(attempt)\(thunk)(\(call.values))"
+
+            case .instance:
+                invocation = "\(attempt)base.\(peer.reference)(\(call.labeledValues))"
+
+            case .scope:
+                invocation = "\(attempt)self.body(\(call.values))"
             }
-
-            let returnClause =
-                declaration.signature.returnClause
-                ?? ReturnClauseSyntax(
-                    type: "Swift.Void" as TypeSyntax
-                )
-            let declarationName = declaration.name.trimmedDescription.trimmingBackticks()
-            var functionName = declarationName
-            var functionRepresentation: FunctionTypeSyntax?
-            var isDeterministic = false
-            if case .argumentList(let arguments) = node.arguments {
-                for argumentIndex in arguments.indices {
-                    let argument = arguments[argumentIndex]
-                    switch argument.label {
-                    case nil:
-                        guard
-                            let string = argument.expression.as(StringLiteralExprSyntax.self)?
-                                .representedLiteralValue
-                        else {
-                            context.diagnose(
-                                Diagnostic(
-                                    node: argument.expression,
-                                    message: MacroExpansionErrorMessage("Argument must be a non-empty string literal")
-                                )
-                            )
-                            return []
-                        }
-                        functionName = string
-
-                    case .some(let label) where label.text == "as":
-                        guard
-                            let functionType =
-                                (argument
-                                .expression.as(MemberAccessExprSyntax.self)?
-                                .base?.as(TupleExprSyntax.self)?
-                                .elements.only?
-                                .trimmedDescription)
-                                .flatMap({
-                                    TypeSyntax(stringLiteral: $0).as(FunctionTypeSyntax.self)
-                                }),
-                            functionType.parameters.count == declaration.signature.parameterClause.parameters.count
-                        else {
-                            context.diagnose(
-                                Diagnostic(
-                                    node: argument.expression,
-                                    message: MacroExpansionErrorMessage(
-                                        """
-                                        Argument must be a function type literal mapping to this function
-                                        """
-                                    )
-                                )
-                            )
-                            return []
-                        }
-                        functionRepresentation = functionType
-
-                    case .some(let label) where label.text == "isDeterministic":
-                        guard
-                            let bool = argument.expression.as(BooleanLiteralExprSyntax.self)
-                        else {
-                            context.diagnose(
-                                Diagnostic(
-                                    node: argument.expression,
-                                    message: MacroExpansionErrorMessage("Argument must be a boolean literal")
-                                )
-                            )
-                            return []
-                        }
-                        isDeterministic = bool.literal.tokenKind == .keyword(.true)
-
-                    case let argument?:
-                        context.diagnose(
-                            Diagnostic(
-                                node: argument,
-                                message: MacroExpansionErrorMessage("Unexpected argument: \(argument)")
-                            )
-                        )
-                        return []
-                    }
-                }
+            var body =
+                call.output.isVoid
+                ? "\(invocation)\nreturn .null"
+                : "return \(call.output.represented)(\noutput: \(invocation)\n)\n.parameter"
+            if isThrowing {
+                body = "do {\n\(body)\n} catch {\nreturn .invalid(ISO.`9075`.`2`.Value.Failure(error))\n}"
             }
-
-            let functionTypeName = context.makeUniqueName(declarationName)
-            let databaseFunctionName = StringLiteralExprSyntax(content: functionName)
-            var argumentCounts: [ExprSyntax] = []
-
-            var bodyArguments: [String] = []
-            var representableInputTypes: [String] = []
-            var signature = declaration.signature
-            var aggregateBaseParameterClause: FunctionParameterClauseSyntax?
-            var invocationArgumentTypes: [TypeSyntax] = []
-            var parameters: [String] = []
-            var argumentBindings: [String] = []
-
-            var decodings: [String] = []
-            var decodingUnwrappings: [String] = []
-            var canThrowInvalidInvocation = false
-
-            let isAggregate: Bool
-            var representableInputType: String
-            var rowType = ""
-            let projectedCallSyntax: ExprSyntax
-
-            let isInstance =
-                !declaration.modifiers.contains { $0.name.tokenKind == .keyword(.static) }
-                && !context.lexicalContext.isEmpty
-            var baseType: String?
-            var baseIsWeak = false
-            if isInstance, let enclosing = context.lexicalContext.first {
-                if let decl = enclosing.as(ClassDeclSyntax.self) {
-                    baseType = decl.typeDescription
-                    baseIsWeak = true
-                } else if let decl = enclosing.as(StructDeclSyntax.self) {
-                    baseType = decl.typeDescription
-                } else if let decl = enclosing.as(EnumDeclSyntax.self) {
-                    baseType = decl.typeDescription
-                }
-            }
-            let thunkName = context.makeUniqueName(declarationName)
-            var aggregateLabel = ""
-            let functionOriginallyThrows = declaration.signature.effectSpecifiers?.throwsClause != nil
-
-            if signature.parameterClause.parameters.count == 1,
-                let parameter = signature.parameterClause.parameters.first,
-                var someOrAnyParameterType = parameter.type.as(SomeOrAnyTypeSyntax.self),
-                someOrAnyParameterType.someOrAnySpecifier.tokenKind == .keyword(.some),
-                let genericArgumentClause = someOrAnyParameterType.constraint.sequenceArguments,
-                genericArgumentClause.arguments.count == 1,
-                let genericArgument = genericArgumentClause.arguments.first
-            {
-                isAggregate = true
-
-                someOrAnyParameterType.someOrAnySpecifier.tokenKind = .keyword(.any)
-                let bodySignature =
-                    signature
-                    .with(
-                        \.parameterClause.parameters[signature.parameterClause.parameters.startIndex],
-                        parameter
-                            .with(\.firstName, .wildcardToken(trailingTrivia: .space))
-                            .with(\.type, TypeSyntax(someOrAnyParameterType))
-                    )
-                bodyArguments.append("\(bodySignature.parameterClause.parameters)")
-
-                var parameterClause = signature.parameterClause.with(\.parameters, [])
-                let firstName = parameter.firstName.tokenKind == .wildcard ? nil : parameter.firstName
-
-                let tupleType =
-                    genericArgument.argument.as(TupleTypeSyntax.self)
-                    ?? TupleTypeSyntax(
-                        elements: [
-                            TupleTypeElementSyntax(
-                                firstName: firstName,
-                                secondName: parameter.secondName,
-                                type: genericArgument.argument.cast(TypeSyntax.self)
-                            )
-                        ]
-                    )
-
-                let representableInputGeneric = functionRepresentation?
-                    .parameters.first?
-                    .type.as(SomeOrAnyTypeSyntax.self)?
-                    .constraint.sequenceArguments?
-                    .arguments.first
-                let representableInputGenericArgument = representableInputGeneric?.argument
-
-                representableInputType = "\(representableInputGeneric ?? genericArgument)"
-                rowType = "\(genericArgument)"
-
-                let representableInputArguments =
-                    representableInputGenericArgument?.as(TupleTypeSyntax.self)?.elements.map(\.type)
-                    ?? (representableInputGenericArgument?.cast(TypeSyntax.self)).map { [$0] }
-                var representableInputArgumentsIterator = representableInputArguments?.makeIterator()
-
-                var offset = 0
-                for var element in tupleType.elements {
-                    defer { offset += 1 }
-                    var type = representableInputArgumentsIterator?.next() ?? element.type
-                    element.type = type.asQueryExpression()
-                    type = type.trimmed
-                    representableInputTypes.append(type.description)
-                    invocationArgumentTypes.append(type)
-                    let firstName = element.firstName?.trimmedDescription
-                    let secondName = element.secondName?.trimmedDescription ?? firstName ?? "p\(offset)"
-                    parameters.append(secondName)
-                    argumentBindings.append(secondName)
-
-                    argumentCounts.append("\(type)")
-                    decodings.append(
-                        "let \(secondName) = try decoder.decode(SQLite_SQL::_requireQueryRepresentable(\(type).self))"
-                    )
-                    decodingUnwrappings.append(
-                        "guard let \(secondName) else { throw InvalidInvocation() }"
-                    )
-                    canThrowInvalidInvocation = true
-
-                    parameterClause.parameters.append(
-                        FunctionParameterSyntax(
-                            firstName: firstName.map { .identifier($0) } ?? .wildcardToken(),
-                            secondName: firstName == secondName
-                                ? nil
-                                : .identifier(secondName, leadingTrivia: .space),
-                            colon: .colonToken(),
-                            type: element.type,
-                            trailingComma: .commaToken(),
-                            trailingTrivia: .space
-                        )
-                    )
-                }
-                aggregateBaseParameterClause = parameterClause
-                parameterClause.parameters.append(
-                    FunctionParameterSyntax(
-                        firstName: "order",
-                        colon: .colonToken(),
-                        type: "(some SQL::SQL.Query.Expression)?" as TypeSyntax,
-                        defaultValue: InitializerClauseSyntax(
-                            equal: .equalToken(leadingTrivia: .space, trailingTrivia: .space),
-                            value: "Swift.Bool?.none" as ExprSyntax
-                        ),
-                        trailingComma: .commaToken(),
-                        trailingTrivia: .space
-                    )
-                )
-                parameterClause.parameters.append(
-                    FunctionParameterSyntax(
-                        firstName: "filter",
-                        colon: .colonToken(trailingTrivia: .space),
-                        type: "(some SQL::SQL.Query.Expression<Swift.Bool>)?" as TypeSyntax,
-                        defaultValue: InitializerClauseSyntax(
-                            equal: .equalToken(leadingTrivia: .space, trailingTrivia: .space),
-                            value: "Swift.Bool?.none" as ExprSyntax
-                        )
-                    )
-                )
-                signature.parameterClause = parameterClause
-                let label = firstName.map { "\($0.trimmedDescription): " } ?? ""
-                aggregateLabel = label
-                projectedCallSyntax =
-                    if baseType != nil {
-                        "\(functionTypeName)(self)"
-                    } else if isInstance {
-                        """
-                        \(functionTypeName) {
-                        \(raw: functionOriginallyThrows ? "try " : "")\
-                        \(declaration.name.trimmed)(\(raw: label)$0)
-                        }
-                        """
-                    } else {
-                        "\(functionTypeName)()"
-                    }
-            } else {
-                isAggregate = false
-                var functionRepresentationIterator = functionRepresentation?.parameters.makeIterator()
-
-                for index in signature.parameterClause.parameters.indices {
-                    var parameter = signature.parameterClause.parameters[index]
-                    if let ellipsis = parameter.ellipsis {
-                        context.diagnose(
-                            Diagnostic(
-                                node: ellipsis,
-                                message: MacroExpansionErrorMessage("Variadic arguments are not supported")
-                            )
-                        )
-                        return []
-                    }
-                    bodyArguments.append("\(parameter.type.trimmed)")
-                    var type = (functionRepresentationIterator?.next()?.type ?? parameter.type)
-                    parameter.type = type.asQueryExpression()
-                    type = type.trimmed
-                    representableInputTypes.append(type.description)
-                    if let defaultValue = parameter.defaultValue,
-                        defaultValue.value.is(NilLiteralExprSyntax.self)
-                    {
-                        parameter.defaultValue?.value = "\(type).none"
-                    }
-                    signature.parameterClause.parameters[index] = parameter
-                    invocationArgumentTypes.append(type)
-                    let parameterName = (parameter.secondName ?? parameter.firstName).trimmedDescription
-                    parameters.append(parameterName)
-                    argumentBindings.append(parameterName)
-
-                    argumentCounts.append("\(type)")
-                    decodings.append(
-                        "let \(parameterName) = try decoder.decode(SQLite_SQL::_requireQueryRepresentable(\(type).self))"
-                    )
-                    decodingUnwrappings.append("guard let \(parameterName) else { throw InvalidInvocation() }")
-                    canThrowInvalidInvocation = true
-                }
-                representableInputType = representableInputTypes.joined(separator: ", ")
-                representableInputType =
-                    representableInputTypes.count == 1
-                    ? representableInputType
-                    : "(\(representableInputType))"
-                projectedCallSyntax =
-                    if baseType != nil {
-                        "\(functionTypeName)(self)"
-                    } else if isInstance {
-                        "\(functionTypeName)(\(declaration.name.trimmed))"
-                    } else {
-                        "\(functionTypeName)()"
-                    }
-            }
-            let isVoidReturning = signature.returnClause == nil
-            let outputType = returnClause.type.trimmed
-            signature.returnClause = returnClause
-            let representableOutputType = (functionRepresentation?.returnClause ?? returnClause).type
-                .trimmed
-            signature.returnClause?.type = representableOutputType.asQueryExpression()
-            let bodyReturnClause = " \(returnClause.trimmedDescription)"
-            let bodyEffects = declaration.signature.effectSpecifiers?.trimmedDescription ?? ""
-            let bodyType = """
-                (\(bodyArguments.joined(separator: ", ")))\
-                \(bodyEffects)\
-                \(bodyReturnClause)
-                """
-            signature.effectSpecifiers?.throwsClause = nil
-
-            var attributes = declaration.attributes
-            attributes.remove("DatabaseFunction")
-
-            let (access, `static`) = declaration.modifiers.metadata
-
-            let argumentCount =
-                argumentCounts.isEmpty
-                ? "0"
-                : """
-                var argumentCount: Cardinal::Cardinal = 0
-                \(argumentCounts.map { "argumentCount += SQLite_SQL::_columnWidth(\($0).self)\n" }.joined())\
-                return Swift.Int(bitPattern: argumentCount)
-                """
-
-            let baseGuard: String =
-                if baseIsWeak, let baseType {
-                    #"""
-                    guard let base else {
+            body =
+                peer.guarding {
+                    """
                     return .invalid(
                     ISO.`9075`.`2`.Value.Failure(
                     SQLite_SQL::_DatabaseFunctionDeallocated(
-                    """
-                    Failed to invoke '\#(declaration.name.trimmed)'; '\#(baseType)' was deallocated
-                    """
+                    \($0)
                     )
                     )
                     )
+                    """
+                } + body
+            texts.append(
+                peer.witness(
+                    "SQLite_SQL::SQLite.Function.\(call.isAggregate ? "Aggregate" : "Scalar")",
+                    """
+                    public typealias Input = \(call.input)
+                    public typealias Output = \(call.output.represented)
+                    public var name: Swift.String {
+                    \(StringLiteralExprSyntax(content: arguments.name))
                     }
-
-                    """#
-                } else {
-                    ""
-                }
-
-            var methods: [DeclSyntax] = []
-            if isAggregate {
-                var parameter = declaration.signature.parameterClause.parameters[
-                    declaration.signature.parameterClause.parameters.startIndex
-                ]
-                parameter.firstName = .wildcardToken(trailingTrivia: .space)
-                parameter.secondName = "arguments"
-
-                func aggregateMethod(
-                    availability: String,
-                    extraParameters: [FunctionParameterSyntax],
-                    extraArguments: [String]
-                ) -> DeclSyntax {
-                    var signature = signature
-                    if let base = aggregateBaseParameterClause {
-                        var params = Array(base.parameters) + extraParameters
-                        for index in params.indices {
-                            let isLast = index == params.indices.last
-                            params[index].trailingComma = isLast ? nil : .commaToken()
-                            params[index].trailingTrivia = isLast ? [] : .space
-                        }
-                        signature.parameterClause = base.with(\.parameters, FunctionParameterListSyntax(params))
+                    public var argumentCount: Swift.Int? {
+                    \(call.count)
                     }
-                    let arguments = (parameters + extraArguments).joined(separator: ", ")
-                    return """
-                        \(raw: availability)public func callAsFunction\(signature.trimmed) {
-                        SQL::$_isSelecting.withValue(false) {
-                        SQL::SQL.Query.Aggregate(
-                        self.name, \
-                        \(raw: arguments)
-                        )
-                        }
-                        }
-                        """
-                }
-
-                let optionalFilterParameter = FunctionParameterSyntax(
-                    firstName: "filter",
-                    colon: .colonToken(trailingTrivia: .space),
-                    type: "(some SQL::SQL.Query.Expression<Swift.Bool>)?" as TypeSyntax,
-                    defaultValue: InitializerClauseSyntax(
-                        equal: .equalToken(leadingTrivia: .space, trailingTrivia: .space),
-                        value: "Swift.Bool?.none" as ExprSyntax
-                    )
-                )
-
-                let defaultedOrderParameter = FunctionParameterSyntax(
-                    firstName: "order",
-                    colon: .colonToken(trailingTrivia: .space),
-                    type: "(some SQL::SQL.Query.Expression)?" as TypeSyntax,
-                    defaultValue: InitializerClauseSyntax(
-                        equal: .equalToken(leadingTrivia: .space, trailingTrivia: .space),
-                        value: "Swift.Bool?.none" as ExprSyntax
-                    )
-                )
-                methods.append(
-                    aggregateMethod(
-                        availability: "",
-                        extraParameters: [defaultedOrderParameter, optionalFilterParameter],
-                        extraArguments: ["order: order", "filter: filter"]
-                    )
-                )
-
-                let stepReturnClause: String
-                switch parameters.count {
-                case 0: stepReturnClause = ""
-                case 1: stepReturnClause = "return \(parameters[0])\n"
-                default: stepReturnClause = "return (\(parameters.joined(separator: ", ")))\n"
-                }
-
-                methods.append(
-                    """
-                    public func step(
-                    _ decoder: inout some SQL::SQL.Query.Decoder
-                    ) throws(ISO.`9075`.`2`.Value.Failure) -> \(raw: rowType) {
-                    \(raw: decodings.isEmpty ? stepReturnClause : ((decodings + decodingUnwrappings).map { "\($0)\n" }.joined() + stepReturnClause).failing)
+                    public var isDeterministic: Swift.Bool {
+                    \(arguments.isDeterministic)
                     }
+                    \(peer.storage(body: "(\(call.bodyParameters))\(effect) -> \(call.output.written)"))
+                    \(call.methods(invoking: body))
                     """
                 )
-
-                let tryPrefix = functionOriginallyThrows ? "try " : ""
-                let bodyInvocation =
-                    if baseType != nil {
-                        "\(tryPrefix)base.\(declaration.name.trimmed)(\(aggregateLabel)arguments)"
-                    } else if isInstance {
-                        "\(tryPrefix)self.body(arguments)"
-                    } else {
-                        "\(tryPrefix)\(thunkName)(arguments)"
-                    }
-                var invocationBody =
-                    isVoidReturning
-                    ? """
-                    \(bodyInvocation)
-                    return .null
-                    """
-                    : "return \(representableOutputType)(output: \(bodyInvocation)).parameter"
-                if functionOriginallyThrows {
-                    invocationBody = """
-                        do {
-                        \(invocationBody)
-                        } catch {
-                        return .invalid(ISO.`9075`.`2`.Value.Failure(error))
-                        }
-                        """
-                }
-                methods.append(
-                    """
-                    public func invoke(\(parameter)) throws(ISO.`9075`.`2`.Value.Failure) -> ISO.`9075`.`2`.Value {
-                    \(raw: baseGuard)\(raw: invocationBody)
-                    }
-                    """
-                )
-            } else {
-                methods.append(
-                    """
-                    public func callAsFunction\(signature.trimmed) {
-                    SQL::$_isSelecting.withValue(false) {
-                    SQL::SQL.Expression(
-                    "\\(quote: self.name)(\(raw: parameters.map { "\\(\($0))" }.joined(separator: ", ")))"
-                    )
-                    }
-                    }
-                    """
-                )
-
-                let tryPrefix = functionOriginallyThrows ? "try " : ""
-                let bodyInvocation: String
-                if baseType != nil {
-                    let baseArguments = zip(declaration.signature.parameterClause.parameters, argumentBindings)
-                        .map { parameter, binding in
-                            parameter.firstName.tokenKind == .wildcard
-                                ? binding
-                                : "\(parameter.firstName.text): \(binding)"
-                        }
-                        .joined(separator: ", ")
-                    bodyInvocation = "\(tryPrefix)base.\(declaration.name.trimmed)(\(baseArguments))"
-                } else if isInstance {
-                    bodyInvocation = "\(tryPrefix)self.body(\(argumentBindings.joined(separator: ", ")))"
-                } else {
-                    bodyInvocation = "\(tryPrefix)\(thunkName)(\(argumentBindings.joined(separator: ", ")))"
-                }
-                var invocationBody =
-                    isVoidReturning
-                    ? """
-                    \(bodyInvocation)
-                    return .null
-                    """
-                    : """
-                    return \(functionRepresentation?.returnClause.type ?? outputType)(
-                    output: \(bodyInvocation)
-                    )
-                    .parameter
-                    """
-                if functionOriginallyThrows {
-                    invocationBody = """
-                        do {
-                        \(invocationBody)
-                        } catch {
-                        return .invalid(ISO.`9075`.`2`.Value.Failure(error))
-                        }
-                        """
-                }
-
-                methods.append(
-                    """
-                    public func invoke(
-                    _ decoder: inout some SQL::SQL.Query.Decoder
-                    ) throws(ISO.`9075`.`2`.Value.Failure) -> ISO.`9075`.`2`.Value {
-                    \(raw: decodings.isEmpty ? baseGuard + invocationBody : ((decodings + decodingUnwrappings).map { "\($0)\n" }.joined() + baseGuard + invocationBody).failing)
-                    }
-                    """
-                )
-            }
-
-            var decls: [DeclSyntax] = []
-            let check: String
-            if isAggregate {
-                let probeName = context.makeUniqueName("\(declarationName)IsolationProbe")
-                let isolation: TokenSyntax? =
-                    declaration.modifiers.contains { $0.name.tokenKind == .keyword(.nonisolated) }
-                    ? .keyword(.nonisolated, trailingTrivia: .space)
-                    : nil
-                decls.append(
-                    """
-                    #if DEBUG
-                    \(isolation)\(`static`)func \(probeName)() {}
-                    #endif
-                    """
-                )
-                check = isolationCheck("function", probeName.text, for: node, in: context)
-            } else {
-                check = isolationCheck(
-                    "function",
-                    declaration.name.trimmedDescription,
-                    for: node,
-                    in: context
-                )
-            }
-
-            decls.append(
-                """
-                \(attributes)\(access)\(`static`)\(nonisolated)var $\(raw: declarationName): \
-                \(functionTypeName) {
-                \(raw: check)return \(projectedCallSyntax)
-                }
-                """
             )
-            let storage: String
-            if let baseType {
-                storage = """
-                    private \(baseIsWeak ? "weak var" : "let") base: \(baseType)\(baseIsWeak ? "?" : "")
-                    public init(_ base: \(baseType)) {
-                    self.base = base
-                    }
-                    """
-            } else if isInstance {
-                storage = """
-                    public let body: \(bodyType)
-                    public init(_ body: @escaping \(bodyType)) {
-                    self.body = body
-                    }
-                    """
-            } else {
-                storage = """
-                    public init() {
-                    }
-                    """
-                let originalParameters = Array(declaration.signature.parameterClause.parameters)
-                let thunkParameters = originalParameters.enumerated()
-                    .map { "_ arg\($0): \($1.type.trimmed)" }
-                    .joined(separator: ", ")
-                let thunkArguments = originalParameters.enumerated()
-                    .map { offset, parameter in
-                        parameter.firstName.tokenKind == .wildcard
-                            ? "arg\(offset)"
-                            : "\(parameter.firstName.text): arg\(offset)"
-                    }
-                    .joined(separator: ", ")
-                decls.append(
-                    """
-                    \(attributes)\(access)\(`static`)\(nonisolated)func \(thunkName)(\
-                    \(raw: thunkParameters)\
-                    )\(raw: functionOriginallyThrows ? " throws" : "") -> \(returnClause.type.trimmed) {
-                    \(raw: functionOriginallyThrows ? "try " : "")\(declaration.name.trimmed)(\(raw: thunkArguments))
-                    }
-                    """
-                )
-            }
-            decls.append(
-                """
-                \(attributes)\(access)\(nonisolated)struct \(functionTypeName): \
-                SQLite_SQL::SQLite.Function.\(raw: isAggregate ? "Aggregate" : "Scalar") {
-                public typealias Input = \(raw: representableInputType)
-                public typealias Output = \(representableOutputType)
-                public var name: Swift.String {
-                \(databaseFunctionName)
-                }
-                public var argumentCount: Swift.Int? {
-                \(raw: argumentCount)
-                }
-                public var isDeterministic: Swift.Bool {
-                \(raw: isDeterministic)
-                }
-                \(raw: storage)
-                \(raw: methods.map(\.description).joined(separator: "\n"))\
-                \(raw: canThrowInvalidInvocation ? "\nprivate struct InvalidInvocation: Swift.Error {}" : "")
-                }
-                """
-            )
-            return decls
+            return texts
         }
-    }
 
-    extension Collection {
-        fileprivate var only: Element? {
-            guard let first else { return nil }
-            return dropFirst().first == nil ? first : nil
-        }
-    }
-
-    extension ExprSyntax {
-        fileprivate var isNonEmptyStringLiteral: Bool {
-            guard let literal = self.as(StringLiteralExprSyntax.self)?.representedLiteralValue
-            else { return false }
-            return !literal.isEmpty
-        }
-    }
-
-    extension String {
-        func trimmingBackticks() -> String {
-            var result = self[...]
-            if result.first == "`" && result.dropFirst().last == "`" {
-                result = result.dropFirst().dropLast()
-            }
-            return String(result)
-        }
-    }
-
-    extension TypeSyntaxProtocol {
-        fileprivate func asQueryExpression(any: Bool = false) -> TypeSyntax {
-            """
-            \(raw: `any` ? "any" : "some") \
-            SQL::SQL.Query.Expression<\(trimmed)>\(trailingTrivia)
-            """
-        }
-    }
-
-    extension AttributeListSyntax {
-        mutating func remove(_ attributeName: String) {
+        private static func function(_ expression: ExprSyntax) -> FunctionTypeSyntax? {
             guard
-                let index = firstIndex(where: {
-                    $0.as(AttributeSyntax.self)?.attributeName.as(IdentifierTypeSyntax.self)?.name.text
-                        == attributeName
-                })
-            else { return }
-            remove(at: index)
-        }
-    }
-
-    extension NamedDeclSyntax where Self: WithGenericParametersSyntax {
-        var typeDescription: String {
-            var type = name.trimmedDescription
-            if let genericParameterClause {
-                type += "<\(genericParameterClause.parameters.map(\.name.text).joined(separator: ", "))>"
-            }
-            return type
-        }
-    }
-
-    extension DeclModifierListSyntax {
-        var metadata: (access: TokenSyntax?, static: TokenSyntax?) {
-            var access: TokenSyntax?
-            var `static`: TokenSyntax?
-            for modifier in self {
-                switch modifier.name.tokenKind {
-                case .keyword(.private), .keyword(.fileprivate), .keyword(.internal), .keyword(.package),
-                    .keyword(.public):
-                    access = modifier.name
-
-                case .keyword(.static):
-                    `static` = modifier.name
-
-                default:
-                    continue
-                }
-            }
-            return (access, `static`)
-        }
-    }
-
-    extension TypeSyntax {
-        fileprivate var sequenceArguments: GenericArgumentClauseSyntax? {
-            if let type = self.as(IdentifierTypeSyntax.self), type.name.text == "Sequence" {
-                return type.genericArgumentClause
-            }
-            if let type = self.as(MemberTypeSyntax.self), type.name.text == "Sequence",
-                type.baseType.as(IdentifierTypeSyntax.self)?.name.text == "Swift"
-            {
-                return type.genericArgumentClause
-            }
-            return nil
+                let elements = expression.as(MemberAccessExprSyntax.self)?.base?.as(TupleExprSyntax.self)?.elements,
+                elements.count == 1, let element = elements.first
+            else { return nil }
+            return TypeSyntax(source: element.trimmedDescription).as(FunctionTypeSyntax.self)
         }
     }
 #endif

@@ -267,6 +267,7 @@ let package = Package(
                 .product(name: "SwiftSyntaxMacros", package: "swift-syntax", condition: .when(traits: ["SQL"])),
                 .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["SQL"])),
                 .product(name: "SwiftSyntaxBuilder", package: "swift-syntax", condition: .when(traits: ["SQL"])),
+                .product(name: "SwiftDiagnostics", package: "swift-syntax", condition: .when(traits: ["SQL"])),
             ]
         ),
         .target(
@@ -411,6 +412,7 @@ let package = Package(
             dependencies: [
                 .target(name: "SQLite Macros Implementation"),
                 .product(name: "SwiftSyntax", package: "swift-syntax", condition: .when(traits: ["SQL"])),
+                .product(name: "SwiftSyntaxBuilder", package: "swift-syntax", condition: .when(traits: ["SQL"])),
                 .product(name: "SwiftSyntaxMacroExpansion", package: "swift-syntax", condition: .when(traits: ["SQL"])),
                 .product(name: "SwiftSyntaxMacrosGenericTestSupport", package: "swift-syntax", condition: .when(traits: ["SQL"])),
             ]
