@@ -2699,9 +2699,15 @@
                 let referenced = (foreignKeysByTableName[name] ?? []).map(\.table).sorted().compactMap { nodes[$0] }
                 guard !referenced.isEmpty else { continue }
                 referencing.append(node)
-                graph.fill(node, with: .init(adjacent: referenced.reversed()))
+                try SQLite.Sync.Engine.Error.lift { try graph.fill(node, with: .init(adjacent: referenced.reversed())) }
             }
-            let sorted = graph.build().traverse.topological(from: referencing, using: .list)
+            let references: Graph.Sequential<String, Graph.Adjacency.List<String>>
+            do {
+                references = try graph.build()
+            } catch {
+                throw SQLite.Sync.Engine.Error(error)
+            }
+            let sorted = references.traverse.topological(from: referencing, using: .list)
             guard !sorted.hasCycles else {
                 throw SQLite.Sync.Engine.Error.schema(
                     SQLite.Sync.Engine.Schema.Error(
