@@ -2,6 +2,7 @@
     #if Observation
         import Dispatch
         import ISO_9075_3
+        import Observation
         import SQL
         import SQL_Macros
         import SQLite
@@ -23,6 +24,24 @@
             func fetch(_ connection: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) -> [String] {
                 try #sql(#"SELECT "title" FROM "reminder" ORDER BY "title""#, as: String.self).fetch.all(connection)
             }
+        }
+
+        final class Changed: Sendable {
+            private let flag = Atomic<Bool>(false)
+
+            var isTold: Bool { flag.load(ordering: .relaxed) }
+
+            func tell() { flag.store(true, ordering: .relaxed) }
+        }
+
+        final class Freed: SQLite.Request {
+            let signal: AsyncStream<Void>.Continuation
+
+            init(_ signal: AsyncStream<Void>.Continuation) { self.signal = signal }
+
+            deinit { signal.finish() }
+
+            func fetch(_ connection: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) -> [String] { try Titles().fetch(connection) }
         }
 
         final class Overtaken: SQLite.Request {
@@ -143,8 +162,9 @@
                 #expect(deliveries.count == 1)
             }
 
-            @Test func `a write that leaves an Equatable value equal does not change the store`() async throws {
-                let database = try await reminders()
+            @Test(arguments: [true, false])
+            func `a write that leaves an Equatable value equal does not change the store`(file: Bool) async throws {
+                let database = try await reminders(file: file)
                 let deliveries = Deliveries()
                 let scheduler = SQLite.Scheduler { change in
                     deliveries.count += 1
@@ -154,12 +174,16 @@
                 try await database.write { connection throws(ISO.`9075`.`3`.Error) in
                     try #sql(#"INSERT INTO "note" VALUES ('unrelated')"#).execute(connection)
                 }
+                try await database.write { connection throws(ISO.`9075`.`3`.Error) in
+                    try #sql(#"UPDATE "reminder" SET "title" = "title""#).execute(connection)
+                }
                 #expect(deliveries.count == 0)
                 #expect(store.value == ["Groceries"])
             }
 
-            @Test func `a value that is not Equatable is taken again at every commit to a table it reads`() async throws {
-                let database = try await reminders()
+            @Test(arguments: [true, false])
+            func `a value that is not Equatable is taken again at every commit to a table it reads`(file: Bool) async throws {
+                let database = try await reminders(file: file)
                 let deliveries = Deliveries()
                 let scheduler = SQLite.Scheduler { change in
                     deliveries.count += 1
@@ -306,15 +330,61 @@
                 #expect(store.value == ["Groceries", "Taxes"])
             }
 
+            private static func tracked(_ read: () -> Void) -> Changed {
+                let changed = Changed()
+                withObservationTracking(read) { changed.tell() }
+                return changed
+            }
+
+            @Test func `a reader of the value, the failure or the loading state is told of its change, and of no other`() async throws {
+                let database = try await reminders()
+                let store = SQLite.Observed.Store(value: [], Titles(), database: database)
+                let value = Self.tracked { _ = store.value }
+                try await insert("Taxes", into: database)
+                #expect(value.isTold)
+                let failing = Self.tracked { _ = store.failure }
+                let kept = Self.tracked { _ = store.value }
+                let loading = Self.tracked { _ = store.isLoading }
+                await #expect(throws: ISO.`9075`.`3`.Error.self) { try await store.load(Late(), database: database) }
+                #expect(failing.isTold)
+                #expect(loading.isTold)
+                #expect(!kept.isTold)
+            }
+
             @Test func `cancelling the subscription's task ends the observation`() async throws {
                 let database = try await reminders()
                 let store = SQLite.Observed.Store<[String]>(value: [])
                 let subscription = try await store.load(Titles(), database: database)
-                let following = Task { try await subscription.task }
+                let following = Task.immediate { @MainActor in try await subscription.task }
+                try await insert("Early", into: database)
+                #expect(store.value == ["Early", "Groceries"])
                 following.cancel()
                 await #expect(throws: ISO.`9075`.`3`.Error.self) { try await following.value }
                 try await insert("Late", into: database)
+                #expect(store.value == ["Early", "Groceries"])
+            }
+
+            @Test func `cancelling the subscription ends its task and the observation`() async throws {
+                let database = try await reminders()
+                let store = SQLite.Observed.Store<[String]>(value: [])
+                let subscription = try await store.load(Titles(), database: database)
+                let following = Task.immediate { @MainActor in try await subscription.task }
+                subscription.cancel()
+                await #expect(throws: ISO.`9075`.`3`.Error.self) { try await following.value }
+                try await insert("Late", into: database)
                 #expect(store.value == ["Groceries"])
+            }
+
+            @Test func `a store that is let go frees its request, with no commit after it`() async throws {
+                let database = try await reminders()
+                let (freed, signal) = AsyncStream<Void>.makeStream()
+                do {
+                    let store = SQLite.Observed.Store(value: [], Freed(signal), database: database)
+                    #expect(store.value == ["Groceries"])
+                }
+                var count = 0
+                for await _ in freed { count += 1 }
+                #expect(count == 0)
             }
 
             #if canImport(SwiftUI)

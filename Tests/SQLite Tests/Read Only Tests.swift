@@ -95,6 +95,15 @@
             }
         }
 
+        @Test func `a read-only database that is closed leaves no log beside its file`() async throws {
+            let path = try await `Readonly Tests`.restoredStore(in: `Readonly Tests`.folder())
+            let database = try SQLite.Database(path: try Path::Path(validating: path), configuration: `Readonly Tests`.readonly)
+            #expect(try await `Readonly Tests`.count(database) == 1)
+            database.close()
+            #expect(!FileManager.default.fileExists(atPath: path + "-wal"))
+            #expect(!FileManager.default.fileExists(atPath: path + "-shm"))
+        }
+
         @Test func `a read-only open creates nothing`() throws {
             let path = try `Readonly Tests`.folder().appending(path: "absent.sqlite").path(percentEncoded: false)
             #expect(throws: SQLite.Error.self) {

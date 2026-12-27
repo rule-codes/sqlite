@@ -10,9 +10,26 @@
     import SQLite
     import SQLite_SQL
     import SQLite_Test_Support
+    import Synchronization
     import Testing
 
     private struct Refused: Swift.Error, Equatable {}
+
+    private struct One: SQLite.Request {
+        func fetch(_ connection: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) -> Int { 1 }
+    }
+
+    private final class Opened: Sendable {
+        private let connections = Atomic<Int>(0)
+
+        var count: Int { connections.load(ordering: .relaxed) }
+
+        var configuration: SQLite.Configuration {
+            var configuration = SQLite.Configuration()
+            configuration.prepare { _ throws(ISO.`9075`.`3`.Error) in self.connections.add(1, ordering: .relaxed) }
+            return configuration
+        }
+    }
 
     @Suite(.timeLimit(.minutes(1))) struct `SQLite.Database Tests` {
         @Test func `the schema gives each column with its kind, and no kind for a type it does not know`() async throws {
@@ -45,6 +62,27 @@
             let database = try Scratch.database(file: file)
             #expect(throws: ISO.`9075`.`3`.Failure<Refused>.body(Refused())) {
                 try database.read { (_: borrowing SQLite.Connection) throws(Refused) in throw Refused() }
+            }
+        }
+
+        @Test(arguments: [true, false])
+        func `a synchronous read whose body has an error type of its own refuses a write`(file: Bool) async throws {
+            let database = try Scratch.database(file: file)
+            try await database.write { connection throws(ISO.`9075`.`3`.Error) in
+                try connection.execute(sql: "CREATE TABLE item (id INTEGER PRIMARY KEY)")
+            }
+            #expect(throws: ISO.`9075`.`3`.Failure<Refused>.body(Refused())) { try Self.insert(database) }
+            let count = try await database.read { connection throws(ISO.`9075`.`3`.Error) in try Int.row(connection, sql: "SELECT count(*) FROM item") }
+            #expect(count == 0)
+        }
+
+        private static func insert(_ database: SQLite.Database) throws(ISO.`9075`.`3`.Failure<Refused>) {
+            try database.read { (connection: borrowing SQLite.Connection) throws(Refused) in
+                do throws(ISO.`9075`.`3`.Error) {
+                    try connection.execute(sql: "INSERT INTO item DEFAULT VALUES")
+                } catch {
+                    throw Refused()
+                }
             }
         }
 
@@ -106,28 +144,36 @@
             _ = await writing.result
         }
 
-        @Test @MainActor func `a reader is made for each read at once, up to the number asked for, and then shared`() async throws {
-            for (readers, expected) in [(0, 1), (2, 2), (3, 3)] as [(Cardinal, Int)] {
-                var configuration = SQLite.Configuration()
-                configuration.readers = readers
-                let database = try Scratch.database(file: true, configuration: configuration)
-                #expect(try await Self.threads(of: database, atOnce: 3) == expected)
-                #expect(try await Self.threads(of: database, atOnce: 1) == 1)
-                database.close()
-            }
-        }
-
-        @MainActor private static func threads(of database: SQLite.Database, atOnce count: Int) async throws -> Int {
-            let open = (0..<count).map { _ in
+        @Test(arguments: [(0, 1), (2, 2), (3, 3)] as [(Cardinal, Int)]) @MainActor
+        func `a reader is opened for each read at once, up to the number asked for, and then shared`(readers: Cardinal, expected: Int) async throws {
+            let opened = Opened()
+            var configuration = opened.configuration
+            configuration.readers = readers
+            let database = try Scratch.database(file: true, configuration: configuration)
+            defer { database.close() }
+            let before = opened.count
+            let open = (0..<3).map { number in
                 Task.immediate { @MainActor in
-                    try await database.read { (_: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) in
-                        ObjectIdentifier(Thread.current)
-                    }
+                    try await database.read { (_: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) in number }
                 }
             }
-            var threads: Set<ObjectIdentifier> = []
-            for read in open { threads.insert(try await read.value) }
-            return threads.count
+            for (number, read) in open.enumerated() { #expect(try await read.value == number) }
+            #expect(opened.count - before == expected)
+        }
+
+        @Test @MainActor func `reads, vacuums and followed reads one after another share one reader`() async throws {
+            let opened = Opened()
+            let database = try Scratch.database(file: true, configuration: opened.configuration)
+            defer { database.close() }
+            let before = opened.count
+            for _ in 0..<2 {
+                _ = try await database.read { (_: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) in 1 }
+                try await database.vacuum(into: Scratch.path())
+                #if Observation
+                    #expect(SQLite.Observed.Store(value: 0, One(), database: database).value == 1)
+                #endif
+            }
+            #expect(opened.count - before == 1)
         }
 
         @Test @MainActor func `a wait for the log to be copied back ends once the copy that runs has`() async throws {

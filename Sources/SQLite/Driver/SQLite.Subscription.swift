@@ -150,7 +150,7 @@
                         state.waiter = continuation
                         return nil
                     }
-                    for acknowledgement in released { acknowledgement.resume() }
+                    Self.resume(released)
                     if let ready { continuation.resume(returning: ready) }
                 }
             } onCancel: {
@@ -162,7 +162,7 @@
                 if let delivery { state.taken = max(state.taken, delivery.number) }
                 return Self.release(&state)
             }
-            for acknowledgement in released { acknowledgement.resume() }
+            Self.resume(released)
             if case .failure? = delivery?.element { leave() }
             return delivery?.element
         }
@@ -171,6 +171,10 @@
             let done = state.acknowledgements.filter { $0.need <= state.taken }.map(\.continuation)
             state.acknowledgements.removeAll { $0.need <= state.taken }
             return done
+        }
+
+        private static func resume(_ acknowledgements: [CheckedContinuation<Void, Never>]) {
+            for acknowledgement in acknowledgements { acknowledgement.resume() }
         }
 
         func leave() {
@@ -183,7 +187,7 @@
                 return (state.waiter, state.acknowledgements.map(\.continuation))
             }
             waiter?.resume(returning: nil)
-            for acknowledgement in waiting { acknowledgement.resume() }
+            Self.resume(waiting)
         }
     }
 #endif

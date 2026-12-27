@@ -33,6 +33,17 @@
         func end() { task.withLock { $0 }?.cancel() }
     }
 
+    private final class Reads: Sendable {
+        private let reads = Atomic<Int>(0)
+
+        var count: Int { reads.load(ordering: .relaxed) }
+
+        func read(_ connection: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) -> Int {
+            reads.add(1, ordering: .relaxed)
+            return try value(connection)
+        }
+    }
+
     @MainActor
     @Suite(.timeLimit(.minutes(1))) struct `SQLite.Subscription Tests` {
         private static func values(_ answers: SQLite.Follow.Read<Int>) -> Task<[Int], any Swift.Error> {
@@ -73,6 +84,85 @@
             #expect(try await first.value == [0, 1])
             second.cancel()
             #expect(try await second.value == [0, 1, 2, 3])
+        }
+
+        @Test func `a listener that leaves its loop holds no write back that waited for it`() async throws {
+            let database = try await counter()
+            let (gate, open) = AsyncStream<Void>.makeStream()
+            let leaving = Self.leaving(try await database.observe { connection throws(ISO.`9075`.`3`.Error) in try value(connection) }, at: gate)
+            try await set(database, to: 1)
+            let writing = Task.immediate { @MainActor in try await set(database, to: 2) }
+            open.yield()
+            #expect(try await leaving.value == 1)
+            try await writing.value
+        }
+
+        private static func leaving(_ answers: SQLite.Follow.Read<Int>, at gate: AsyncStream<Void>) -> Task<Int, any Swift.Error> {
+            Task.immediate { @MainActor in
+                for try await answer in answers where answer == 1 {
+                    for await _ in gate { return answer }
+                }
+                return -1
+            }
+        }
+
+        @Test func `a followed read that is let go frees what its body holds`() async throws {
+            let database = try await counter()
+            weak var released: Reads?
+            do {
+                let reads = Reads()
+                released = reads
+                _ = try await database.observe { connection throws(ISO.`9075`.`3`.Error) in try reads.read(connection) }
+            }
+            #expect(released == nil)
+        }
+
+        @Test func `a cancelled listener's read is not read again while its sequence is kept`() async throws {
+            let database = try await counter()
+            let reads = Reads()
+            let answers = try await database.observe { connection throws(ISO.`9075`.`3`.Error) in try reads.read(connection) }
+            let listening = Self.values(answers)
+            listening.cancel()
+            _ = try await listening.value
+            try await set(database, to: 1)
+            #expect(reads.count == 1)
+            withExtendedLifetime(answers) {}
+        }
+
+        @Test func `a read that failed is read again when a table changes that it read before it failed`() async throws {
+            let database = try await counter()
+            try await database.write { connection throws(ISO.`9075`.`3`.Error) in
+                try connection.execute(sql: "CREATE TABLE item (id INTEGER PRIMARY KEY)")
+            }
+            let answers = try await database.observe { connection throws(ISO.`9075`.`3`.Error) in
+                guard try value(connection) > 0 else { return 0 }
+                let count = try Int.row(connection, sql: "SELECT count(*) FROM item") ?? 0
+                guard count > 0 else { throw .execution("no item") }
+                return count
+            }
+            try await set(database, to: 1)
+            try await database.write { connection throws(ISO.`9075`.`3`.Error) in try connection.execute(sql: "INSERT INTO item DEFAULT VALUES") }
+            var iterator = answers.makeAsyncIterator()
+            #expect(try await iterator.next() == 1)
+        }
+
+        @Test func `the commits to a table are told, and no other's`() async throws {
+            let database = try await counter()
+            try await database.write { connection throws(ISO.`9075`.`3`.Error) in
+                try connection.execute(sql: "CREATE TABLE item (id INTEGER PRIMARY KEY)")
+            }
+            let commits = database.commits(to: ["counter"])
+            try await set(database, to: 1)
+            for await _ in commits { break }
+            for _ in 0..<2 {
+                try await database.write { connection throws(ISO.`9075`.`3`.Error) in try connection.execute(sql: "INSERT INTO item DEFAULT VALUES") }
+            }
+            let waiting = Task.immediate { @MainActor in
+                for await _ in commits { return true }
+                return false
+            }
+            waiting.cancel()
+            #expect(await waiting.value == false)
         }
 
         @Test func `a write from a listener's own loop reaches a listener that waits`() async throws {

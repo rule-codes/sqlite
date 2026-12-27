@@ -14,7 +14,7 @@
 
         mutating func formUnion(_ other: Self) {
             everything = everything || other.everything
-            if !other.tables.isEmpty { tables.formUnion(other.tables) }
+            tables.formUnion(other.tables)
         }
 
         func intersects(_ other: Self) -> Bool {

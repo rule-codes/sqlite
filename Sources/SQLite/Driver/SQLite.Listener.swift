@@ -12,7 +12,6 @@
             while let element = await lease.subscription.next(isolation: self) {
                 if case .success = element { continuation.yield(()) }
             }
-            continuation.finish()
         }
     }
 #endif

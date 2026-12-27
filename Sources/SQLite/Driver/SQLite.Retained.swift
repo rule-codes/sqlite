@@ -1,5 +1,6 @@
 #if SQL
     internal import SQLite_SQL
+    internal import SQLite_Shims
 
     extension SQLite {
         @safe
@@ -23,5 +24,8 @@
         static func at(_ pointer: UnsafeMutableRawPointer?) -> Self? {
             unsafe pointer.map { unsafe Self(pointer: $0) }
         }
+
+        @unsafe
+        static func registered(_ context: OpaquePointer?) -> Self? { unsafe at(sqlite3_user_data(context)) }
     }
 #endif

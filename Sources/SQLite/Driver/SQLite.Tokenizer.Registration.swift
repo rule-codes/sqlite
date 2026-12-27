@@ -60,12 +60,12 @@
                 }
             )
             let retained = SQLite.Retained(registration)
-            let code = unsafe api.pointee.xCreateTokenizer(api, Tokenizer.name, retained.pointer, &methods) { context in
+            let code = unsafe api.pointee.xCreateTokenizer?(api, Tokenizer.name, retained.pointer, &methods) { context in
                 unsafe SQLite.Retained<SQLite.Tokenizer.Registration>.at(context)?.release()
             }
             guard code == SQLITE_OK else {
                 retained.release()
-                throw SQLite.Error(code: code)
+                throw SQLite.Error(extendedCode: .noMemory, message: "FTS5 had no memory for the tokenizer \(Tokenizer.name)")
             }
         }
     }

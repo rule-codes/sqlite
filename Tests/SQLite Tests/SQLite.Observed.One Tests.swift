@@ -39,6 +39,12 @@
             #expect(title == "none")
         }
 
+        @Test func `a fetch with a default holds the row that exists`() async throws {
+            let database = try await chores()
+            @SQLite.Observed.One(wrappedValue: "none", Chore.where { $0.id.eq(1) }.select(\.title), database: database) var title: String
+            #expect(title == "Milk")
+        }
+
         @Test func `cancelling one fetch does not cancel another`() async throws {
             let database = try await chores()
             @SQLite.Observed.One(Chore.where { $0.id.eq(1) }.select(\.title), database: database) var first: String?

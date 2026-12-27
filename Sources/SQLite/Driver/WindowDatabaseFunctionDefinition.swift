@@ -64,7 +64,7 @@
         @unsafe
         static func current(_ context: OpaquePointer?) -> WindowDatabaseFunctionContext? {
             unsafe SQLite.Group<WindowDatabaseFunctionContext>.of(context)?.state {
-                unsafe SQLite.Retained<WindowDatabaseFunctionDefinition>.at(sqlite3_user_data(context)).map {
+                unsafe SQLite.Retained<WindowDatabaseFunctionDefinition>.registered(context).map {
                     WindowDatabaseFunctionContext($0.object.function)
                 }
             }

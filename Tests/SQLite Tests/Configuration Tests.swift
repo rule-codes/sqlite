@@ -100,6 +100,25 @@
             #expect(!FileManager.default.fileExists(atPath: copied.string + "-shm"))
         }
 
+        @Test func `a log that starts anew is copied back once it fills again, before it is as long as it was`() async throws {
+            var configuration = SQLite.Configuration()
+            configuration.checkpoint = .concurrent(pages: 10, limit: 1_000_000)
+            let path = try Scratch.path()
+            let database = try SQLite.Database(path: path, configuration: configuration)
+            defer { database.close() }
+            try await fill(database)
+            await database.settled()
+            let first = try size(path)
+            let body = String(repeating: "z", count: 2_048)
+            for count in [1, 40] {
+                try await database.write { connection throws(ISO.`9075`.`3`.Error) in
+                    for _ in 0..<count { try connection.execute(sql: "INSERT INTO entry (body) VALUES (?)", arguments: body) }
+                }
+            }
+            await database.settled()
+            #expect(try size(path) >= first + 60_000)
+        }
+
         @Test func `the log of an attached database is copied back by the write that fills it`() async throws {
             var configuration = SQLite.Configuration()
             configuration.checkpoint = .concurrent(pages: 10, limit: 1_000_000)

@@ -26,7 +26,7 @@
                 function,
                 keeping: SQLite.Retained(ScalarDatabaseFunctionDefinition(function)).pointer,
                 scalar: { context, argumentCount, arguments in
-                    let definition = unsafe SQLite.Retained<ScalarDatabaseFunctionDefinition>.at(sqlite3_user_data(context))
+                    let definition = unsafe SQLite.Retained<ScalarDatabaseFunctionDefinition>.registered(context)
                     unsafe definition?.object.call(context, argumentCount, arguments)
                 },
                 destroy: { unsafe SQLite.Retained<ScalarDatabaseFunctionDefinition>.at($0)?.release() }
@@ -193,7 +193,7 @@
             var text = self
             text.withUTF8 { utf8 in
                 let characters = unsafe UnsafeRawPointer(utf8.baseAddress)?.assumingMemoryBound(to: CChar.self)
-                unsafe sqlite3_result_text64(db, characters, sqlite3_uint64(utf8.count), SQLITE_TRANSIENT, UInt8(SQLITE_UTF8))
+                unsafe sqlite3_result_text64(db, characters, sqlite3_uint64(utf8.count), SQLITE_TRANSIENT, UInt8(truncatingIfNeeded: SQLITE_UTF8))
             }
         }
     }
@@ -204,7 +204,7 @@
         @unsafe
         static func current(_ context: OpaquePointer?) -> AggregateDatabaseFunctionContext? {
             unsafe SQLite.Group<AggregateDatabaseFunctionContext>.of(context)?.state {
-                unsafe SQLite.Retained<AggregateDatabaseFunctionDefinition>.at(sqlite3_user_data(context)).map {
+                unsafe SQLite.Retained<AggregateDatabaseFunctionDefinition>.registered(context).map {
                     AggregateDatabaseFunctionContext($0.object.function)
                 }
             }
