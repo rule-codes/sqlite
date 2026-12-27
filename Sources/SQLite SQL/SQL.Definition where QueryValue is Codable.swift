@@ -172,7 +172,7 @@
         }
 
         fileprivate var _jsonObjectArguments: ISO.`9075`.`2`.Fragment {
-            $_isSelecting.withValue(false) {
+            _unselecting {
                 var arguments: ISO.`9075`.`2`.Fragment = ""
                 for (position, column) in Self.all.enumerated() {
                     if position > 0 { arguments.append(", ") }

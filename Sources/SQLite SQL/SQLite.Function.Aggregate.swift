@@ -20,7 +20,7 @@
             filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
         ) -> some SQL.Query.Expression<Output>
         where Input: SQL.Query.Bindable {
-            $_isSelecting.withValue(false) {
+            _unselecting {
                 SQL.Query.Aggregate<Output>(name, quantifier: duplicates.quantifier, input, filter: filter)
             }
         }
@@ -33,7 +33,7 @@
             filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
         ) -> some SQL.Query.Expression<Output>
         where Input: SQL.Query.Bindable {
-            $_isSelecting.withValue(false) {
+            _unselecting {
                 SQL.Query.Aggregate<Output>(
                     name,
                     quantifier: duplicates.quantifier,
@@ -50,7 +50,7 @@
             filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
         ) -> some SQL.Query.Expression<Output>
         where Input == (repeat (each T).QueryValue) {
-            $_isSelecting.withValue(false) {
+            _unselecting {
                 SQL.Query.Aggregate<Output>(name, repeat each input, filter: filter)
             }
         }
@@ -62,7 +62,7 @@
             filter: (some SQL.Query.Expression<Bool>)? = Bool?.none
         ) -> some SQL.Query.Expression<Output>
         where Input == (repeat (each T).QueryValue) {
-            $_isSelecting.withValue(false) {
+            _unselecting {
                 SQL.Query.Aggregate<Output>(name, repeat each input, order: order, filter: filter)
             }
         }

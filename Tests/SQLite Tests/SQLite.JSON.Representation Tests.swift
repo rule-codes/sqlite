@@ -141,5 +141,21 @@
             }
             #expect(read == [.mail(address: "m")])
         }
+
+        @Test func `a value that JSON cannot write is refused where it is bound`() {
+            let parameter = SQLite.JSON.Representation(output: [Double.nan]).parameter
+            #expect(throws: ISO.`9075`.`2`.Value.Failure.self) { try SQLite().literal(parameter) }
+        }
+
+        @Test func `text that is not the JSON of its type is refused with the text`() async throws {
+            let database = try await Self.database()
+            await #expect {
+                _ = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
+                    try #sql("SELECT '[1'", as: SQLite.JSON.Representation<[Int]>.self).fetch.one(connection)
+                }
+            } throws: {
+                "\($0)".contains("[1 as JSON Array<Int>")
+            }
+        }
     }
 #endif

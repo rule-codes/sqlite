@@ -7,7 +7,8 @@
             do throws(ISO.`9075`.`2`.Value.Failure) {
                 return Self(try SQLite().inline(self))
             } catch {
-                preconditionFailure("A '\(statementType)' statement cannot inline \(error.description)")
+                let failure = ISO.`9075`.`2`.Value.Failure("A '\(statementType)' statement cannot inline \(error.description)")
+                return "\(ISO.`9075`.`2`.Value.invalid(failure))"
             }
         }
     }
@@ -17,22 +18,6 @@
             _ value: some SQL.Query.Expression<V>
         ) -> ISO.`9075`.`2`.Fragment {
             V._queryFragment(jsonEncoding: value.argumentFragment)
-        }
-
-        static func jsonSetArguments<Root, Context, Member>(
-            _ objectFunction: ISO.`9075`.`2`.Fragment,
-            _ path: KeyPath<SQLite.JSON.Path<_JSONPathRoot, Root>, SQLite.JSON.Path<Context, Member>>,
-            _ value: ISO.`9075`.`2`.Fragment
-        ) -> ISO.`9075`.`2`.Fragment {
-            let path = SQLite.JSON.Path()[keyPath: path]
-            guard let caseName = path.caseName
-            else {
-                return "\(text: path.pathString), \(value)"
-            }
-            return """
-                \(text: "$" + path.components.dropLast().joined()), \
-                \(objectFunction)(\(text: caseName), \(value))
-                """
         }
 
         static func jsonArguments<Root, Context, Member>(

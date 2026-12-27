@@ -70,6 +70,27 @@
             #expect(try await answer("typeof(\(digits.cast(as: SQLite.Identifier.Uppercased.self).fragment))") == "text")
         }
 
+        @Test(arguments: ["1e300", "-1e300", "9e999", "-9e999"])
+        func `a Julian day that no instant can hold is refused`(day: String) async throws {
+            let database = try SQLite.Database()
+            await #expect {
+                _ = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
+                    try #sql("SELECT \(raw: day)", as: SQLite.Instant.Julian.self).fetch.one(connection)
+                }
+            } throws: {
+                "\($0)".contains("as a Julian day")
+            }
+        }
+
+        @Test func `a Julian day is read to the instant it names, before the epoch as after it`() async throws {
+            let database = try SQLite.Database()
+            let instants = try await database.read { connection throws(ISO.`9075`.`3`.Error) in
+                try #sql("VALUES (2440587.5), (2440587.75), (2440587.25), (2440586.5)", as: SQLite.Instant.Julian.self).fetch.all(connection)
+            }
+            #expect(instants.map(\.seconds) == [0, 21_600, -21_600, -86_400])
+            #expect(instants.map(\.nanoseconds) == [0, 0, 0, 0])
+        }
+
         @Test func `the data version is read`() async throws {
             let database = try SQLite.Database()
             let version = try await database.read { connection throws(ISO.`9075`.`3`.Error) in

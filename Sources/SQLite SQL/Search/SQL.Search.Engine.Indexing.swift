@@ -25,7 +25,7 @@
                     ]
                 },
                 stemmed: { index, field, word in
-                    let phrase = "\"" + word.replacing("\"", with: "\"\"") + "\""
+                    let phrase = ISO.`9075`.`2`.Identifier(word).delimited
                     let match =
                         switch field {
                         case .title: "{title} : \(phrase)"

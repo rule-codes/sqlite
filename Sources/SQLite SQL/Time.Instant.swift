@@ -2,13 +2,11 @@
     import Time
 
     extension Time.Instant {
-        init(secondsSinceUnixEpoch seconds: Double) {
+        init(secondsSinceUnixEpoch seconds: Double) throws(Time.Instant.Error) {
             let whole = seconds.rounded(.down)
-            self.init(
-                _unchecked: (),
-                secondsSinceUnixEpoch: Int64(whole),
-                nanosecondFraction: Int32(((seconds - whole) * 1_000_000_000).rounded(.down))
-            )
+            guard let second = Int64(exactly: whole) else { throw .overflow }
+            let nanoseconds = min((seconds - whole) * 1_000_000_000, 999_999_999)
+            try self.init(secondsSinceUnixEpoch: second, nanosecondFraction: Int32(nanoseconds))
         }
     }
 #endif

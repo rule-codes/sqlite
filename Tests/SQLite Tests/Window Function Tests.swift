@@ -225,5 +225,23 @@
             }
             #expect(total == 21)
         }
+
+        @Test func `an element that leaves a window which holds none is refused`() throws {
+            let tally = $tally.windowed
+            var state = tally.initial
+            tally.add(4, to: &state)
+            try tally.remove(4, from: &state)
+            #expect(try tally.value(of: state) == .int(0))
+            #expect(throws: ISO.`9075`.`2`.Value.Failure("An element left a window that holds none")) {
+                try tally.remove(4, from: &state)
+            }
+        }
+
+        @Test func `a windowed aggregate is registered as the aggregate it holds`() {
+            let windowed = Sum().windowed
+            #expect(windowed.name == "sumint")
+            #expect(windowed.argumentCount == 1)
+            #expect(windowed.isDeterministic)
+        }
     }
 #endif

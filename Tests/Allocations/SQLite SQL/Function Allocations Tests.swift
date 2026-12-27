@@ -51,7 +51,7 @@
             }
             Self.record("SQLite.Function.Windowed.remove(_:from:)", expected: 0) {
                 var shrunk = state
-                windowed.remove(1, from: &shrunk)
+                do { try windowed.remove(1, from: &shrunk) } catch {}
                 Benchmark.consume(shrunk)
             }
         }

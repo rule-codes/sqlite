@@ -174,5 +174,14 @@
             try await Self.run(database, #"DELETE FROM "errand""#)
             #expect(try await Self.row(database, Self.events) == nil)
         }
+
+        @Test func `an update trigger names each of its columns`() throws {
+            let trigger = Errand.trigger(
+                "stamp",
+                after: .update(of: { ($0.touched, $0.title) }, touch: \.changed, date: SQL.Expression("'2000-01-01'"))
+            )
+            let sql = try SQLite().inline(trigger.query)
+            #expect(sql.contains(#"AFTER UPDATE OF "touched", "title" ON "errand""#), "\(sql)")
+        }
     }
 #endif

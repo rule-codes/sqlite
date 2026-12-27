@@ -62,15 +62,22 @@
         public func minutes(_ count: some BinaryInteger) -> Self { appending("'\(raw: String(count)) minutes'") }
 
         public func seconds(_ count: Double) -> Self {
-            precondition(count.isFinite, "Cannot convert a non-finite number of seconds to a modifier")
+            guard count.isFinite else {
+                return appending("\(ISO.`9075`.`2`.Value.invalid(ISO.`9075`.`2`.Value.Failure("\(count) is no number of seconds")))")
+            }
             return appending("'\(raw: count) seconds'")
         }
 
         public func milliseconds(_ count: some BinaryInteger) -> Self {
-            let count = Int(count)
             let sign = count < 0 ? "-" : ""
-            let fraction = String(count.magnitude % 1000 + 1000).dropFirst()
-            return appending("'\(raw: sign)\(raw: count.magnitude / 1000).\(raw: fraction) seconds'")
+            let (seconds, rest) = Self.thousands(of: count.magnitude)
+            let fraction = String(Int(truncatingIfNeeded: rest) &+ 1000).dropFirst()
+            return appending("'\(raw: sign)\(raw: String(seconds)).\(raw: fraction) seconds'")
+        }
+
+        private static func thousands<Count: BinaryInteger>(of count: Count) -> (quotient: Count, remainder: Count) {
+            guard let thousand = Count(exactly: 1000) else { return (0, count) }
+            return count.quotientAndRemainder(dividingBy: thousand)
         }
 
         public func start(of unit: Unit) -> Self { appending("'start of \(raw: unit.name)'") }

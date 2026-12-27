@@ -17,7 +17,8 @@
                     """
                 for (keyPath, ranking) in rankings {
                     guard let column = Self.all.first(where: { $0.keyPath == keyPath }) else {
-                        preconditionFailure("Key path cannot be used in 'bm25': \(keyPath) is not a column of \(QueryValue.self)")
+                        let failure = ISO.`9075`.`2`.Value.Failure("\(keyPath) is no column of \(QueryValue.self) to rank by")
+                        return SQL.Expression("\(ISO.`9075`.`2`.Value.invalid(failure))")
                     }
                     columnNameToRanking.append(
                         """

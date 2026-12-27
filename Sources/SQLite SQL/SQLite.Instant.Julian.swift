@@ -35,7 +35,12 @@
 
     extension SQLite.Instant.Julian: SQL.Query.Decodable {
         public init(decoder: inout some SQL.Query.Decoder & ~Escapable) throws(SQL.Query.Decoding.Error) {
-            self.init(output: Time.Instant(secondsSinceUnixEpoch: (try Double(decoder: &decoder) - 2_440_587.5) * 86_400))
+            let day = try Double(decoder: &decoder)
+            do throws(Time.Instant.Error) {
+                self.init(output: try Time.Instant(secondsSinceUnixEpoch: (day - 2_440_587.5) * 86_400))
+            } catch {
+                throw .overflow("\(day) as a Julian day")
+            }
         }
     }
 

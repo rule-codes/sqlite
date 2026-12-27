@@ -3,11 +3,10 @@
     public import SQL
 
     extension SQLite.JSON {
-        // UNFROZEN: the path keeps its components as text, with caseName beside them; its form is still being designed.
+        // UNFROZEN: the path keeps its components as text; its form is still being designed.
         @dynamicMemberLookup
         public struct Path<Context, QueryValue> {
             var components: [String] = []
-            var caseName: String?
         }
     }
 
@@ -163,110 +162,19 @@
                 components: components + [.member(Object.columns[keyPath: keyPath].field)]
             )
         }
-
-        #if CasePaths
-            public subscript<Member>(
-                dynamicMember keyPath: KeyPath<
-                    QueryValue._Object.Definition, SQL.Columns.Case<QueryValue._Object, Member>
-                >
-            ) -> SQLite.JSON.Path<Context._Case, Member>
-            where Context: _JSONPathContext, QueryValue: _JSONObjectRepresentation {
-                let name = QueryValue._Object.columns[keyPath: keyPath].name
-                return SQLite.JSON.Path<Context._Case, Member>(
-                    components: components + [.member(name)],
-                    caseName: name
-                )
-            }
-
-            public subscript<Member>(
-                dynamicMember keyPath: KeyPath<
-                    QueryValue._Object.Definition, SQL.Columns.Case<QueryValue._Object, Member>
-                >
-            ) -> SQLite.JSON.Path<Context._Case, Member.QueryOutput>
-            where
-                Context: _JSONPathContext,
-                QueryValue: _JSONObjectRepresentation,
-                Member.QueryOutput: SQL.Query.Bindable
-            {
-                let name = QueryValue._Object.columns[keyPath: keyPath].name
-                return SQLite.JSON.Path<Context._Case, Member.QueryOutput>(
-                    components: components + [.member(name)],
-                    caseName: name
-                )
-            }
-
-            public subscript<Member>(
-                dynamicMember keyPath: KeyPath<
-                    QueryValue.Wrapped._Object.Definition, SQL.Columns.Case<QueryValue.Wrapped._Object, Member>
-                >
-            ) -> SQLite.JSON.Path<_JSONPathCase?, Member>
-            where
-                QueryValue: SQL::_OptionalProtocol,
-                QueryValue.Wrapped: _JSONObjectRepresentation
-            {
-                let name = QueryValue.Wrapped._Object.columns[keyPath: keyPath].name
-                return SQLite.JSON.Path<_JSONPathCase?, Member>(
-                    components: components + [.member(name)],
-                    caseName: name
-                )
-            }
-
-            public subscript<Member>(
-                dynamicMember keyPath: KeyPath<
-                    QueryValue.Wrapped._Object.Definition, SQL.Columns.Case<QueryValue.Wrapped._Object, Member>
-                >
-            ) -> SQLite.JSON.Path<_JSONPathCase?, Member.QueryOutput>
-            where
-                QueryValue: SQL::_OptionalProtocol,
-                QueryValue.Wrapped: _JSONObjectRepresentation,
-                Member.QueryOutput: SQL.Query.Bindable
-            {
-                let name = QueryValue.Wrapped._Object.columns[keyPath: keyPath].name
-                return SQLite.JSON.Path<_JSONPathCase?, Member.QueryOutput>(
-                    components: components + [.member(name)],
-                    caseName: name
-                )
-            }
-
-            public subscript<Object: SQL.Table & Codable, Member: SQL.Table & Codable>(
-                dynamicMember keyPath: KeyPath<Object.Definition, SQL.Columns.Variant<Object, Member>>
-            ) -> SQLite.JSON.Path<Context._Case, SQLite.JSON.Representation<Member>>
-            where
-                Context: _JSONPathContext,
-                QueryValue == SQLite.JSON.Representation<Object>,
-                Member.QueryOutput == Member
-            {
-                let name = Object.columns[keyPath: keyPath].name
-                return SQLite.JSON.Path<Context._Case, SQLite.JSON.Representation<Member>>(
-                    components: components + [.member(name)],
-                    caseName: name
-                )
-            }
-
-            public subscript<Object: SQL.Table & Codable, Member: SQL.Table & Codable>(
-                dynamicMember keyPath: KeyPath<Object.Definition, SQL.Columns.Variant<Object, Member>>
-            ) -> SQLite.JSON.Path<Context._Case, SQLite.JSONB.Representation<Member>>
-            where
-                Context: _JSONPathContext,
-                QueryValue == SQLite.JSONB.Representation<Object>,
-                Member.QueryOutput == Member
-            {
-                let name = Object.columns[keyPath: keyPath].name
-                return SQLite.JSON.Path<Context._Case, SQLite.JSONB.Representation<Member>>(
-                    components: components + [.member(name)],
-                    caseName: name
-                )
-            }
-        #endif
     }
 
     extension String {
         fileprivate static func member(_ name: String) -> String {
-            let escaped =
-                name
-                .replacing("\\", with: "\\\\")
-                .replacing("\"", with: "\\\"")
-            return ".\"\(escaped)\""
+            var member: [UInt8] = []
+            member.reserveCapacity(name.utf8.count &+ 3)
+            member.append(contentsOf: ".\"".utf8)
+            for byte in name.utf8 {
+                if byte == UInt8(ascii: "\\") || byte == UInt8(ascii: "\"") { member.append(UInt8(ascii: "\\")) }
+                member.append(byte)
+            }
+            member.append(UInt8(ascii: "\""))
+            return String(decoding: member, as: UTF8.self)
         }
     }
 #endif

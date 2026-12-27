@@ -35,7 +35,14 @@
             state.append(element)
         }
 
-        public func remove(_ element: Base.Element, from state: inout ArraySlice<Base.Element>) {
+        @inlinable
+        public func remove(
+            _ element: Base.Element,
+            from state: inout ArraySlice<Base.Element>
+        ) throws(ISO.`9075`.`2`.Value.Failure) {
+            guard !state.isEmpty else {
+                throw ISO.`9075`.`2`.Value.Failure("An element left a window that holds none")
+            }
             state.removeFirst()
         }
 

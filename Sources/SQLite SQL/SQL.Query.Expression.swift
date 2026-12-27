@@ -4,7 +4,7 @@
 
     extension SQL.Query.Expression {
         var argumentFragment: ISO.`9075`.`2`.Fragment {
-            $_isSelecting.withValue(false) { fragment }
+            _unselecting { fragment }
         }
     }
 #endif

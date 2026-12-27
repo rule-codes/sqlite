@@ -17,6 +17,12 @@
         var name: String
     }
 
+    @Table("sold", schema: "temp")
+    private struct Sold {
+        let id: Int
+        var name: String
+    }
+
     @Suite struct `SQLite.Temporary.View Tests` {
         private static func database() async throws -> SQLite.Database {
             let database = try SQLite.Database()
@@ -59,6 +65,39 @@
                 return try Stock.all.order(by: \.id).select(\.name).fetch.all(connection)
             }
             #expect(names == ["a", "b", "c"])
+        }
+
+        @Test func `a view over a value that SQL cannot hold is refused when it is made`() async throws {
+            let database = try await Self.database()
+            await #expect {
+                try await database.write { connection throws(ISO.`9075`.`3`.Error) in
+                    try Shortlist
+                        .view(
+                            as: Stock.where { _ in SQL.Expression<Bool>("\(UInt64.max.parameter) > 0") }.select { Shortlist.Columns(name: $0.name) }
+                        )
+                        .execute(connection)
+                }
+            } throws: {
+                "\($0)".contains("statement cannot inline 18446744073709551615")
+            }
+        }
+
+        @Test func `a view is written with its schema, its name and its columns`() throws {
+            let view = Sold.view(existing: .ignored, as: Stock.all.select { Sold.Columns(id: $0.id, name: $0.name) })
+            let sql = try SQLite().inline(view.query)
+            #expect(
+                sql == """
+                    CREATE TEMPORARY VIEW IF NOT EXISTS
+                    "temp"."sold"
+                    ("id", "name")
+                    AS
+                    SELECT "stock"."id" AS "id", "stock"."name" AS "name"
+                    FROM "stock"
+                    """,
+                "\(sql)"
+            )
+            #expect(try SQLite().inline(view.drop(missing: .ignored).query) == #"DROP VIEW IF EXISTS "temp"."sold""#)
+            #expect(try SQLite().inline(view.drop().query) == #"DROP VIEW "temp"."sold""#)
         }
     }
 #endif

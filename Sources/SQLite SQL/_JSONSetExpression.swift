@@ -13,7 +13,7 @@
             set path: KeyPath<SQLite.JSON.Path<_JSONPathRoot, QueryValue>, SQLite.JSON.Path<Context, Member>>,
             _ value: some SQL.Query.Expression<Member>
         ) -> _JSONSetExpression<QueryValue> {
-            appending(.jsonSetArguments("json_object", path, .jsonEncoded(value)))
+            appending(.jsonArguments(path, .jsonEncoded(value)))
         }
     }
 
@@ -22,7 +22,7 @@
             set path: KeyPath<SQLite.JSON.Path<_JSONPathRoot, QueryValue>, SQLite.JSON.Path<Context, Member>>,
             _ value: some SQL.Query.Expression<Member>
         ) -> _JSONSetExpression<QueryValue> {
-            appending(.jsonSetArguments("jsonb_object", path, .jsonEncoded(value)))
+            appending(.jsonArguments(path, .jsonEncoded(value)))
         }
     }
 #endif

@@ -91,7 +91,7 @@
             _JSONSetExpression(
                 function: "json_set",
                 base: argumentFragment,
-                arguments: [.jsonSetArguments("json_object", path, .jsonEncoded(value))]
+                arguments: [.jsonArguments(path, .jsonEncoded(value))]
             )
         }
 
@@ -339,7 +339,7 @@
             _JSONSetExpression(
                 function: "jsonb_set",
                 base: argumentFragment,
-                arguments: [.jsonSetArguments("jsonb_object", path, .jsonEncoded(value))]
+                arguments: [.jsonArguments(path, .jsonEncoded(value))]
             )
         }
 

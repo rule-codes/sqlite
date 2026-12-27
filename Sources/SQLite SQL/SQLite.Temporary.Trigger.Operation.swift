@@ -101,12 +101,11 @@
                     columnNames: {
                         let selected = (repeat each columns(On.columns))
                         var count = 0
-                        for column in repeat each selected { count += column._names.count }
+                        func add(_ names: [String]) { count &+= names.count }
+                        repeat add((each selected)._names)
                         var columnNames: [String] = []
                         columnNames.reserveCapacity(count)
-                        for column in repeat each selected {
-                            columnNames.append(contentsOf: column._names)
-                        }
+                        repeat columnNames.append(contentsOf: (each selected)._names)
                         return columnNames
                     }()
                 ),

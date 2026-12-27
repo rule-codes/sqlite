@@ -14,7 +14,7 @@
             _ input: repeat each T
         ) -> some SQL.Query.Expression<Output>
         where Input == (repeat (each T).QueryValue) {
-            $_isSelecting.withValue(false) {
+            _unselecting {
                 SQL.Expression<Output>(
                     "\(quote: name)(\([ISO.`9075`.`2`.Fragment](repeat each input).joined(separator: ", ")))"
                 )

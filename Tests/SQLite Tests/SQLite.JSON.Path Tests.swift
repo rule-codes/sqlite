@@ -44,6 +44,11 @@
         var shelf: Shelf?
     }
 
+    @Table
+    struct Odd: Codable, Equatable {
+        @Column("a\"b\\c") var value: String
+    }
+
     enum Cards {
         static let text =
             #"{"title":"a","subtitle":"b","score":1,"tags":["x","y"],"extra":["z"],"history":[{"author":"k","stars":2}],"counts":{"n":3},"meta":{"author":"m","stars":4},"spare":{"author":"s","stars":5}}"#
@@ -252,6 +257,24 @@
         @Test func `an index reaches an element that is itself a list`() async throws {
             let lists: SQL.Expression<SQLite.JSON.Representation<[[String]]>> = SQL.Expression(#"'[["x"],["y","z"]]'"#)
             #expect(try await Cards.document(lists.json(extract: \.[1])) == #"["y","z"]"#)
+        }
+
+        @Test func `a changed binary document is selected as the value it holds`() async throws {
+            let database = try SQLite.Database()
+            let binary: SQL.Expression<SQLite.JSONB.Representation<Meta>> = SQL.Expression(#"jsonb('{"author":"m","stars":4}')"#)
+            let changed = try await database.write { connection throws(ISO.`9075`.`3`.Error) in
+                try #sql(#"CREATE TABLE "meta" ("author" TEXT NOT NULL, "stars" INTEGER NOT NULL)"#).execute(connection)
+                try #sql(#"INSERT INTO "meta" VALUES ('a', 1)"#).execute(connection)
+                return try Meta.select { _ in binary.jsonb(set: \.author, "n") }.fetch.one(connection)
+            }
+            #expect(changed == Meta(author: "n", stars: 4))
+        }
+
+        @Test func `a member whose name holds a quote or a backslash is found`() async throws {
+            let odd: SQL.Expression<SQLite.JSON.Representation<Odd>> = SQL.Expression(#"'{"a\"b\\c":"v"}'"#)
+            let extracted = odd.json(extract: \.value).fragment
+            #expect(try SQLite().inline(extracted).contains(#"$."a\"b\\c""#))
+            #expect(try await Cards.answer(extracted) == "v")
         }
     }
 #endif

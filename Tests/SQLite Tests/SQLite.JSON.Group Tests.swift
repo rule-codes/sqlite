@@ -84,6 +84,9 @@
             let id = Pet.columns.id
             #expect(try await Self.grouped(Pet?.columns.json(group: .kept), from: "pet") == found)
             #expect(try await Self.grouped(Pet?.columns.jsonb(group: .kept), from: "pet") == found)
+            let reversed = #"[{"id":3,"name":"a"},{"id":2,"name":"a"},{"id":1,"name":"b"}]"#
+            #expect(try await Self.grouped(Pet?.columns.json(group: .kept, order: id.desc()), from: "pet") == reversed)
+            #expect(try await Self.grouped(Pet?.columns.jsonb(group: .kept, order: id.desc()), from: "pet") == reversed)
             #expect(try await Self.grouped(Pet?.columns.json(group: .kept, order: id, filter: id.eq(2)), from: "pet") == second)
             #expect(try await Self.grouped(Pet?.columns.jsonb(group: .kept, order: id, filter: id.eq(2)), from: "pet") == second)
             #expect(try await Self.grouped(Pet?.columns.json(group: .kept, filter: id.eq(2)), from: "pet") == second)

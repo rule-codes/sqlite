@@ -130,5 +130,25 @@
             #expect(moved?.0 == 1_700_003_600)
             #expect(moved?.1 == 2_460_001.0)
         }
+
+        @Test func `milliseconds are written in full for every width of integer`() throws {
+            let start = SQL.Expression<Time.Instant>("'2024-01-31 10:20:30'")
+            func written(_ modifier: SQLite.Modifier) throws -> String { try SQLite().inline(start(modifier).fragment) }
+            #expect(try written(.milliseconds(Int8.min)) == "datetime('2024-01-31 10:20:30', '-0.128 seconds', 'subsec')")
+            #expect(try written(.milliseconds(UInt8(7))) == "datetime('2024-01-31 10:20:30', '0.007 seconds', 'subsec')")
+            #expect(try written(.milliseconds(1_000)) == "datetime('2024-01-31 10:20:30', '1.000 seconds', 'subsec')")
+            #expect(try written(.milliseconds(Int64.min)) == "datetime('2024-01-31 10:20:30', '-9223372036854775.808 seconds', 'subsec')")
+            #expect(try written(.milliseconds(UInt64.max)) == "datetime('2024-01-31 10:20:30', '18446744073709551.615 seconds', 'subsec')")
+        }
+
+        @Test(arguments: [Double.nan, .infinity, -.infinity])
+        func `a number of seconds that is not finite is refused when the statement runs`(seconds: Double) async throws {
+            let start = SQL.Expression<Time.Instant>("'2024-01-31 10:20:30'")
+            await #expect {
+                _ = try await Self.answers([start(.seconds(seconds)).strftime(Self.date).fragment])
+            } throws: {
+                "\($0)".contains("\(seconds) is no number of seconds")
+            }
+        }
     }
 #endif
