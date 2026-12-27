@@ -166,11 +166,11 @@
 
     extension String {
         fileprivate static func member(_ name: String) -> String {
-            var member: [UInt8] = []
-            member.reserveCapacity(name.utf8.count &+ 3)
-            member.append(contentsOf: ".\"".utf8)
+            let isEscaped: (UInt8) -> Bool = { $0 == UInt8(ascii: "\\") || $0 == UInt8(ascii: "\"") }
+            guard name.utf8.contains(where: isEscaped) else { return ".\"\(name)\"" }
+            var member = Array(".\"".utf8)
             for byte in name.utf8 {
-                if byte == UInt8(ascii: "\\") || byte == UInt8(ascii: "\"") { member.append(UInt8(ascii: "\\")) }
+                if isEscaped(byte) { member.append(UInt8(ascii: "\\")) }
                 member.append(byte)
             }
             member.append(UInt8(ascii: "\""))
