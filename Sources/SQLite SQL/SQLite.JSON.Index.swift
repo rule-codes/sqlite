@@ -12,7 +12,7 @@
 
     extension SQLite.JSON.Index: ExpressibleByIntegerLiteral {
         public init(integerLiteral value: Int64) {
-            self = value < 0 ? .back(Cardinal(value.magnitude)) : .position(Ordinal(value.magnitude))
+            self = value < 0 ? .back(Cardinal(UInt(clamping: value.magnitude))) : .position(Ordinal(value.magnitude))
         }
     }
 
