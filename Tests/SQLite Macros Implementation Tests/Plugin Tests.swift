@@ -6,11 +6,11 @@
     struct `Plugin Tests` {
         @Test func `the plugin provides each macro of the package`() {
             #expect(
-                Plugin().providingMacros.map { String(reflecting: $0) } == [
-                    "SQLite_Macros_Implementation.Plugin.Collation",
-                    "SQLite_Macros_Implementation.Plugin.Function",
-                    "SQLite_Macros_Implementation.Plugin.Isolation",
-                    "SQLite_Macros_Implementation.Plugin.Isolation.Main",
+                Plugin().providingMacros.map { ObjectIdentifier($0) } == [
+                    ObjectIdentifier(Plugin.Collation.self),
+                    ObjectIdentifier(Plugin.Function.self),
+                    ObjectIdentifier(Plugin.Isolation.self),
+                    ObjectIdentifier(Plugin.Isolation.Main.self),
                 ]
             )
         }
