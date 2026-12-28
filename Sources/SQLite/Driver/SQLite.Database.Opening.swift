@@ -32,14 +32,10 @@
 
     extension SQLite.Database.Opening {
         public var database: SQLite.Database {
-            get async throws(ISO.`9075`.`3`.Error) { try await ended.get() }
-        }
-
-        private var ended: Result<SQLite.Database, ISO.`9075`.`3`.Error> {
-            get async {
+            get async throws(ISO.`9075`.`3`.Error) {
                 switch state {
-                case .opening(let task): await task.value
-                case .ended(let result): result
+                case .opening(let task): try await task.value.get()
+                case .ended(let result): try result.get()
                 }
             }
         }
@@ -78,10 +74,7 @@
         nonisolated(nonsending) private func open<Thrown: Swift.Error>(
             _: Thrown.Type = Thrown.self
         ) async throws(ISO.`9075`.`3`.Failure<Thrown>) -> SQLite.Database {
-            switch await ended {
-            case .success(let database): return database
-            case .failure(let error): throw .database(error)
-            }
+            do throws(ISO.`9075`.`3`.Error) { return try await database } catch { throw .database(error) }
         }
     }
 
