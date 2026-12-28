@@ -10,7 +10,7 @@
             do {
                 let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                return try Path::Path(validating: folder.appending(path: name).path(percentEncoded: false))
+                return try Path::Path(validating: folder.appending(path: name).path)
             } catch {
                 throw .connection("no scratch folder: \(error)")
             }

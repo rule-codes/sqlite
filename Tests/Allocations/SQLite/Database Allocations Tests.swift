@@ -17,7 +17,7 @@
             let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             defer { try? FileManager.default.removeItem(at: folder) }
-            let path = try Path::Path(validating: folder.appending(path: "store.sqlite").path(percentEncoded: false))
+            let path = try Path::Path(validating: folder.appending(path: "store.sqlite").path)
             let optional: Path::Path? = path
             Self.counting("SQLite.Database.init(path: Path::Path, configuration: SQLite.Configuration)", expected: 309) { Benchmark.consume(try SQLite.Database(path: path)) }
             Self.counting("SQLite.Database.init(path: Path::Path?, configuration: SQLite.Configuration)", expected: 309) { Benchmark.consume(try SQLite.Database(path: optional)) }

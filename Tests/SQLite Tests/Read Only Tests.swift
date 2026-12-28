@@ -15,7 +15,7 @@
         }
 
         static func restoredStore(in folder: URL) async throws -> String {
-            let path = folder.appending(path: "store.sqlite").path(percentEncoded: false)
+            let path = folder.appending(path: "store.sqlite").path
             do {
                 let database = try SQLite.Database(path: try Path::Path(validating: path))
                 try await database.write { connection throws(ISO.`9075`.`3`.Error) in
@@ -82,7 +82,7 @@
         }
 
         @Test func `a store with its shm file still opens read-only`() async throws {
-            let path = try `Readonly Tests`.folder().appending(path: "live.sqlite").path(percentEncoded: false)
+            let path = try `Readonly Tests`.folder().appending(path: "live.sqlite").path
             let writer = try SQLite.Database(path: try Path::Path(validating: path))
             try await writer.write { connection throws(ISO.`9075`.`3`.Error) in
                 try connection.execute(sql: "CREATE TABLE item (id INTEGER PRIMARY KEY)")
@@ -105,7 +105,7 @@
         }
 
         @Test func `a read-only open creates nothing`() throws {
-            let path = try `Readonly Tests`.folder().appending(path: "absent.sqlite").path(percentEncoded: false)
+            let path = try `Readonly Tests`.folder().appending(path: "absent.sqlite").path
             #expect(throws: SQLite.Error.self) {
                 _ = try SQLite.Database(path: try Path::Path(validating: path), configuration: `Readonly Tests`.readonly)
             }

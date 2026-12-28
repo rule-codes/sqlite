@@ -1,6 +1,5 @@
 #if SQL && Dependencies
     import Dependency
-    import Foundation
     import ISO_9075_3
     import Path
     import SQLite
@@ -12,15 +11,15 @@
     struct `Dependency Tests` {
         @Test
         func `a wired database is the one read back`() async throws {
-            let path = NSTemporaryDirectory() + "defaultDatabase-\(UInt64.random(in: 0 ... .max)).sqlite"
-            let wired = try SQLite.Database(path: try Path::Path(validating: path))
+            let path: Path::Path? = try Scratch.path()
+            let wired = try SQLite.Database(path: path)
             let database = withDependencies {
                 $0.defaultDatabase = SQLite.Database.Opening(wired)
             } operation: {
                 @Dependency(\.defaultDatabase) var database
                 return database
             }
-            #expect(try await database.database.path?.string == path)
+            #expect(try await database.database.path == path)
         }
 
         @Test
