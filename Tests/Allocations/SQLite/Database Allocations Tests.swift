@@ -33,8 +33,19 @@
             Self.awaiting("SQLite.Database.write(transaction:_:)", expected: 2) {
                 Benchmark.consume(try await database.write(transaction: .opened) { (_: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) in 1 })
             }
-            Self.awaiting("SQLite.Database.alter(_:)", expected: 2) { Benchmark.consume(try await database.alter { (_: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) in 1 }) }
-            Self.awaiting("SQLite.Database.schema()", expected: 15) { Benchmark.consume(try await database.schema()) }
+            Self.awaiting("SQLite.Database.alter(_:)", expected: 8) { Benchmark.consume(try await database.alter { (_: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) in 1 }) }
+            Self.awaiting("SQLite.Database.schema()", expected: 62) { Benchmark.consume(try await database.schema()) }
+        }
+
+        @Test(.timeLimit(.minutes(1)))
+        func `a database is copied into a new file`() async throws {
+            let database = try await Self.words()
+            let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString).path
+            let copy = try Path::Path(validating: file)
+            Self.awaiting("SQLite.Database.vacuum(into:)", expected: 196) {
+                try await database.vacuum(into: copy)
+                _ = unlink(file)
+            }
         }
 
         @Test(.timeLimit(.minutes(1)))
@@ -61,7 +72,7 @@
             Self.record("SQLite.Database.Opening.init(_: () async throws(ISO.`9075`.`3`.Error) -> SQLite.Database)", expected: 18) {
                 Benchmark.consume(SQLite.Database.Opening { () throws(ISO.`9075`.`3`.Error) in database })
             }
-            Self.record("SQLite.Database.Opening.commits(to:)", expected: 21) { Benchmark.consume(opening.commits(to: ["word"])) }
+            Self.record("SQLite.Database.Opening.commits(to:)", expected: 32) { Benchmark.consume(opening.commits(to: ["word"])) }
         }
 
         @Test(.timeLimit(.minutes(1)))

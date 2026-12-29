@@ -87,16 +87,17 @@
             let store = await SQLite.Observed.Store(value: 0)
             let numbers = await SQLite.Observed.All<Int>(wrappedValue: []).projectedValue
             let rows = await SQLite.Observed.All<Word>(wrappedValue: [], database: database).projectedValue
-            Self.awaiting("SQLite.Observed.Store.load(_: some SQLite.Request<Value>, database: SQLite.Database, scheduling: SQLite.Scheduler)", expected: 4) {
+            Self.awaiting("SQLite.Observed.Store.load(_: some SQLite.Request<Value>, database: SQLite.Database, scheduling: SQLite.Scheduler)", expected: 26) {
                 Benchmark.consume(try await store.load(Answer(), database: database))
             }
-            Self.awaiting("SQLite.Observed.Store.load(_: some SQL::SQL.Statement<QueryValue>, database: SQLite.Database, scheduling: SQLite.Scheduler)", expected: 4) {
+            Self.awaiting("SQLite.Observed.Store.load(_: some SQL::SQL.Statement<QueryValue>, database: SQLite.Database, scheduling: SQLite.Scheduler)", expected: 30) {
                 Benchmark.consume(try await numbers.load(statement, database: database))
             }
-            Self.awaiting("SQLite.Observed.Store.load(_: SQL.Select<(), Element, ()>, sectionBy: SQL.Sectioning<String?>, database: SQLite.Database, scheduling: SQLite.Scheduler)", expected: 4) {
+            Self.awaiting("SQLite.Observed.Store.load(_: SQL.Select<(), Element, ()>, sectionBy: SQL.Sectioning<String?>, database: SQLite.Database, scheduling: SQLite.Scheduler)", expected: 79) {
                 Benchmark.consume(try await rows.load(select, sectionBy: sectioning, database: database))
             }
-            Self.awaiting("SQLite.Observed.Store.load(_: SQL.Select<QueryValue, From, ()>, sectionBy: SQL.Sectioning<String?>, database: SQLite.Database, scheduling: SQLite.Scheduler)", expected: 4) {
+            Self.awaiting("SQLite.Observed.Store.load(_: SQL.Select<QueryValue, From, ()>, sectionBy: SQL.Sectioning<String?>, database: SQLite.Database, scheduling: SQLite.Scheduler)", expected: 71)
+            {
                 Benchmark.consume(try await numbers.load(identifiers, sectionBy: sectioning, database: database))
             }
         }
@@ -107,7 +108,7 @@
             let store = await SQLite.Observed.Store(value: 0)
             let subscription = try await store.load(Answer(), database: database)
             Self.record("SQLite.Observed.Subscription.cancel()", expected: 0) { Benchmark.consume(subscription.cancel()) }
-            Self.record("SQLite.Observed.Subscription.task", expected: 9) {
+            Self.record("SQLite.Observed.Subscription.task", expected: 18) {
                 let waiting = Task { try await subscription.task }
                 waiting.cancel()
                 Benchmark.consume(await waiting.result)

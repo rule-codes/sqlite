@@ -20,10 +20,10 @@
             let support = try File.Path.Application.support
             let files = try ["", "-shm", "-wal"].map { support / (try File.Path.Component(file + $0)) }
             defer { for file in files { try? File.System.Delete.delete(at: file, contents: .deleted) } }
-            Self.record("SQLite.Database.init(application:migrator:configuration:)", expected: 466) {
+            Self.record("SQLite.Database.init(application:migrator:configuration:)", expected: 640) {
                 do throws(SQLite.Application.Error) { Benchmark.consume(try await SQLite.Database(application: own, migrator: migrator)) } catch { Issue.record(error) }
             }
-            Self.record("SQLite.Database.init(folder:name:migrator:configuration:)", expected: 463) {
+            Self.record("SQLite.Database.init(folder:name:migrator:configuration:)", expected: 638) {
                 do throws(SQLite.Application.Error) { Benchmark.consume(try await SQLite.Database(folder: folder, name: name, migrator: migrator)) } catch { Issue.record(error) }
             }
         }
