@@ -116,7 +116,7 @@
 
         var count: String {
             guard !types.isEmpty else { return "0" }
-            let widths = types.map { "argumentCount += SQLite_SQL::_columnWidth(\($0).self)\n" }.joined()
+            let widths = types.map { "argumentCount = argumentCount.add.saturating(SQLite_SQL::_columnWidth(\($0).self))\n" }.joined()
             return """
                 var argumentCount: Cardinal::Cardinal = 0
                 \(widths)return Swift.Int(bitPattern: argumentCount)

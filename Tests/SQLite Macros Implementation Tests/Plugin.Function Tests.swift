@@ -39,9 +39,9 @@
                   }
                   public var argumentCount: Swift.Int? {
                     var argumentCount: Cardinal::Cardinal = 0
-                    argumentCount += SQLite_SQL::_columnWidth(String.self)
-                    argumentCount += SQLite_SQL::_columnWidth(Int.self)
-                    argumentCount += SQLite_SQL::_columnWidth(String?.self)
+                    argumentCount = argumentCount.add.saturating(SQLite_SQL::_columnWidth(String.self))
+                    argumentCount = argumentCount.add.saturating(SQLite_SQL::_columnWidth(Int.self))
+                    argumentCount = argumentCount.add.saturating(SQLite_SQL::_columnWidth(String?.self))
                     return Swift.Int(bitPattern: argumentCount)
                   }
                   public var isDeterministic: Swift.Bool {
@@ -182,8 +182,8 @@
                     }
                     public var argumentCount: Swift.Int? {
                       var argumentCount: Cardinal::Cardinal = 0
-                      argumentCount += SQLite_SQL::_columnWidth(Left.Text.self)
-                      argumentCount += SQLite_SQL::_columnWidth(Swift.Int.self)
+                      argumentCount = argumentCount.add.saturating(SQLite_SQL::_columnWidth(Left.Text.self))
+                      argumentCount = argumentCount.add.saturating(SQLite_SQL::_columnWidth(Swift.Int.self))
                       return Swift.Int(bitPattern: argumentCount)
                     }
                     public var isDeterministic: Swift.Bool {
@@ -266,7 +266,7 @@
                     }
                     public var argumentCount: Swift.Int? {
                       var argumentCount: Cardinal::Cardinal = 0
-                      argumentCount += SQLite_SQL::_columnWidth(Int.self)
+                      argumentCount = argumentCount.add.saturating(SQLite_SQL::_columnWidth(Int.self))
                       return Swift.Int(bitPattern: argumentCount)
                     }
                     public var isDeterministic: Swift.Bool {
@@ -352,7 +352,7 @@
                     }
                     public var argumentCount: Swift.Int? {
                       var argumentCount: Cardinal::Cardinal = 0
-                      argumentCount += SQLite_SQL::_columnWidth(Int.self)
+                      argumentCount = argumentCount.add.saturating(SQLite_SQL::_columnWidth(Int.self))
                       return Swift.Int(bitPattern: argumentCount)
                     }
                     public var isDeterministic: Swift.Bool {
@@ -431,7 +431,7 @@
                     }
                     public var argumentCount: Swift.Int? {
                       var argumentCount: Cardinal::Cardinal = 0
-                      argumentCount += SQLite_SQL::_columnWidth(Int.self)
+                      argumentCount = argumentCount.add.saturating(SQLite_SQL::_columnWidth(Int.self))
                       return Swift.Int(bitPattern: argumentCount)
                     }
                     public var isDeterministic: Swift.Bool {
@@ -512,7 +512,7 @@
                   }
                   public var argumentCount: Swift.Int? {
                     var argumentCount: Cardinal::Cardinal = 0
-                    argumentCount += SQLite_SQL::_columnWidth(Int.self)
+                    argumentCount = argumentCount.add.saturating(SQLite_SQL::_columnWidth(Int.self))
                     return Swift.Int(bitPattern: argumentCount)
                   }
                   public var isDeterministic: Swift.Bool {
@@ -596,9 +596,9 @@
                     }
                     public var argumentCount: Swift.Int? {
                       var argumentCount: Cardinal::Cardinal = 0
-                      argumentCount += SQLite_SQL::_columnWidth(Int.self)
-                      argumentCount += SQLite_SQL::_columnWidth(String.self)
-                      argumentCount += SQLite_SQL::_columnWidth(Double.self)
+                      argumentCount = argumentCount.add.saturating(SQLite_SQL::_columnWidth(Int.self))
+                      argumentCount = argumentCount.add.saturating(SQLite_SQL::_columnWidth(String.self))
+                      argumentCount = argumentCount.add.saturating(SQLite_SQL::_columnWidth(Double.self))
                       return Swift.Int(bitPattern: argumentCount)
                     }
                     public var isDeterministic: Swift.Bool {
@@ -691,8 +691,8 @@
                     }
                     public var argumentCount: Swift.Int? {
                       var argumentCount: Cardinal::Cardinal = 0
-                      argumentCount += SQLite_SQL::_columnWidth(Day.Text.self)
-                      argumentCount += SQLite_SQL::_columnWidth(Swift.Int.self)
+                      argumentCount = argumentCount.add.saturating(SQLite_SQL::_columnWidth(Day.Text.self))
+                      argumentCount = argumentCount.add.saturating(SQLite_SQL::_columnWidth(Swift.Int.self))
                       return Swift.Int(bitPattern: argumentCount)
                     }
                     public var isDeterministic: Swift.Bool {
@@ -790,7 +790,7 @@
                     }
                     public var argumentCount: Swift.Int? {
                       var argumentCount: Cardinal::Cardinal = 0
-                      argumentCount += SQLite_SQL::_columnWidth(String.self)
+                      argumentCount = argumentCount.add.saturating(SQLite_SQL::_columnWidth(String.self))
                       return Swift.Int(bitPattern: argumentCount)
                     }
                     public var isDeterministic: Swift.Bool {
@@ -875,7 +875,7 @@
                     }
                     public var argumentCount: Swift.Int? {
                       var argumentCount: Cardinal::Cardinal = 0
-                      argumentCount += SQLite_SQL::_columnWidth(Day.Text.self)
+                      argumentCount = argumentCount.add.saturating(SQLite_SQL::_columnWidth(Day.Text.self))
                       return Swift.Int(bitPattern: argumentCount)
                     }
                     public var isDeterministic: Swift.Bool {
@@ -1028,7 +1028,7 @@
                   }
                   public var argumentCount: Swift.Int? {
                     var argumentCount: Cardinal::Cardinal = 0
-                    argumentCount += SQLite_SQL::_columnWidth(Int.self)
+                    argumentCount = argumentCount.add.saturating(SQLite_SQL::_columnWidth(Int.self))
                     return Swift.Int(bitPattern: argumentCount)
                   }
                   public var isDeterministic: Swift.Bool {
