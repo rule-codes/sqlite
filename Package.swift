@@ -24,16 +24,12 @@ let package = Package(
         .library(name: "SQLite File System Integration", targets: ["SQLite File System Integration"]),
         .library(name: "SQLite SwiftUI", targets: ["SQLite SwiftUI"]),
         .library(name: "SQLite Rekeying", targets: ["SQLite Rekeying"]),
-        .library(name: "SQLite CloudKit", targets: ["SQLite CloudKit"]),
-        .library(name: "SQLite CloudKit UIKit", targets: ["SQLite CloudKit UIKit"]),
-        .library(name: "SQLite CloudKit Test Support", targets: ["SQLite CloudKit Test Support"]),
         .library(name: "SQLite Test Support", targets: ["SQLite Test Support"]),
         .library(name: "SQLite Test", targets: ["SQLite Test"]),
     ],
     traits: [
         .trait(name: "SQL", description: "The statements, the database and everything over them; without it the package is SQLite's C library and its handle"),
         .trait(name: "Observation", description: "Observed fetches"),
-        .trait(name: "CloudKit", description: "CloudKit synchronization", enabledTraits: ["Observation"]),
         .trait(name: "Tagged", description: "SQLite conformances for Tagged"),
         .trait(name: "Dependencies", description: "The ambient database as a dependency value"),
         .trait(name: "Test", description: "SQLite Test: the snapshot strategies of the rows a statement returns in a database, over the package snapshot"),
@@ -55,8 +51,6 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/thread", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-9562", branch: "main"),
         .package(url: "https://github.com/rule-codes/nist-fips-180", branch: "main"),
-        .package(url: "https://github.com/rule-codes/graph", branch: "main", traits: ["Algorithms"]),
-        .package(url: "https://github.com/rule-codes/index", branch: "main"),
         .package(url: "https://github.com/swiftlang/swift-syntax.git", "604.0.0"..<"605.0.0"),
         .package(url: "https://github.com/rule-codes/path", branch: "main"),
         .package(url: "https://github.com/rule-codes/file-system", branch: "main"),
@@ -64,7 +58,6 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/tagged", branch: "main"),
         .package(url: "https://github.com/rule-codes/time", branch: "main"),
         .package(url: "https://github.com/rule-codes/dependency", branch: "main"),
-        .package(url: "https://github.com/rule-codes/test", branch: "main"),
         .package(url: "https://github.com/rule-codes/test-runner", branch: "main", traits: ["SwiftSyntax"]),
         .package(url: "https://github.com/rule-codes/snapshot", branch: "main"),
     ],
@@ -224,43 +217,6 @@ let package = Package(
             ],
             path: "Sources/SQLite Rekeying"
         ),
-        .target(
-            name: "SQLite CloudKit",
-            dependencies: [
-                .target(name: "SQLite"),
-                .target(name: "SQLite SQL"),
-                .product(name: "SQL", package: "sql", condition: .when(traits: ["CloudKit"])),
-                .product(name: "SQL Macros", package: "sql", condition: .when(traits: ["CloudKit"])),
-                .product(name: "SQL Migrations", package: "sql", condition: .when(traits: ["CloudKit"])),
-                .product(name: "ISO 9075-3", package: "iso-9075-3", condition: .when(traits: ["CloudKit"])),
-                .product(name: "Path", package: "path", condition: .when(traits: ["CloudKit"])),
-                .product(name: "Byte", package: "byte", condition: .when(traits: ["CloudKit"])),
-                .product(name: "Time", package: "time", condition: .when(traits: ["CloudKit"])),
-                .product(name: "Time Foundation Integration", package: "time", condition: .when(traits: ["CloudKit"])),
-                .product(name: "IETF RFC 9562", package: "ietf-rfc-9562", condition: .when(traits: ["CloudKit"])),
-                .product(name: "Graph", package: "graph", condition: .when(traits: ["CloudKit"])),
-                .product(name: "Index", package: "index", condition: .when(traits: ["CloudKit"])),
-                .product(name: "Tagged", package: "tagged", condition: .when(traits: ["CloudKit"])),
-            ],
-            path: "Sources/SQLite CloudKit"
-        ),
-        .target(
-            name: "SQLite CloudKit UIKit",
-            dependencies: [
-                .target(name: "SQLite CloudKit"),
-                .target(name: "SQLite SQL"),
-            ],
-            path: "Sources/SQLite CloudKit UIKit"
-        ),
-        .target(
-            name: "SQLite CloudKit Test Support",
-            dependencies: [
-                .target(name: "SQLite CloudKit"),
-                .target(name: "SQLite"),
-                .target(name: "SQLite SQL"),
-            ],
-            path: "Sources/SQLite CloudKit Test Support"
-        ),
         .macro(
             name: "SQLite Macros Implementation",
             dependencies: [
@@ -329,8 +285,6 @@ let package = Package(
                 .target(name: "SQLite SQL"),
                 .target(name: "SQLite SwiftUI"),
                 .target(name: "SQLite Dependency", condition: .when(traits: ["Dependencies"])),
-                .target(name: "SQLite CloudKit", condition: .when(traits: ["CloudKit"])),
-                .target(name: "SQLite CloudKit Test Support", condition: .when(traits: ["CloudKit"])),
                 .product(name: "SQL", package: "sql", condition: .when(traits: ["SQL"])),
                 .product(name: "Byte", package: "byte", condition: .when(traits: ["SQL"])),
                 .product(name: "Path", package: "path", condition: .when(traits: ["SQL"])),
@@ -366,27 +320,6 @@ let package = Package(
                 .product(name: "IETF RFC 9562", package: "ietf-rfc-9562", condition: .when(traits: ["SQL"])),
                 .product(name: "Snapshot", package: "snapshot", condition: .when(traits: ["SQL"])),
                 .product(name: "Test Runner Inline Snapshot", package: "test-runner", condition: .when(traits: ["SQL"])),
-            ],
-            swiftSettings: [
-                .treatAllWarnings(as: .error)
-            ]
-        ),
-        .testTarget(
-            name: "SQLite CloudKit Tests",
-            dependencies: [
-                .product(name: "SQL Foundation Integration", package: "sql", condition: .when(traits: ["CloudKit"])),
-                .target(name: "SQLite"),
-                .target(name: "SQLite SQL"),
-                .product(name: "Path", package: "path", condition: .when(traits: ["SQL"])),
-                .target(name: "SQLite CloudKit"),
-                .target(name: "SQLite CloudKit Test Support"),
-                .target(name: "SQLite Test Support"),
-                .target(name: "SQLite Test"),
-                .product(name: "SQL Macros", package: "sql", condition: .when(traits: ["SQL"])),
-                .product(name: "Test Runner Inline Snapshot", package: "test-runner", condition: .when(traits: ["SQL"])),
-                .product(name: "Test", package: "test", condition: .when(traits: ["CloudKit"])),
-                .product(name: "Snapshot", package: "snapshot", condition: .when(traits: ["SQL"])),
-                .product(name: "Time", package: "time", condition: .when(traits: ["CloudKit"])),
             ],
             swiftSettings: [
                 .treatAllWarnings(as: .error)
@@ -434,11 +367,4 @@ for target in package.targets where ![.system, .binary, .plugin, .macro].contain
             .enableExperimentalFeature("Lifetimes"),
             .treatAllWarnings(as: .error),
         ]
-}
-
-// rule-codes/toolchain-issues#104: in SQLite CloudKit the compiler reports a package import as
-// unused where a macro expansion or a package declaration uses it. Until that issue closes, that
-// one diagnostic stays a warning in that target; this block goes when the issue closes.
-for target in package.targets where target.name == "SQLite CloudKit" {
-    target.swiftSettings = (target.swiftSettings ?? []) + [.treatWarning("UnusedImportAccess", as: .warning)]
 }

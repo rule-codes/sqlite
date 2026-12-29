@@ -19,9 +19,6 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.product(name: "SQLite File System Integration", package: "sqlite")`
 - `.product(name: "SQLite SwiftUI", package: "sqlite")`
 - `.product(name: "SQLite Rekeying", package: "sqlite")`
-- `.product(name: "SQLite CloudKit", package: "sqlite")`
-- `.product(name: "SQLite CloudKit UIKit", package: "sqlite")`
-- `.product(name: "SQLite CloudKit Test Support", package: "sqlite")`
 - `.product(name: "SQLite Test Support", package: "sqlite")`
 - `.product(name: "SQLite Test", package: "sqlite")`
 
@@ -38,9 +35,6 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `SQLite File System Integration` (library)
 - `SQLite SwiftUI` (library)
 - `SQLite Rekeying` (library)
-- `SQLite CloudKit` (library)
-- `SQLite CloudKit UIKit` (library)
-- `SQLite CloudKit Test Support` (library)
 - `SQLite Test Support` (library)
 - `SQLite Test` (library)
 
@@ -50,19 +44,9 @@ Without a trait the package is SQLite itself: its C library, and a connection an
 
 - `SQL`
 - `Observation`
-- `CloudKit`
 - `Tagged`
 - `Dependencies`
 - `Test`
-
-## Two devices that edit one field
-
-With `SQLite CloudKit`, two devices that edit the same field of a row end with the same value: the one edited later, whatever the order in which the edits are sent and fetched.
-
-- The rule holds per field, so edits of different fields of a row are both kept. A removal (`NULL`) is an edit like any other.
-- A field keeps the time it was edited on its device. An edit that waits to be sent is not given a new time when it goes out.
-- On equal times the value already on the server stays.
-- The times are the wall clocks of the devices. A device whose clock is ahead wins over one edited after it.
 
 ## The C library
 
@@ -150,11 +134,6 @@ What differs from Apple's:
 - `SQLite.Request` (protocol)
 - `SQLite.Scheduler` (struct)
 - `SQLite.Transaction` (protocol)
-
-### SQLite_CloudKit
-
-- `SQLite.Sync` (enum)
-- `SQLite.Sync.Identifier` (protocol)
 
 ### SQLite_Macros_Implementation
 
