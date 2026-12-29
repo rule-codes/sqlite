@@ -195,6 +195,8 @@
             await #expect(throws: ISO.`9075`.`3`.Failure<Refused>.self) {
                 try await opening.write(transaction: .omitted) { (_: borrowing SQLite.Connection) throws(Refused) in throw Refused() }
             }
+            let given = try await opening.write(transaction: .opened) { (_: borrowing SQLite.Connection) throws(Refused) in 7 }
+            #expect(given == 7)
             let enforced = try await opening.alter { connection throws(ISO.`9075`.`3`.Error) in
                 try Int.row(connection, sql: "PRAGMA foreign_keys")
             }

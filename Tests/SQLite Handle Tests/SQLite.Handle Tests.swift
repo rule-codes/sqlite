@@ -275,6 +275,29 @@ struct `SQLite.Handle Tests` {
         #expect(throws: SQLite.Error.self) { _ = try row.text(at: 0) != nil }
     }
 
+    #if os(Linux)
+        @Test
+        func `a value that finds no memory to become text is an error`() async {
+            await #expect(processExitsWith: .success) {
+                let handle = try SQLite.Handle(filename: .memory)
+                try run(handle, "PRAGMA encoding = 'UTF-16le'")
+                var statement = try prepare(handle, "SELECT printf('%.*c', 20000000, 'x')")
+                guard let row = try statement.step() else {
+                    Issue.record("no row")
+                    return
+                }
+                var before = rlimit()
+                #expect(unsafe getrlimit(__rlimit_resource_t(RLIMIT_AS.rawValue), &before) == 0)
+                var least = rlimit(rlim_cur: 1, rlim_max: before.rlim_max)
+                #expect(unsafe setrlimit(__rlimit_resource_t(RLIMIT_AS.rawValue), &least) == 0)
+                var refused: SQLite.Error?
+                do throws(SQLite.Error) { _ = try row.text(at: 0) != nil } catch { refused = error }
+                #expect(unsafe setrlimit(__rlimit_resource_t(RLIMIT_AS.rawValue), &before) == 0)
+                #expect(refused?.code == .noMemory)
+            }
+        }
+    #endif
+
     @Test
     func `a statement says whether it only reads and gives its C handle`() throws {
         let handle = try SQLite.Handle(filename: .memory)

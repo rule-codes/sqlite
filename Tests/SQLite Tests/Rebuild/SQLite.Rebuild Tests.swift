@@ -399,5 +399,28 @@
             }
             #expect(refusal == .foreignKeysEnforced)
         }
+
+        @Test func `a rebuild while a statement of its connection still writes is refused as busy`() async throws {
+            let database = try await Self.seeded()
+            let before = try await Self.state(of: database)
+            let refusals = try await database.alter { connection throws(ISO.`9075`.`3`.Error) in
+                try connection.fetchAll(#"UPDATE "lists" SET "size" = "size" WHERE "id" = 1 RETURNING "id""#) {
+                    _ throws(ISO.`9075`.`3`.Error) -> SQLite.Rebuild.Error? in
+                    do throws(SQLite.Rebuild.Error) {
+                        try connection.rebuild([Self.resized])
+                        return nil
+                    } catch {
+                        return error
+                    }
+                }
+            }
+            #expect(refusals.count == 1)
+            guard case .database(let error)?? = refusals.first else {
+                Issue.record("expected the database's error, got \(refusals)")
+                return
+            }
+            #expect(error.code == .busy)
+            #expect(try await Self.state(of: database) == before)
+        }
     }
 #endif

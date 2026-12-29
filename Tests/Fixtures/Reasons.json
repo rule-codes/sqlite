@@ -133,6 +133,13 @@
     "writer": 10134
   },
   {
+    "place": "Sources/SQLite Handle/SQLite.Statement.Columns.swift SQLite.Statement.Columns.name unrun",
+    "digest": "dfff344c0bda72fa",
+    "claim": "unreachable",
+    "reason": "`index.position(below: width)` before it refuses every column that is not there, and SQLite gives each column of a compiled statement a name and keeps it as UTF-8, so `sqlite3_column_name` hands out what it holds and allocates nothing. C types the answer as a pointer that can be null.",
+    "writer": 10134
+  },
+  {
     "place": "Sources/SQLite Handle/SQLite.Statement.Parameters.swift count unseen",
     "digest": "61fd3c6ac98713f1-69187eeb3f743fac",
     "claim": "safe",
@@ -340,6 +347,13 @@
     "digest": "4422b2777b0bfec7-d79c88aae9c8918f",
     "claim": "safe",
     "reason": "`pointer` is written only by `Statement.init(_:)`, which `Handle.prepare` calls after `guard let prepared`; only `deinit` and the consuming `finalize()` end it, so the statement is prepared here.",
+    "writer": 10134
+  },
+  {
+    "place": "Sources/SQLite Handle/SQLite.Statement.swift SQLite.Statement.sql unrun",
+    "digest": "73254f659ccd3066",
+    "claim": "unreachable",
+    "reason": "Both `Handle.prepare` functions are the only makers of a `Statement`; they call `sqlite3_prepare_v3`, which keeps the text of the statement, and return nil for a null statement. `sqlite3_sql` answers null only for a null statement or where SQLite ran out of memory for that text. C types the answer as a pointer that can be null.",
     "writer": 10134
   },
   {
