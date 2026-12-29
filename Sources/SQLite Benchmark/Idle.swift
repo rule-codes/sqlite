@@ -10,7 +10,7 @@
         nonisolated var unownedExecutor: UnownedSerialExecutor { unsafe executor.asUnownedSerialExecutor() }
 
         func work(_ rounds: Int) -> Int {
-            count = (0..<rounds).reduce(count) { ($0 &* 31) &+ $1 }
+            count = stride(from: 0, to: rounds, by: 1).reduce(count) { ($0 &* 31) &+ $1 }
             count &+= 1
             return count
         }

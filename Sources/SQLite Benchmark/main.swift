@@ -11,28 +11,37 @@
     let clock = ContinuousClock()
 
     func report(_ name: String, _ variant: String, operations: Int, _ elapsed: Duration) {
-        let nanoseconds = Double(elapsed.components.seconds) * 1e9 + Double(elapsed.components.attoseconds) / 1e9
+        report(name, variant, operations: operations, elapsed.nanoseconds)
+    }
+
+    func report(_ name: String, _ variant: String, operations: Int, _ nanoseconds: Double) {
         let each = nanoseconds / Double(operations)
         let unit =
             each >= 1_000_000
             ? "\(hundredths(each / 1_000_000)) ms"
             : each >= 1_000
                 ? "\(hundredths(each / 1_000)) µs"
-                : "\(Int64(each.rounded())) ns"
+                : "\(whole(each)) ns"
         print("\(name) | \(variant) | \(operations) operations | \(unit) each")
     }
 
+    func whole(_ value: Double) -> String {
+        guard let count = Int64(exactly: value.rounded()) else { return "\(value)" }
+        return "\(count)"
+    }
+
     func hundredths(_ value: Double) -> String {
-        let count = Int64((value * 100).rounded())
+        guard let count = Int64(exactly: (value * 100).rounded()) else { return "\(value)" }
         let fraction = count % 100
         return "\(count / 100).\(fraction < 10 ? "0" : "")\(fraction)"
     }
 
-    let batches = 5
+    enum Batch {
+    }
 
     func fastest<Failure: Swift.Error>(_ body: () throws(Failure) -> Void) throws(Failure) -> Duration {
         var best = Duration.seconds(1_000_000)
-        for _ in 0..<batches {
+        for _ in stride(from: 0, to: Batch.count, by: 1) {
             let start = clock.now
             try body()
             best = min(best, clock.now - start)
@@ -42,7 +51,7 @@
 
     func fastest<Failure: Swift.Error>(_ body: () async throws(Failure) -> Void) async throws(Failure) -> Duration {
         var best = Duration.seconds(1_000_000)
-        for _ in 0..<batches {
+        for _ in stride(from: 0, to: Batch.count, by: 1) {
             let start = clock.now
             try await body()
             best = min(best, clock.now - start)
@@ -75,10 +84,6 @@
         }
     }
 
-    final class Runs: Sendable {
-        private let count = Atomic<Int>(0)
-    }
-
     func followedReads(listeners count: Int, writes: Int) async throws(ISO.`9075`.`3`.Error) {
         let database = try opened()
         try await database.write { connection throws(ISO.`9075`.`3`.Error) in
@@ -107,7 +112,7 @@
             }
             report(
                 "write with \(count) followed reads",
-                "to a table they \(table == "other" ? "do not read" : "read") (\((runs.value - before) / batches / writes) rereads a write)",
+                "to a table they \(table == "other" ? "do not read" : "read") (\(whole(Double(runs.value &- before) / Double(Batch.count) / Double(writes))) rereads a write)",
                 operations: writes,
                 elapsed
             )
@@ -190,18 +195,18 @@
 
     func readRows(_ count: Int, in database: SQLite.Database) throws(ISO.`9075`.`3`.Error) {
         let select: ISO.`9075`.`2`.Fragment = "SELECT id, a, b, c, d, e, f, g FROM wide"
-        for columns in [8, 1] {
+        for columns: [Ordinal] in [[0, 1, 2, 3, 4, 5, 6, 7], [0]] {
             let start = clock.now
             let total = try database.read { connection throws(ISO.`9075`.`3`.Error) -> Int in
                 var total = 0
                 _ = try connection.fetchAll(select) { row throws(ISO.`9075`.`3`.Error) in
-                    for index in 0..<columns {
-                        if case .text(let text) = try row.value(at: Ordinal(UInt(index))) { total &+= text.utf8.count }
+                    for index in columns {
+                        if case .text(let text) = try row.value(at: index) { total &+= text.utf8.count }
                     }
                 }
                 return total
             }
-            report("\(count) rows of 8 columns", "\(columns) column\(columns == 1 ? "" : "s") read (\(total))", operations: count, clock.now - start)
+            report("\(count) rows of 8 columns", "\(columns.count) column\(columns.count == 1 ? "" : "s") read (\(total))", operations: count, clock.now - start)
         }
         let start = clock.now
         let kept = try database.read { connection throws(ISO.`9075`.`3`.Error) -> Int in
@@ -233,7 +238,7 @@
         }
         report("insert in one transaction", "1 KB of text", operations: 20_000, clock.now - start)
 
-        let blob = [Byte](repeating: Byte(bitPattern: 7), count: 1 << 20)
+        let blob = [Byte](repeating: Byte(bitPattern: 7), count: 1_048_576)
         start = clock.now
         try await database.write { connection throws(ISO.`9075`.`3`.Error) in
             for _ in 0..<200 { try SQL.Expression<()>("INSERT INTO blob (body) VALUES (\(ISO.`9075`.`2`.Value.blob(blob)))" as ISO.`9075`.`2`.Fragment).execute(connection) }
@@ -271,10 +276,10 @@
         }
         each.sort()
         let name = "\(count) writes of 2 KB\(bursts ? " in bursts of 50" : ""), \(variant)"
-        report(name, "median", operations: 1, each[count / 2])
-        report(name, "99th percentile", operations: 1, each[count * 99 / 100])
-        report(name, "5th slowest", operations: 1, each[count - 5])
-        report(name, "slowest", operations: 1, each[count - 1])
+        let ranks = [("median", count / 2), ("99th percentile", count * 99 / 100), ("5th slowest", count - 5), ("slowest", count - 1)]
+        for (rank, index) in ranks where index >= 0 && index < each.count {
+            report(name, rank, operations: 1, each[index])
+        }
         let slow = each.count(where: { $0 > .milliseconds(1) })
         print("\(name) | writes over 1 ms | \(slow)")
         let start = clock.now
@@ -299,7 +304,7 @@
                 for _ in 0..<count {
                     _ = try database.read { connection throws(ISO.`9075`.`3`.Error) -> Int in
                         var total = 0
-                        for _ in 0..<each { total &+= try one(connection) }
+                        for _ in stride(from: 0, to: each, by: 1) { total &+= try one(connection) }
                         return total
                     }
                 }
@@ -340,9 +345,9 @@
 
     func hops(_ count: Int, in database: SQLite.Database, write: Bool, fetching: Bool = false) async throws(ISO.`9075`.`3`.Error) -> Stamps {
         var best: Stamps?
-        for _ in 0..<batches {
+        for _ in stride(from: 0, to: Batch.count, by: 1) {
             var stamps = Stamps()
-            for _ in 0..<count {
+            for _ in stride(from: 0, to: count, by: 1) {
                 let before = clock.now
                 let inside: (ContinuousClock.Instant, ContinuousClock.Instant) =
                     if write {
@@ -375,10 +380,10 @@
     func roundsOfThreeMicroseconds() -> Int {
         var count = 0
         let start = clock.now
-        count = (0..<10_000_000).reduce(count) { ($0 &* 31) &+ $1 }
+        count = stride(from: 0, to: 10_000_000, by: 1).reduce(count) { ($0 &* 31) &+ $1 }
         let each = (clock.now - start) / 10_000_000
-        precondition(count != 1)
-        return max(1, Int(Duration.microseconds(3) / each))
+        Kept.last.store(count, ordering: .relaxed)
+        return max(1, Int(exactly: (Duration.microseconds(3) / each).rounded(.towardZero)) ?? 1)
     }
 
     @concurrent func bareHops(_ count: Int) async {
@@ -391,7 +396,7 @@
             report("a call \(name)", "to an actor on a thread of its own, from the pool", operations: count, elapsed)
             elapsed = await fastest { for _ in 0..<count { total &+= await pooled.work(work) } }
             report("a call \(name)", "to an actor on the pool, from the pool", operations: count, elapsed)
-            precondition(total != 1)
+            Kept.last.store(total, ordering: .relaxed)
         }
     }
 
@@ -468,9 +473,7 @@
         }
     }
 
-    extension Runs {
-        var value: Int { count.load(ordering: .relaxed) }
-
-        func add() { count.add(1, ordering: .relaxed) }
+    extension Batch {
+        static let count = 5
     }
 #endif
