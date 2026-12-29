@@ -791,6 +791,20 @@
     "writer": 10134
   },
   {
+    "place": "Sources/SQLite/Driver/SQLite.Connection.Core.swift SQLite.Connection.Core.establishWriteAheadLog call",
+    "digest": "24d9a6ed9059b80d",
+    "claim": "unnoticeable",
+    "reason": "`removeLogWhenClosed` turns off a setting of the open file that the SQLite compiled in this package starts with turned off and turns on nowhere, so the call changes nothing there. Only Apple's own SQLite starts with it on; on macOS the test `closing a database with a file leaves no -wal and no -shm file` holds the call.",
+    "writer": 10134
+  },
+  {
+    "place": "Sources/SQLite/Driver/SQLite.Connection.Slot.swift SQLite.Connection.Slot.init call",
+    "digest": "13ae96a23fdd0d2a",
+    "claim": "unnoticeable",
+    "reason": "`removeLogWhenClosed` turns off a setting of the open file that the SQLite compiled in this package starts with turned off and turns on nowhere, so the call changes nothing there. Only Apple's own SQLite starts with it on; on macOS the test `a read-only database that is closed leaves no log beside its file` holds the call.",
+    "writer": 10134
+  },
+  {
     "place": "Sources/SQLite/Driver/SQLite.Connection.Core.swift prepare unseen",
     "digest": "a264b81f692480a3-61d654f0344be05c",
     "claim": "safe",

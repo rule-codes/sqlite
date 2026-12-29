@@ -309,6 +309,17 @@
             #expect(try await Self.texts(#"SELECT "id" || ' ' || "title" FROM "lists" WHERE "title" = 'New'"#, in: database) == ["10 New"])
         }
 
+        @Test func `a negative default before AUTOINCREMENT on one line does not hide the counter`() async throws {
+            let database = try await Self.seeded()
+            let reordered = SQLite.Rebuild("lists", as: #"("size" INTEGER NOT NULL DEFAULT -1, "id" INTEGER PRIMARY KEY AUTOINCREMENT, "title" TEXT)"#)
+            try await Self.rebuild(reordered, in: database)
+            try await database.write { connection throws(ISO.`9075`.`3`.Error) in
+                _ = try connection.execute(#"INSERT INTO "lists" ("title") VALUES ('New')"#)
+            }
+
+            #expect(try await Self.texts(#"SELECT "id" || ' ' || "size" FROM "lists" WHERE "title" = 'New'"#, in: database) == ["10 -1"])
+        }
+
         @Test func `the counter of an empty table and the connection's setting for renames are as they were`() async throws {
             let database = try await Self.seeded([#"DELETE FROM "items""#, #"DELETE FROM "lists""#, "PRAGMA legacy_alter_table = 0"])
             try await Self.rebuild(Self.resized, in: database)
