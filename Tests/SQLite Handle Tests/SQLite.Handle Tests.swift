@@ -82,6 +82,14 @@ struct `SQLite.Handle Tests` {
     }
 
     @Test
+    func `an error of a result code carries what SQLite says of the code, and the statement`() {
+        let error = SQLite.Error(code: SQLITE_CONSTRAINT, statement: "INSERT INTO t VALUES (1)")
+        #expect(error.code == .constraint)
+        #expect(error.message == "constraint failed")
+        #expect(error.statement == "INSERT INTO t VALUES (1)")
+    }
+
+    @Test
     func `the C handle takes calls this package does not make`() throws {
         let handle = try SQLite.Handle(filename: .memory)
         #expect(unsafe sqlite3_exec(handle.pointer, "PRAGMA user_version = 7", nil, nil, nil) == SQLITE_OK)
