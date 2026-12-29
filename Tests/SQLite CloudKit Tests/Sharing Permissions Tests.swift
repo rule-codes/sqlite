@@ -13,7 +13,7 @@
     extension SQLite.Sync.Engine.Fixture {
         @Suite(.timeLimit(.minutes(5)))
         @MainActor
-        final class `Sharing permissions`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `Sharing permissions`: SQLite.Sync.Engine.Fixture {
             @Test func `inserting a record into a read-only shared reminders list is rejected`() async throws {
                 let externalZone = CKRecordZone(
                     zoneID: CKRecordZone.ID(

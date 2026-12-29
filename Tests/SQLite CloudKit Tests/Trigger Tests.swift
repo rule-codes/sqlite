@@ -12,7 +12,7 @@
     extension SQLite.Sync.Engine.Fixture {
         @Suite(.timeLimit(.minutes(5)))
         @MainActor
-        final class `Trigger generation`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `Trigger generation`: SQLite.Sync.Engine.Fixture {
             @Test func `installs, drops and reinstalls the synchronization triggers`() async throws {
                 let triggersAfterSetUp = try await userDatabase.userWrite { db in
                     try #sql("SELECT sql FROM sqlite_temp_master ORDER BY sql", as: String?.self).fetch.all(db)

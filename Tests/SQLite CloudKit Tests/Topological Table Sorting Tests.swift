@@ -9,7 +9,7 @@
     extension SQLite.Sync.Engine.Fixture {
         @Suite(.timeLimit(.minutes(5)))
         @MainActor
-        final class `Topological table sorting`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `Topological table sorting`: SQLite.Sync.Engine.Fixture {
             @Test func `orders the synchronized tables so that parents precede their children`() async throws {
                 #expect(
                     syncEngine.order == [

@@ -11,7 +11,7 @@
 
     extension SQLite.Sync.Engine.Fixture {
         @MainActor
-        final class `State serialization`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `State serialization`: SQLite.Sync.Engine.Fixture {
             private static func state(bytes count: Int) throws -> CKSyncEngine.State.Serialization {
                 var generator = SystemRandomNumberGenerator()
                 let bytes = Data((0..<count).map { _ in UInt8.random(in: .min ... .max, using: &generator) })

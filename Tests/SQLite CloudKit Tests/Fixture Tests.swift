@@ -20,7 +20,8 @@
 
     extension SQLite.Sync.Engine {
         @Suite(.timeLimit(.minutes(5)))
-        class Fixture: @unchecked Sendable {
+        @MainActor
+        class Fixture {
             let userDatabase: UserDatabase
             let container: SQLite.Sync.Engine.Mock.Container
             let syncEngine: SQLite.Sync.Engine

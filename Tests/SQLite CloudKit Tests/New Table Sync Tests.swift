@@ -14,7 +14,7 @@
     extension SQLite.Sync.Engine.Fixture {
         @Suite(.timeLimit(.minutes(5)))
         @MainActor
-        final class `New table sync`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `New table sync`: SQLite.Sync.Engine.Fixture {
             init() async throws {
                 try await super.init(prepareDatabase: { userDatabase in
                     try await userDatabase.userWrite { db in

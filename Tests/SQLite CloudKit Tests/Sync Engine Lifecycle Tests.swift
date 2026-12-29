@@ -15,7 +15,7 @@
     extension SQLite.Sync.Engine.Fixture {
         @Suite(.timeLimit(.minutes(5))) struct `Sync engine lifecycle` {
             @MainActor
-            final class `Immediately started`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+            final class `Immediately started`: SQLite.Sync.Engine.Fixture {
                 @Test func `stopping and restarting sends changes written while stopped`() async throws {
                     syncEngine.stop()
 
@@ -662,7 +662,7 @@
             }
 
             @MainActor
-            final class `Not started immediately`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+            final class `Not started immediately`: SQLite.Sync.Engine.Fixture {
                 init() async throws {
                     try await super.init(startImmediately: false)
                 }

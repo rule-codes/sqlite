@@ -31,7 +31,7 @@
     extension SQLite.Sync.Engine.Fixture {
         @Suite(.timeLimit(.minutes(5)))
         @MainActor
-        final class `Merge conflicts`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `Merge conflicts`: SQLite.Sync.Engine.Fixture {
             @Test func `merge when the client record was updated before the server record`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {

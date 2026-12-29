@@ -500,10 +500,8 @@
                 during begin: @escaping @MainActor @Sendable () -> @MainActor @Sendable () -> Void = { {} }
             ) {
                 let (posts, post) = AsyncStream.makeStream(of: Void.self)
-                // SAFETY: the token is written once here, and NotificationCenter takes it from any thread.
-                nonisolated(unsafe) let token = center.addObserver(forName: notification, object: nil, queue: nil) { _ in
-                    post.yield()
-                }
+                let relay = Relay(post)
+                center.addObserver(relay, selector: #selector(Relay.receive), name: notification, object: nil)
                 let observation = Task { @MainActor [weak self] in
                     for await _ in posts {
                         let end = begin()
@@ -519,7 +517,7 @@
                     defer {
                         state.observer = {
                             observation.cancel()
-                            unsafe center.removeObserver(token)
+                            center.removeObserver(relay)
                         }
                     }
                     return state.observer
@@ -1226,17 +1224,16 @@
                         return nil
                     }
                     func open<T>(_: some SQLite.Sync.Table<T>) async -> CKRecord? {
-                        // SAFETY: the read's closure is the only writer, and it finishes before `row` is read.
-                        nonisolated(unsafe) var row: T.QueryOutput?
+                        let bindings: [(name: String, binding: ISO.`9075`.`2`.Value)]?
                         do throws(Error) {
-                            try await userDatabase.read { db in
-                                unsafe row =
-                                    try T
+                            bindings = try await userDatabase.read { db in
+                                try T
                                     .unscoped
                                     .where {
                                         #sql("\($0.primaryKey) = \(bind: metadata.key)")
                                     }
                                     .fetch.one(db)
+                                    .map { T(output: $0).writableBindings }
                             }
                         } catch {
                             surface(error)
@@ -1252,7 +1249,7 @@
                             return nil
                         }
                         self.state.withLock { $0.sent[recordID] = revision }
-                        guard let row = unsafe row
+                        guard let bindings
                         else {
                             syncEngine.state.remove(pendingRecordZoneChanges: [.saveRecord(recordID)])
                             await settle(saves: [recordID])
@@ -1280,11 +1277,10 @@
                             record.parent = nil
                         }
 
-                        let values = T(output: row)
                         do throws(Error) {
                             let modified = Time.Instant.Offset<Time.Epoch.Unix, Time.Nanosecond>(metadata.userModificationTime)
                             try record.update(
-                                with: values,
+                                with: bindings,
                                 userModificationTime: try Error.lift { () throws(Time.Instant.Error) in try modified.value },
                                 fieldTimes: fieldTimes,
                                 files: files,
@@ -1293,7 +1289,8 @@
                         } catch {
                             surface(error)
                         }
-                        let filled = values.writableBindings
+                        let filled =
+                            bindings
                             .filter { column in
                                 guard case .null = column.binding else { return unread.contains(column.name) }
                                 return false

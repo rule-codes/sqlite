@@ -10,7 +10,7 @@
     extension SQLite.Sync.Engine.Fixture {
         @Suite(.timeLimit(.minutes(5)))
         @MainActor
-        final class `Previews`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `Previews`: SQLite.Sync.Engine.Fixture {
             init() async throws {
                 try await super.init(context: .preview)
             }

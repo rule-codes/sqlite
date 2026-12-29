@@ -13,7 +13,7 @@
 
     extension SQLite.Sync.Engine.Fixture {
         @MainActor
-        final class `Commits`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `Commits`: SQLite.Sync.Engine.Fixture {
             @Test(.timeLimit(.minutes(1)))
             func `a batch asked for while a write is open loses nothing and the change is sent after the commit`() async throws {
                 try await seed()

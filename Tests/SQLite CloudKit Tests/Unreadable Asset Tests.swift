@@ -17,7 +17,7 @@
     extension SQLite.Sync.Engine.Fixture {
         @Suite(.timeLimit(.minutes(5)))
         @MainActor
-        final class `Unreadable asset in a nullable column`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `Unreadable asset in a nullable column`: SQLite.Sync.Engine.Fixture {
             init() async throws {
                 try await super.init(prepareDatabase: { try await recreateCovers($0, nullable: true) })
             }
@@ -73,7 +73,7 @@
 
         @Suite(.timeLimit(.minutes(5)))
         @MainActor
-        final class `Unreadable asset in a NOT NULL column`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `Unreadable asset in a NOT NULL column`: SQLite.Sync.Engine.Fixture {
             init() async throws {
                 try await super.init(prepareDatabase: { try await recreateCovers($0, nullable: false) })
             }

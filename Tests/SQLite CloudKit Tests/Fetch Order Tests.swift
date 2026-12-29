@@ -13,7 +13,7 @@
 
     extension SQLite.Sync.Engine.Fixture {
         @MainActor
-        final class `Fetch order`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `Fetch order`: SQLite.Sync.Engine.Fixture {
             @Test(.timeLimit(.minutes(1)))
             func `an older record fetched after a newer one changes nothing`() async throws {
                 try await seed()

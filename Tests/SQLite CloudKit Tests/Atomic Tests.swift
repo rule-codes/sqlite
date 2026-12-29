@@ -11,7 +11,7 @@
     extension SQLite.Sync.Engine.Fixture {
         @Suite(.timeLimit(.minutes(5)))
         @MainActor
-        final class `Atomic zone changes`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `Atomic zone changes`: SQLite.Sync.Engine.Fixture {
             @Test func `an edit conflict and a new record`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {

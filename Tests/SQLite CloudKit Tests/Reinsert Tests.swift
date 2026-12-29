@@ -13,7 +13,7 @@
 
     extension SQLite.Sync.Engine.Fixture {
         @MainActor
-        final class `Reinserts`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `Reinserts`: SQLite.Sync.Engine.Fixture {
             @Test(.timeLimit(.minutes(1)))
             func `a row deleted and inserted again in one transaction is saved`() async throws {
                 try await seed()

@@ -13,7 +13,7 @@
     extension SQLite.Sync.Engine.Fixture {
         @Suite(.timeLimit(.minutes(5)))
         @MainActor
-        final class `Records that wait for a parent`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `Records that wait for a parent`: SQLite.Sync.Engine.Fixture {
             @Test func `are written from what was kept, with their assets, without a new request`() async throws {
                 let checklist = CKRecord(recordType: Checklist.primary.name, recordID: Checklist.recordID(for: 1))
                 checklist.set(1, forKey: "id", at: now)

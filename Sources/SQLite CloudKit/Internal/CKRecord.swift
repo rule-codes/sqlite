@@ -100,15 +100,15 @@
                 return false
             }
 
-            func update<T: SQL.Keyed.Table>(
-                with row: T,
+            func update(
+                with bindings: [(name: String, binding: ISO.`9075`.`2`.Value)],
                 userModificationTime: Int64,
                 fieldTimes: [String: Int64],
                 files: some SQLite.Sync.Files,
                 unread: Set<String>
             ) throws(SQLite.Sync.Engine.Error) {
                 var failures: [String: SQLite.Sync.Engine.Error] = [:]
-                for column in row.writableBindings {
+                for column in bindings {
                     if case .null = column.binding, unread.contains(column.name) { continue }
                     let time = fieldTimes[column.name] ?? userModificationTime
                     func open(_ column: (name: String, binding: ISO.`9075`.`2`.Value)) throws(SQLite.Sync.Engine.Error) {

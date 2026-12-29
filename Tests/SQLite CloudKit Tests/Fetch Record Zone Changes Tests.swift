@@ -17,7 +17,7 @@
     extension SQLite.Sync.Engine.Fixture {
         @Suite(.timeLimit(.minutes(5)))
         @MainActor
-        final class `SQLite.Fetch record zone changes`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `SQLite.Fetch record zone changes`: SQLite.Sync.Engine.Fixture {
             @Test func `saves extra fields to the sync metadata`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {

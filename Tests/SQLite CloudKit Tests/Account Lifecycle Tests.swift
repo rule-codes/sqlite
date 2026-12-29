@@ -15,7 +15,7 @@
     extension SQLite.Sync.Engine.Fixture {
         @Suite(.timeLimit(.minutes(5)))
         @MainActor
-        final class `Account lifecycle`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `Account lifecycle`: SQLite.Sync.Engine.Fixture {
             @Test func `forgetting keeps the rows and sends each of them again`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {
@@ -551,7 +551,7 @@
         @Suite(.timeLimit(.minutes(5)))
 
         @MainActor
-        final class `Account lifecycle when signed out`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `Account lifecycle when signed out`: SQLite.Sync.Engine.Fixture {
             init() async throws {
                 try await super.init(accountStatus: .noAccount)
             }
@@ -647,7 +647,7 @@
         @Suite(.timeLimit(.minutes(5)))
 
         @MainActor
-        final class `Account lifecycle when signed out with existing data`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `Account lifecycle when signed out with existing data`: SQLite.Sync.Engine.Fixture {
             init() async throws {
                 try await super.init(
                     accountStatus: .noAccount,

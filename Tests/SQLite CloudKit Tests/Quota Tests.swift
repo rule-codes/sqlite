@@ -12,7 +12,7 @@
     extension SQLite.Sync.Engine.Fixture {
         @Suite(.timeLimit(.minutes(5)))
         @MainActor
-        final class `Full iCloud storage`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `Full iCloud storage`: SQLite.Sync.Engine.Fixture {
             private let delegate: QuotaRecordingDelegate
 
             init() async throws {

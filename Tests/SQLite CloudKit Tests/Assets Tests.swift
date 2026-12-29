@@ -17,7 +17,7 @@
     extension SQLite.Sync.Engine.Fixture {
         @Suite(.timeLimit(.minutes(5)))
         @MainActor
-        final class `Asset synchronization`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `Asset synchronization`: SQLite.Sync.Engine.Fixture {
             @Test func `uploads bytes as an asset and re-uploads them when they change`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {

@@ -16,7 +16,7 @@
     extension SQLite.Sync.Engine.Fixture {
         @Suite(.timeLimit(.minutes(5)))
         @MainActor
-        final class `Reference violations`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `Reference violations`: SQLite.Sync.Engine.Fixture {
             @Test func `moving a reminder to a list the remote deletes deletes the reminder`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {

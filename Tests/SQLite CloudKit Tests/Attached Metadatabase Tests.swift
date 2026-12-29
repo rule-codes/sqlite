@@ -14,7 +14,7 @@
     extension SQLite.Sync.Engine.Fixture {
         @Suite(.timeLimit(.minutes(5)))
         @MainActor
-        final class `Attached metadatabase`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `Attached metadatabase`: SQLite.Sync.Engine.Fixture {
             init() async throws {
                 try await super.init(attachMetadatabase: true)
             }

@@ -16,7 +16,7 @@
     extension SQLite.Sync.Engine.Fixture {
         @Suite(.timeLimit(.minutes(5)))
         @MainActor
-        final class `Foreign key constraints`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `Foreign key constraints`: SQLite.Sync.Engine.Fixture {
             @Test func `synchronizes a child record received before its parent`() async throws {
                 let remindersListRecord = CKRecord(
                     recordType: Checklist.primary.name,

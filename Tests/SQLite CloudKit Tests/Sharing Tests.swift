@@ -16,7 +16,7 @@
     extension SQLite.Sync.Engine.Fixture {
         @Suite(.timeLimit(.minutes(5)))
         @MainActor
-        final class `Sharing`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `Sharing`: SQLite.Sync.Engine.Fixture {
             @Test func `sharing a non-root record throws`() async throws {
                 let reminder = Reminder(id: 1, title: "Groceries", remindersListID: 1)
                 try await userDatabase.userWrite { db in

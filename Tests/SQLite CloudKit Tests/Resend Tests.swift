@@ -14,7 +14,7 @@
 
     extension SQLite.Sync.Engine.Fixture {
         @MainActor
-        final class `Resends`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `Resends`: SQLite.Sync.Engine.Fixture {
             @Test(.timeLimit(.minutes(1)))
             func `a send that iCloud refuses as changed is followed by a send that saves the merged record`() async throws {
                 try await seed()

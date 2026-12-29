@@ -18,7 +18,7 @@
     extension SQLite.Sync.Engine.Fixture {
         @Suite(.timeLimit(.minutes(5)))
         @MainActor
-        final class `Schema changes`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `Schema changes`: SQLite.Sync.Engine.Fixture {
             @Test func `adds a column to reminders and reminders lists`() async throws {
                 let personalList = Checklist(id: 1, title: "Personal")
                 let businessList = Checklist(id: 2, title: "Business")

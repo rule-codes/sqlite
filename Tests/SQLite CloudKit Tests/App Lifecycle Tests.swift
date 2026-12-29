@@ -16,7 +16,7 @@
     extension SQLite.Sync.Engine.Fixture {
         @Suite(.timeLimit(.minutes(5)))
         @MainActor
-        final class `App lifecycle`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `App lifecycle`: SQLite.Sync.Engine.Fixture {
 
             private func waitUntilChangesAreSent() async throws {
                 for _ in 0..<240 {
@@ -164,7 +164,7 @@
         @Suite(.timeLimit(.minutes(5)))
 
         @MainActor
-        final class `App lifecycle while not started`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `App lifecycle while not started`: SQLite.Sync.Engine.Fixture {
             init() async throws {
                 try await super.init(startImmediately: false)
             }

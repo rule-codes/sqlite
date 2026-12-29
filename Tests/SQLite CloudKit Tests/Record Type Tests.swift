@@ -14,7 +14,7 @@
     extension SQLite.Sync.Engine.Fixture {
         @Suite(.timeLimit(.minutes(5)))
         @MainActor
-        final class `Record types`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `Record types`: SQLite.Sync.Engine.Fixture {
             @Test func `setting up records the schema of every synchronized table`() async throws {
                 let recordTypes = try await syncEngine.metadatabase.read { db in
                     try RecordType.all.fetch.all(db)

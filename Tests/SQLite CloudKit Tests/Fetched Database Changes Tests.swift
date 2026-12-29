@@ -11,7 +11,7 @@
     extension SQLite.Sync.Engine.Fixture {
         @Suite(.timeLimit(.minutes(5)))
         @MainActor
-        final class `Fetched database changes`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `Fetched database changes`: SQLite.Sync.Engine.Fixture {
             @Test func `deleting the sync engine zone`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {

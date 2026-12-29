@@ -10,7 +10,7 @@
     extension SQLite.Sync.Engine.Fixture {
         @Suite(.timeLimit(.minutes(5)))
         @MainActor
-        final class `Mock sync engine`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `Mock sync engine`: SQLite.Sync.Engine.Fixture {
             @Test func `fetching changes does not mutate database`() async throws {
                 try await userDatabase.userWrite { db in
                     try db.seed {

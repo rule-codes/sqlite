@@ -12,7 +12,7 @@
     extension SQLite.Sync.Engine.Fixture {
         @Suite(.timeLimit(.minutes(5)))
         @MainActor
-        final class `Limited requests`: SQLite.Sync.Engine.Fixture, @unchecked Sendable {
+        final class `Limited requests`: SQLite.Sync.Engine.Fixture {
             @Test func `a share that iCloud limits waits for the time the error gives`() async throws {
                 let share = try await limitedShare(failures: [limit(after: 3)])
                 await testClock.asleep()
