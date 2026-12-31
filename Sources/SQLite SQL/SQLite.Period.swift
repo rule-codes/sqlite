@@ -1,6 +1,6 @@
 #if SQL
     extension SQLite {
-        @frozen public enum Period: Sendable {
+        @frozen public enum Period {
             case month
 
             case year

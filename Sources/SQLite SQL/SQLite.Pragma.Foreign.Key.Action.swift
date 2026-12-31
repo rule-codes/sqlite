@@ -2,7 +2,7 @@
     public import SQL
 
     extension SQLite.Pragma.Foreign.Key {
-        @frozen public enum Action: String, SQL.Query.Bindable, Sendable {
+        @frozen public enum Action: String, SQL.Query.Bindable {
             case cascade = "CASCADE"
             case restrict = "RESTRICT"
             case setDefault = "SET DEFAULT"

@@ -1,6 +1,6 @@
 #if SQL
     extension SQLite.Pragma {
-        @frozen public enum Setting: Sendable {
+        @frozen public enum Setting {
             case enabled
 
             case disabled

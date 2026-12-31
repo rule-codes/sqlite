@@ -1,5 +1,5 @@
 extension SQLite.Error {
-    @frozen public struct Code: RawRepresentable, Hashable, Sendable {
+    @frozen public struct Code: RawRepresentable, Hashable {
         public let rawValue: Int32
 
         public init(rawValue: Int32) {

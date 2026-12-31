@@ -2,7 +2,7 @@ internal import SQLite_Handle_C_Library_Shims
 public import SQLite_Handle_Error
 
 extension SQLite.Handle {
-    @frozen public struct Options: OptionSet, Hashable, Sendable {
+    @frozen public struct Options: OptionSet, Hashable {
         public let rawValue: Int32
 
         public init(rawValue: Int32) {

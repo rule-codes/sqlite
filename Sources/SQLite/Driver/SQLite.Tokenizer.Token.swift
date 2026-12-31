@@ -2,7 +2,7 @@
     public import SQLite_SQL
 
     extension SQLite.Tokenizer {
-        @frozen public struct Token: Hashable, Sendable {
+        @frozen public struct Token: Hashable {
             public var text: String
 
             public var range: Range<Int>

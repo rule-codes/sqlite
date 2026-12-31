@@ -2,7 +2,7 @@
     import SQL
 
     extension SQLite {
-        @frozen public enum Duplicates: Sendable {
+        @frozen public enum Duplicates {
             case kept
 
             case removed

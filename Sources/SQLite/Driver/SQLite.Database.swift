@@ -9,7 +9,7 @@
 
     extension SQLite {
         // UNFROZEN: its workers and connection slots are still being designed.
-        public struct Database: ISO.`9075`.`3`.Database, Sendable {
+        public struct Database: ISO.`9075`.`3`.Database {
             let writer: SQLite.Worker
 
             let readers: SQLite.Readers?

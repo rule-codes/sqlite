@@ -4,7 +4,7 @@
     public import SQL
 
     extension SQLite.Identifier {
-        @frozen public struct Uppercased: SQL.Query.Representable, Sendable {
+        @frozen public struct Uppercased: SQL.Query.Representable {
             public var output: IETF.RFC.`9562`.UUID
 
             public init(output: IETF.RFC.`9562`.UUID) {

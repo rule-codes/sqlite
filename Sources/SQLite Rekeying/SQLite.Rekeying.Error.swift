@@ -8,7 +8,7 @@
 
     extension SQLite.Rekeying {
         // UNFROZEN: more rekeying failures can be added.
-        public enum Error: Swift.Error, Sendable {
+        public enum Error: Swift.Error {
             case database(SQLite.Error)
             case tableNotFound(String)
             case invalidPrimaryKey

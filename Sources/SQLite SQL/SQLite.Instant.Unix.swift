@@ -4,7 +4,7 @@
     public import Time
 
     extension SQLite.Instant {
-        @frozen public struct Unix: SQL.Query.Representable, Sendable {
+        @frozen public struct Unix: SQL.Query.Representable {
             public var output: Time.Instant
 
             public init(output: Time.Instant) {

@@ -3,7 +3,7 @@
     public import SQL
 
     extension SQLite {
-        @frozen public enum Conflict: Sendable {
+        @frozen public enum Conflict {
             case abort
 
             case fail

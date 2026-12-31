@@ -2,7 +2,7 @@
     public import SQL
 
     extension SQLite.Pragma.Journal {
-        @frozen public enum Mode: String, SQL.Query.Bindable, Sendable {
+        @frozen public enum Mode: String, SQL.Query.Bindable {
             case delete
 
             case truncate

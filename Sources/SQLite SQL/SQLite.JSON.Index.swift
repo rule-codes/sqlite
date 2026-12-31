@@ -3,7 +3,7 @@
     public import Ordinal
 
     extension SQLite.JSON {
-        @frozen public enum Index: Hashable, Sendable {
+        @frozen public enum Index: Hashable {
             case position(Ordinal)
 
             case back(Cardinal)

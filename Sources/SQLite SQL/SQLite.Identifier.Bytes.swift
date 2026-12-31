@@ -5,7 +5,7 @@
     public import SQL
 
     extension SQLite.Identifier {
-        @frozen public struct Bytes: SQL.Query.Representable, Sendable {
+        @frozen public struct Bytes: SQL.Query.Representable {
             public var output: IETF.RFC.`9562`.UUID
 
             public init(output: IETF.RFC.`9562`.UUID) {

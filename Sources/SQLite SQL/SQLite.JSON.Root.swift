@@ -1,6 +1,6 @@
 #if SQL
     extension SQLite.JSON {
-        @frozen public enum Root: Sendable {
+        @frozen public enum Root {
             case root
         }
     }

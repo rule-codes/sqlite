@@ -4,7 +4,7 @@
 
     extension SQLite.Pragma.Foreign.Key {
         @Table
-        @frozen public struct Check: Sendable {
+        @frozen public struct Check {
             public static var primary: SQL.Primary {
                 SQL.Primary(name: "check", correlation: "foreignKeyChecks", fragment: "pragma_foreign_key_check()")
             }

@@ -52,7 +52,7 @@
     }
 
     extension SQLite {
-        @frozen nonisolated public struct Canonical: SQLite_SQL::SQLite.Collation, Sendable {
+        @frozen nonisolated public struct Canonical: SQLite_SQL::SQLite.Collation {
             public init() {}
         }
     }

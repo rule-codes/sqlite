@@ -5,7 +5,7 @@
 
     extension SQLite.Database {
         // UNFROZEN: it holds a database, whose own layout is still being designed.
-        public struct Opening: Sendable {
+        public struct Opening {
             let state: State
 
             public init(_ open: @escaping @Sendable () async throws(ISO.`9075`.`3`.Error) -> SQLite.Database) {

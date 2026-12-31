@@ -2,7 +2,7 @@
     public import SQLite_SQL
 
     extension SQLite.Tokenizer {
-        @frozen public struct Base: Hashable, Sendable {
+        @frozen public struct Base: Hashable {
             public var name: String
 
             public var arguments: [String]

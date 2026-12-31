@@ -2,7 +2,7 @@
     public import SQLite_SQL
 
     extension SQLite.Tokenizer {
-        @frozen public enum Reason: Hashable, Sendable {
+        @frozen public enum Reason: Hashable {
             case document
 
             case query

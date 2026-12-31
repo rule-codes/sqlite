@@ -5,7 +5,7 @@
 
     extension SQLite.Rebuild {
         // UNFROZEN: more reasons to refuse a rebuild can be added.
-        public enum Error: Swift.Error, Equatable, Sendable {
+        public enum Error: Swift.Error, Equatable {
             case database(SQLite.Error)
             case foreignKeysEnforced
             case tableNotFound(String)

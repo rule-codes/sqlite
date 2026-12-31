@@ -3,7 +3,7 @@
     public import SQL
 
     extension SQLite.JSON.Each {
-        @frozen public struct Columns: SQL.Definition, Sendable {}
+        @frozen public struct Columns: SQL.Definition {}
 
         public typealias Definition = Columns
     }

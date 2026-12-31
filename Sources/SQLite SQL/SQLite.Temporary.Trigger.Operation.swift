@@ -4,7 +4,7 @@
     public import Time
 
     extension SQLite.Temporary.Trigger {
-        @frozen public struct Operation: Sendable, SQL.Query.Expression {
+        @frozen public struct Operation: SQL.Query.Expression {
             private let kind: Kind
             private let when: ISO.`9075`.`2`.Fragment?
 

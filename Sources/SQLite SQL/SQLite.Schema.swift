@@ -5,7 +5,7 @@
 
     extension SQLite {
         @Table("sqlite_schema")
-        @frozen public struct Schema: Sendable {
+        @frozen public struct Schema {
             public let type: String
 
             public let name: String

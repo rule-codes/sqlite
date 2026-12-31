@@ -4,7 +4,7 @@
     import SQL
 
     extension SQLite {
-        @frozen public struct Affinity: RawRepresentable, Sendable {
+        @frozen public struct Affinity: RawRepresentable {
             public let rawValue: ISO.`9075`.`2`.Fragment
 
             public init(rawValue: ISO.`9075`.`2`.Fragment) {

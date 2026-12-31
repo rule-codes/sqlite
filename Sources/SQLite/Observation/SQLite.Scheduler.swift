@@ -1,7 +1,7 @@
 #if SQL && Observation
     public import SQLite_SQL
     extension SQLite {
-        @frozen public struct Scheduler: Sendable {
+        @frozen public struct Scheduler {
             package let deliver: @MainActor @Sendable (() -> Void) -> Void
 
             package init(_ deliver: @escaping @MainActor @Sendable (() -> Void) -> Void) {

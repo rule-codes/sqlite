@@ -5,7 +5,7 @@
 
     extension SQLite {
         @dynamicMemberLookup
-        @frozen public struct Modifier: Sendable {
+        @frozen public struct Modifier {
             @usableFromInline
             internal var fragments: [ISO.`9075`.`2`.Fragment]
 

@@ -1,6 +1,6 @@
 #if SQL
     extension SQLite {
-        @frozen public enum Handling: Sendable {
+        @frozen public enum Handling {
             case rejected
 
             case ignored

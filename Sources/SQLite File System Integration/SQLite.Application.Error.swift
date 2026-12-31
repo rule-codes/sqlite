@@ -6,7 +6,7 @@
     public import SQLite_SQL
 
     extension SQLite.Application {
-        public enum Error: Swift.Error, Equatable, Sendable {
+        public enum Error: Swift.Error, Equatable {
             case support(File.Path.Error)
             case folder(File.System.Create.Directory.Error)
             case open(SQLite.Error)

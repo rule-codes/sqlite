@@ -1,6 +1,6 @@
 extension SQLite {
     // UNFROZEN: an error can carry more of SQLite's context, such as the offset of the error in the statement.
-    public struct Error: Swift.Error, Hashable, Sendable, CustomStringConvertible {
+    public struct Error: Swift.Error, Hashable, CustomStringConvertible {
         public let extendedCode: Code
 
         public let message: String?

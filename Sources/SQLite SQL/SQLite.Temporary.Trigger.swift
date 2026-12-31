@@ -4,7 +4,7 @@
     import Time
 
     extension SQLite.Temporary {
-        @frozen public struct Trigger<On: SQL.Table>: Sendable, SQL.Statement {
+        @frozen public struct Trigger<On: SQL.Table>: SQL.Statement {
             let name: String?
             let existing: SQLite.Handling
             let operation: Operation

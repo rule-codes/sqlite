@@ -1,6 +1,6 @@
 #if SQL
     extension SQLite.Modifier {
-        @frozen public enum Unit: Sendable {
+        @frozen public enum Unit {
             case day
 
             case month

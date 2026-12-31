@@ -2,7 +2,7 @@
     public import SQLite_SQL
 
     extension SQLite.Commit {
-        @frozen public enum Row: Sendable, Hashable {
+        @frozen public enum Row: Hashable {
             case inserted
 
             case updated
