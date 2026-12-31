@@ -92,4 +92,7 @@
             Self(fragments: fragments + [fragment])
         }
     }
+
+    extension SQLite.Modifier: Swift.Equatable {}
+    extension SQLite.Modifier: Swift.Hashable {}
 #endif

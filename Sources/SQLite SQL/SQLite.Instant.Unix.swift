@@ -36,4 +36,7 @@
     extension SQLite.Instant.Unix: SQLite.Affinity.`Protocol` {
         public static var affinity: SQLite.Affinity { Int.affinity }
     }
+
+    extension SQLite.Instant.Unix: Swift.Equatable {}
+    extension SQLite.Instant.Unix: Swift.Hashable {}
 #endif

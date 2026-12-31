@@ -9,4 +9,6 @@
             case concurrent(pages: Int, limit: Int)
         }
     }
+
+    extension SQLite.Configuration.Checkpoint: Swift.Hashable {}
 #endif

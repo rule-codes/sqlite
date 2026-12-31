@@ -7,4 +7,6 @@
             case kibibytes(Int)
         }
     }
+
+    extension SQLite.Configuration.Cache: Swift.Hashable {}
 #endif

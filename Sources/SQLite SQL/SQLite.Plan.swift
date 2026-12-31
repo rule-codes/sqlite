@@ -21,4 +21,6 @@
             SQL.Expression<Self>("EXPLAIN QUERY PLAN \(statement.query)")
         }
     }
+
+    extension SQLite.Plan: Swift.Hashable {}
 #endif

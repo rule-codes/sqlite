@@ -20,4 +20,7 @@
         public static let real = Self(rawValue: "REAL")
         public static let text = Self(rawValue: "TEXT")
     }
+
+    extension SQLite.Affinity: Swift.Equatable {}
+    extension SQLite.Affinity: Swift.Hashable {}
 #endif

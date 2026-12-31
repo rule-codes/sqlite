@@ -31,4 +31,7 @@
     extension SQLite.Identifier.Uppercased: SQLite.Affinity.`Protocol` {
         public static var affinity: SQLite.Affinity { String.affinity }
     }
+
+    extension SQLite.Identifier.Uppercased: Swift.Equatable {}
+    extension SQLite.Identifier.Uppercased: Swift.Hashable {}
 #endif

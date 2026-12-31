@@ -26,4 +26,7 @@
             public let match: String
         }
     }
+
+    extension SQLite.Pragma.Foreign.Key.List: Swift.Equatable where Base: Swift.Equatable {}
+    extension SQLite.Pragma.Foreign.Key.List: Swift.Hashable where Base: Swift.Hashable {}
 #endif

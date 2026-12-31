@@ -45,4 +45,7 @@
             """
         }
     }
+
+    extension SQLite.Identifier.Bytes: Swift.Equatable {}
+    extension SQLite.Identifier.Bytes: Swift.Hashable {}
 #endif

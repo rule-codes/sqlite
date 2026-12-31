@@ -56,4 +56,8 @@
             SQLite.Function.Windowed(self)
         }
     }
+
+    extension SQLite.Function.Windowed: Swift.Sendable where Base: Swift.Sendable {}
+    extension SQLite.Function.Windowed: Swift.Equatable where Base: Swift.Equatable {}
+    extension SQLite.Function.Windowed: Swift.Hashable where Base: Swift.Hashable {}
 #endif

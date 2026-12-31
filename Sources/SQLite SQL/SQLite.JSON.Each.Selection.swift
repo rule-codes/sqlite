@@ -11,4 +11,7 @@
     extension SQLite.JSON.Each.Selection {
         public typealias QueryValue = SQLite.JSON.Each<Key, Value>
     }
+
+    extension SQLite.JSON.Each.Selection: Swift.Equatable where Key: Swift.Equatable, Value: Swift.Equatable {}
+    extension SQLite.JSON.Each.Selection: Swift.Hashable where Key: Swift.Hashable, Value: Swift.Hashable {}
 #endif

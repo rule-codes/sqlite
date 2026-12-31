@@ -78,4 +78,6 @@
             }
         }
     }
+
+    extension SQLite.Rebuild.Error: Swift.Hashable {}
 #endif

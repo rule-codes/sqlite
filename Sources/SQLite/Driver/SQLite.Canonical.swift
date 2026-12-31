@@ -85,4 +85,7 @@
             self.collation = collation
         }
     }
+
+    extension SQLite.Canonical: Swift.Equatable {}
+    extension SQLite.Canonical: Swift.Hashable {}
 #endif

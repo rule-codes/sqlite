@@ -27,4 +27,7 @@
             Self.where { !$0.name.like("sqlite_%") }.count()
         }
     }
+
+    extension SQLite.Schema: Swift.Equatable {}
+    extension SQLite.Schema: Swift.Hashable {}
 #endif

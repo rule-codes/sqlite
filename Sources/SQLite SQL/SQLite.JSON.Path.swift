@@ -177,4 +177,8 @@
             return String(decoding: member, as: UTF8.self)
         }
     }
+
+    extension SQLite.JSON.Path: Swift.Sendable where Context: Swift.Sendable, QueryValue: Swift.Sendable {}
+    extension SQLite.JSON.Path: Swift.Equatable where Context: Swift.Equatable, QueryValue: Swift.Equatable {}
+    extension SQLite.JSON.Path: Swift.Hashable where Context: Swift.Hashable, QueryValue: Swift.Hashable {}
 #endif

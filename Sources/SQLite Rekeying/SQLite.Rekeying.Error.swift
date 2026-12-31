@@ -59,4 +59,7 @@
             }
         }
     }
+
+    extension SQLite.Rekeying.Error: Swift.Equatable {}
+    extension SQLite.Rekeying.Error: Swift.Hashable {}
 #endif

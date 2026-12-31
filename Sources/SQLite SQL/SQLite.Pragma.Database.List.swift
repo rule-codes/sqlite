@@ -16,4 +16,7 @@
             public let file: String
         }
     }
+
+    extension SQLite.Pragma.Database.List: Swift.Equatable {}
+    extension SQLite.Pragma.Database.List: Swift.Hashable {}
 #endif

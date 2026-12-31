@@ -22,4 +22,7 @@
             @Column("pk") public let isPrimaryKey: Bool
         }
     }
+
+    extension SQLite.Pragma.Table.Info: Swift.Equatable where Base: Swift.Equatable {}
+    extension SQLite.Pragma.Table.Info: Swift.Hashable where Base: Swift.Hashable {}
 #endif

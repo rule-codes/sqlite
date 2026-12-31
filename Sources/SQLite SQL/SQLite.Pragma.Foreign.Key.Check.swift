@@ -18,4 +18,7 @@
             @Column("fkid") public let index: Int
         }
     }
+
+    extension SQLite.Pragma.Foreign.Key.Check: Swift.Equatable {}
+    extension SQLite.Pragma.Foreign.Key.Check: Swift.Hashable {}
 #endif

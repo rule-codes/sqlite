@@ -20,4 +20,7 @@
             @Column("partial") public let isPartial: Bool
         }
     }
+
+    extension SQLite.Pragma.Index.List: Swift.Equatable where Base: Swift.Equatable {}
+    extension SQLite.Pragma.Index.List: Swift.Hashable where Base: Swift.Hashable {}
 #endif

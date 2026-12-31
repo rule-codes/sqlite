@@ -47,4 +47,7 @@
     extension SQLite.Instant.Julian: SQLite.Affinity.`Protocol` {
         public static var affinity: SQLite.Affinity { Double.affinity }
     }
+
+    extension SQLite.Instant.Julian: Swift.Equatable {}
+    extension SQLite.Instant.Julian: Swift.Hashable {}
 #endif

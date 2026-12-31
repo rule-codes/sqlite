@@ -45,4 +45,8 @@
             return query.compiled(statementType: "CREATE TEMPORARY VIEW")
         }
     }
+
+    extension SQLite.Temporary.View: Swift.Sendable where View: Swift.Sendable, Selection: Swift.Sendable {}
+    extension SQLite.Temporary.View: Swift.Equatable where View: Swift.Equatable, Selection: Swift.Equatable {}
+    extension SQLite.Temporary.View: Swift.Hashable where View: Swift.Hashable, Selection: Swift.Hashable {}
 #endif

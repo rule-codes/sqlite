@@ -25,4 +25,7 @@
             SQL.Columns.Generated("value", keyPath: \QueryValue.value)
         }
     }
+
+    extension SQLite.JSONB.Each.Columns: Swift.Equatable where Key: Swift.Equatable, Value: Swift.Equatable {}
+    extension SQLite.JSONB.Each.Columns: Swift.Hashable where Key: Swift.Hashable, Value: Swift.Hashable {}
 #endif

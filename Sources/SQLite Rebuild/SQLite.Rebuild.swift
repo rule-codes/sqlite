@@ -25,4 +25,7 @@
             }
         }
     }
+
+    extension SQLite.Rebuild: Swift.Equatable {}
+    extension SQLite.Rebuild: Swift.Hashable {}
 #endif
