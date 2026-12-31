@@ -22,8 +22,9 @@
     extension SQLite.JSON.Representation: SQL.Query.Bindable {
         public var parameter: ISO.`9075`.`2`.Value {
             do throws(Swift.EncodingError) {
-                let bytes = try JSON::JSON.encode(output, options: Self.options)
-                return .text(String(decoding: bytes.map(\.bitPattern), as: UTF8.self))
+                let value = IETF.RFC.`8259`.Value(try JSON::JSON(encoding: output))
+                let units: [UInt8] = IETF.RFC.`8259`.Encode.encode(value, options: Self.options)
+                return .text(String(decoding: units, as: UTF8.self))
             } catch {
                 return .invalid(ISO.`9075`.`2`.Value.Failure(error))
             }

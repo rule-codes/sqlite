@@ -30,9 +30,12 @@
             let text = SQLite.JSON.Representation(output: 1)
             let binary = SQLite.JSONB.Representation(output: 1)
             let fragment: ISO.`9075`.`2`.Fragment = "value"
-            Self.record("SQLite.JSON.Representation.parameter", expected: 3) { Benchmark.consume(text.parameter) }
-            Self.record("SQLite.JSONB.Representation.parameter", expected: 3) { Benchmark.consume(binary.parameter) }
-            Self.record("SQLite.JSONB.Representation.fragment", expected: 5) { Benchmark.consume(binary.fragment) }
+            // CEILING: JSON's Codable coder keeps a node and boxes its encoder and its single-value container; the fourth is the written bytes.
+            Self.record("SQLite.JSON.Representation.parameter", expected: 4) { Benchmark.consume(text.parameter) }
+            // CEILING: JSON's Codable coder keeps a node and boxes its encoder and its single-value container; the fourth is the written bytes.
+            Self.record("SQLite.JSONB.Representation.parameter", expected: 4) { Benchmark.consume(binary.parameter) }
+            // CEILING: The four of `parameter`, and two for the fragment around the value.
+            Self.record("SQLite.JSONB.Representation.fragment", expected: 6) { Benchmark.consume(binary.fragment) }
             Self.record("SQLite.JSONB.Representation.fragment(decoding:)", expected: 2) {
                 Benchmark.consume(SQLite.JSONB.Representation<Int>.fragment(decoding: fragment))
             }

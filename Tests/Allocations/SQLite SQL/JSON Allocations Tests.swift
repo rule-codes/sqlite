@@ -529,7 +529,8 @@
                 var cell = Cell()
                 Benchmark.consume(Result { () throws(SQL.Query.Decoding.Error) in try SQLite.JSON.Each<Int, Int>(decoder: &cell) })
             }
-            Self.record("SQLite.JSON.Representation.init(decoder:)", expected: 2) {
+            // CEILING: The text is copied to bytes, and JSON's Codable decoder boxes its source, itself and its single-value container.
+            Self.record("SQLite.JSON.Representation.init(decoder:)", expected: 4) {
                 var cell = Cell()
                 Benchmark.consume(Result { () throws(SQL.Query.Decoding.Error) in try SQLite.JSON.Representation<Int>(decoder: &cell) })
             }
@@ -537,7 +538,8 @@
                 var cell = Cell()
                 Benchmark.consume(Result { () throws(SQL.Query.Decoding.Error) in try SQLite.JSONB.Each<Int, Int>(decoder: &cell) })
             }
-            Self.record("SQLite.JSONB.Representation.init(decoder:)", expected: 2) {
+            // CEILING: The text is copied to bytes, and JSON's Codable decoder boxes its source, itself and its single-value container.
+            Self.record("SQLite.JSONB.Representation.init(decoder:)", expected: 4) {
                 var cell = Cell()
                 Benchmark.consume(Result { () throws(SQL.Query.Decoding.Error) in try SQLite.JSONB.Representation<Int>(decoder: &cell) })
             }
