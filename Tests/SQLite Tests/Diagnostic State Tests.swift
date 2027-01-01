@@ -2,17 +2,18 @@
     import ISO_9075_3
     import SQLite
     import SQLite_SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension ISO.`9075`.`3`.Diagnostic.State {
-        @Suite(.timeLimit(.minutes(1))) struct Test {
-            @Suite(.timeLimit(.minutes(1))) struct Unit {}
+        @Suite(.hang) struct Test {
+            @Suite struct Unit {}
         }
     }
 
     extension SQLite.Error.Code {
-        @Suite(.timeLimit(.minutes(1))) struct Test {
-            @Suite(.timeLimit(.minutes(1))) struct Unit {}
+        @Suite(.hang) struct Test {
+            @Suite struct Unit {}
         }
     }
 

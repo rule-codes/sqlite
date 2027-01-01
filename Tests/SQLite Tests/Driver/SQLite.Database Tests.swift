@@ -11,6 +11,7 @@
     import SQLite_SQL
     import SQLite_Test_Support
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     private struct Refused: Swift.Error, Equatable {}
@@ -31,7 +32,7 @@
         }
     }
 
-    @Suite(.timeLimit(.minutes(1))) struct `SQLite.Database Tests` {
+    @Suite(.hang) struct `SQLite.Database Tests` {
         @Test func `the schema gives each column with its kind, and no kind for a type it does not know`() async throws {
             let database = try Scratch.database()
             try await database.write { connection throws(ISO.`9075`.`3`.Error) in

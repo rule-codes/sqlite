@@ -19,7 +19,7 @@
 
     extension Allocations {
         @MainActor
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `a store starts on the default database`() async throws {
             let database = try SQLite.Database()
             try await database.write { connection throws(ISO.`9075`.`3`.Error) in

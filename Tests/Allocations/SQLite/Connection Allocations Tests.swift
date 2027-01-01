@@ -44,7 +44,7 @@
     }
 
     extension Allocations {
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `a connection runs statements`() async throws {
             let database = try await Self.words()
             try await database.read { connection throws(ISO.`9075`.`3`.Error) in
@@ -68,7 +68,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `a connection writes`() async throws {
             let database = try await Self.words()
             try await database.write { connection throws(ISO.`9075`.`3`.Error) in
@@ -80,7 +80,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `a connection takes and drops extensions`() async throws {
             let database = try await Self.words()
             let collation = SQLite.Canonical()
@@ -98,7 +98,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `a row is read`() async throws {
             let database = try await Self.words()
             try await database.read { connection throws(ISO.`9075`.`3`.Error) in
@@ -110,7 +110,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `rows are found and grouped`() async throws {
             let database = try await Self.words()
             let words = Word.all

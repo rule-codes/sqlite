@@ -5,9 +5,10 @@
     import SQL_Test_Support
     import SQLite
     import SQLite_SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
-    @Suite(.timeLimit(.minutes(1))) struct `SQL.Search.Engine Tests` {
+    @Suite(.hang) struct `SQL.Search.Engine Tests` {
         @Test func `SQLite's full-text search keeps the search laws over FTS5`() async throws {
             let violations = try await Laws.search(
                 of: SQLite.Database(),

@@ -4,6 +4,7 @@
     import SQL_Macros
     import SQLite
     import SQLite_SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @Table
@@ -14,7 +15,7 @@
 
     private struct Stopped: Swift.Error, Equatable {}
 
-    @Suite(.timeLimit(.minutes(1))) struct `SQLite.Connection Tests` {
+    @Suite(.hang) struct `SQLite.Connection Tests` {
         private static let table = #"CREATE TABLE "word" ("id" INTEGER PRIMARY KEY, "text" TEXT NOT NULL)"#
 
         private static func database() async throws(ISO.`9075`.`3`.Error) -> SQLite.Database {

@@ -4,6 +4,7 @@
     import SQL_Macros
     import SQLite
     import SQLite_SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @Table
@@ -12,7 +13,7 @@
         var price: Double
     }
 
-    @Suite(.timeLimit(.minutes(5))) struct `Dialect Tests` {
+    @Suite(.hang) struct `Dialect Tests` {
         @Test func `spells an unbounded limit as -1`() throws {
             #expect(try SQLite().render(Item.offset(10).select(\.id).query).sql.hasSuffix("LIMIT -1 OFFSET ?"))
         }

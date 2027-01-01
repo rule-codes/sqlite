@@ -4,6 +4,7 @@
     import SQLite_SQL
     import SQLite_Test_Support
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     private func counter(file: Bool = false) async throws(ISO.`9075`.`3`.Error) -> SQLite.Database {
@@ -45,7 +46,7 @@
     }
 
     @MainActor
-    @Suite(.timeLimit(.minutes(1))) struct `SQLite.Subscription Tests` {
+    @Suite(.hang) struct `SQLite.Subscription Tests` {
         private static func values(_ answers: SQLite.Follow.Read<Int>) -> Task<[Int], any Swift.Error> {
             Task.immediate { @MainActor in
                 var values: [Int] = []

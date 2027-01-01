@@ -4,6 +4,7 @@
     import SQL_Macros
     import SQLite
     import SQLite_SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @Table
@@ -11,10 +12,10 @@
         let id: Int
     }
 
-    @Suite(.timeLimit(.minutes(5))) struct `Pragma Tests` {
-        @Suite(.timeLimit(.minutes(5))) struct Unit {}
+    @Suite(.hang) struct `Pragma Tests` {
+        @Suite struct Unit {}
 
-        @Suite(.timeLimit(.minutes(5))) struct Integration {}
+        @Suite struct Integration {}
     }
 
     extension `Pragma Tests`.Unit {

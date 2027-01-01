@@ -8,6 +8,7 @@
         import SQLite
         import SQLite_SQL
         import Synchronization
+        import Standard_Library_Extensions_Test_Support
         import Testing
 
         #if canImport(SwiftUI)
@@ -102,7 +103,7 @@
         }
 
         @MainActor
-        @Suite(.timeLimit(.minutes(1))) struct `SQLite.Observed.Store Tests` {
+        @Suite(.hang) struct `SQLite.Observed.Store Tests` {
             @Test(arguments: [true, false])
             func `the store holds the fetched value at once`(file: Bool) async throws {
                 let store = SQLite.Observed.Store(value: [], Titles(), database: try await reminders(file: file))

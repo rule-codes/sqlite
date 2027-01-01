@@ -4,6 +4,7 @@
     import SQL_Macros
     import SQLite
     import SQLite_SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import Time
 
@@ -13,7 +14,7 @@
         var instant: Time.Instant
     }
 
-    @Suite(.timeLimit(.minutes(5))) struct `Timestamp Tests` {
+    @Suite(.hang) struct `Timestamp Tests` {
         @Test func `round-trips an instant through insert and update`() async throws {
             let database = try SQLite.Database()
             try await database.write { connection throws(ISO.`9075`.`3`.Error) in

@@ -299,6 +299,7 @@ let package = Package(
                 .product(name: "Tagged", package: "tagged", condition: .when(traits: ["Tagged"])),
                 .product(name: "Test Runner Inline Snapshot", package: "test-runner", condition: .when(traits: ["SQL"])),
                 .product(name: "Test Runner Apple Testing Bridge", package: "test-runner", condition: .when(traits: ["SQL"])),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ],
             swiftSettings: [
                 .treatAllWarnings(as: .error)
@@ -336,6 +337,7 @@ let package = Package(
                 .product(name: "SQL", package: "sql", condition: .when(traits: ["SQL"])),
                 .product(name: "SQL Migrations", package: "sql", condition: .when(traits: ["SQL"])),
                 .product(name: "ISO 9075-3", package: "iso-9075-3", condition: .when(traits: ["SQL"])),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions", condition: .when(traits: ["SQL"])),
             ],
             swiftSettings: [
                 .treatAllWarnings(as: .error)
@@ -349,6 +351,7 @@ let package = Package(
                 .product(name: "SwiftSyntaxBuilder", package: "swift-syntax", condition: .when(traits: ["SQL"])),
                 .product(name: "SwiftSyntaxMacroExpansion", package: "swift-syntax", condition: .when(traits: ["SQL"])),
                 .product(name: "SwiftSyntaxMacrosGenericTestSupport", package: "swift-syntax", condition: .when(traits: ["SQL"])),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions", condition: .when(traits: ["SQL"])),
             ]
         ),
     ],

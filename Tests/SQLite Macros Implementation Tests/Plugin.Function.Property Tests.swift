@@ -1,8 +1,9 @@
 #if SQL
     import SwiftSyntaxMacrosGenericTestSupport
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
-    @Suite(.timeLimit(.minutes(5)))
+    @Suite(.hang)
     struct `Plugin.Function.Property Tests` {
         @Test func `a static property is called through a function beside it`() {
             expectExpansion {

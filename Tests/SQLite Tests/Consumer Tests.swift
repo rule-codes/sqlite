@@ -6,6 +6,7 @@
     import SQL_Migrations
     import SQLite
     import SQLite_SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @Table("items")
@@ -58,7 +59,7 @@
     }
 
     @MainActor
-    @Suite(.timeLimit(.minutes(5))) struct `Consumer Tests` {
+    @Suite(.hang) struct `Consumer Tests` {
         @Test func `migrates, seeds and executes typed statements`() async throws {
             let database = try await Item.database()
             try await database.write { connection in

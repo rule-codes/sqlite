@@ -5,6 +5,7 @@
     import SQLite_SQL
     import SQLite_Test_Support
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     private final class Runs: Sendable {
@@ -70,8 +71,8 @@
         try await database.write { connection throws(ISO.`9075`.`3`.Error) in try connection.execute(script: script) }
     }
 
-    @Suite(.timeLimit(.minutes(1))) struct `Region Tests` {
-        @Suite(.timeLimit(.minutes(1))) struct Integration {}
+    @Suite(.hang) struct `Region Tests` {
+        @Suite struct Integration {}
     }
 
     extension `Region Tests`.Integration {

@@ -7,6 +7,7 @@
     import SQLite_SQL
     import SQLite_Test_Support
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     private final class Log: Sendable {
@@ -36,7 +37,7 @@
         }
     }
 
-    @Suite(.timeLimit(.minutes(1))) struct `Boundary Tests` {
+    @Suite(.hang) struct `Boundary Tests` {
         @Test(arguments: [false, true])
         func `a boundary hears each commit after it and each rollback`(file: Bool) async throws {
             let database = try Scratch.database(file: file)

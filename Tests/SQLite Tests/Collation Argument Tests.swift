@@ -5,6 +5,7 @@
     import SQL_Macros
     import SQLite
     import SQLite_SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @Table
@@ -57,7 +58,7 @@
         }
     }
 
-    @Suite(.timeLimit(.minutes(5))) struct `Expansion Tests` {
+    @Suite(.hang) struct `Expansion Tests` {
         @Suite struct Unit {}
     }
 

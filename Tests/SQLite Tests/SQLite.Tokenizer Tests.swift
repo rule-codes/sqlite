@@ -4,6 +4,7 @@
     import SQL_Macros
     import SQLite
     import SQLite_SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     private struct Words: SQLite.Tokenizer.`Protocol` {
@@ -183,34 +184,34 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a match is highlighted at the bytes its tokens stand at`() async throws {
             let database = try await Self.database("words", ["Über den Wölken ist es still"])
             #expect(try await Self.highlights(database, "wölken") == ["Über den [Wölken] ist es still"])
             #expect(try await Self.highlights(database, "ÜBER") == ["[Über] den Wölken ist es still"])
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a text without spaces is split where the tokenizer says`() async throws {
             let database = try await Self.database("characters", ["私は東京に住む"])
             #expect(try await Self.highlights(database, #""東京""#) == ["私は[東京]に住む"])
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a synonym stands at the place of its word`() async throws {
             let database = try await Self.database("words 'auto=wagen'", ["das Auto fährt"])
             #expect(try await Self.highlights(database, "wagen") == ["das [Auto] fährt"])
             #expect(try await Self.highlights(database, #""das wagen fährt""#) == ["[das Auto fährt]"])
         }
 
-        @Test(.timeLimit(.minutes(1)), arguments: [("why", "query"), ("why*", "prefix")])
+        @Test(.hang, arguments: [("why", "query"), ("why*", "prefix")])
         func `the reason a query is split reaches the tokenizer`(pattern: String, reason: String) async throws {
             let database = try await Self.database("telling", ["früher"])
             let failure = await Self.failure { _ = try await Self.highlights(database, pattern) }
             #expect(failure.contains("asked for \(reason)"))
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `the reason a document and an auxiliary function split reaches the tokenizer`() async throws {
             let inserted = await Self.failure { _ = try await Self.database("telling", ["why"]) }
             #expect(inserted.contains("asked for document"))
@@ -219,7 +220,7 @@
             #expect(highlighted.contains("asked for auxiliary"))
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `every connection of a database file has the tokenizer, the readers too`() async throws {
             var configuration = Self.configuration
             configuration.readers = 2
@@ -234,7 +235,7 @@
             #expect(try await second == ["[Grüße] aus Köln"])
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a table that names a tokenizer no one registered is refused`() async throws {
             let database = try SQLite.Database()
             let failure = await Self.failure {
@@ -245,27 +246,27 @@
             #expect(failure.contains("no such tokenizer: words"))
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `arguments the tokenizer refuses reach the caller`() async throws {
             let failure = await Self.failure { _ = try await Self.database("words stray", []) }
             #expect(failure.contains("words takes word=other, not stray"))
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `unicode61 is wrapped and each of its tokens folded`() async throws {
             let database = try await Self.database("folded", ["Die Straße, naïve!"])
             #expect(try await Self.highlights(database, "strasse") == ["Die [Straße], naïve!"])
             #expect(try await Self.highlights(database, "naive") == ["Die Straße, [naïve]!"])
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a wrapped tokenizer takes its own arguments`() async throws {
             let database = try await Self.database("folded keeping", ["naïve"])
             #expect(try await Self.highlights(database, "naive") == [])
             #expect(try await Self.highlights(database, "naïve") == ["[naïve]"])
         }
 
-        @Test(.timeLimit(.minutes(1)), arguments: [("porter", "walking", "walks"), ("ascii", "Über WALK", "walk"), ("trigram", "Fußweg", "ußw")])
+        @Test(.hang, arguments: [("porter", "walking", "walks"), ("ascii", "Über WALK", "walk"), ("trigram", "Fußweg", "ußw")])
         func `porter, ascii and trigram are wrapped`(base: String, body: String, pattern: String) async throws {
             let database = try await Self.database("folded \(base)", [body])
             let highlighted = try await Self.highlights(database, pattern)
@@ -274,19 +275,19 @@
             #expect(highlighted.first?.contains("[") == true)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a wrapped tokenizer that FTS5 does not have is refused`() async throws {
             let failure = await Self.failure { _ = try await Self.database("folded nothing", []) }
             #expect(failure.contains("FTS5 has no tokenizer named nothing"))
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a wrapped tokenizer that refuses its arguments is refused`() async throws {
             let failure = await Self.failure { _ = try await Self.database("folded wrong", []) }
             #expect(failure.contains(#"the tokenizer unicode61 refused the arguments ["remove_diacritics", "9"]"#))
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a text that is not UTF-8 is refused`() async throws {
             let database = try await Self.database("words", [])
             let failure = await Self.failure {
@@ -297,7 +298,7 @@
             #expect(failure.contains("the text to tokenize is not UTF-8"))
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a connection whose function fts5 is another one takes no tokenizer`() async throws {
             let database = try SQLite.Database()
             let failure = await Self.failure {
@@ -309,14 +310,14 @@
             #expect(failure.contains("this SQLite has no FTS5"))
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a token may end with its text`() async throws {
             let database = try await Self.database("placed 2 2", ["é"])
             #expect(try await Self.highlights(database, "é").count == 1)
         }
 
         @Test(
-            .timeLimit(.minutes(1)),
+            .hang,
             arguments: [
                 ("placed 0 99", "é", "outside the text"),
                 ("placed '-1' 1", "é", "outside the text"),
@@ -334,7 +335,7 @@
             #expect(failure.contains(reason))
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a connection still works after a tokenizer failed`() async throws {
             let database = try await Self.database("telling", [])
             let failure = await Self.failure {

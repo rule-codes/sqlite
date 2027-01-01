@@ -5,6 +5,7 @@
     import SQL_Macros
     import SQLite
     import SQLite_SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @MainActor
@@ -32,13 +33,13 @@
     }
 
     @MainActor
-    @Suite(.timeLimit(.minutes(1))) struct `Following Tests` {
+    @Suite(.hang) struct `Following Tests` {
         @Suite struct Integration {}
     }
 
     @MainActor
     extension `Following Tests`.Integration {
-        @Test(.timeLimit(.minutes(1))) func `a write whose task is cancelled after it commits still brings its followers the answer`() async throws {
+        @Test func `a write whose task is cancelled after it commits still brings its followers the answer`() async throws {
             let database = try SQLite.Database()
             try await prepare(database)
             var answers = try await follow(database).makeAsyncIterator()

@@ -5,6 +5,7 @@
     import SQL_Macros
     import SQLite
     import SQLite_SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @Table
@@ -13,7 +14,7 @@
         var value: String
     }
 
-    @Suite(.timeLimit(.minutes(5))) struct `Cache Tests` {
+    @Suite(.hang) struct `Cache Tests` {
         let queue: SQLite.Database
 
         init() async throws {

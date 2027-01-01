@@ -5,9 +5,10 @@
     import SQLite
     import SQLite_Dependency
     import SQLite_SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
-    @Suite(.timeLimit(.minutes(5)))
+    @Suite(.hang)
     struct `Dependency Tests` {
         @Test
         func `a wired database is the one read back`() async throws {

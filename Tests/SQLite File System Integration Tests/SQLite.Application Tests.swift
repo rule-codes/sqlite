@@ -7,15 +7,16 @@
     import SQLite_File_System_Integration
     import SQLite_SQL
     import SQLite_Test_Support
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     #if canImport(Glibc)
         import Glibc
     #endif
 
-    @Suite(.timeLimit(.minutes(1))) struct `SQLite.Application Tests` {
-        @Suite(.timeLimit(.minutes(1))) struct Integration {}
-        @Suite(.timeLimit(.minutes(1))) struct `Edge Case` {}
+    @Suite(.hang) struct `SQLite.Application Tests` {
+        @Suite struct Integration {}
+        @Suite struct `Edge Case` {}
     }
 
     extension `SQLite.Application Tests` {
@@ -145,7 +146,7 @@
         }
 
         #if canImport(Glibc)
-            @Test(.timeLimit(.minutes(1))) func `a data folder that is no path fails at the support step`() async {
+            @Test func `a data folder that is no path fails at the support step`() async {
                 await #expect(processExitsWith: .exitCode(3)) {
                     unsafe setenv("XDG_DATA_HOME", "/data\u{01}", 1)
                     let name = try `SQLite.Application Tests`.name()

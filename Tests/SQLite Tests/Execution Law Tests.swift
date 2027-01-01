@@ -5,13 +5,14 @@
     import SQL_Migrations
     import SQL_Test_Support
     import SQLite_SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @testable import SQLite
 
     extension SQLite.Database {
-        @Suite(.timeLimit(.minutes(1))) struct Test {
-            @Suite(.timeLimit(.minutes(1))) struct Integration {}
+        @Suite(.hang) struct Test {
+            @Suite struct Integration {}
         }
     }
 

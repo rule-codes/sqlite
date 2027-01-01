@@ -1,8 +1,9 @@
 #if SQL
     import SQLite_Macros_Implementation
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
-    @Suite(.timeLimit(.minutes(5)))
+    @Suite(.hang)
     struct `Plugin Tests` {
         @Test func `the plugin provides each macro of the package`() {
             #expect(

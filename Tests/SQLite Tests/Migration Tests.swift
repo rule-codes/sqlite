@@ -3,6 +3,7 @@
     import SQL_Macros
     import SQLite
     import SQLite_SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import Time
 
@@ -11,7 +12,7 @@
         var date: Time.Instant
     }
 
-    @Suite(.timeLimit(.minutes(5))) struct `Migration Tests` {
+    @Suite(.hang) struct `Migration Tests` {
         @Test func `written by GRDB decodes as an instant`() async throws {
             let database = try SQLite.Database()
             let instant = try await database.write { db in

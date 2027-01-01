@@ -4,6 +4,7 @@
     import SQL_Macros
     import SQLite
     import SQLite_SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @Table("reading")
@@ -17,7 +18,7 @@
         var decoded = 0
     }
 
-    @Suite(.timeLimit(.minutes(1))) struct `SQLite.Connection Row Tests` {
+    @Suite(.hang) struct `SQLite.Connection Row Tests` {
         private static let overflowing = ISO.`9075`.`2`.Fragment(
             stringLiteral: #"SELECT CASE WHEN "id" < 3 THEN "id" ELSE abs(-9223372036854775808) END FROM "reading" ORDER BY "id""#
         )

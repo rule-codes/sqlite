@@ -5,6 +5,7 @@
         import SQL_Macros
         import SQLite
         import SQLite_SQL
+        import Standard_Library_Extensions_Test_Support
         import Testing
 
         @Table
@@ -24,7 +25,7 @@
         }
 
         @MainActor
-        @Suite(.timeLimit(.minutes(5))) struct `Sectioned Tests` {
+        @Suite(.hang) struct `Sectioned Tests` {
             @Test func `rows are grouped under their section, in section order, the unnamed one last`() async throws {
                 let database = try await chores()
                 @SQLite.Observed.All(sectionBy: { $0.list }, database: database) var all: [Chore]

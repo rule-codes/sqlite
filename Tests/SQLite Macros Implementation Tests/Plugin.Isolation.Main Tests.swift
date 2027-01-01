@@ -1,8 +1,9 @@
 #if SQL
     import SwiftSyntaxMacrosGenericTestSupport
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
-    @Suite(.timeLimit(.minutes(5)))
+    @Suite(.hang)
     struct `Plugin.Isolation.Main Tests` {
         @Test func `a collation on the main actor is refused`() {
             expectExpansion(

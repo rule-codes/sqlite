@@ -5,6 +5,7 @@
     import SQL_Macros
     import SQLite
     import SQLite_SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @Table
@@ -12,7 +13,7 @@
         var payload: [Byte] = []
     }
 
-    @Suite(.timeLimit(.minutes(5))) struct `Blob Tests` {
+    @Suite(.hang) struct `Blob Tests` {
         let database: SQLite.Database
 
         init() async throws {

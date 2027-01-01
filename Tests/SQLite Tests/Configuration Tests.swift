@@ -6,6 +6,7 @@
     import SQLite
     import SQLite_SQL
     import SQLite_Test_Support
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     private func size(_ path: Path::Path) throws(ISO.`9075`.`3`.Error) -> Int {
@@ -24,8 +25,8 @@
         }
     }
 
-    @Suite(.timeLimit(.minutes(1))) struct `Configuration Tests` {
-        @Suite(.timeLimit(.minutes(1))) struct Integration {}
+    @Suite(.hang) struct `Configuration Tests` {
+        @Suite struct Integration {}
     }
 
     extension `Configuration Tests`.Integration {

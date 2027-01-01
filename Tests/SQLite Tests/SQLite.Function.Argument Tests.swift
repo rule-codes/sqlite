@@ -5,6 +5,7 @@
     import SQL_Macros
     import SQLite
     import SQLite_SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import Time
 
@@ -38,7 +39,7 @@
         String(uuid).uppercased()
     }
 
-    @Suite(.timeLimit(.minutes(1))) struct `SQLite.Function.Argument Tests` {
+    @Suite(.hang) struct `SQLite.Function.Argument Tests` {
         private func answer(_ sql: ISO.`9075`.`2`.Fragment) async throws -> String? {
             var configuration = SQLite.Configuration()
             configuration.prepare { connection throws(ISO.`9075`.`3`.Error) in
@@ -115,7 +116,7 @@
         }
     }
 
-    @Suite(.timeLimit(.minutes(1))) struct `SQLite.Function.Result Tests` {
+    @Suite(.hang) struct `SQLite.Function.Result Tests` {
         @Test func `a function gives an empty blob as a blob and a document as its text`() async throws {
             var configuration = SQLite.Configuration()
             configuration.prepare { connection throws(ISO.`9075`.`3`.Error) in

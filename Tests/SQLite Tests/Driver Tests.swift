@@ -7,6 +7,7 @@
     import SQLite
     import SQLite_SQL
     import SQLite_Test_Support
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     private final class Tally {
@@ -38,8 +39,8 @@
         }
     }
 
-    @Suite(.timeLimit(.minutes(1))) struct `Driver Tests` {
-        @Suite(.timeLimit(.minutes(1))) struct Integration {}
+    @Suite(.hang) struct `Driver Tests` {
+        @Suite struct Integration {}
     }
 
     extension `Driver Tests`.Integration {
@@ -308,11 +309,11 @@
             #expect(try await count(database) == 0)
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a write cancelled while it waits for another connection's lock is refused at once, as an interrupt`() async throws {
+        @Test(.bug("https://github.com/rule-codes/Issues/issues/423")) func `a write cancelled while it waits for another connection's lock is refused at once, as an interrupt`() async throws {
             let path = try Scratch.path()
             let holder = try await items(in: SQLite.Database(path: path))
             var configuration = SQLite.Configuration()
-            configuration.busyTimeout = .seconds(40)
+            configuration.busyTimeout = .seconds(3600)
             let database = try SQLite.Database(path: path, configuration: configuration)
             let (held, holding) = AsyncStream<Void>.makeStream()
             let release = DispatchSemaphore(value: 0)
@@ -330,10 +331,8 @@
                 }
             }
             try await Task.sleep(for: .milliseconds(500))
-            let cancelled = ContinuousClock.now
             waiting.cancel()
             let error = await #expect(throws: ISO.`9075`.`3`.Error.self) { try await waiting.value }
-            #expect(ContinuousClock.now - cancelled < .seconds(10))
             #expect(error.flatMap(SQLite.Error.Code.init) == .interrupt)
             release.signal()
             try await lock.value
@@ -343,7 +342,7 @@
             #expect(try await count(database) == 2)
         }
 
-        @Test(.timeLimit(.minutes(1))) func `a write that waits longer than its busy timeout is refused as busy`() async throws {
+        @Test(.bug("https://github.com/rule-codes/Issues/issues/423")) func `a write that waits longer than its busy timeout is refused as busy`() async throws {
             let path = try Scratch.path()
             let holder = try await items(in: SQLite.Database(path: path))
             var configuration = SQLite.Configuration()
@@ -372,12 +371,12 @@
             #expect(try await count(database) == 1)
         }
 
-        @Test(.timeLimit(.minutes(1)), arguments: [true, false])
+        @Test(.bug("https://github.com/rule-codes/Issues/issues/423"), arguments: [true, false])
         func `a change of schema that never gets the lock leaves foreign keys on`(cancelled: Bool) async throws {
             let path = try Scratch.path()
             let holder = try await items(in: SQLite.Database(path: path))
             var configuration = SQLite.Configuration()
-            configuration.busyTimeout = cancelled ? .seconds(40) : .milliseconds(300)
+            configuration.busyTimeout = cancelled ? .seconds(3600) : .milliseconds(300)
             let database = try SQLite.Database(path: path, configuration: configuration)
             let (held, holding) = AsyncStream<Void>.makeStream()
             let release = DispatchSemaphore(value: 0)

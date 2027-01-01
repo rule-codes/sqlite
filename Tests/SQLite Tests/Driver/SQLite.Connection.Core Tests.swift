@@ -11,6 +11,7 @@
     import SQLite
     import SQLite_SQL
     import SQLite_Test_Support
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import Time
 
@@ -50,7 +51,7 @@
         }
     }
 
-    @Suite(.timeLimit(.minutes(1))) struct `SQLite.Connection.Core Tests` {
+    @Suite(.hang) struct `SQLite.Connection.Core Tests` {
         typealias Value = ISO.`9075`.`2`.Value
         typealias Rendering = ISO.`9075`.`2`.Rendering
 

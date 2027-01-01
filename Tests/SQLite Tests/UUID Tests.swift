@@ -5,9 +5,10 @@
     import SQL_Macros
     import SQLite
     import SQLite_SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
-    @Suite(.timeLimit(.minutes(5))) struct `UUID Tests` {
+    @Suite(.hang) struct `UUID Tests` {
         @Test func `decodes text in any case`() async throws {
             let database = try SQLite.Database()
             let texts = [

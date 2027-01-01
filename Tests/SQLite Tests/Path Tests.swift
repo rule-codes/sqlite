@@ -2,10 +2,11 @@
     import Path
     import SQLite
     import SQLite_SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
-    @Suite(.timeLimit(.minutes(1))) struct `Path Tests` {
-        @Suite(.timeLimit(.minutes(1))) struct Integration {}
+    @Suite(.hang) struct `Path Tests` {
+        @Suite struct Integration {}
     }
 
     extension `Path Tests`.Integration {

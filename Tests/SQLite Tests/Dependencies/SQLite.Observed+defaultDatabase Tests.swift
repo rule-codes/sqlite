@@ -8,6 +8,7 @@
         import SQLite
         import SQLite_Dependency
         import SQLite_SQL
+        import Standard_Library_Extensions_Test_Support
         import Testing
 
         @Table("notes")
@@ -31,7 +32,7 @@
 
         extension SQLite.Observed {
             @MainActor
-            @Suite(.timeLimit(.minutes(1))) struct `Default Database` {
+            @Suite(.hang) struct `Default Database` {
                 @Test func `the forms without database read the default database`() async throws {
                     let database = try await Note.database("Default")
                     withDependencies {
@@ -176,7 +177,7 @@
 
     #if Observation && Dependencies
         @MainActor
-        @Suite(.timeLimit(.minutes(5))) struct `Unconfigured Tests` {
+        @Suite(.hang) struct `Unconfigured Tests` {
             @Test func `without a default every form of a fetched list and value fails and keeps its value`() {
                 withDependencies {
                     $0.context = .test

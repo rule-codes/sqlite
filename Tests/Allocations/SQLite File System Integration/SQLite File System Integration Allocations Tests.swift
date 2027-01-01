@@ -9,7 +9,7 @@
     import Testing
 
     extension Allocations {
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `a database is opened in a folder`() async throws {
             let folder = try File.Path.Temporary.unique(prefix: "sqlite-allocations-")
             defer { try? File.System.Delete.delete(at: folder, contents: .deleted) }

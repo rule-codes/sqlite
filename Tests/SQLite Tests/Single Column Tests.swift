@@ -4,6 +4,7 @@
     import SQL_Macros
     import SQLite
     import SQLite_SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @Table
@@ -19,7 +20,7 @@
         var origin: String?
     }
 
-    @Suite(.timeLimit(.minutes(5))) struct `Column Tests` {
+    @Suite(.hang) struct `Column Tests` {
         @Suite struct Integration {
             let database: SQLite.Database
 

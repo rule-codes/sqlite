@@ -12,7 +12,7 @@
     import Testing
 
     extension Allocations {
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `a database is opened and closed`() async throws {
             let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -24,7 +24,7 @@
             Self.counting("SQLite.Database.close()", expected: 143) { try SQLite.Database().close() }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `a database reads and writes`() async throws {
             let database = try await Self.words()
             Self.counting("SQLite.Database.read(_: (borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) -> sending Value)", expected: 0) {
@@ -37,7 +37,7 @@
             Self.awaiting("SQLite.Database.schema()", expected: 62) { Benchmark.consume(try await database.schema()) }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `a database is copied into a new file`() async throws {
             let database = try await Self.words()
             let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString).path
@@ -48,7 +48,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `a database already open is reached through its opening`() async throws {
             let opening = SQLite.Database.Opening(try await Self.words())
             Self.counting("SQLite.Database.Opening.read(_: (borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) -> sending Value)", expected: 0) {
@@ -61,7 +61,7 @@
             Self.awaiting("SQLite.Database.Opening.alter(_:)", expected: 9) { Benchmark.consume(try await opening.alter { (_: borrowing SQLite.Connection) throws(ISO.`9075`.`3`.Error) in 1 }) }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `a database tells what it commits`() async throws {
             let database = try await Self.words()
             let opening = SQLite.Database.Opening { () throws(ISO.`9075`.`3`.Error) in database }
@@ -75,7 +75,7 @@
             Self.record("SQLite.Database.Opening.commits(to:)", expected: 32) { Benchmark.consume(opening.commits(to: ["word"])) }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `a read is followed`() async throws {
             let database = try await Self.words()
             let opening = SQLite.Database.Opening { () throws(ISO.`9075`.`3`.Error) in database }
@@ -85,7 +85,7 @@
             Self.awaiting("SQLite.Database.observe(isolation:_:)", expected: 6) { try await listener.observe(database) }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `a followed read gives its first answer`() async throws {
             let database = try await Self.words()
             let listener = Following()
@@ -94,7 +94,7 @@
         }
 
         @MainActor
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `a followed read is iterated`() async throws {
             let database = try await Self.words()
             let read = try await database.observe { _ throws(ISO.`9075`.`3`.Error) in 1 }

@@ -9,6 +9,7 @@
     import SQLite_Test_Support
     import Test_Runner_Apple_Testing_Bridge
     import Test_Runner_Inline_Snapshot
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import Time
 
@@ -18,7 +19,7 @@
         var date = Time.Instant(secondsSinceUnixEpoch: 42)
     }
 
-    @Suite(.timeLimit(.minutes(5))) struct `Assertion Tests` {
+    @Suite(.hang) struct `Assertion Tests` {
         @Suite struct Integration {
             let database: SQLite.Database
 

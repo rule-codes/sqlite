@@ -4,6 +4,7 @@
     import SQL_Macros
     import SQLite
     import SQLite_SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @Table
@@ -13,7 +14,7 @@
     }
 
     @MainActor
-    @Suite(.timeLimit(.minutes(1))) struct `SQLite.Observed.All Tests` {
+    @Suite(.hang) struct `SQLite.Observed.All Tests` {
         private static func database() async throws -> SQLite.Database {
             let database = try SQLite.Database()
             try await database.write { connection throws(ISO.`9075`.`3`.Error) in

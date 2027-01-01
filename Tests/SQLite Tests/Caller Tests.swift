@@ -8,6 +8,7 @@
     import SQLite_SQL
     import SQLite_Test_Support
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     private struct Refused: Swift.Error, Equatable {}
@@ -50,8 +51,8 @@
         }
     }
 
-    @Suite(.timeLimit(.minutes(1))) struct `Caller Tests` {
-        @Suite(.timeLimit(.minutes(1))) struct Integration {}
+    @Suite(.hang) struct `Caller Tests` {
+        @Suite struct Integration {}
     }
 
     extension `Caller Tests`.Integration {

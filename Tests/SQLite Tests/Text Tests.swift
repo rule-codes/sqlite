@@ -4,6 +4,7 @@
     import SQL_Macros
     import SQLite
     import SQLite_SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @Table
@@ -14,7 +15,7 @@
 
     private let textWithNul = "a\u{0}b"
 
-    @Suite(.timeLimit(.minutes(5))) struct `Text Tests` {
+    @Suite(.hang) struct `Text Tests` {
         let database: SQLite.Database
 
         init() async throws {

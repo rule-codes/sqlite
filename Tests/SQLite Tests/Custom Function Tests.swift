@@ -4,6 +4,7 @@
     import SQL_Macros
     import SQLite
     import SQLite_SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import Time
 
@@ -104,7 +105,7 @@
         return database
     }
 
-    @Suite(.timeLimit(.minutes(5))) struct `Function Tests` {
+    @Suite(.hang) struct `Function Tests` {
         @Test func `a scalar function is callable until it is removed`() async throws {
             var configuration = SQLite.Configuration()
             configuration.prepare { connection throws(ISO.`9075`.`3`.Error) in

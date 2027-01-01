@@ -19,7 +19,7 @@
     private func uuid() -> IETF.RFC.`9562`.UUID { .random() }
 
     extension Allocations {
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `integer keys become UUIDs`() async throws {
             let database = try SQLite.Database()
             try await database.write(transaction: .omitted) { connection throws(ISO.`9075`.`3`.Error) in

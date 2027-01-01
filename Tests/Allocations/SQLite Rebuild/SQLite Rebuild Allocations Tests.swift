@@ -8,7 +8,7 @@
     import Testing
 
     extension Allocations {
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `a table is rebuilt`() async throws {
             let database = try SQLite.Database()
             let rebuild = SQLite.Rebuild("word", as: #"("id" INTEGER PRIMARY KEY, "text" TEXT NOT NULL) STRICT"#)

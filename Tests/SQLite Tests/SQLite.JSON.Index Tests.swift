@@ -4,11 +4,12 @@
     import SQL_Macros
     import SQLite
     import SQLite_SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension SQLite.JSON.Index {
-        @Suite(.timeLimit(.minutes(1))) struct Test {
-            @Suite(.timeLimit(.minutes(1))) struct Integration {}
+        @Suite(.hang) struct Test {
+            @Suite struct Integration {}
         }
     }
 

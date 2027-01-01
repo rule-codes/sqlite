@@ -5,6 +5,7 @@
     import SQLite
     import SQLite_SQL
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @Table
@@ -111,7 +112,7 @@
         }
     }
 
-    @Suite(.timeLimit(.minutes(5))) struct `Window Function Tests` {
+    @Suite(.hang) struct `Window Function Tests` {
         @Test func `the sum over three rows is what SQLite's documentation states`() async throws {
             let sum = Sum()
             let database = try await readings { $0.add(function: sum) }

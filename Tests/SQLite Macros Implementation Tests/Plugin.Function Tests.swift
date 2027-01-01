@@ -1,8 +1,9 @@
 #if SQL
     import SwiftSyntaxMacrosGenericTestSupport
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
-    @Suite(.timeLimit(.minutes(5)))
+    @Suite(.hang)
     struct `Plugin.Function Tests` {
         @Test func `a function takes its arguments by label, and nil as a default is the null of its type`() {
             expectExpansion {

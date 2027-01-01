@@ -1,8 +1,9 @@
 #if SQL
     import SwiftSyntaxMacrosGenericTestSupport
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
-    @Suite(.timeLimit(.minutes(5)))
+    @Suite(.hang)
     struct `Plugin.Collation Tests` {
         @Test func `a String collation marks its raw buffer decoding unsafe`() {
             expectExpansion {

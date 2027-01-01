@@ -3,6 +3,7 @@
     import SQLite
     import SQLite_SQL
     import SQLite_Test_Support
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     private func counters(file: Bool) async throws(ISO.`9075`.`3`.Error) -> SQLite.Database {
@@ -85,7 +86,7 @@
     }
 
     @Suite struct `Observation Tests` {
-        @Suite(.timeLimit(.minutes(1))) struct Integration {}
+        @Suite(.hang) struct Integration {}
     }
 
     extension `Observation Tests`.Integration {

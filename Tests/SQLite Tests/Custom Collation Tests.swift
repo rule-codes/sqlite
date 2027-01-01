@@ -5,6 +5,7 @@
     import SQL_Macros
     import SQLite
     import SQLite_SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @Table
@@ -28,7 +29,7 @@
         return database
     }
 
-    @Suite(.timeLimit(.minutes(5))) struct `Collation Tests` {
+    @Suite(.hang) struct `Collation Tests` {
         @Test func `orders rows until it is removed`() async throws {
             let database = try await items(["a", "c", "b"])
             try await database.write { connection throws(ISO.`9075`.`3`.Error) in connection.add(collation: $reversed) }

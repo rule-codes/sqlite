@@ -12,7 +12,7 @@
 
     extension Allocations {
         @MainActor
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `a store starts empty`() async throws {
             let fetch = SQLite.Fetch(wrappedValue: 0)
             let all = SQLite.Observed.All<Int>(wrappedValue: [])
@@ -33,7 +33,7 @@
         }
 
         @MainActor
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `a store starts on a database`() async throws {
             let database = try await Self.words()
             let statement = SQL.Expression("SELECT 1", as: Int.self)
@@ -77,7 +77,7 @@
             ) { Benchmark.consume(SQLite.Observed.One<Int?>(wrappedValue: nil, statement, database: database)) }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `a store is loaded`() async throws {
             let database = try await Self.words()
             let statement = SQL.Expression("SELECT 1", as: Int.self)
@@ -102,7 +102,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `a subscription is waited for and cancelled`() async throws {
             let database = try await Self.words()
             let store = await SQLite.Observed.Store(value: 0)

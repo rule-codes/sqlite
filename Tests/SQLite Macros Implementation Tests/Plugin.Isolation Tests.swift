@@ -3,9 +3,10 @@
     import SwiftSyntax
     import SwiftSyntaxBuilder
     import SwiftSyntaxMacroExpansion
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
-    @Suite(.timeLimit(.minutes(5)))
+    @Suite(.hang)
     struct `Plugin.Isolation Tests` {
         @Test func `a check that passes leaves no code`() {
             expectExpansion {

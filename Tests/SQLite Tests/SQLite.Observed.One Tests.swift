@@ -4,10 +4,11 @@
     import SQL_Macros
     import SQLite
     import SQLite_SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @MainActor
-    @Suite(.timeLimit(.minutes(1))) struct `SQLite.Observed.One Tests` {
+    @Suite(.hang) struct `SQLite.Observed.One Tests` {
         @Test func `an optional fetch is nil while no row matches, and holds the row once one does`() async throws {
             let database = try await chores()
             @SQLite.Observed.One(Chore.where { $0.id.eq(9) }.select(\.title), database: database) var title: String?

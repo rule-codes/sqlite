@@ -7,6 +7,7 @@
     import SQL_Macros
     import SQLite
     import SQLite_SQL
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import Time
 
@@ -52,7 +53,7 @@
         }
     }
 
-    @Suite(.timeLimit(.minutes(1))) struct `ScalarDatabaseFunctionDefinition Tests` {
+    @Suite(.hang) struct `ScalarDatabaseFunctionDefinition Tests` {
         private static func answer(
             _ sql: ISO.`9075`.`2`.Fragment,
             registering register: @escaping @Sendable (borrowing SQLite.Connection) -> Void

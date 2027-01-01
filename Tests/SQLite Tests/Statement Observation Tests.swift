@@ -6,6 +6,7 @@
     import SQLite_SQL
     import SQLite_Test_Support
     import Synchronization
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     private final class Seen: Sendable {
@@ -19,7 +20,7 @@
         }
     }
 
-    @Suite(.timeLimit(.minutes(1))) struct `Observer Tests` {
+    @Suite(.hang) struct `Observer Tests` {
         @Suite struct Integration {}
     }
 
