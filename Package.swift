@@ -299,7 +299,7 @@ let package = Package(
                 .product(name: "Tagged", package: "tagged", condition: .when(traits: ["Tagged"])),
                 .product(name: "Test Runner Inline Snapshot", package: "test-runner", condition: .when(traits: ["SQL"])),
                 .product(name: "Test Runner Apple Testing Bridge", package: "test-runner", condition: .when(traits: ["SQL"])),
-                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions", condition: .when(traits: ["SQL"])),
             ],
             swiftSettings: [
                 .treatAllWarnings(as: .error)
