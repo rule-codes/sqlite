@@ -23,8 +23,8 @@
         public var parameter: ISO.`9075`.`2`.Value {
             do throws(Swift.EncodingError) {
                 let value = IETF.RFC.`8259`.Value(try JSON::JSON(encoding: output))
-                let units: [UInt8] = IETF.RFC.`8259`.Encode.encode(value, options: Self.options)
-                return .text(String(decoding: units, as: UTF8.self))
+                let bytes: [Byte] = IETF.RFC.`8259`.Encode.encode(value, options: Self.options)
+                return .text(String(decoding: bytes, as: UTF8.self))
             } catch {
                 return .invalid(ISO.`9075`.`2`.Value.Failure(error))
             }
