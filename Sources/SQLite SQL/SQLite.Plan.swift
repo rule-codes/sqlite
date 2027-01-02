@@ -5,7 +5,7 @@
 
     extension SQLite {
         @Selection
-        @frozen public struct Plan: Sendable, Equatable {
+        @frozen public struct Plan: Equatable {
             public let id: Int
 
             public let parent: Int
