@@ -181,7 +181,7 @@ struct `SQLite.Handle Tests` {
             #expect(try row.blob(at: 5)?.byteCount == 4)
             #expect(try row.kind(at: 6) == .null)
         }
-        for index in [0, 8, Ordinal(UInt.max)] as [Ordinal] {
+        for index in [0, 8, Ordinal.max] as [Ordinal] {
             #expect(throws: SQLite.Error.self) { try statement.bind(null: index) }
             #expect(throws: SQLite.Error.self) { try statement.bind(integer: 1, at: index) }
             #expect(throws: SQLite.Error.self) { try statement.bind(real: 1, at: index) }
@@ -229,7 +229,7 @@ struct `SQLite.Handle Tests` {
         if case .some = try row.blob(at: 3) { Issue.record("NULL has no bytes") }
     }
 
-    @Test(arguments: [2, Ordinal(UInt(Int32.max)), Ordinal(UInt(Int32.max) + 1), Ordinal(UInt.max)])
+    @Test(arguments: [2, Ordinal(UInt(Int32.max)), Ordinal(UInt(Int32.max) + 1), Ordinal.max])
     func `a column past the last one is an error, for its value and for its name`(index: Ordinal) throws {
         let handle = try SQLite.Handle(filename: .memory)
         var statement = try prepare(handle, "SELECT 1, 'word'")

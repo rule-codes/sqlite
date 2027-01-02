@@ -112,7 +112,7 @@
         let isDeterministic = true
 
         func invoke(_: inout some SQL.Query.Decoder) throws(ISO.`9075`.`2`.Value.Failure) -> ISO.`9075`.`2`.Value {
-            .json(#"{"a":1}"#.utf8.map(Byte.init(bitPattern:)))
+            .json([Byte](utf8: #"{"a":1}"#))
         }
     }
 
@@ -131,7 +131,7 @@
         }
 
         @Test func `a bound document is read as JSON`() async throws {
-            let value = ISO.`9075`.`2`.Value.json(#"{"a":1}"#.utf8.map(Byte.init(bitPattern:)))
+            let value = ISO.`9075`.`2`.Value.json([Byte](utf8: #"{"a":1}"#))
             let database = try Scratch.database()
             try await database.read { connection throws(ISO.`9075`.`3`.Error) in
                 #expect(try #sql("SELECT json_extract(\(ISO.`9075`.`2`.Fragment("\(value)")), '$.a')", as: Int.self).fetch.one(connection) == 1)

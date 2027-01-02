@@ -86,9 +86,9 @@
                 (.text(""), "text ''"),
                 (.decimal("1.50"), "text '1.50'"),
                 (.timestamp(Time.Instant(secondsSinceUnixEpoch: 60)), "text '1970-01-01 00:01:00.000'"),
-                (.json("[]".utf8.map(Byte.init(bitPattern:))), "text '[]'"),
+                (.json([Byte](utf8: "[]")), "text '[]'"),
                 (.blob([]), "blob X''"),
-                (.blob([0, 0xFF].map(Byte.init(bitPattern:))), "blob X'00FF'"),
+                (.blob([Byte](bitPatterns: [0, 0xFF])), "blob X'00FF'"),
             ] as [(ISO.`9075`.`2`.Value, String)]
         )
         func `a function gives each kind of value in SQLite's storage class for it`(value: ISO.`9075`.`2`.Value, answer: String) async throws {

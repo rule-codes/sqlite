@@ -104,7 +104,7 @@
 
     @DatabaseFunction("rulecodes_rekeying_backfillUUID")
     func backfillUUID(id: Int, table: String, salt: String) throws(IETF.RFC.`9562`.UUID.Error) -> IETF.RFC.`9562`.UUID {
-        let digest = NIST.FIPS.`180`.SHA256.digest("\(table):\(id):\(salt)".utf8.map(Byte.init(bitPattern:))).bytes
+        let digest = NIST.FIPS.`180`.SHA256.digest([Byte](utf8: "\(table):\(id):\(salt)")).bytes
         return try IETF.RFC.`9562`.UUID(digest.prefix(16).map(\.bitPattern))
     }
 #endif
